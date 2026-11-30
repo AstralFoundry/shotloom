@@ -285,6 +285,7 @@
 .settings-row > .ant-select,
 .settings-row > .settings-number-control,
 .settings-row > button.button,
+.settings-row > .agent-pet-zip-upload,
 .settings-row > .settings-control-wide { width: 100%; max-width: 390px; justify-self: end; }
 .settings-row .ant-select,
 .settings-row .ant-input-number {
@@ -359,6 +360,15 @@
 .settings-status-pill { padding: 5px 9px; border-radius: var(--radius); background: var(--good-wash); }
 .settings-row.settings-toggle-row { grid-template-columns: minmax(0, 1fr) auto; padding-block: 8px; }
 .settings-toggle-row .ant-switch { justify-self: end; }
+.agent-pet-zip-upload .ant-upload-select,
+.agent-pet-zip-upload .ant-btn { width: 100%; }
+.agent-pet-zip-upload .ant-btn {
+  height: 34px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-body-13);
+  box-shadow: none;
+}
+.agent-pet-zip-upload .ant-btn svg { width: var(--icon-sm); height: var(--icon-sm); }
 
 .settings-section .canvas-shortcut-settings { gap: 0; }
 .settings-section .canvas-shortcut-setting {
@@ -410,7 +420,11 @@
   .settings-nav-group > button em { display: none; }
   .settings-content-head, .settings-content-scroll { padding-left: 14px; padding-right: 14px; }
   .settings-row { grid-template-columns: 1fr; gap: 8px; padding: 12px 0; }
-  .settings-row > .ant-select, .settings-row > .settings-number-control, .settings-row > button.button, .settings-row > .settings-control-wide { max-width: none; justify-self: stretch; }
+  .settings-row > .ant-select,
+  .settings-row > .settings-number-control,
+  .settings-row > button.button,
+  .settings-row > .agent-pet-zip-upload,
+  .settings-row > .settings-control-wide { max-width: none; justify-self: stretch; }
   .recipe-form-grid { grid-template-columns: 1fr 1fr; }
   .recipe-test-input-row { grid-template-columns: 1fr; }
 }

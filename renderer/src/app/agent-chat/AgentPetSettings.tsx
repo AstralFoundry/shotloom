@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Button, Switch, Upload } from 'antd';
+import { FileArchive } from 'lucide-react';
 import { t } from '@/i18n';
 import { AgentPetPoster, useAgentPets } from './AgentPet';
 import { AGENT_PET_ZIP_LIMIT, AgentPetArchiveError, readAgentPetArchive } from '../../services/agentPetArchive';
@@ -10,15 +11,17 @@ const errors = { invalid: 'agentPet.invalid', tooLarge: 'agentPet.tooLarge', dup
 
 export function AgentPetSettings() {
   const { pets, selected, visible, error } = useAgentPets();
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<'settings' | 'import' | null>(null);
   const [feedback, setFeedback] = useState('');
+  const importHintId = useId();
+  const busy = pending !== null;
 
-  async function run(action: () => Promise<void>) {
-    setBusy(true);
+  async function run(action: () => Promise<void>, operation: 'settings' | 'import' = 'settings') {
+    setPending(operation);
     setFeedback('');
     try { await action(); }
     catch (cause) { setFeedback(t(cause instanceof AgentPetArchiveError ? errors[cause.reason] : 'agentPet.storageError')); }
-    finally { setBusy(false); }
+    finally { setPending(null); }
   }
 
   return <section className="settings-section">
@@ -40,15 +43,20 @@ export function AgentPetSettings() {
       </div>)}
     </div>
     <div className="settings-row">
-      <div><strong>{t('agentPet.import')}</strong><span>{t('agentPet.importHint')}</span></div>
-      <Upload accept=".zip,application/zip" disabled={busy} showUploadList={false} beforeUpload={file => {
+      <div><strong>{t('agentPet.import')}</strong><span id={importHintId}>{t('agentPet.importHint')}</span></div>
+      <Upload className="agent-pet-zip-upload" accept=".zip,application/zip" disabled={busy} showUploadList={false} beforeUpload={file => {
         void run(async () => {
           if (file.size > AGENT_PET_ZIP_LIMIT) throw new AgentPetArchiveError('tooLarge');
           await addAgentPets(readAgentPetArchive(new Uint8Array(await file.arrayBuffer())));
-        });
+        }, 'import');
         return Upload.LIST_IGNORE;
       }}>
-        <Button disabled={busy}>{t('agentPet.chooseZip')}</Button>
+        <Button
+          aria-describedby={importHintId}
+          disabled={busy}
+          loading={pending === 'import'}
+          icon={<FileArchive aria-hidden="true" />}
+        >{t('agentPet.chooseZip')}</Button>
       </Upload>
     </div>
     {(feedback || error) && <p role="alert" className="agent-pet-error">{feedback || t('agentPet.storageError')}</p>}
