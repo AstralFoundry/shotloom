@@ -109,6 +109,7 @@ test('生成参数收纳到分组面板且发送按钮保持在底栏', () => {
   assert.match(source, /generation-settings-trigger/);
   assert.match(source, /className="generation-settings-panel nodrag nopan nowheel"/);
   assert.match(source, /<p>生成方式<\/p>/);
+  assert.match(source, /<Segmented\s+block\s+aria-label="生成方式"/);
   assert.match(source, /generation-settings-options/);
   assert.match(source, /paramPresentation\(param\)\.control !== "hidden"/);
   assert.match(source, /control === "slider"/);

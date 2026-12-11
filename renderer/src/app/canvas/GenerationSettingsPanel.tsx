@@ -1,5 +1,5 @@
 import { t } from '@/i18n';
-import { InputNumber, Segmented, Select, Slider } from "antd";
+import { ConfigProvider, InputNumber, Segmented, Select, Slider } from "antd";
 import { useState } from "react";
 import {
   aspectRatioStyle,
@@ -15,6 +15,15 @@ import { IconSymbol } from "../components/IconSymbol";
 import { VoicePickerDialog } from "../components/VoicePickerDialog";
 import type { WorkflowNodeActions } from "./WorkflowCanvas";
 import type { GenerationNodeState } from "./generationNodeState";
+
+const inputModeTheme = {
+  components: {
+    Segmented: {
+      itemSelectedBg: "var(--brand-accent)",
+      itemSelectedColor: "var(--brand-accent-foreground)",
+    },
+  },
+};
 
 /**
  * 参数控件的形状只由目录的 presentation 决定：选项少时用分段按钮或选项块，
@@ -43,12 +52,16 @@ export function GenerationSettingsPanel({
       {inputModes.length > 1 && (
         <section>
           <p>{t("ui.GenerationSettingsPanel.text.9d48527d")}</p>
-          <Segmented
-            size="small"
-            value={activeInputMode?.value}
-            onChange={(value) => actions.setInputMode(nodeId, String(value))}
-            options={inputModes.map((mode) => ({ value: mode.value, label: mode.label }))}
-          />
+          <ConfigProvider theme={inputModeTheme}>
+            <Segmented
+              block
+              aria-label={t("ui.GenerationSettingsPanel.text.9d48527d")}
+              classNames={{ label: "generation-settings-mode-label" }}
+              value={activeInputMode?.value}
+              onChange={(value) => actions.setInputMode(nodeId, String(value))}
+              options={inputModes.map((mode) => ({ value: mode.value, label: mode.label }))}
+            />
+          </ConfigProvider>
         </section>
       )}
       {params.map((param, paramIndex) => {
