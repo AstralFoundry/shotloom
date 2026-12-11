@@ -13,6 +13,9 @@ test('default packages install into an empty registry and stay uninstalled after
   try {
     localStorage.removeItem('shotloom-provider-plugins');
     const registry = await env.load('domain/provider/plugins/ProviderPlugins');
+    for (const { manifest } of packages()) {
+      assert.deepEqual(registry.providerManifestErrors(manifest, '1.0.0'), [], manifest.id);
+    }
     registry.setProviderPluginSnapshot({ plugins: [], connections: [], registryUrl: '' });
     assert.deepEqual(registry.registeredModels(), []);
     const { createBrowserProviderPlugins } = await env.load('services/browserProviderPlugins');
