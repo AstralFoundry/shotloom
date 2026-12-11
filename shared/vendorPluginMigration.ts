@@ -9,6 +9,25 @@ type Plugin = { manifest: { id: string; kind?: string; vendorMigration?: VendorM
 export type VendorMigrationState = { plugins: Plugin[]; connections: Connection[]; legacyConnections?: Connection[] };
 export type VendorMigrationSettings = { canvasToolbarCustomization?: { pinned?: Record<string, string[]> }; providerConfigs?: Record<string, { apiKey?: string; baseUrl?: string }> };
 
+export function addNewVendorModels(
+  connections: Connection[],
+  manifest: Plugin['manifest'],
+  previousManifests: Plugin['manifest'][],
+): void {
+  if (manifest.kind !== 'vendor' || !previousManifests.length) return;
+  for (const seed of manifest.defaultConnections || []) {
+    const connection = connections.find(item => item.id === seed.id && item.pluginId === manifest.id);
+    if (!connection?.models) continue;
+    const knownModels = new Set(previousManifests.flatMap(previous => previous.defaultConnections
+      ?.filter(item => item.id === seed.id).flatMap(item => (item.models || []).map(model => model.id)) || []));
+    for (const model of seed.models || []) {
+      if (!knownModels.has(model.id) && !connection.models.some(saved => saved.id === model.id)) {
+        connection.models.push(structuredClone(model));
+      }
+    }
+  }
+}
+
 /** Mutates once, retaining old identities for pinned tasks and every credential for recovery. */
 export function migrateVendorPlugins(state: VendorMigrationState, settings: VendorMigrationSettings = {}): boolean {
   let changed = false;

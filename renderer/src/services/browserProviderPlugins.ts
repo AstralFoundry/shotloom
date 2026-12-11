@@ -1,6 +1,6 @@
 import { withNpmPluginIcons } from '../../../shared/npmPluginIcons';
 import { packagedPluginIcon } from '../../../shared/pluginIcon';
-import { migrateVendorPlugins, vendorInstallState } from '../../../shared/vendorPluginMigration';
+import { addNewVendorModels, migrateVendorPlugins, vendorInstallState } from '../../../shared/vendorPluginMigration';
 import { unzipSync, strFromU8 } from 'fflate';
 import { npmSearchUrl } from './npmPluginMarketplace';
 import { providerManifestErrors, provisionPluginConnections } from '../domain/provider/plugins/ProviderPlugins';
@@ -105,6 +105,7 @@ export function createBrowserProviderPlugins({ loadDistribution = async () => {
         if (existing && existing.digest !== checked.digest) history.push({ manifest: existing.manifest, digest: existing.digest, trustedCode: false, source: existing.source });
         state.plugins = state.plugins.filter(plugin => plugin.manifest.id !== checked.manifest.id);
         if (!existing) provisionPluginConnections(state, checked.manifest);
+        else addNewVendorModels(state.connections, checked.manifest, [existing, ...existing.history].map(item => item.manifest));
         state.plugins.push({ manifest: checked.manifest, digest: checked.digest, trustedCode: false, source: args.source, enabled: true, installedAt: new Date().toISOString(), history });
       } else if (operation === 'configure') {
         Object.assign(state, { connections: args.connections, registryUrl: args.registryUrl });

@@ -1,7 +1,7 @@
 import { pluginI18nErrors } from '../../shared/pluginI18n';
 import { withNpmPluginIcons } from '../../shared/npmPluginIcons';
 import { pluginIconPath, pluginIconSource, packagedPluginIcon } from '../../shared/pluginIcon';
-import { migrateVendorPlugins, vendorInstallState, vendorMigrationErrors, type VendorMigrationState, type VendorMigrationSettings } from '../../shared/vendorPluginMigration';
+import { addNewVendorModels, migrateVendorPlugins, vendorInstallState, vendorMigrationErrors, type VendorMigrationState, type VendorMigrationSettings } from '../../shared/vendorPluginMigration';
 import { pluginCapabilityErrors, capabilityParameterErrors } from '../../shared/pluginCapabilities';
 import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
@@ -933,6 +933,7 @@ function installInState(
 
   const previous = plugins.findIndex((plugin) => field(field(plugin, 'manifest'), 'id') === field(manifest, 'id'));
   const history = previous >= 0 ? clone(listField(plugins[previous], 'history') ?? []) : [];
+  const previousVersions = previous >= 0 ? [plugins[previous], ...history] : [];
   if (previous >= 0) {
     const current = plugins[previous];
     for (const old of [current, ...history]) {
@@ -984,8 +985,9 @@ function installInState(
   };
   if (previous >= 0) plugins[previous] = record;
   else plugins.push(record);
-  // defaultConnections 只在首次安装该包时填充，用户保存的连接永远优先。
   if (previous < 0) provisionConnections(state, defaults);
+  else addNewVendorModels((state as VendorMigrationState).connections, record.manifest as VendorMigrationState['plugins'][number]['manifest'],
+    previousVersions.map(item => field(item, 'manifest') as VendorMigrationState['plugins'][number]['manifest']));
 }
 
 function provisionDistribution(env: PluginEnvironment, state: unknown): boolean {

@@ -80,6 +80,50 @@ test('upgrade preserves removals, deleted defaults, custom model overrides and d
   } finally { await env.dispose(); }
 });
 
+test('manual update adds HappyWan without reviving removed models or losing settings on rollback', async () => {
+  const env = await createRendererEnv({ storage: new Map() });
+  try {
+    const { createBrowserProviderPlugins } = await env.load('services/browserProviderPlugins');
+    const registry = await env.load('domain/provider/plugins/ProviderPlugins');
+    const bridge = createBrowserProviderPlugins({ loadDistribution: async () => [] });
+    localStorage.removeItem('shotloom-provider-plugins');
+    const next = structuredClone(packages.find(item => item.manifest.id === 'vendor.starrouter').manifest);
+    delete next.runtime;
+    delete next.capabilities;
+    const previous = structuredClone(next);
+    previous.version = '1.0.1';
+    previous.protocols = previous.protocols.filter(operation => !operation.id.startsWith('starrouter.happywan.'));
+    const models = previous.defaultConnections[0].models;
+    previous.defaultConnections[0].models = models.filter(model => model.id !== 'starrouter-happywan');
+    async function install(manifest) {
+      const source = JSON.stringify(manifest);
+      const { digest } = await bridge.manage('inspect', { source });
+      return bridge.manage('install', { source, digest });
+    }
+    let installed = await install(previous);
+    const connection = installed.connections.find(item => item.id === 'starrouter');
+    connection.baseUrl = 'https://proxy.example/v1';
+    const removed = connection.models.shift();
+    connection.models[0].enabled = false;
+    const saved = structuredClone(connection);
+    await bridge.manage('configure', { connections: [connection], registryUrl: '' });
+    installed = await install(next);
+    const updated = installed.connections[0];
+    assert.equal(updated.models.at(-1).id, 'starrouter-happywan');
+    assert.deepEqual({ ...updated, models: updated.models.slice(0, -1) }, saved);
+    registry.setProviderPluginSnapshot(installed);
+    assert.ok(registry.registeredModels().some(model => model.upstreamModel === 'happywan'));
+    const rolledBack = await bridge.manage('rollback', { id: next.id, version: previous.version });
+    registry.setProviderPluginSnapshot(rolledBack);
+    assert.ok(registry.registeredModels().length > 0);
+    assert.ok(!registry.registeredModels().some(model => model.upstreamModel === 'happywan'));
+    assert.deepEqual(rolledBack.connections[0], updated);
+    installed = await install(next);
+    assert.deepEqual(installed.connections[0], updated);
+    assert.ok(!installed.connections[0].models.some(model => model.id === removed.id));
+  } finally { await env.dispose(); }
+});
+
 // Exercise the real native registry, ORM transaction, credential lookup and isolated runtime.
 for (const locale of ['zh-CN', 'en-US']) test(`native vendor tools preserve pinned contracts and old tasks after upgrade (${locale})`, async t => {
   const root = mkdtempSync(join(tmpdir(), 'shotloom-vendor-'));
@@ -152,7 +196,7 @@ test('plugin center presents vendors, media types, model and tool counts without
     const { ProviderPluginsPanel } = await env.load('app/views/ProviderPluginsPanel.tsx');
     const html = renderToStaticMarkup(createElement(ProviderPluginsPanel, { standalone: true }));
     assert.match(html, /StarRouter/);
-    assert.match(html, /19 个模型/);
+    assert.match(html, /20 个模型/);
     assert.match(html, /1 个工具/);
     assert.doesNotMatch(html, /协议插件|文本协议|provider-plugin-sections/);
   } finally { await env.dispose(); }

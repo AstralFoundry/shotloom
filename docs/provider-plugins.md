@@ -220,9 +220,9 @@ npm run plugin -- pack plugin-packages/defaults/vendor.openai /tmp/openai-images
 
 Development/build hooks prepare deterministic archives and a SHA-256 index for desktop resources and browser static assets. Generated artifacts are ignored by Git. Desktop releases carry the archives and install them offline into user storage. The application catalog imports no built-in provider JSON.
 
-默认安装的插件可以卸载、停用、手动更新和回滚。再次启动只安装从未登记过的新包，已卸载记录和用户安装的版本优先，不会自动恢复或覆盖。同一版本仍不得修改内容；发布变更请升版本。`defaultConnections` 只在首次安装该插件时填充，重新启动不改写模型能力；旧用户已有连接在首次迁移时完整保留。历史凭据和包文件继续保留，支持旧任务查询。
+默认安装的插件可以卸载、停用、手动更新和回滚。再次启动只安装从未登记过的新包，已卸载记录和用户安装的版本优先，不会自动恢复或覆盖。同一版本仍不得修改内容；发布变更请升版本。`defaultConnections` 在首次安装时填充；手动更新只为已有默认连接补充首次出现的模型，不覆盖现有配置。重新启动不改写模型能力。历史凭据和包文件继续保留，支持旧任务查询。
 
-Preinstalled packages are removable, disableable and manually updateable/rollbackable. Startup installs only previously unregistered package IDs; removed records and user-installed versions win. Published versions remain immutable. `defaultConnections` seeds a new package once; restart never resets model edits. Migration preserves saved connections, credentials and historical artifacts for existing tasks.
+Preinstalled packages are removable, disableable and manually updateable/rollbackable. Startup installs only previously unregistered package IDs; removed records and user-installed versions win. Published versions remain immutable. `defaultConnections` seeds the first install. Manual updates add newly introduced models to existing default connections without overwriting saved settings. Migration preserves credentials and historical artifacts for existing tasks.
 
 RunningHub 的上传、工作流和轮询代码也在其插件的 `runtime/` 中，由通用模块宿主执行。发行资源中的代码随应用受信任；另外安装的代码仍需要用户明确确认信任。浏览器可以查看目录和文档，不能执行 Node 插件。
 

@@ -216,7 +216,9 @@ export function resolvePluginProvider(ref: PluginReference): RegisteredProvider 
 }
 export function expandProviderModels(provider: RegisteredProvider, manifest: ProviderPluginManifest): CatalogModel[] {
   manifest = localizeProviderPluginManifest(manifest);
-  return provider.models.map(rawModel => {
+  const operationIds = new Set(manifest.protocols.map(operation => operation.id));
+  return provider.models.filter(model => manifest.kind !== 'vendor' || !model.protocolModes
+    || Object.values(model.protocolModes).every(operation => operationIds.has(operation))).map(rawModel => {
     const model = localizePluginMetadata(rawModel, manifest.i18n, getLocale());
     if (model.protocolPlugin || (manifest.kind === 'vendor' && model.protocolModes)) {
       const protocolManifest = manifest.kind === 'vendor' ? manifest : allProviderPlugins().find(plugin => plugin.manifest.id === model.protocolPlugin)?.manifest;
