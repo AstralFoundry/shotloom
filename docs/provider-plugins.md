@@ -6,7 +6,7 @@ Shotloom 以厂商插件为安装、启停和更新单位。一个插件同时�
 
 在插件中心选择厂商，点击设置填写 API 地址和 Key。模型出现在相应生成节点的模型选择中；超分、去字幕等工具由插件的能力声明挂到画布工具条和右键菜单。厂商可以提供多个连接用于不同账号，但每个连接下的模型与工具共享凭据。
 
-默认发行 17 个厂商插件、17 个连接和 67 个模型。StarRouter 不再默认发行，源码独立位于 `plugin-packages/vendor.starrouter/`，通过已发布的 npm 包 [`@shotloom/shotloom-plugin-starrouter@1.0.1`](https://www.npmjs.com/package/@shotloom/shotloom-plugin-starrouter) 按需安装，包含 19 个文本、图片、视频、音频模型及 `comfly/1849` 视频超分。普通生成采用声明式请求，超分采用包内 Node runtime，二者使用同一个 `starrouter` 连接。
+默认发行 17 个厂商插件、17 个连接和 68 个模型。StarRouter 不再默认发行，源码独立位于 `plugin-packages/vendor.starrouter/`，通过已发布的 npm 包 [`@shotloom/shotloom-plugin-starrouter@1.0.1`](https://www.npmjs.com/package/@shotloom/shotloom-plugin-starrouter) 按需安装，包含 19 个文本、图片、视频、音频模型及 `comfly/1849` 视频超分。普通生成采用声明式请求，超分采用包内 Node runtime，二者使用同一个 `starrouter` 连接。
 
 面向插件作者的完整操作指南见 [插件开发指南](./plugin-development.md)，涵盖建包、模型、画布工具、图标、调试和发布。
 

@@ -7,6 +7,7 @@ import { createRendererEnv } from './helpers/rendererSsr.mjs';
 for (const [provider, id] of [
   ['starrouter', 'starrouter-wan3.0-video-prime'],
   ['starrouter', 'starrouter-happywan'],
+  ['qwen', 'happywan'],
   ['qwen', 'wan3.0-video'], ['qwen', 'wan3.0-video-prime'],
 ]) test(`${id} 编译四种输入模式并处理任务结果`, async () => {
   const env = await createRendererEnv({ includeStarrouter: true });
@@ -15,9 +16,9 @@ for (const [provider, id] of [
     const { findProviderAdapter } = await env.load('domain/provider/adapters/index');
     const { resolveModelRuntimeContract, getGenerationInputModes } = await env.load('domain/catalog/ModelCatalog');
     const official = provider === 'qwen';
-    const happywan = id === 'starrouter-happywan';
+    const happywan = id === 'happywan' || id === 'starrouter-happywan';
     const raw = official || happywan;
-    const rawPrefix = happywan ? '/aliyun/dashscope' : '';
+    const rawPrefix = happywan && !official ? '/aliyun/dashscope' : '';
     const adapter = findProviderAdapter(provider);
     assert.deepEqual(getGenerationInputModes(id).map((mode) => mode.value), ['firstFrame', 'firstLastFrame', 'reference']);
     const previousSubmit = desktopApi.model.videoGeneration;
