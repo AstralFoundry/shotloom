@@ -1892,7 +1892,7 @@ body.annotation-editor-open .screenshots-textarea {
 .generation-settings-panel section { display: grid; gap: 8px; }
 .generation-settings-panel section > p { margin: 0; color: var(--muted); font-size: var(--text-body-12); line-height: var(--text-body-12--line-height); font-weight: 500; }
 .generation-settings-panel section > p:has(.generation-settings-range) { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.generation-settings-panel .generation-settings-mode-label {
+.generation-settings-panel .generation-settings-segment-label {
   display: grid; min-height: var(--control-height); height: 100%; place-content: center; padding: 4px;
   font-size: var(--text-body-12); line-height: var(--text-body-12--line-height); font-weight: 500;
   white-space: normal; overflow-wrap: anywhere;
@@ -1921,7 +1921,6 @@ body.annotation-editor-open .screenshots-textarea {
 .generation-settings-slider { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
 .generation-settings-slider .ant-slider { flex: 1; margin: 4px 6px; }
 .generation-settings-slider output { min-width: 44px; color: var(--type-primary); font-size: var(--text-body-12); line-height: var(--text-body-12--line-height); font-variant-numeric: tabular-nums; text-align: right; }
-.generation-settings-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .generation-settings-options { display: flex; flex-wrap: wrap; gap: 6px; }
 .generation-settings-options button {
   min-width: 44px; height: var(--control-height-compact); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 0 10px;

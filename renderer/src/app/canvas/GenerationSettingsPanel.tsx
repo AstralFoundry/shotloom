@@ -1,5 +1,5 @@
 import { t } from '@/i18n';
-import { ConfigProvider, InputNumber, Segmented, Select, Slider } from "antd";
+import { ConfigProvider, InputNumber, Segmented, Select, Slider, type SegmentedProps } from "antd";
 import { useState } from "react";
 import {
   aspectRatioStyle,
@@ -16,7 +16,7 @@ import { VoicePickerDialog } from "../components/VoicePickerDialog";
 import type { WorkflowNodeActions } from "./WorkflowCanvas";
 import type { GenerationNodeState } from "./generationNodeState";
 
-const inputModeTheme = {
+const settingsSegmentedTheme = {
   components: {
     Segmented: {
       itemSelectedBg: "var(--brand-accent)",
@@ -24,6 +24,14 @@ const inputModeTheme = {
     },
   },
 };
+
+function SettingsSegmented(props: SegmentedProps<string>) {
+  return (
+    <ConfigProvider theme={settingsSegmentedTheme}>
+      <Segmented {...props} block classNames={{ label: "generation-settings-segment-label" }} />
+    </ConfigProvider>
+  );
+}
 
 /**
  * 参数控件的形状只由目录的 presentation 决定：选项少时用分段按钮或选项块，
@@ -52,16 +60,12 @@ export function GenerationSettingsPanel({
       {inputModes.length > 1 && (
         <section>
           <p>{t("ui.GenerationSettingsPanel.text.9d48527d")}</p>
-          <ConfigProvider theme={inputModeTheme}>
-            <Segmented
-              block
-              aria-label={t("ui.GenerationSettingsPanel.text.9d48527d")}
-              classNames={{ label: "generation-settings-mode-label" }}
-              value={activeInputMode?.value}
-              onChange={(value) => actions.setInputMode(nodeId, String(value))}
-              options={inputModes.map((mode) => ({ value: mode.value, label: mode.label }))}
-            />
-          </ConfigProvider>
+          <SettingsSegmented
+            aria-label={t("ui.GenerationSettingsPanel.text.9d48527d")}
+            {...(activeInputMode ? { value: activeInputMode.value } : {})}
+            onChange={(value) => actions.setInputMode(nodeId, String(value))}
+            options={inputModes.map((mode) => ({ value: mode.value, label: mode.label }))}
+          />
         </section>
       )}
       {params.map((param, paramIndex) => {
@@ -79,17 +83,15 @@ export function GenerationSettingsPanel({
               {groupHeading}
               <section>
                 <p>{param.label}</p>
-                <div className="generation-settings-chips">
-                  <Segmented
-                    size="small"
-                    value={Boolean(current) ? "on" : "off"}
-                    onChange={(value) => onConfigChange(param.key, value === "on")}
-                    options={[
-                      { value: "on", label: t("ui.GenerationSettingsPanel.text.256783b7") },
-                      { value: "off", label: t("ui.CanvasToolbarCustomizeDialog.arialabel.6c14bd7f") },
-                    ]}
-                  />
-                </div>
+                <SettingsSegmented
+                  aria-label={param.label}
+                  value={Boolean(current) ? "on" : "off"}
+                  onChange={(value) => onConfigChange(param.key, value === "on")}
+                  options={[
+                    { value: "on", label: t("ui.GenerationSettingsPanel.text.256783b7") },
+                    { value: "off", label: t("ui.CanvasToolbarCustomizeDialog.arialabel.6c14bd7f") },
+                  ]}
+                />
               </section>
             </div>
           );
