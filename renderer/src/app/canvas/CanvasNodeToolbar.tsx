@@ -20,6 +20,7 @@ import {
   useStore,
 } from "@xyflow/react";
 import { desktopApi } from "../../services/desktopApi.ts";
+import { desktopBridge } from "../../desktop/core.ts";
 import { store } from "../../store/projectStore.ts";
 import { subscribeDomain } from "../../store/domainReactivity.ts";
 import { settingsStore } from "../../store/settingsStore.ts";
@@ -280,6 +281,7 @@ export function CanvasNodeToolbar({
     "idle" | "checking" | "present" | "absent"
   >("idle");
   const [audioSplitRunning, setAudioSplitRunning] = useState(false);
+  const [videoReversePreparing, setVideoReversePreparing] = useState(false);
   const [dragReleaseSettling, setDragReleaseSettling] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const assetTriggerRef = useRef<HTMLButtonElement>(null);
@@ -564,6 +566,16 @@ export function CanvasNodeToolbar({
           title: t("imageReverse.tool.title"),
           onClick: () => actions.createReversePromptNode(node.id),
         };
+      case "video-reverse-prompt":
+        return desktopBridge() ? {
+          title: t("videoReverse.title"),
+          disabled: videoReversePreparing,
+          ...(videoReversePreparing ? { label: t("videoReverse.preparing") } : {}),
+          onClick: () => {
+            setVideoReversePreparing(true);
+            void actions.createVideoReversePromptNode(node.id).finally(() => setVideoReversePreparing(false));
+          },
+        } : null;
       case "history":
         return {
           title: t("imageHistory.tool.title"),

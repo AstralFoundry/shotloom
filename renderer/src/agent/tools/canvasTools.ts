@@ -26,7 +26,7 @@ import {
   canvasWriteFenceFingerprint,
 } from '@/utils/canvasMutationFingerprint.ts';
 import { desktopApi } from '@/services/desktopApi';
-import { videoContactSheet } from './videoContactSheet';
+import { videoContactSheet } from '@/utils/videoContactSheet';
 import type { AgentSectionInput } from '@/services/agentCanvasSections';
 
 function imageDataUrl(bytes: ArrayBuffer) {

@@ -105,9 +105,10 @@ interface MediaProbe {
   height: number;
 }
 
-async function probeWithFfprobe(ffprobe: string, source: string): Promise<MediaProbe | null> {
+async function probeWithFfprobe(ffprobe: string, source: string, localOnly = false): Promise<MediaProbe | null> {
   const result = await captureMediaProcess(ffprobe, [
     '-v', 'error',
+    ...(localOnly ? ['-protocol_whitelist', 'file'] : []),
     '-select_streams', 'v:0',
     '-show_entries', 'stream=width,height',
     '-show_entries', 'format=duration',
@@ -134,8 +135,8 @@ async function probeWithFfprobe(ffprobe: string, source: string): Promise<MediaP
   return duration > 0 || (width > 0 && height > 0) ? { duration, width, height } : null;
 }
 
-async function probeWithFfmpeg(ffmpeg: string, source: string): Promise<MediaProbe> {
-  const result = await captureMediaProcess(ffmpeg, ['-hide_banner', '-i', source])
+async function probeWithFfmpeg(ffmpeg: string, source: string, localOnly = false): Promise<MediaProbe> {
+  const result = await captureMediaProcess(ffmpeg, ['-hide_banner', ...(localOnly ? ['-protocol_whitelist', 'file'] : []), '-i', source])
     .catch(mediaProcessFailure('native.error.700ffa2075', '无法启动媒体探测'));
   const duration = parseDuration(result.stderr);
   const dimensions = parseDimensions(result.stderr);
@@ -149,7 +150,7 @@ async function probeWithFfmpeg(ffmpeg: string, source: string): Promise<MediaPro
   };
 }
 
-async function probeMedia(source: string): Promise<MediaProbe> {
+async function probeMedia(source: string, localOnly = false): Promise<MediaProbe> {
   let ffprobe: string | null = null;
   try {
     ffprobe = await resolveMediaTool('ffprobe');
@@ -157,16 +158,43 @@ async function probeMedia(source: string): Promise<MediaProbe> {
     // 没有 ffprobe 时仍可用 ffmpeg 的流信息得出同一对事实。
   }
   if (ffprobe) {
-    const value = await probeWithFfprobe(ffprobe, source);
+    const value = await probeWithFfprobe(ffprobe, source, localOnly);
     if (value) return value;
   }
-  return probeWithFfmpeg(await resolveMediaTool('ffmpeg'), source);
+  return probeWithFfmpeg(await resolveMediaTool('ffmpeg'), source, localOnly);
 }
 
 defineCommand('file_probe_media', async args => {
   const source = String(args.source ?? '');
   if (!isFile(source)) throw new Error(localizedError('native.error.eb35c63468', {}, '媒体文件不存在'));
   return probeMedia(source);
+});
+
+defineCommand('file_sample_video_frames', async args => {
+  const source = String(args.source ?? '');
+  if (!isFile(source)) throw new Error(localizedError('native.error.f867756ee1', {}, '视频文件不存在'));
+  const { duration, width, height } = await probeMedia(source, true);
+  if (!(duration > 0 && width > 0 && height > 0)) {
+    throw new Error(localizedError('native.error.76ed3ab41a', {}, '无法读取媒体信息'));
+  }
+  const ffmpeg = await resolveMediaTool('ffmpeg');
+  const sampleCount = Math.min(12, Math.max(2, Math.ceil(duration * 2)));
+  const frames: Array<{ seconds: number; dataUrl: string }> = [];
+  for (let index = 0; index < sampleCount; index++) {
+    const seconds = duration * index / sampleCount;
+    const result = await captureMediaProcess(ffmpeg, [
+      '-hide_banner', '-loglevel', 'error', '-protocol_whitelist', 'file',
+      '-ss', seconds.toFixed(6), '-i', source, '-map', '0:V:0', '-an',
+      '-vf', 'scale=512:512:force_original_aspect_ratio=decrease', '-frames:v', '1',
+      '-c:v', 'mjpeg', '-f', 'image2pipe', 'pipe:1',
+    ]).catch(mediaProcessFailure('native.error.bec71471c7', '无法启动视频截帧'));
+    if (!result.ok) throw outputDetailError(result.stderr, 'native.error.22c399361b', '视频截帧失败');
+    if (result.stdout.length) {
+      frames.push({ seconds: Number(seconds.toFixed(3)), dataUrl: `data:image/jpeg;base64,${result.stdout.toString('base64')}` });
+    }
+  }
+  if (!frames.length) throw outputDetailError('', 'native.error.22c399361b', '视频截帧失败');
+  return { duration, frames };
 });
 
 // ---------------------------------------------------------------------------

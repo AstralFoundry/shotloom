@@ -903,6 +903,10 @@ export function createTauriApi(browserFallback: BrowserFallback): BrowserFallbac
       captureVideoFrameToProject: async (source: string, seconds: unknown, preferredName = 'video-frame.png') => command(
         'file:capture-video-frame', source, await uniqueProjectAssetPath(preferredName), seconds,
       ),
+      sampleVideoFrames: (source: string) => invoke<{
+        duration: number;
+        frames: Array<{ seconds: number; dataUrl: string }>;
+      }>('file_sample_video_frames', { source }),
       checksum: (path: string) => command('file:checksum', path),
       getGlobalAssetRoot: () => command('file:global-asset-root'),
       trash: (path: string, projectDirectory?: string) => command('file:trash', path, projectDirectory),

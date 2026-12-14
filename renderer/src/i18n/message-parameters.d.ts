@@ -1212,6 +1212,8 @@ export interface MessageParameters {
   "imageMask.derivedTitle": Record<"name", string | number>;
   "imageEmotion.derivedTitle": Record<"name", string | number>;
   "imageEmotion.livePreview": Record<"label", string | number>;
+  "videoReverse.failed": Record<"error", string | number>;
+  "videoReverse.prompt": Record<"duration" | "times", string | number>;
   "imageHistory.nodeTitle": Record<"name", string | number>;
   "director.workbench.cameraCount": Record<"count", string | number>;
   "director.group.selected": Record<"count", string | number>;

@@ -185,6 +185,7 @@ export interface WorkflowNodeActions {
     faceRect: { x: number; y: number; width: number; height: number };
   }) => boolean;
   createReversePromptNode: (id: string) => boolean;
+  createVideoReversePromptNode: (id: string) => Promise<void>;
 }
 export type WorkflowNodeRenderer = ComponentType<{
   node: WorkflowNodeData;

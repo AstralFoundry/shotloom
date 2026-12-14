@@ -61,6 +61,7 @@ export const NODE_TOOLBAR_TOOLS: Record<NodeToolbarScope, NodeToolDefinition[]> 
     { id: "collect-asset", label: t("assets.collection.collect"), icon: "archive", interaction: "opens_panel" },
   ],
   video: [
+    { id: "video-reverse-prompt", label: t("videoReverse.label"), icon: "scan-text", interaction: "side_effect" },
     { id: "collect-asset", label: t("assets.collection.collect"), icon: "archive", interaction: "opens_panel" },
     { id: "clip", label: t("ui.videoEditorActions.text.801f1d23"), icon: "scissors", interaction: "side_effect" },
     { id: "extract-frame", label: t("ui.canvasNodeToolbar.label.4ee06a4b"), icon: "camera", interaction: "opens_mode" },
@@ -78,7 +79,7 @@ export const NODE_TOOLBAR_DEFAULT_PINNED: Record<NodeToolbarScope, string[]> = {
   text: ["copy-text", "collect-asset", "mention-node", "expand-text"],
   image: ["crop", "annotate", "split-grid", "watermark", "angle", "lighting", "mask-edit", "emotion", "reverse-prompt", "history", "collect-asset"],
   audio: ["collect-asset"],
-  video: ["clip", "extract-frame", "extract-audio", "collect-asset"],
+  video: ["clip", "video-reverse-prompt", "extract-frame", "extract-audio", "collect-asset"],
 };
 
 export const CANVAS_TOOLBAR_LAYOUT_VERSION = 1;

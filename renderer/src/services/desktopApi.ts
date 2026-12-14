@@ -325,6 +325,12 @@ function createBrowserFallback() {
       captureVideoFrameToProject: async () => {
         throw new Error(t("errors.aca0018390"));
       },
+      sampleVideoFrames: async (_source: string): Promise<{
+        duration: number;
+        frames: Array<{ seconds: number; dataUrl: string }>;
+      }> => {
+        throw new Error(t("errors.aca0018390"));
+      },
       checksum: async () => ({ checksum: '', checksumAlgorithm: 'sha256', size: 0 }),
       getGlobalAssetRoot: async () => 'browser/local-asset-library/blobs',
       trash: async (_path: string, _projectDirectory?: string) => ({ ok: false, error: t("browser.unsupported.trash") }),

@@ -2,6 +2,7 @@ export type VideoFramePreview = { seconds: number; dataUrl: string };
 
 /** Compose actual decoded frames; the caption belongs to the frame it describes. */
 export async function videoContactSheet(frames: VideoFramePreview[]): Promise<string> {
+  if (!frames.length) throw new Error('No decoded video frames');
   const dense = frames.length > 16;
   const columns = Math.min(frames.length, dense ? 6 : 4);
   const rows = Math.ceil(frames.length / columns);
