@@ -131,8 +131,7 @@ test('侧栏开合不因分组标题改变按钮纵向位置', () => {
 test('顶部栏不占布局高度并提供窄窗口拖拽区域', () => {
   assert.match(styles, /\.app-shell \{[\s\S]*?display:\s*block/);
   assert.match(styles, /\.topbar \{[\s\S]*?position:\s*absolute/);
-  assert.match(topbar, /className="window-drag-strip" data-tauri-drag-region/);
-  assert.doesNotMatch(topbar, /className=\{`topbar[^>]+data-tauri-drag-region/);
+  assert.match(topbar, /className="window-drag-strip"\s*\/>/);
   assert.match(styles, /\.topbar \{[^}]*-webkit-app-region:\s*no-drag/);
   assert.match(styles, /\.window-drag-strip \{[^}]*height:\s*5px;[^}]*pointer-events:\s*auto;[^}]*-webkit-app-region:\s*drag/);
   assert.match(styles, /\.workspace \{[\s\S]*?height:\s*100%/);

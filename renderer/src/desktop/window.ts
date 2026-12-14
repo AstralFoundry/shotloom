@@ -1,7 +1,7 @@
 import { desktopBridge } from './core.ts';
 
 /**
- * 当前窗口的能力集，对应 tauriApi 里实际用到的 `getCurrentWindow()` 方法。
+ * 当前桌面窗口的能力集。
  * 关闭请求先由主进程拦下，再交给渲染进程决定：只有 `destroy()` 会真正关闭。
  */
 

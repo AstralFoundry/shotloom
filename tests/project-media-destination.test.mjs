@@ -8,7 +8,7 @@ const calls = [];
 before(async () => {
   env = await createRendererEnv({ storage: new Map(), withWindow: true });
   ({ store } = await env.load('store/projectStore'));
-  const { createTauriApi } = await env.load('services/tauriApi');
+  const { createElectronApi } = await env.load('services/electronApi');
   installDesktopBridge({
     invoke: async (command, args) => {
       calls.push({ command, args });
@@ -17,7 +17,7 @@ before(async () => {
       return null;
     },
   });
-  api = createTauriApi({});
+  api = createElectronApi({});
 });
 after(async () => env?.dispose());
 

@@ -252,8 +252,8 @@ test('模型网关的普通 IPC 和流式错误事件均翻译显式信封，保
       }
       throw new Error(`Unexpected test command: ${command}`);
     } });
-    const { createTauriApi } = await instance.load('services/tauriApi');
-    const api = createTauriApi({});
+    const { createElectronApi } = await instance.load('services/electronApi');
+    const api = createElectronApi({});
     const expected = `The model network request failed: ${rawDetail}`;
     await assert.rejects(api.model.chatCompletion({}), { message: expected });
     await assert.rejects(api.model.chatCompletionStream({}), { message: expected });

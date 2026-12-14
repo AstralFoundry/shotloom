@@ -18,7 +18,7 @@ for(const file of [...walk('electron'),...walk('harness/host/src')]) {
   if(!sqlAllowed.has(file) && !harnessSql.test(file) && /\b(?:db|connection)\.(?:prepare|exec)\s*\(|\.prepare\(\s*[`'"]|\.exec\(\s*[`'"]|\bsql\.raw\s*\(/.test(source)) failures.push(`${file}: raw SQL outside migrations/connection adapter`);
   if(!file.includes('/db/') && !file.includes('/crud/') && !sqlAllowed.has(file) && !ormAllowed.has(file) && /::Entity::|\.orm\.(select|insert|update|delete)\(/.test(source)) failures.push(`${file}: ORM access outside the storage layer`);
 }
-for(const file of ['renderer/src/services/tauriApi.ts','renderer/src/services/clipSnapshotStore.ts','renderer/src/app/editor/openReel/ClipStudioRuntimeHost.tsx']) {
+for(const file of ['renderer/src/services/electronApi.ts','renderer/src/services/clipSnapshotStore.ts','renderer/src/app/editor/openReel/ClipStudioRuntimeHost.tsx']) {
   const source=readFileSync(file,'utf8');
   if(/localStorage|project\.shotloom\.json|\.shotloom\/editors/.test(source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,''))) failures.push(`${file}: desktop business storage bypasses SQLite`);
 }

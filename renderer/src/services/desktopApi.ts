@@ -2,7 +2,7 @@ import { isBrowserFile, readBrowserFile, saveBrowserFile } from './browserFileSt
 import { createBrowserProviderPlugins } from './browserProviderPlugins';
 import { t } from '../i18n/index.ts';
 import { projectCoverSource } from '../utils/projectCover';
-import { createTauriApi } from './tauriApi';
+import { createElectronApi } from './electronApi';
 import { withBuiltInSkills, withoutBuiltInSkills } from './builtInSkills';
 import { withBuiltInRecipes, withoutBuiltInRecipes } from './builtInRecipes';
 import { defaultGenerationModel } from '@/config/defaultGenerationModels';
@@ -494,4 +494,4 @@ function createBrowserFallback() {
 const browserFallback = createBrowserFallback();
 const isDesktop = typeof window !== 'undefined' && Boolean(window.shotloomDesktop);
 
-export const desktopApi = isDesktop ? createTauriApi(browserFallback) : browserFallback;
+export const desktopApi = isDesktop ? createElectronApi(browserFallback) : browserFallback;

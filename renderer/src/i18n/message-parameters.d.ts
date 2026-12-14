@@ -205,11 +205,11 @@ export interface MessageParameters {
   "native.error.0210358dbb": Record<"error", string | number>;
   "native.error.8a906c47f1": Record<"error", string | number>;
   "native.error.ce2017d5e1": Record<"error", string | number>;
-  "ui.tauriApi.text.0de5a0f2": Record<"value0", string | number>;
-  "ui.tauriApi.text.d0c4009c": Record<"value0", string | number>;
-  "ui.tauriApi.text.3544d3dc": Record<"value0", string | number>;
-  "ui.tauriApi.text.939c904b": Record<"value0", string | number>;
-  "ui.tauriApi.text.992acac3": Record<"value0", string | number>;
+  "ui.electronApi.text.0de5a0f2": Record<"value0", string | number>;
+  "ui.electronApi.text.d0c4009c": Record<"value0", string | number>;
+  "ui.electronApi.text.3544d3dc": Record<"value0", string | number>;
+  "ui.electronApi.text.939c904b": Record<"value0", string | number>;
+  "ui.electronApi.text.992acac3": Record<"value0", string | number>;
   "native.error.e9f40671ae": Record<"error", string | number>;
   "native.error.fdb7a33db2": Record<"error", string | number>;
   "native.error.140a8961f2": Record<"name" | "executable", string | number>;

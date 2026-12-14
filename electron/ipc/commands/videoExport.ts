@@ -4,8 +4,7 @@ import { exportVideoEditorProject, parseVideoEditorProject } from '../../core/vi
 
 /**
  * 剪辑导出 IPC：file_export_video_project。
- * 对应 src-tauri/src/commands/video_export.rs；命令名与参数形状（requestId/target/project）
- * 沿用 Tauri 契约，渲染进程 services/tauriApi.ts 不需要改映射。
+ * 命令名与参数形状（requestId/target/project）由渲染进程的 Electron 适配器使用。
  *
  * 取消不在这里另注册命令：Rust 的导出与其它长时媒体任务共用 media_task_cancel +
  * requestId 登记表，Electron 侧同一份登记表在 core/media.ts（media_task_cancel 由媒体命令模块拥有）。

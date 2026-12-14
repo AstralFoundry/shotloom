@@ -1,7 +1,7 @@
 import { desktopBridge } from './core.ts';
 
 /**
- * 原生事件订阅，返回取消函数。与 Tauri `listen` 的调用方式一致：
+ * 原生事件订阅，返回取消函数：
  * handler 收到 `{ payload }`，取消函数在组件卸载时调用。
  */
 

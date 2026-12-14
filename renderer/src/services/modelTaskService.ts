@@ -112,7 +112,7 @@ export async function pollRemoteGenerationTask({
  * 取消远程生成任务。
  *
  * 同步（非 async）模型请求由调用方通过 AbortSignal 中止，AbortSignal 会一路传到
- * Tauri 的 generation_request，由 Rust 端 generation_cancel 终止上游 HTTP 请求。
+ * 桌面网关，由主进程的 generation_cancel 终止上游 HTTP 请求。
  *
  * 异步任务（remoteTaskId 非空）只能在目录声明了 cancel 端点时才能通知上游；
  * 协议未声明 cancelEndpoint 时返回 false，让调用方如实

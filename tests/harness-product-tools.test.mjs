@@ -213,7 +213,7 @@ test('canvas and editor all receive video frame tool with file path and contact 
 test('editor receives supported OpenReel schemas and retains approval and node boundaries', async () => {
   const api = (await env.load('services/desktopApi')).desktopApi;
   const platform = api.platform;
-  api.platform = 'tauri';
+  api.platform = process.platform;
   const native = (await env.load('agent/core/openReelTools')).openReelAgentTools;
   const { binding, catalog } = fixture('editor-primary', 'native-clip');
   projects.store.project.nodes.push({ id: 'native-clip', type: 'videoEditor', title: 'Native editor' });
@@ -276,7 +276,7 @@ test('unsupported backends stay hidden and stale desktop calls cannot run after 
   let dispatched = 0;
   let release;
   try {
-    api.platform = 'tauri';
+    api.platform = process.platform;
     const { binding, catalog } = fixture('editor-primary', 'supported-tools');
     projects.store.project.nodes.push({ id: binding.nodeId, type: 'videoEditor' });
     release = registerActiveVideoEditor({ projectKey: binding.projectKey, nodeId: binding.nodeId,
@@ -315,7 +315,7 @@ test('unsupported backends stay hidden and stale desktop calls cannot run after 
     const unlocked = tools.productToolCatalog(binding);
     assert.deepEqual(unlocked.find(tool => tool.name === 'openreel_bake_creation_asset').parameters.properties.includeGltf.enum, [false]);
     await assert.rejects(tools.executeProductRequest(request(binding, 'openreel_bake_creation_asset', { assetId: 'asset', includeGltf: true }, { approvedByHarness: true })), /includeGltf/);
-    api.platform = 'tauri';
+    api.platform = process.platform;
     assert.ok(tools.productToolCatalog(binding).some(tool => tool.name === 'openreel_export_video'));
   } finally { release?.(); api.platform = platform; }
 });

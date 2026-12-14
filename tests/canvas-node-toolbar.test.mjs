@@ -17,7 +17,7 @@ const styles = ['canvas.css', 'media-overlays.css']
   .join('\n');
 const adapter = readSource('renderer/src/app/adapters/canvasAdapter.ts')
   + readSource('renderer/src/app/adapters/canvas/canvasMediaActions.ts');
-const api = readSource('renderer/src/services/tauriApi.ts');
+const api = readSource('renderer/src/services/electronApi.ts');
 const browserApi = readSource('renderer/src/services/desktopApi.ts');
 const mediaCommands = readSource('electron/ipc/commands/media.ts');
 const mediaCore = readSource('electron/core/media.ts');

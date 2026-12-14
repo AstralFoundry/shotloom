@@ -3,19 +3,19 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readSource } from './helpers/sourceContract.mjs';
 
-const tauriApi = readSource('renderer/src/services/tauriApi.ts');
+const electronApi = readSource('renderer/src/services/electronApi.ts');
 const projectStore = readSource('renderer/src/store/projectStore.ts');
 const projectCommands = readSource('electron/ipc/commands/project.ts');
 const projectMain = readSource('electron/main.ts');
 const zipCore = readSource('electron/core/zip.ts');
 
 test('项目导出连接保存对话框与原生 ZIP 命令', () => {
-  assert.match(tauriApi, /case 'project:export-package': return invoke\('project_export_package'/);
-  assert.match(tauriApi, /return `\$\{base\}\.shotloom-project\.zip`/);
-  assert.match(tauriApi, /exportPackage: exportProjectPackage/);
-  assert.match(tauriApi, /importPackage: importProjectPackage/);
-  assert.doesNotMatch(tauriApi, /exportPackage: unsupported\('项目 ZIP 导出'\)/);
-  assert.doesNotMatch(tauriApi, /importPackage: unsupported\('项目 ZIP 导入'\)/);
+  assert.match(electronApi, /case 'project:export-package': return invoke\('project_export_package'/);
+  assert.match(electronApi, /return `\$\{base\}\.shotloom-project\.zip`/);
+  assert.match(electronApi, /exportPackage: exportProjectPackage/);
+  assert.match(electronApi, /importPackage: importProjectPackage/);
+  assert.doesNotMatch(electronApi, /exportPackage: unsupported\('项目 ZIP 导出'\)/);
+  assert.doesNotMatch(electronApi, /importPackage: unsupported\('项目 ZIP 导入'\)/);
   assert.match(projectStore, /exportPackage\?\.\(project\.projectDir, project\.name\)/);
 });
 

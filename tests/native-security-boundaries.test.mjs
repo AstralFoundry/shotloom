@@ -40,7 +40,7 @@ test('the renderer has no shell permission and opens paths only through the guar
   assert.equal(dependencies['@tauri-apps/plugin-shell'], undefined);
   assert.equal(dependencies['@tauri-apps/cli'], undefined);
   const api = readSources([
-    'renderer/src/services/tauriApi.ts',
+    'renderer/src/services/electronApi.ts',
     'electron/ipc/commands/files.ts',
   ]);
   assert.doesNotMatch(api, /@tauri-apps\/plugin-shell/);

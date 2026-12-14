@@ -1,8 +1,7 @@
 import type { ShotloomDesktopBridge } from './types.ts';
 
 /**
- * 桌面桥的渲染进程入口。形状沿用 Tauri 的 `invoke` / `Channel` / `convertFileSrc`，
- * 但底层是 Electron preload 暴露的 `window.shotloomDesktop`。
+ * 桌面桥的渲染进程入口，底层是 Electron preload 暴露的 `window.shotloomDesktop`。
  */
 
 export type InvokeArgs = Record<string, unknown>;
@@ -21,7 +20,7 @@ const channelMarker = '__shotloomChannel';
 let channelSequence = 0;
 
 /**
- * Tauri Channel 的对等物：消息回调留在渲染进程，preload 只按 id 把消息转回来，
+ * 消息回调留在渲染进程，preload 只按 id 把消息转回来，
  * 因此 `invoke` 的参数里只需要传一个可序列化的 id。
  */
 export class Channel<T = unknown> {

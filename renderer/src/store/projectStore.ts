@@ -3,7 +3,7 @@ import { t } from '@/i18n';
 import { isRecord } from '@/utils/typeGuards';
 import { isActiveTaskStatus } from '@/domain/tasks/TaskStatus';
 import { projectCoverSource } from '@/utils/projectCover';
-import { bindProjectSource } from '@/services/tauriApi';
+import { bindProjectSource } from '@/services/electronApi';
 import { projectOperationBlockReason } from '@/services/projectOperationGuards';
 import { reconcilePendingProjectAssets } from '@/services/projectAssetCleanup';
 // 项目状态是数据库回执中的领域记录：recent/clone/desktopApi 回执都按 AnyRecord 进出，

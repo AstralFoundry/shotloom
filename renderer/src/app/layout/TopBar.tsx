@@ -9,7 +9,7 @@ export function TopBar({ platform }: TopBarProps) {
     <header
       className={`topbar${platform === "darwin" ? " is-mac" : ""}`}
     >
-      <div className="window-drag-strip" data-tauri-drag-region />
+      <div className="window-drag-strip" />
       <div className="user-tools">
         {platform === "win32" && <WindowControls />}
       </div>

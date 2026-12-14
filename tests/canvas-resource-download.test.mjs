@@ -4,7 +4,7 @@ import test from 'node:test';
 import { readSource } from './helpers/sourceContract.mjs';
 
 const adapter = readSource('renderer/src/app/adapters/canvasAdapter.ts');
-const api = readSource('renderer/src/services/tauriApi.ts');
+const api = readSource('renderer/src/services/electronApi.ts');
 const fallback = readSource('renderer/src/services/desktopApi.ts');
 const toolbar = readSource('renderer/src/app/canvas/BottomModeBar.tsx');
 

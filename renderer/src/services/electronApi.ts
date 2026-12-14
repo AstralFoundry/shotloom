@@ -29,11 +29,10 @@ import { resourceFileDialogFilters } from '@/utils/resourceFileTypes.ts';
 import type { JsonObject } from './agentTypes';
 
 // ---------------------------------------------------------------------------
-// 类型契约：只描述本文件真正读写的字段，形状与 src-tauri 的 serde 定义对齐
-// （camelCase），不做任何运行时转换。
+// 类型契约只描述 IPC 实际读写的字段，不做运行时转换。
 // ---------------------------------------------------------------------------
 
-/** command() 支持的原生通道；每个字面量对应 src-tauri 的一个 #[tauri::command]。 */
+/** command() 支持的原生通道。 */
 type CommandChannel =
   | 'clipboard:stage-workflow'
   | 'clipboard:read-staged-sentinel'
@@ -155,7 +154,7 @@ interface ImagePreviewJob {
   task: () => Promise<ArrayBuffer>;
 }
 
-// 生成网关：与 generation_gateway.rs 的 GenerationRequest / GenerationDownload 一致。
+// 生成网关请求与下载契约。
 // 渲染进程只发送 providerId 和端点元信息，凭据与 baseUrl 一律由 Rust 注入。
 interface ModelRequestBody extends NativeRecord {
   __providerId?: string | undefined;
@@ -363,7 +362,7 @@ const command = (channel: CommandChannel, ...args: unknown[]): Promise<unknown> 
     case 'file:path-exists': return invoke('file_path_exists', { path: args[0] });
     case 'file:checksum': return invoke('file_checksum', { path: args[0] });
     case 'file:resolve-unique-path': return invoke('file_resolve_unique_path', { directory: args[0], name: args[1] });
-    default: return Promise.reject(new Error(t("ui.tauriApi.text.0de5a0f2", { value0: channel })));
+    default: return Promise.reject(new Error(t("ui.electronApi.text.0de5a0f2", { value0: channel })));
   }
 };
 
@@ -418,11 +417,11 @@ function rasterizeImageDataUrl(dataUrl: string, width = 512, height = 512) {
       canvas.width = Math.max(1, Math.round(Number(width) || image.naturalWidth || 512));
       canvas.height = Math.max(1, Math.round(Number(height) || image.naturalHeight || 512));
       const context = canvas.getContext('2d');
-      if (!context) return reject(new Error(t("ui.tauriApi.text.697b1eb0")));
+      if (!context) return reject(new Error(t("ui.electronApi.text.697b1eb0")));
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
       resolve(canvas.toDataURL('image/png'));
     };
-    image.onerror = () => reject(new Error(t("ui.tauriApi.text.6dcbf81c")));
+    image.onerror = () => reject(new Error(t("ui.electronApi.text.6dcbf81c")));
     image.src = dataUrl;
   });
 }
@@ -432,7 +431,7 @@ async function materializeVideoProjectAssets(project: unknown): Promise<Serializ
   try {
     prepared = JSON.parse(JSON.stringify(project));
   } catch (cause) {
-    throw new Error(t("ui.tauriApi.text.d0c4009c", { value0: cause instanceof Error ? cause.message : String(cause) }));
+    throw new Error(t("ui.electronApi.text.d0c4009c", { value0: cause instanceof Error ? cause.message : String(cause) }));
   }
   for (const asset of prepared?.assets || []) {
     if (asset.type !== 'image' || asset.sourceFile || !String(asset.sourceUrl || '').startsWith('data:image/')) continue;
@@ -448,7 +447,7 @@ async function materializeVideoProjectAssets(project: unknown): Promise<Serializ
       false,
     );
     asset.sourceFile = result?.path || '';
-    if (!asset.sourceFile) throw new Error(t("ui.tauriApi.text.3544d3dc", { value0: String(asset.name || asset.id) }));
+    if (!asset.sourceFile) throw new Error(t("ui.electronApi.text.3544d3dc", { value0: String(asset.name || asset.id) }));
   }
   return prepared;
 }
@@ -518,7 +517,7 @@ async function writeBytes(path: string, bytes: ArrayBuffer | Uint8Array, append 
 
 async function uniqueProjectAssetPath(preferredName = 'resource.bin'): Promise<string> {
   const assetRoot = projectAssetRoot();
-  if (!assetRoot) throw new Error(t("ui.tauriApi.text.c090e133"));
+  if (!assetRoot) throw new Error(t("ui.electronApi.text.c090e133"));
   return commandJson<string>('file:resolve-unique-path', assetRoot, preferredName);
 }
 
@@ -544,7 +543,7 @@ async function exportProjectPackage(directory: string, name = '') {
 
 async function importProjectPackage(targetRoot: string) {
   const source = await openDialog({
-    title: t("ui.tauriApi.text.3015ae0e"),
+    title: t("ui.electronApi.text.3015ae0e"),
     multiple: false,
     directory: false,
     filters: [{ name: 'Shotloom Project', extensions: ['zip'] }],
@@ -629,13 +628,13 @@ async function invokeGeneration(
   };
   if (abortSignal?.aborted) {
     cancel();
-    throw new DOMException(t("ui.tauriApi.text.f25ccd81"), 'AbortError');
+    throw new DOMException(t("ui.electronApi.text.f25ccd81"), 'AbortError');
   }
   abortSignal?.addEventListener('abort', cancel, { once: true });
   try {
     return await invoke<GenerationResponse>(commandName, { request });
   } catch (error) {
-    if (abortSignal?.aborted) throw new DOMException(t("ui.tauriApi.text.f25ccd81"), 'AbortError');
+    if (abortSignal?.aborted) throw new DOMException(t("ui.electronApi.text.f25ccd81"), 'AbortError');
     throw error;
   } finally {
     if (cancelRetry) window.clearTimeout(cancelRetry);
@@ -662,8 +661,8 @@ async function modelRequest(path: string, body: ModelRequestBody | undefined, {
       __responseContentType: response.contentType || '',
     }
     : parseModelResponseText(response.body);
-  if (responseEncoding === 'binary' && !data.__responseBodyBase64) throw new Error(t("ui.tauriApi.text.533f8c36"));
-  if (!data) throw new Error(t("ui.tauriApi.text.4f183c31"));
+  if (responseEncoding === 'binary' && !data.__responseBodyBase64) throw new Error(t("ui.electronApi.text.533f8c36"));
+  if (!data) throw new Error(t("ui.electronApi.text.4f183c31"));
   return data;
 }
 
@@ -714,7 +713,7 @@ async function modelStreamRequest(path: string, body: ModelRequestBody, onTextDe
     if (accumulator.eventCount) return accumulator.result();
     // 没有解析出 SSE 事件时用网关回执的完整 body 兜底；pending 只保留最后一个未换行的片段。
     const data = parseModelResponseText(response.body || pending);
-    if (!data) throw new Error(t("ui.tauriApi.text.4f183c31"));
+    if (!data) throw new Error(t("ui.electronApi.text.4f183c31"));
     if (protocol !== 'openai-chat-completions') return normalizeProtocolResponse(protocol, data, onTextDelta);
     const content = data?.choices?.[0]?.message?.content;
     if (typeof content === 'string' && content) onTextDelta?.(content);
@@ -736,17 +735,16 @@ async function modelStreamRequest(path: string, body: ModelRequestBody, onTextDe
  */
 interface BrowserFallback { [key: string]: any; }
 
-export function createTauriApi(browserFallback: BrowserFallback): BrowserFallback {
-  // 仅在确认 Tauri 环境后才读取当前窗口。模块也会被浏览器预览和契约测试导入，
-  // 顶层调用 getCurrentWindow 会让非 Tauri 环境在初始化阶段直接崩溃。
+export function createElectronApi(browserFallback: BrowserFallback): BrowserFallback {
+  // 浏览器预览也会导入本模块，不能在模块顶层读取原生窗口。
   const currentWindow = getCurrentWindow();
   let pendingUpdate: Update | null = null;
   let pendingUpdateDownloaded = false;
   let updateOperationGeneration = 0;
-  const unsupported = (feature: string) => async () => { throw new Error(t("ui.tauriApi.text.939c904b", { value0: feature })); };
+  const unsupported = (feature: string) => async () => { throw new Error(t("ui.electronApi.text.939c904b", { value0: feature })); };
   const projectDialog = async (directoryOnly = false) => {
     const selected = await openDialog({
-      title: directoryOnly ? t("ui.tauriApi.text.6f5750ae") : t("ui.tauriApi.text.f157254b"),
+      title: directoryOnly ? t("ui.electronApi.text.6f5750ae") : t("ui.electronApi.text.f157254b"),
       directory: directoryOnly,
       multiple: false,
       recursive: directoryOnly,
@@ -799,7 +797,7 @@ export function createTauriApi(browserFallback: BrowserFallback): BrowserFallbac
     },
     project: {
       ...browserFallback.project,
-      selectParent: () => openDialog({ title: t("ui.tauriApi.text.11ba8b10"), directory: true, recursive: true }),
+      selectParent: () => openDialog({ title: t("ui.electronApi.text.11ba8b10"), directory: true, recursive: true }),
       createFolder: (parent: string, name: string) => command('project:create-folder', parent, name),
       createLibraryFolder: (parent: string, name: string) => command('project:create-library-folder', parent, name),
       renameEntry: (path: string, name: string) => command('project:rename-entry', path, name),
@@ -812,7 +810,7 @@ export function createTauriApi(browserFallback: BrowserFallback): BrowserFallbac
       snapshotRead: (directory: string, id: string) => command('project:snapshot-read', directory, id),
       getDefaultRoot: () => command('project:get-default-root'),
       ensureRoot: (root: string) => command('project:ensure-root', root),
-      selectRoot: () => openDialog({ title: t("ui.tauriApi.text.15bcf5e5"), directory: true, recursive: true }),
+      selectRoot: () => openDialog({ title: t("ui.electronApi.text.15bcf5e5"), directory: true, recursive: true }),
       listRoot: (root: string) => command('project:list-root', root),
       openDialog: () => projectDialog(false),
       openFolderDialog: () => projectDialog(true),
@@ -835,7 +833,7 @@ export function createTauriApi(browserFallback: BrowserFallback): BrowserFallbac
       onCloneProgress: () => () => {},
       exportPackage: exportProjectPackage,
       importPackage: importProjectPackage,
-      exportLibraryFolder: unsupported(t("ui.tauriApi.text.afb2fe48")),
+      exportLibraryFolder: unsupported(t("ui.electronApi.text.afb2fe48")),
       migrateRoot: async (projects: unknown, root: unknown) => ({ projects, root, recent: projects }),
     },
     recent: {
@@ -858,7 +856,7 @@ export function createTauriApi(browserFallback: BrowserFallback): BrowserFallbac
         const filters = resourceFileDialogFilters(resourceType);
         const resourceLabel = filters?.[0]?.name || t("ui.ResourcePreview.text.c5ca3950");
         const path = await openDialog({
-          title: t("ui.tauriApi.text.992acac3", { value0: resourceLabel }),
+          title: t("ui.electronApi.text.992acac3", { value0: resourceLabel }),
           multiple: false,
           directory: false,
           ...(filters ? { filters } : {}),
@@ -956,7 +954,7 @@ export function createTauriApi(browserFallback: BrowserFallback): BrowserFallbac
       exportVideoProject: async (project: unknown, defaultName = 'video-project.mp4', requestId = '') => {
         const selected = await saveDialog({
           defaultPath: defaultName,
-          filters: [{ name: t("ui.tauriApi.text.bc3f7306"), extensions: ['mp4'] }],
+          filters: [{ name: t("ui.electronApi.text.bc3f7306"), extensions: ['mp4'] }],
         });
         if (!selected) return null;
         const path = String(selected).toLowerCase().endsWith('.mp4') ? selected : `${selected}.mp4`;
@@ -966,10 +964,10 @@ export function createTauriApi(browserFallback: BrowserFallback): BrowserFallbac
         const target = await uniqueProjectAssetPath(preferredName);
         return command('file:export-video-project', target, await materializeVideoProjectAssets(project), requestId);
       },
-      trimVideo: unsupported(t("ui.tauriApi.text.e6104933")),
+      trimVideo: unsupported(t("ui.electronApi.text.e6104933")),
       concatVideos: async (sources: unknown, options: unknown = {}) => {
         if (!Array.isArray(sources) || sources.length < 2) {
-          throw new Error(t("ui.tauriApi.text.f6df00df"));
+          throw new Error(t("ui.electronApi.text.f6df00df"));
         }
         return command(
           'file:concat-videos',
@@ -1021,7 +1019,7 @@ export function createTauriApi(browserFallback: BrowserFallback): BrowserFallbac
         });
         if (!source) return null;
         const target = projectAssetRoot();
-        if (!target) throw new Error(t("ui.tauriApi.text.c090e133"));
+        if (!target) throw new Error(t("ui.electronApi.text.c090e133"));
         return command('file:import-resource-package', source, target);
       },
       exportFilesPackage: async (paths: string[] = [], name = 'selected-assets') => {
@@ -1061,7 +1059,7 @@ export function createTauriApi(browserFallback: BrowserFallback): BrowserFallbac
       setGlobal: async (storage: GlobalStorageRecord) => withBuiltInRecipes(await commandJson<GlobalStorageRecord>('storage:set', 'recipes', withoutBuiltInRecipes(storage))),
     },
     settings: {
-      // Tauri settings must be sourced exclusively from the native store. Merging the
+      // Desktop settings must be sourced exclusively from the native store. Merging the
       // browser fallback here used to leak values such as `browser/projects` into the
       // desktop app and made real projects resolve relative to the dev working dir.
       get: () => commandJson<SettingsRecord>('settings:get'),
@@ -1109,7 +1107,7 @@ export function createTauriApi(browserFallback: BrowserFallback): BrowserFallbac
         }
       },
       download: async (onProgress?: (progress: UpdateDownloadProgress) => void) => {
-        if (!pendingUpdate) return { ok: false, error: t("ui.tauriApi.text.6338983e") };
+        if (!pendingUpdate) return { ok: false, error: t("ui.electronApi.text.6338983e") };
         const operationGeneration = ++updateOperationGeneration;
         const update = pendingUpdate;
         let received = 0;
@@ -1132,7 +1130,7 @@ export function createTauriApi(browserFallback: BrowserFallback): BrowserFallbac
             });
           });
           if (operationGeneration !== updateOperationGeneration || update !== pendingUpdate) {
-            return { ok: false, cancelled: true, error: t("ui.tauriApi.text.ffe58dd8") };
+            return { ok: false, cancelled: true, error: t("ui.electronApi.text.ffe58dd8") };
           }
           pendingUpdateDownloaded = true;
           return {
@@ -1145,7 +1143,7 @@ export function createTauriApi(browserFallback: BrowserFallback): BrowserFallbac
           };
         } catch (error) {
           if (operationGeneration !== updateOperationGeneration) {
-            return { ok: false, cancelled: true, error: t("ui.tauriApi.text.ffe58dd8") };
+            return { ok: false, cancelled: true, error: t("ui.electronApi.text.ffe58dd8") };
           }
           return { ok: false, error: errorMessage(error) };
         }
@@ -1199,7 +1197,7 @@ export function createTauriApi(browserFallback: BrowserFallback): BrowserFallbac
       },
       executeRestart: async () => {
         if (!pendingUpdate || !pendingUpdateDownloaded) {
-          return { ok: false, error: t("ui.tauriApi.text.3813a9ee") };
+          return { ok: false, error: t("ui.electronApi.text.3813a9ee") };
         }
         try {
           await pendingUpdate.install();
@@ -1210,6 +1208,6 @@ export function createTauriApi(browserFallback: BrowserFallback): BrowserFallbac
         }
       },
     },
-    notifyTask: async () => ({ shown: false, reason: 'tauri-notification-plugin-not-installed' }),
+    notifyTask: async () => ({ shown: false, reason: 'desktop-notifications-unavailable' }),
   };
 }

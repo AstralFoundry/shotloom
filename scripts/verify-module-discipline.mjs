@@ -50,7 +50,7 @@ const ZUSTAND_STORE_EXCEPTIONS = new Set(['store/notificationStore.ts']);
 
 // AGENTS.md 把厂商协议连同提交/轮询交给 domain/provider/adapters，因此适配器必须能调用原生
 // IPC 边界。这里只放行这两个传输模块，domain 仍然不能依赖 services 里的其它任何模块。
-const TRANSPORT_BOUNDARY = new Set(['desktopApi', 'tauriApi']);
+const TRANSPORT_BOUNDARY = new Set(['desktopApi', 'electronApi']);
 const TRANSPORT_ALLOWED_FROM = new Set(['domain']);
 
 // vendored 世界引擎保留上游源码，只能通过自己的 HTML 入口以 iframe 运行，产品侧唯一的

@@ -4,7 +4,7 @@ import test from 'node:test';
 import { readLocalizedSource as readSource } from './helpers/sourceContract.mjs';
 const viewer = readSource('renderer/src/app/components/MediaViewer.tsx');
 const styles = readSource('renderer/styles/media-overlays.css');
-const api = readSource('renderer/src/services/tauriApi.ts');
+const api = readSource('renderer/src/services/electronApi.ts');
 const overlay = readSource('renderer/src/app/store/overlayStore.ts');
 test('放大预览的文件夹按钮在系统文件夹中定位原图', () => {
   assert.match(viewer, /在 Finder 中打开/); assert.match(viewer, /desktopApi\.file\.showItemInFolder/);

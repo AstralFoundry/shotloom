@@ -1,8 +1,7 @@
 import { desktopBridge } from './core.ts';
 
 /**
- * 更新检查的对等物。Tauri 的 `Update` 对象有 version/body/close/download/install，
- * 这里保持同一组成员，让 tauriApi 的更新流程代码可以原样复用。
+ * 桌面更新的检查、下载和安装接口。
  */
 
 export interface UpdateDownloadEvent {

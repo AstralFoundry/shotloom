@@ -1,6 +1,5 @@
 /**
- * preload 暴露给渲染进程的原生桥类型。刻意保持与 Tauri 桌面桥同形，
- * 业务代码只依赖这一份契约，不再直接 import @tauri-apps/*。
+ * preload 暴露给渲染进程的原生桥类型，业务代码只依赖这一份契约。
  */
 
 export interface DesktopInvokeArgs { [key: string]: unknown }

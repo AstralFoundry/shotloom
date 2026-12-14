@@ -6,7 +6,7 @@ import { readSource } from './helpers/sourceContract.mjs';
 const read = (path) => readSource(path);
 
 test('画布模型请求统一进入原生 Generation Gateway', () => {
-  const api = read('renderer/src/services/tauriApi.ts');
+  const api = read('renderer/src/services/electronApi.ts');
   assert.match(api, /generation_request/);
   assert.match(api, /generation_stream/);
   assert.match(api, /generation_download/);
@@ -32,7 +32,7 @@ test('Generation Gateway 在原生层持有凭据、主机边界、multipart 和
   assert.match(gateway, /cancelGenerationRequest/);
   assert.match(gateway, /responseEncoding/);
   assert.match(gateway, /bodyBase64/);
-  const api = read('renderer/src/services/tauriApi.ts');
+  const api = read('renderer/src/services/electronApi.ts');
   assert.match(api, /responseEncoding === 'binary'/);
   assert.match(api, /__responseBodyBase64/);
   const commands = read('electron/ipc/commands/generation.ts');

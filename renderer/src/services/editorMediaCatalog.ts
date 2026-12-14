@@ -39,7 +39,7 @@ export type EditorMediaCandidate = {
 
 function localMediaUrl(sourceFile: string, remoteUrl: string) {
   if (!sourceFile) return remoteUrl;
-  // convertFileSrc 只在 Tauri 环境可用；浏览器调试模式退回原始远程地址或空串。
+  // 浏览器预览没有桌面文件协议，退回原始远程地址或空串。
   try {
     return convertFileSrc(sourceFile);
   } catch {
