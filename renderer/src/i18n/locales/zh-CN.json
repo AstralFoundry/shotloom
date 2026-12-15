@@ -150,7 +150,7 @@
   "plugins.creativeRetained": "需要此插件才能编辑，工程数据已保留。",
   "plugins.creativeEnable": "启用并恢复",
   "plugins.creativeImport": "从文件安装",
-  "plugins.creativeEmpty": "选择已签名的 .slc 文件安装创作工具。",
+  "plugins.creativeEmpty": "选择可信来源的 .slc 文件安装创作工具。",
   "plugins.creativeRemove": "确定卸载此工具？工程数据和素材会保留。",
   "plugins.creativeRollback": "切换回版本 {version}？",
   "plugins.description": "安装一个厂商插件，统一配置和使用模型与画布工具",

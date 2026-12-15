@@ -10,7 +10,7 @@ npm run creative:local -- creative-plugins/my-tool
 npm run dev
 ```
 
-第二条命令只打包指定目录，自动注入 SDK、签名并验签。复制终端输出的 `target` 路径，在开发版「插件中心 → 创作工具 → 从文件安装」选择该文件。打开画布顶部的 `my-tool`，输入文字，确认下方实时显示，再关闭面板。停用插件后入口应消失。
+第二条命令只打包指定目录，自动注入 SDK、打包并校验完整性。复制终端输出的 `target` 路径，在开发版「插件中心 → 创作工具 → 从文件安装」选择该文件。打开画布顶部的 `my-tool`，输入文字，确认下方实时显示，再关闭面板。停用插件后入口应消失。
 
 | 模板 | 创建命令 | 验收方式 |
 | --- | --- | --- |
@@ -22,11 +22,11 @@ npm run dev
 
 编辑 `manifest.json` 声明入口和最小权限，页面、脚本及资源放进 `ui/`。入口路径以 `ui/` 为根。不要手工创建 `ui/sdk.js`，不要放入密钥。每次修改后递增清单 `version`，重新执行 `creative:local` 并安装新包；没有热更新。自定义插件不自动加入内置示例构建或主程序安装包。
 
-若 `connect()` 一直等待，请确认页面通过宿主加载而不是直接打开 HTML。签名失败时检查开发版是否使用同一套本机开发密钥。自测脚手架运行 `node --test tests/creative-scaffold.test.mjs`。对外发布时按下方「独立发布」使用正式密钥，不要分发本机开发包。
+若 `connect()` 一直等待，请确认页面通过宿主加载而不是直接打开 HTML。自测脚手架运行 `node --test tests/creative-scaffold.test.mjs`。
 
 ## 构建仓库示例
 
-开发环境运行 `npm run creative:dev`，再运行 `npm run dev`。命令在 `tmp/creative-dev` 生成本机专用 Ed25519 密钥和带随机后缀的包目录。不要提交该目录或把开发私钥用于发布。桌面端在“插件中心 → 创作工具 → 从文件安装”选择 `.slc`，确认名称、权限、版本和来源。已安装的插件可离线使用。厂商插件仍使用原来的入口。
+开发环境运行 `npm run creative:dev`，再运行 `npm run dev`。命令在 `tmp/creative-dev` 生成独立的插件包目录。桌面端在“插件中心 → 创作工具 → 从文件安装”选择 `.slc`，确认名称、权限、版本和来源。已安装的插件可离线使用。厂商插件仍使用原来的入口。
 
 ## 开发节点
 
@@ -82,13 +82,17 @@ try {
 
 ## 剪辑与导演台布局
 
-这两个原生适配器使用签名包的 `entries.layout` 和 `entries.styles`。`layout.json` 中的 `$states` 定义各组件实例独立的临时状态：`initial` 为初值，`events` 将事件映射到目标状态或按当前状态查找目标。修改默认视图、切换规则、模板排列和样式后重新打包插件即可，不会改变工程数据格式。
+这两个原生适配器使用插件包的 `entries.layout` 和 `entries.styles`。`layout.json` 中的 `$states` 定义各组件实例独立的临时状态：`initial` 为初值，`events` 将事件映射到目标状态或按当前状态查找目标。修改默认视图、切换规则、模板排列和样式后重新打包插件即可，不会改变工程数据格式。
 
 模板通过 `$控件名.属性` 引用宿主绑定，不执行脚本。新增宿主操作仍需扩展适配器。普通新插件使用上述 SDK 和独立 HTML 入口，无需接入原生布局。
 
 ## 独立发布
 
-将正式签名私钥留在受控签名环境，设置 `SHOTLOOM_CREATIVE_SIGNING_KEY_FILE` 为密钥文件路径。每次发布使用新的版本号或空输出目录。
+官方插件统一使用 npm 分发。先按下方命令生成 `.slc`，然后运行 `npm run plugins:npm`。命令将 `dist/creative` 下的创作插件和仓库厂商包分别打成 `.tgz`，输出在新的 `dist/npm-plugins/release-*` 目录，不自动上传。检查文件清单和版本后，逐包执行 `npm publish <归档路径> --access public --registry=https://registry.npmjs.org/`。已发布的版本无需重复上传。
+
+创作包名为 `@shotloom/shotloom-creative-<名称>`，只包含 npm 元数据和 `plugin.slc`。目前桌面端仍通过「从文件安装」导入解包后的 `plugin.slc`，不运行 npm 安装脚本。厂商包保持原有 npm 安装方式。仅本地演练可指定开发包目录：`npm run plugins:npm -- tmp/creative-dev/packages-实际后缀`，不要上传演练产物。
+
+无需生成密钥。新格式 SLC2 校验索引和资源内容，但不认证发布者。旧版 SLC1 可读取；旧客户端需要升级才能安装 SLC2。每次发布使用新的版本号或空输出目录。
 
 ```sh
 npm run prepare:openreel
@@ -101,8 +105,8 @@ npm run creative:catalog
 npm run creative:smoke
 ```
 
-验证包默认输出到 `dist/creative`。冒烟测试在临时目录中使用独立密钥，并需要 `ffmpeg` 或 `FFMPEG_PATH`。生产主程序只需 `SHOTLOOM_CREATIVE_PUBLIC_KEY`（完整 SPKI PEM 文本，不是文件路径），在 GitHub Actions 设置同名仓库变量，执行 `npm run dist:electron`。主程序不自动发布插件。先在干净用户目录手动安装正式签名包并核对旧工程，再投放精简版宿主。
+验证包默认输出到 `dist/creative`。冒烟测试需要 `ffmpeg` 或 `FFMPEG_PATH`。主程序不自动发布插件。先在干净用户目录手动安装插件包并核对旧工程，再投放精简版宿主。
 
-每个插件仅保留一个待发布版本。将 `.slc` 上传至同一 HTTPS 目录后最后上传 `catalog.bin`。通过构建变量 `SHOTLOOM_CREATIVE_CATALOG` 提供目录文件的完整 HTTPS 地址，不支持重定向。只在用户点击“获取在线目录”时联网，目录与包均使用同一公钥校验。
+每个插件仅保留一个待发布版本。将 `.slc` 上传至同一 HTTPS 目录后最后上传 `catalog.bin`。通过构建变量 `SHOTLOOM_CREATIVE_CATALOG` 提供目录文件的完整 HTTPS 地址，不支持重定向。只在用户点击“获取在线目录”时联网，新目录使用 SHA-512 校验和，旧目录需重新生成。
 
-升级前备份工程。插件中心的回退仅切换插件文件，不回滚用户工程；卸载会移除本机插件和上一版本，不会移除画布节点。恢复时选择原插件的兼容签名包。
+升级前备份工程。插件中心的回退仅切换插件文件，不回滚用户工程；卸载会移除本机插件和上一版本，不会移除画布节点。恢复时选择原插件的兼容版本。

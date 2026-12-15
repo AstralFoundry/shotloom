@@ -1,5 +1,4 @@
 import { app, BrowserWindow, protocol } from 'electron';
-import { generateKeyPairSync } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { join, extname } from 'node:path';
@@ -15,29 +14,27 @@ protocol.registerSchemesAsPrivileged(['shotloom', 'shotloom-plugin'].map(scheme 
 })));
 
 async function run() {
-  const { publicKey, privateKey } = generateKeyPairSync('ed25519');
-  process.env.SHOTLOOM_DEV_CREATIVE_PUBLIC_KEY = publicKey.export({ type: 'spki', format: 'pem' }).toString();
-  const registry = new CreativeRegistry(join(__dirname, 'creative-plugins'), publicKey);
+  const registry = new CreativeRegistry(join(__dirname, 'creative-plugins'));
   await registry.restore();
   const manifest = JSON.parse(await readFile('creative-plugins/director/manifest.json', 'utf8'));
   const archive = join(__dirname, 'director.slc');
-  await packCreative('renderer/public/previs-world-app', manifest, archive, privateKey);
-  const { digest } = await inspectCreative(archive, publicKey);
+  await packCreative('renderer/public/previs-world-app', manifest, archive);
+  const { digest } = await inspectCreative(archive);
   await registry.install(archive, digest);
   const editor = JSON.parse(await readFile('creative-plugins/editor/manifest.json', 'utf8'));
   const editorArchive = join(__dirname, 'editor.slc');
-  await packCreative(await stageEditor(__dirname), editor, editorArchive, privateKey);
-  const editorIndex = await inspectCreative(editorArchive, publicKey);
+  await packCreative(await stageEditor(__dirname), editor, editorArchive);
+  const editorIndex = await inspectCreative(editorArchive);
   await registry.install(editorArchive, editorIndex.digest);
   const layers = JSON.parse(await readFile('creative-plugins/layers/manifest.json', 'utf8'));
   const layersArchive = join(__dirname, 'layers.slc');
-  await packCreative(await stageSdkPlugin(__dirname, 'creative-plugins/layers/ui'), layers, layersArchive, privateKey);
-  const layersIndex = await inspectCreative(layersArchive, publicKey);
+  await packCreative(await stageSdkPlugin(__dirname, 'creative-plugins/layers/ui'), layers, layersArchive);
+  const layersIndex = await inspectCreative(layersArchive);
   await registry.install(layersArchive, layersIndex.digest);
   const color = JSON.parse(await readFile('creative-plugins/color/manifest.json', 'utf8'));
   const colorArchive = join(__dirname, 'color.slc');
-  await packCreative(await stageSdkPlugin(__dirname, 'creative-plugins/color/ui'), color, colorArchive, privateKey);
-  const colorIndex = await inspectCreative(colorArchive, publicKey);
+  await packCreative(await stageSdkPlugin(__dirname, 'creative-plugins/color/ui'), color, colorArchive);
+  const colorIndex = await inspectCreative(colorArchive);
   await registry.install(colorArchive, colorIndex.digest);
   const types: Record<string, string> = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
   await registerCreativePlugins(path => types[extname(path)] ?? 'application/octet-stream');
@@ -187,7 +184,7 @@ async function run() {
   })`);
   if (transformed[0].id !== 'blue' || transformed[0].alpha !== 1 ||
       transformed[1].left !== 13 || transformed[1].alpha !== 0.5) throw new Error('Incorrect layer transform');
-  console.log('Layers: signed Agent transform passed');
+  console.log('Layers: Agent transform passed');
   await contents.executeJavaScript(await readFile(join(__dirname, 'controller.js'), 'utf8'));
   const snapshot = await contents.executeJavaScript(`(async () => {
     const root = document.createElement('div');
@@ -282,7 +279,7 @@ async function run() {
     const rendered = await frame.executeJavaScript(`!window.shotloomDesktop && !!document.querySelector('.previs-desk') &&
       Array.from(document.querySelectorAll('canvas')).some(canvas => canvas.width > 0 && canvas.getContext('webgl2'))`);
     if (rendered) {
-      console.log('Director: signed frame, message handshake, WebGL and desktop bridge isolation passed');
+      console.log('Director: frame, message handshake, WebGL and desktop bridge isolation passed');
       return;
     }
     await delay(100);

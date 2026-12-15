@@ -150,7 +150,7 @@
   "plugins.creativeRetained": "This tool is required for editing. Project data is preserved.",
   "plugins.creativeEnable": "Enable and restore",
   "plugins.creativeImport": "Install from file",
-  "plugins.creativeEmpty": "Select a signed .slc package to install a creative tool.",
+  "plugins.creativeEmpty": "Select a trusted .slc package to install a creative tool.",
   "plugins.creativeRemove": "Uninstall this tool? Your projects and media will be kept.",
   "plugins.creativeRollback": "Switch back to version {version}?",
   "plugins.description": "Install a vendor plugin to configure models and canvas tools together",

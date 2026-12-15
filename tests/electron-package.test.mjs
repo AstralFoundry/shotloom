@@ -7,11 +7,6 @@ import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 
 test('packaging installs Electron before building and never implicitly publishes a tag', async context => {
-  const previousKey = process.env.SHOTLOOM_CREATIVE_PUBLIC_KEY;
-  context.after(() => {
-    if (previousKey === undefined) delete process.env.SHOTLOOM_CREATIVE_PUBLIC_KEY;
-    else process.env.SHOTLOOM_CREATIVE_PUBLIC_KEY = previousKey;
-  });
   const temp = await mkdtemp(join(tmpdir(), 'shotloom-package-'));
   const source = resolve('scripts/electron-package.mjs');
   const output = join(temp, 'package.mjs');
@@ -35,10 +30,6 @@ test('packaging installs Electron before building and never implicitly publishes
       } }],
     });
     const { packageElectron } = await import(pathToFileURL(output).href);
-    delete process.env.SHOTLOOM_CREATIVE_PUBLIC_KEY;
-    await assert.rejects(packageElectron(), /SHOTLOOM_CREATIVE_PUBLIC_KEY/);
-    assert.equal(calls.length, 0);
-    process.env.SHOTLOOM_CREATIVE_PUBLIC_KEY = 'mock-verification-key';
     assert.deepEqual(await packageElectron({ dirOnly: true }), ['installer']);
     assert.equal(calls[0][1], process.execPath);
     assert.match(calls[0][2][0], /electron[/\\]install\.js$/);

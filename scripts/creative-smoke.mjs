@@ -14,7 +14,7 @@ try {
   });
   await build({
     entryPoints: ['scripts/creative-smoke.ts'], bundle: true, outfile,
-    platform: 'node', external: ['electron'], define: { CREATIVE_PUBLIC_KEY: '""' },
+    platform: 'node', external: ['electron'],
   });
   const result = spawnSync(electron, [outfile], { stdio: 'inherit', timeout: 60000 });
   if (result.error) throw result.error;

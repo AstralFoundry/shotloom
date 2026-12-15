@@ -1,4 +1,4 @@
-import { createHash, sign, verify, type KeyObject } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
 import { mkdir, mkdtemp, open, readdir, readFile, rm, writeFile, type FileHandle } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -71,8 +71,7 @@ function validate(index: Index) {
   return { expanded, packed };
 }
 
-export async function packCreative(root: string, manifest: CreativeManifest, target: string, key: KeyObject) {
-  if (key.asymmetricKeyType !== 'ed25519') throw new Error('Expected Ed25519 signing key');
+export async function packCreative(root: string, manifest: CreativeManifest, target: string) {
   const files: Asset[] = [];
   const payload: Buffer[] = [];
   async function visit(prefix: string) {
@@ -95,20 +94,20 @@ export async function packCreative(root: string, manifest: CreativeManifest, tar
   const index = Buffer.from(JSON.stringify({ manifest, files }));
   if (index.length > mib) throw new Error('Index too large');
   const header = Buffer.alloc(headerSize);
-  header.write('SLC1');
+  header.write('SLC2');
   header.writeUInt32BE(index.length, 4);
-  sign(null, index, key).copy(header, 8);
+  createHash('sha512').update(index).digest().copy(header, 8);
   await pipeline([header, index, ...payload], createWriteStream(target, { flags: 'wx' }));
   return { ...sizes, count: files.length };
 }
 
-async function readIndex(handle: FileHandle, key: KeyObject, receipt = false) {
+async function readIndex(handle: FileHandle, receipt = false) {
   const header = Buffer.alloc(headerSize);
-  if ((await handle.read(header, 0, headerSize, 0)).bytesRead !== headerSize || header.toString('ascii', 0, 4) !== 'SLC1'
-    || key.asymmetricKeyType !== 'ed25519' || header.readUInt32BE(4) > mib) throw new Error('Invalid archive header');
+  if ((await handle.read(header, 0, headerSize, 0)).bytesRead !== headerSize || !['SLC1', 'SLC2'].includes(header.toString('latin1', 0, 4))
+    || header.readUInt32BE(4) > mib) throw new Error('Invalid archive header');
   const data = Buffer.alloc(header.readUInt32BE(4));
   if ((await handle.read(data, 0, data.length, headerSize)).bytesRead !== data.length
-    || !verify(null, data, key, header.subarray(8))) throw new Error('Invalid creative plugin signature');
+    || (header.toString('latin1', 0, 4) === 'SLC2' && !createHash('sha512').update(data).digest().equals(header.subarray(8)))) throw new Error('Invalid creative plugin checksum');
   const index: Index = JSON.parse(data.toString());
   const sizes = validate(index);
   const offset = headerSize + data.length;
@@ -116,14 +115,14 @@ async function readIndex(handle: FileHandle, key: KeyObject, receipt = false) {
   return { ...index, ...sizes, offset, proof: Buffer.concat([header, data]), digest: createHash('sha256').update(data).digest('hex') };
 }
 
-export async function installedCreative(directory: string, key: KeyObject) {
+export async function installedCreative(directory: string) {
   const handle = await open(join(directory, '.receipt'), 'r');
-  try { return await readIndex(handle, key, true); } finally { await handle.close(); }
+  try { return await readIndex(handle, true); } finally { await handle.close(); }
 }
 
-export async function inspectCreative(path: string, key: KeyObject) {
+export async function inspectCreative(path: string) {
   const handle = await open(path, 'r');
-  try { return await readIndex(handle, key); } finally { await handle.close(); }
+  try { return await readIndex(handle); } finally { await handle.close(); }
 }
 
 async function* readAsset(handle: FileHandle, offset: number, length: number) {
@@ -137,11 +136,11 @@ async function* readAsset(handle: FileHandle, offset: number, length: number) {
   }
 }
 
-export async function stageCreative(path: string, root: string, key: KeyObject, digest: string, signal?: AbortSignal) {
+export async function stageCreative(path: string, root: string, digest: string, signal?: AbortSignal) {
   const handle = await open(path, 'r');
   let stage: string | undefined;
   try {
-    const index = await readIndex(handle, key);
+    const index = await readIndex(handle);
     if (index.digest !== digest) throw new Error('Package changed after confirmation');
     await mkdir(root, { recursive: true });
     stage = await mkdtemp(join(root, '.stage-'));

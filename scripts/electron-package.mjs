@@ -8,9 +8,6 @@ import { buildElectron } from './build-electron.mjs';
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const require = createRequire(import.meta.url);
 export async function packageElectron({ dirOnly = CLI_ONLY_DIR() } = {}) {
-  if (!process.env.SHOTLOOM_CREATIVE_PUBLIC_KEY) {
-    throw new Error('Set SHOTLOOM_CREATIVE_PUBLIC_KEY to the Ed25519 verification public key before packaging');
-  }
   // Electron 44 downloads its binary lazily; npm ci alone does not create the
   // electronDist configured in electron-builder.yml on a clean packaging runner.
   const installed = spawnSync(process.execPath, [require.resolve('electron/install.js')], { cwd: rootDir, stdio: 'inherit' });

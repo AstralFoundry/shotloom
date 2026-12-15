@@ -24,6 +24,7 @@
     "build": "npm run config:generate && npm run prepare:harness && npm run prepare:screenshots && vite build",
     "plugin": "node scripts/provider-plugin.mjs",
     "creative:pack": "node scripts/creative-pack.mjs",
+    "plugins:npm": "node scripts/plugins-npm.mjs",
     "creative:new": "node scripts/creative-new.mjs",
     "creative:local": "node scripts/creative-dev.mjs --single",
     "creative:catalog": "node scripts/creative-catalog.mjs",

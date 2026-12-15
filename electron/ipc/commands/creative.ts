@@ -1,26 +1,21 @@
 import { app, BrowserWindow, dialog, protocol } from 'electron';
-import { createPublicKey } from 'node:crypto';
 import { join } from 'node:path';
 import { inspectCreative } from '../../core/creativeArchive';
 import { CreativeRegistry } from '../../core/creativeRegistry';
 import { downloadCreative, fetchCreativeCatalog } from '../../core/creativeDelivery';
 import { defineCommand, emitEvent } from '../registry';
 
-declare const CREATIVE_PUBLIC_KEY: string;
 declare const CREATIVE_CATALOG: string;
 
 export async function registerCreativePlugins(mimeType: (path: string) => string) {
-  const pem = CREATIVE_PUBLIC_KEY || (!app.isPackaged && process.env.SHOTLOOM_DEV_CREATIVE_PUBLIC_KEY);
-  const key = pem ? createPublicKey(pem) : null;
-  const registry = key ? new CreativeRegistry(join(app.getPath('userData'), 'creative-plugins'), key) : null;
-  const failures = await registry?.restore();
+  const registry = new CreativeRegistry(join(app.getPath('userData'), 'creative-plugins'));
+  const failures = await registry.restore();
   if (failures?.length) console.warn('Unavailable creative plugins:', failures);
   let installing: AbortController | undefined;
   const catalog = typeof CREATIVE_CATALOG === 'string' ? CREATIVE_CATALOG : '';
   let releases: Awaited<ReturnType<typeof fetchCreativeCatalog>> = [];
   defineCommand('creative_plugins', async ({ operation, id }) => {
-    if (operation === 'list') return registry?.list() ?? [];
-    if (!registry || !key) throw new Error('Creative plugin verification key not configured');
+    if (operation === 'list') return registry.list();
     if (operation === 'layout') {
       const record = registry.list().find(item => item.enabled && item.manifest.id === id);
       if (!record?.manifest.entries.layout) throw new Error('Missing plugin layout');
@@ -33,7 +28,7 @@ export async function registerCreativePlugins(mimeType: (path: string) => string
     }
     if (operation === 'catalog') {
       if (!catalog) throw new Error('Creative plugin catalog not configured');
-      releases = await fetchCreativeCatalog(catalog, key, AbortSignal.timeout(15000));
+      releases = await fetchCreativeCatalog(catalog, AbortSignal.timeout(15000));
       return releases;
     }
     if (operation === 'cancel') {
@@ -58,13 +53,13 @@ export async function registerCreativePlugins(mimeType: (path: string) => string
           if (selection.canceled) return registry.list();
           path = selection.filePaths[0];
         }
-        const { manifest, digest, expanded } = await inspectCreative(path, key);
+        const { manifest, digest, expanded } = await inspectCreative(path);
         if (downloaded && (release?.digest !== digest || release.version !== manifest.version)) throw new Error('Plugin catalog mismatch');
         if (id && manifest.id !== id) throw new Error(`Expected ${id}, selected ${manifest.id}`);
         installing.signal.throwIfAborted();
         const answer = await dialog.showMessageBox({
           message: `${manifest.name} · ${manifest.version}`,
-          detail: `${manifest.id}\n${downloaded?.source ?? path}\n${(expanded / 1024 ** 2).toFixed(1)} MiB\n${manifest.permissions.join(', ')}`,
+          detail: `${app.getLocale().startsWith('zh') ? '未验证发布者，请仅安装可信来源的插件。' : 'Publisher not verified. Install only from a trusted source.'}\n${manifest.id}\n${downloaded?.source ?? path}\n${(expanded / 1024 ** 2).toFixed(1)} MiB\n${manifest.permissions.join(', ')}`,
           buttons: app.getLocale().startsWith('zh') ? ['取消', '安装插件'] : ['Cancel', 'Install plugin'],
           defaultId: 0, cancelId: 0,
         });
@@ -81,7 +76,7 @@ export async function registerCreativePlugins(mimeType: (path: string) => string
   protocol.handle('shotloom-plugin', async request => {
     const url = new URL(request.url);
     const digest = url.hostname;
-    const record = registry?.list().find(entry => entry.enabled && entry.digest === digest);
+    const record = registry.list().find(entry => entry.enabled && entry.digest === digest);
     if (!registry || !record || request.method !== 'GET') return new Response(null, { status: 404 });
     try {
       const path = url.pathname.slice(1);

@@ -1,21 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateKeyPairSync, sign } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { downloadCreative, fetchCreativeCatalog } from '../electron/core/creativeDelivery.ts';
 
 const source = 'https://plugins.example.invalid/releases/catalog.bin';
 const entry = { id: 'shotloom.layers', version: '1.0.0', name: 'Layers', bytes: 3, digest: 'a'.repeat(64) };
 
-test('在线目录只接受签名内容且禁止明文来源', async context => {
-  const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+test('在线目录校验完整性且禁止明文来源', async context => {
   const payload = Buffer.from(JSON.stringify([entry]));
-  const data = Buffer.concat([sign(null, payload, privateKey), payload]);
+  const data = Buffer.concat([createHash('sha512').update(payload).digest(), payload]);
   context.mock.method(globalThis, 'fetch', async () => new Response(data));
-  assert.deepEqual(await fetchCreativeCatalog(source, publicKey), [entry]);
+  assert.deepEqual(await fetchCreativeCatalog(source), [entry]);
   data[0] ^= 1;
-  await assert.rejects(fetchCreativeCatalog(source, publicKey), /signature/);
-  await assert.rejects(fetchCreativeCatalog('http://example.invalid', publicKey), /HTTPS/);
+  await assert.rejects(fetchCreativeCatalog(source), /checksum/);
+  await assert.rejects(fetchCreativeCatalog('http://example.invalid'), /HTTPS/);
 });
 
 test('下载固定到发布目录并校验长度，支持取消和清理', async context => {

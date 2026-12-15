@@ -1,4 +1,4 @@
-import { createHash, randomUUID, type KeyObject } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { installedCreative, stageCreative } from './creativeArchive';
@@ -23,11 +23,9 @@ export class CreativeRegistry {
   private leases = new Map<string, number>();
   private changes = Promise.resolve();
   private root: string;
-  private key: KeyObject;
 
-  constructor(root: string, key: KeyObject) {
+  constructor(root: string) {
     this.root = root;
-    this.key = key;
   }
 
   private serialize<Result>(operation: () => Promise<Result>) {
@@ -49,7 +47,7 @@ export class CreativeRegistry {
       const load = async (digest: string) => {
         if (!/^[a-f0-9]{64}$/.test(digest)) throw new Error('Invalid plugin pointer');
         const directory = join(this.root, digest);
-        const index = await installedCreative(directory, this.key);
+        const index = await installedCreative(directory);
         if (index.digest !== digest || index.manifest.id !== id) throw new Error('Plugin identity mismatch');
         return { directory, index };
       };
@@ -122,7 +120,7 @@ export class CreativeRegistry {
 
   install(path: string, digest: string, signal?: AbortSignal) {
     return this.serialize(async () => {
-      const { stage, index } = await stageCreative(path, this.root, this.key, digest, signal);
+      const { stage, index } = await stageCreative(path, this.root, digest, signal);
       const id = index.manifest.id;
       const directory = join(this.root, digest);
       const current = this.records.get(id);
