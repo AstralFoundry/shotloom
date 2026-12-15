@@ -1,0 +1,19 @@
+.video-reverse-result-body {
+  max-height: 65vh;
+  overflow: auto;
+}
+
+.video-reverse-result-stack {
+  display: flex;
+}
+
+.video-reverse-result-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+
+.video-reverse-result-actions {
+  margin-block-start: 16px;
+}

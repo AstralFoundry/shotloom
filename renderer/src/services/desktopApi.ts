@@ -331,6 +331,9 @@ function createBrowserFallback() {
       }> => {
         throw new Error(t("errors.aca0018390"));
       },
+      extractAnalysisAudio: async (_source: string): Promise<string> => {
+        throw new Error(t("errors.aca0018390"));
+      },
       checksum: async () => ({ checksum: '', checksumAlgorithm: 'sha256', size: 0 }),
       getGlobalAssetRoot: async () => 'browser/local-asset-library/blobs',
       trash: async (_path: string, _projectDirectory?: string) => ({ ok: false, error: t("browser.unsupported.trash") }),

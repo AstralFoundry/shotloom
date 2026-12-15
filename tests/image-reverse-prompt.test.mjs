@@ -79,7 +79,9 @@ test('反推工具的工具栏、动作与适配器接线完整', () => {
   assert.match(adapter, /createReversePromptNode: createImageReversePromptNode/);
   assert.match(action, /getGenerationInputModes/);
   assert.match(action, /inputRole: 'referenceImage'/);
-  const operation = JSON.parse(catalog).protocols.find(item => item.mode.inputConstraints.images?.roles?.includes('referenceImage'));
+  const manifest = JSON.parse(catalog);
+  const model = manifest.defaultConnections.flatMap(connection => connection.models).find(item => item.id === 'gemini-3.8-flash');
+  const operation = manifest.protocols.find(item => item.id === model.protocolModes[model.defaultMode]);
   assert.ok(operation);
   assert.equal(operation.mode.requestFields.imageContentFormat, 'openai-image-url');
   assert.match(provider, /type: 'image_url'/);

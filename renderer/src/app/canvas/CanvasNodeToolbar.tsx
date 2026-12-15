@@ -39,6 +39,8 @@ import { openMediaViewer } from "../store/overlayStore";
 import { localMediaPath as mediaFilePath, selectedNodeMedia } from "../../utils/nodeMedia.ts";
 import { copyTextNodeVersion, renameTextNodeVersion } from "../adapters/canvasAdapter";
 import { CanvasToolbarCustomizeDialog } from "./CanvasToolbarCustomizeDialog";
+import { VideoReverseResultDialog } from "./VideoReverseResultDialog";
+import { VIDEO_REVERSE_SCHEMA } from "@/domain/graph/VideoReverseFacts";
 import type { WorkflowNodeActions, WorkflowNodeData } from "./WorkflowCanvas";
 
 /** Share the canvas stacking context with the detached clip editor and menus. */
@@ -282,6 +284,7 @@ export function CanvasNodeToolbar({
   >("idle");
   const [audioSplitRunning, setAudioSplitRunning] = useState(false);
   const [videoReversePreparing, setVideoReversePreparing] = useState(false);
+  const [videoReverseResult, setVideoReverseResult] = useState<string | null>(null);
   const [dragReleaseSettling, setDragReleaseSettling] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const assetTriggerRef = useRef<HTMLButtonElement>(null);
@@ -451,6 +454,10 @@ export function CanvasNodeToolbar({
   }, [dragReleaseSettling, dragging]);
 
   function openTextDetail() {
+    if (node.videoReverseSchema === VIDEO_REVERSE_SCHEMA) {
+      setVideoReverseResult(node.id);
+      return;
+    }
     openMediaViewer({
       src: textContent,
       kind: "text",
@@ -504,7 +511,7 @@ export function CanvasNodeToolbar({
         } : null;
       case "expand-text":
         return textContent ? {
-          title: t("ui.CanvasNodeToolbar.title.5fbaa77b"),
+          title: node.videoReverseSchema === VIDEO_REVERSE_SCHEMA ? t('videoReverse.results') : t("ui.CanvasNodeToolbar.title.5fbaa77b"),
           onClick: openTextDetail,
         } : null;
       case "collect-asset":
@@ -842,6 +849,7 @@ export function CanvasNodeToolbar({
         />
       )}
       {pluginActionKey && <PluginActionDialog key={`${node.id}:${pluginActionKey}`} capabilityKey={pluginActionKey} nodeId={node.id} onClose={() => setPluginActionKey('')} />}
+      {videoReverseResult === node.id && <VideoReverseResultDialog nodeId={node.id} content={textContent} onClose={() => setVideoReverseResult(null)} />}
       <CanvasToolbarCustomizeDialog
         open={customizeOpen}
         initialScope={scope || "image"}

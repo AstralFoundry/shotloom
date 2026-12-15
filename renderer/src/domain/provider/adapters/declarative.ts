@@ -161,14 +161,20 @@ export class DeclarativeAdapter implements ProviderAdapter {
     });
     const imageUrls = [...new Set(imageEntries.map((entry) => entry.value))];
     const videoEntries = await collectProtocolResourceEntries(request.protocolVideoRefs || [], { fallbackMimeType: 'video/mp4' });
-    const audioEntries = await collectProtocolResourceEntries(request.protocolAudioRefs || [], { fallbackMimeType: 'audio/wav' });
+    const inlineAudio = request.contract?.requestFields?.audioContentFormat === 'inline-data';
+    const audioEntries = await collectProtocolResourceEntries(request.protocolAudioRefs || [], { preferDataUrl: inlineAudio, fallbackMimeType: 'audio/wav' });
     const videoUrls = [...new Set(videoEntries.map((entry) => entry.value))];
     const audioUrls = [...new Set(audioEntries.map((entry) => entry.value))];
     const inlineImage = imageContentFormat === 'google-inline'
       ? protocolInlineImage(imageUrls[0])
       : undefined;
-    if (imageContentFormat === 'google-inline' && imageUrls.some((url) => !protocolInlineImage(url))) {
+    if (imageContentFormat === 'google-inline' && (
+      imageEntries.length !== (request.protocolImageRefs || []).length || imageUrls.some((url) => !protocolInlineImage(url))
+    )) {
       throw new Error(t("errors.e8712483b9", { value0: request.contract?.modelId || t("errors.c9466c30a8") }));
+    }
+    if (inlineAudio && (audioEntries.length !== (request.protocolAudioRefs || []).length || audioUrls.some((url) => !protocolInlineImage(url)))) {
+      throw new Error(t('videoReverse.audioUnreadable'));
     }
     const imageRoleForSlot = (slot = '') => {
       const fields = request.contract?.requestFields || {};

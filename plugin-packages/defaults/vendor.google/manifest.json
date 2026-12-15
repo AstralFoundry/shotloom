@@ -3,12 +3,31 @@
   "kind": "vendor",
   "id": "vendor.google",
   "name": "Google Gemini",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "shotloom": ">=0.9.2, <1.0.0",
   "iconId": "gemini",
   "description": "Google Gemini 厂商插件，统一提供模型和画布工具，共用连接与 API Key。",
   "engine": "declarative",
   "protocols": [
+    {
+      "id": "google.video-reference-analysis",
+      "mode": {
+        "id": "text-generation",
+        "endpoint": { "method": "POST", "path": "/models/{model}:generateContent", "scope": "root" },
+        "auth": { "type": "header", "name": "x-goog-api-key" },
+        "requestFields": { "imageContentFormat": "google-inline", "audioContentFormat": "inline-data" },
+        "contentTemplate": {
+          "text": { "text": "{{text}}" },
+          "image": { "inlineData": "{{inlineData}}" },
+          "audio": { "inlineData": "{{inlineData}}" }
+        },
+        "requestTemplate": {
+          "contents": [{ "parts": "{{content}}" }],
+          "generationConfig": { "responseMimeType": "application/json", "maxOutputTokens": 16384 }
+        },
+        "resultTextPath": "candidates.0.content.parts.0.text"
+      }
+    },
     {
       "id": "google.text.operation.2ebb0f9f0434abd5",
       "description": "Gemini 3.8 Flash",
@@ -968,6 +987,27 @@
       "pluginId": "vendor.google",
       "presetId": "vendor",
       "models": [
+        {
+          "id": "gemini-video-reference-analysis",
+          "upstreamModel": "gemini-3.8-flash",
+          "name": "Gemini · Video Reference Analysis",
+          "type": "textGeneration",
+          "enabled": true,
+          "defaultMode": "text-generation",
+          "protocolModes": { "text-generation": "google.video-reference-analysis" },
+          "modes": [{
+            "id": "text-generation",
+            "label": "Video Reference Analysis",
+            "inputMode": "reference",
+            "inputSlots": ["reference", "referenceAudio"],
+            "inputConstraints": {
+              "images": { "max": 1, "roles": ["referenceImage"] },
+              "audios": { "max": 1, "roles": ["referenceAudio"], "formats": ["mp3"], "maxBytes": 8000000 }
+            },
+            "outputConstraints": { "supportsStructuredOutput": true, "maxTokens": 16384 },
+            "params": []
+          }]
+        },
         {
           "id": "gemini-3.8-flash",
           "name": "Gemini 3.8 Flash",

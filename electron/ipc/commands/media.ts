@@ -216,6 +216,21 @@ defineCommand('file_has_audio', async args => {
   return sourceHasAudio(ffmpeg, source);
 });
 
+defineCommand('file_extract_analysis_audio', async args => {
+  const source = String(args.source ?? '');
+  if (!isFile(source)) throw new Error(localizedError('native.error.f867756ee1', {}, '视频文件不存在'));
+  const ffmpeg = await resolveMediaTool('ffmpeg');
+  const result = await captureMediaProcess(ffmpeg, [
+    '-hide_banner', '-loglevel', 'error', '-protocol_whitelist', 'file', '-i', source,
+    '-map', '0:a:0?', '-vn', '-t', '1200', '-ac', '1', '-ar', '24000', '-c:a', 'libmp3lame',
+    '-b:a', '48k', '-f', 'mp3', 'pipe:1',
+  ]).catch(mediaProcessFailure('native.error.06a61c42b4', '无法启动音频分离'));
+  if (!result.ok && !result.stderr.includes('does not contain any stream')) {
+    throw outputDetailError(result.stderr, 'native.error.e5e53a6cbe', '音频分离失败');
+  }
+  return result.ok && result.stdout.length ? `data:audio/mpeg;base64,${result.stdout.toString('base64')}` : '';
+});
+
 defineCommand('file_separate_audio', async args => {
   const source = String(args.source ?? '');
   const audioTarget = String(args.audioTarget ?? '');

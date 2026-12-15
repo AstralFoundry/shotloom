@@ -905,6 +905,7 @@ export function createElectronApi(browserFallback: BrowserFallback): BrowserFall
         duration: number;
         frames: Array<{ seconds: number; dataUrl: string }>;
       }>('file_sample_video_frames', { source }),
+      extractAnalysisAudio: (source: string) => invoke<string>('file_extract_analysis_audio', { source }),
       checksum: (path: string) => command('file:checksum', path),
       getGlobalAssetRoot: () => command('file:global-asset-root'),
       trash: (path: string, projectDirectory?: string) => command('file:trash', path, projectDirectory),

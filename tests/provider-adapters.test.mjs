@@ -122,8 +122,9 @@ test('厂商模型清单逐条来自目录声明，输入模态不靠模型名�
       ['videoGeneration', 'veo-3.1-generate-preview', []],
       ['textGeneration', 'gemini-3.8-flash', ['image']],
       ['textGeneration', 'gemini-3.1-pro-preview', []],
+      ['textGeneration', 'gemini-video-reference-analysis', ['image', 'audio']],
     ],
-    '只有目录声明了媒体输入的模型才能有多模态徽标；Gemini Flash 文本模式现在声明了图片输入',
+    '多模态徽标必须来自各模型的输入能力声明',
   );
 
   const anthropic = getProviderModelRows('anthropic');

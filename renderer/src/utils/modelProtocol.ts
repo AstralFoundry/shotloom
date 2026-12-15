@@ -110,8 +110,11 @@ export function renderProtocolContentTemplate(
   }
   for (const [index, ref] of audios.entries()) {
     if (!ref?.url) continue;
+    const inlineAudio = protocolInlineImage(ref.url);
     const rendered = renderProtocolTemplate(template.audio, {
-      url: ref.url, role: ref.role || undefined, slot: ref.slot || undefined, index: index + 1,
+      url: ref.url,
+      inlineData: inlineAudio ? { mimeType: inlineAudio.mimeType, data: inlineAudio.bytesBase64Encoded } : undefined,
+      role: ref.role || undefined, slot: ref.slot || undefined, index: index + 1,
     });
     if (rendered !== undefined) items.push(rendered);
   }
