@@ -640,6 +640,7 @@
 .provider-plugin-model-card > .ant-switch { flex: none; }
 .provider-plugin-model-card { min-width: 0; display: flex; align-items: center; gap: 16px; min-height: 52px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--radius-md); }
 .provider-plugin-model-name { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.provider-plugin-model-name small { display: block; color: var(--canvas-header-muted); white-space: normal; }
 
 .provider-plugin-settings-content .provider-plugin-advanced { padding-top: 16px; }
 .provider-plugin-advanced-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }

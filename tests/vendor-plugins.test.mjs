@@ -41,8 +41,8 @@ test('upgrade consolidates models and tools, keeps credentials and old contracts
     assert.ok(current.models.filter(m => m.type === 'audioGeneration').every(m => m.enabled === false));
     assert.equal(registry.registeredModels().length, 86);
     assert.ok(registry.resolvePluginProvider({ id: 'protocol.starrouter.video', version: '1.0.0', providerId: 'protocol' }));
-    assert.equal(caps.registeredCapabilities().length, 1);
-    assert.equal(caps.registeredCapabilities()[0].reference.id, 'vendor.starrouter');
+    assert.deepEqual(caps.registeredCapabilities().filter(entry => entry.reference.id === 'vendor.starrouter')
+      .map(entry => entry.capability.id), ['video-upscale']);
     assert.deepEqual(caps.capabilityConnections('vendor.starrouter').map(c => c.id), ['starrouter']);
     assert.ok(next.legacyConnections.some(c => c.id === 'starrouter.processing'));
     assert.equal(JSON.parse(localStorage.getItem('shotloom-settings')).providerConfigs.starrouter.apiKey, 'fixture-key');
@@ -90,6 +90,7 @@ test('manual update adds HappyWan without reviving removed models or losing sett
     const next = structuredClone(packages.find(item => item.manifest.id === 'vendor.starrouter').manifest);
     delete next.runtime;
     delete next.capabilities;
+    for (const model of next.defaultConnections[0].models) delete model.processingModes;
     const previous = structuredClone(next);
     previous.version = '1.0.1';
     previous.protocols = previous.protocols.filter(operation => !operation.id.startsWith('starrouter.happywan.'));
@@ -165,7 +166,7 @@ for (const locale of ['zh-CN', 'en-US']) test(`native vendor tools preserve pinn
   assert.equal(prepared.ready, true, prepared.errors.join('\n'));
   const contract = prepared.contract;
   const installed = state.plugins.find(plugin => plugin.manifest.id === contract.reference.id).manifest;
-  assert.equal(capabilities.registeredCapabilities()[0].capability.name, locale === 'en-US' ? 'Video upscale' : '视频超分');
+  assert.equal(capabilities.registeredCapabilities().find(entry => entry.key === contract.key).capability.name, locale === 'en-US' ? 'Video upscale' : '视频超分');
   assert.deepEqual(contract.capability, installed.capabilities[0]);
   assert.deepEqual(contract.operation, installed.protocols.find(operation => operation.id === contract.capability.operation));
   assert.deepEqual(registry.pluginManifestAt(contract.reference), installed);
@@ -196,7 +197,7 @@ test('plugin center presents vendors, media types, model and tool counts without
     const { ProviderPluginsPanel } = await env.load('app/views/ProviderPluginsPanel.tsx');
     const html = renderToStaticMarkup(createElement(ProviderPluginsPanel, { standalone: true }));
     assert.match(html, /StarRouter/);
-    assert.match(html, /20 个模型/);
+    assert.match(html, /22 个模型/);
     assert.match(html, /1 个工具/);
     assert.doesNotMatch(html, /协议插件|文本协议|provider-plugin-sections/);
   } finally { await env.dispose(); }

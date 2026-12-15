@@ -1,4 +1,7 @@
 import { createHash } from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { app } from 'electron';
 import { constants, existsSync, statSync } from 'node:fs';
 import { access, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -168,6 +171,20 @@ defineCommand('file_probe_media', async args => {
   const source = String(args.source ?? '');
   if (!isFile(source)) throw new Error(localizedError('native.error.eb35c63468', {}, '媒体文件不存在'));
   return probeMedia(source);
+});
+
+defineCommand('file_image_layers', async args => {
+  const source = String(args.source || '');
+  if (process.platform !== 'darwin' || !source.startsWith('/') || !isFile(source)) return null;
+  const binary = join(app.isPackaged ? process.resourcesPath : join(app.getAppPath(), 'dist'), 'shotloom-image-layers');
+  const { stdout } = await promisify(execFile)(binary, [source], {
+    encoding: 'buffer', maxBuffer: 2048 * 2048 + 8, timeout: 60000,
+  });
+  if (stdout.length < 8) return null;
+  const width = stdout.readUInt32LE(0);
+  const height = stdout.readUInt32LE(4);
+  if (!width || !height || width * height !== stdout.length - 8) return null;
+  return { width, height, labels: stdout.subarray(8).toString('base64') };
 });
 
 defineCommand('file_sample_video_frames', async args => {

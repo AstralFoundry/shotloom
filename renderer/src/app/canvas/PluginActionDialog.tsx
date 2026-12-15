@@ -7,14 +7,26 @@ import { capabilityConnections, nodeCapabilityMedia, registeredCapabilities } fr
 import { runCanvasPluginAction } from '../../store/pluginActionStore';
 import { useWorkbenchSurfaceRoot } from '../layout/workbenchSurface';
 
-export function PluginActionDialog({ capabilityKey, nodeId, onClose }: {
-  capabilityKey: string; nodeId?: string; onClose: () => void;
+type DialogProps = { capabilityKey: string; nodeId?: string; onClose: () => void; surfaceName?: 'toolbar' | 'contextMenu' };
+
+export function PluginActionDialog(props: DialogProps) {
+  useSyncExternalStore(subscribeDomain, getDomainRevision, getDomainRevision);
+  const layers = props.capabilityKey === 'ai-layers';
+  const models = layers ? registeredCapabilities().filter(entry => entry.capability.capability === 'image.layerDecomposition'
+    && entry.capability.surfaces.includes(props.surfaceName ?? 'toolbar')) : [];
+  const [selected, setSelected] = useState(() => layers ? models[0]?.key || '' : props.capabilityKey);
+  const options = models.map(entry => ({ value: entry.key, label: `${entry.capability.name} · ${entry.pluginName}` }));
+  return <PluginActionForm {...props} key={selected} capabilityKey={selected} models={layers ? options : undefined} selectModel={setSelected} />;
+}
+
+function PluginActionForm({ capabilityKey, nodeId, onClose, models, selectModel }: DialogProps & {
+  models: { value: string; label: string }[] | undefined; selectModel: (key: string) => void;
 }) {
   useSyncExternalStore(subscribeDomain, getDomainRevision, getDomainRevision);
   const surface = useWorkbenchSurfaceRoot();
   const registered = registeredCapabilities().find(c => c.key === capabilityKey);
   const capability = registered?.capability;
-  const connections = registered ? capabilityConnections(registered.reference.id) : [];
+  const connections = registered ? capabilityConnections(registered.reference.id, registered.modelId) : [];
   const [connectionId, setConnectionId] = useState(connections[0]?.id || '');
   const [parameters, setParameters] = useState<Record<string, any>>(() => Object.fromEntries((capability?.parameters || []).filter(p => p.default !== undefined).map(p => [p.id, p.default])));
   const [inputs, setInputs] = useState<Record<string, string[]>>(() => {
@@ -37,10 +49,16 @@ export function PluginActionDialog({ capabilityKey, nodeId, onClose }: {
     } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); }
     finally { setBusy(false); }
   }
-  return <Modal open title={capability?.name || t('pluginActions.unavailable')} onCancel={() => { if (!busy) onClose(); }}
+  const features = capability?.layerOutput;
+  const featureLabels = [features?.transparency && t('layers.transparent'), features?.backgroundCompletion && t('layers.completion'),
+    features?.metadata && t('layers.metadata')].filter(Boolean);
+  return <Modal open title={models ? t('layers.ai') : capability?.name || t('pluginActions.unavailable')} onCancel={() => { if (!busy) onClose(); }}
     getContainer={surface || false} footer={null} width={600}>
-    {!registered || registered.digest !== digest || store.project !== project ? <Alert type="warning" message={t('pluginActions.unavailable')} /> :
+    {models && !models.length ? <Alert type="info" message={t('layers.unavailable')} /> :
+      !registered || registered.digest !== digest || store.project !== project ? <Alert type="warning" message={t('pluginActions.unavailable')} /> :
       <div className="provider-plugin-dialog">
+        {models && <label>{t('layers.model')}<Select disabled={busy} value={capabilityKey} options={models} onChange={selectModel} /></label>}
+        {!!featureLabels.length && <strong>{featureLabels.join(' · ')}</strong>}
         <p>{capability!.description}</p>
         <label>{t('pluginActions.connection')}<Select value={connectionId || null} onChange={value => setConnectionId(value)} disabled={busy}
           options={connections.map(c => ({ value: c.id, label: c.name }))} /></label>
@@ -64,7 +82,7 @@ export function PluginActionDialog({ capabilityKey, nodeId, onClose }: {
         <Alert type="info" message={t('pluginActions.remoteNotice')} />
         {error && <Alert type="error" message={error} role="alert" />}
         <div className="provider-plugin-actions"><Button disabled={busy} onClick={onClose}>{t('plugins.cancel')}</Button>
-          <Button type="primary" loading={busy} disabled={!connectionId} onClick={() => void run()}>{t('pluginActions.run')}</Button></div>
+          <Button type="primary" loading={busy} disabled={!connectionId} onClick={() => void run()}>{t(models ? 'layers.run' : 'pluginActions.run')}</Button></div>
       </div>}
   </Modal>;
 }

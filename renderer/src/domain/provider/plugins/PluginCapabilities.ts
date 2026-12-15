@@ -1,5 +1,5 @@
 import { allProviderPlugins, pluginManifestAt, providerConnections, type PluginReference } from './ProviderPlugins';
-import { capabilityParameterErrors, type PluginCapability } from '../../../../../shared/pluginCapabilities';
+import { capabilityParameterErrors, modelProcessingCapabilities, type PluginCapability } from '../../../../../shared/pluginCapabilities';
 import { selectedNodeMedia } from '../../../utils/nodeMedia';
 export type { PluginCapability, CapabilityParameter, CapabilityMediaType } from '../../../../../shared/pluginCapabilities';
 
@@ -9,6 +9,7 @@ export interface RegisteredCapability {
   reference: PluginReference;
   digest: string;
   capability: PluginCapability;
+  modelId?: string;
 }
 export interface CapabilityInput {
   nodeId: string;
@@ -26,14 +27,20 @@ export interface ProcessingContract extends RegisteredCapability {
 }
 
 export function registeredCapabilities(): RegisteredCapability[] {
-  return allProviderPlugins().filter(p => p.enabled && !p.removed && !p.retired).flatMap(p => (p.manifest.capabilities || []).map(capability => ({
+  return allProviderPlugins().filter(p => p.enabled && !p.removed && !p.retired).flatMap(p => {
+    const modelModes = modelProcessingCapabilities(p.manifest).filter(mode => capabilityConnections(p.manifest.id, mode.modelId).length);
+    return [...(p.manifest.capabilities || []), ...modelModes].map(capability => ({
+    ...(modelModes.includes(capability) && capability.modelId ? { modelId: capability.modelId } : {}),
     key: `plugin:${p.manifest.id}:${capability.id}`, pluginName: p.manifest.name,
     reference: { id: p.manifest.id, version: p.manifest.version, providerId: p.manifest.kind === 'vendor' ? 'tools' : 'protocol' }, digest: p.digest, capability,
-  })));
+    }));
+  });
 }
 
-export function capabilityConnections(pluginId: string) {
-  return providerConnections().filter(c => c.enabled !== false && c.pluginId === pluginId && ['protocol', 'vendor'].includes(c.presetId));
+export function capabilityConnections(pluginId: string, modelId?: string) {
+  return providerConnections().filter(connection => connection.enabled !== false && connection.pluginId === pluginId
+    && ['protocol', 'vendor'].includes(connection.presetId) && (!modelId || connection.models?.some(model =>
+      model.enabled !== false && (model.upstreamModel || model.id) === modelId)));
 }
 
 export function nodeCapabilityMedia(node: Record<string, any>, project?: any): CapabilityInput | null {
@@ -59,7 +66,7 @@ export function preparePluginAction({ key, connectionId, inputs, parameters = {}
   const registered = registeredCapabilities().find(c => c.key === key);
   if (!registered) return { ready: false, errors: ['Plugin capability is not installed or enabled'] };
   const { capability, reference } = registered;
-  const connection = capabilityConnections(reference.id).find(c => c.id === connectionId);
+  const connection = capabilityConnections(reference.id, registered.modelId).find(c => c.id === connectionId);
   const errors: string[] = connection ? [] : ['Select an enabled connection for this plugin'];
   const values: Record<string, unknown> = Object.fromEntries(capability.parameters.filter(p => p.default !== undefined).map(p => [p.id, p.default]));
   Object.assign(values, parameters);
@@ -82,7 +89,7 @@ export function preparePluginAction({ key, connectionId, inputs, parameters = {}
   // Freeze the installed package's original data, not translated display metadata.
   // The native host verifies these objects against the pinned package verbatim.
   const manifest = pluginManifestAt(reference);
-  const originalCapability = manifest?.capabilities?.find(item => item.id === capability.id);
+  const originalCapability = [...(manifest?.capabilities ?? []), ...modelProcessingCapabilities(manifest)].find(item => item.id === capability.id);
   const operation = manifest?.protocols.find(item => item.id === originalCapability?.operation);
   if (!originalCapability || !operation) return { ready: false, errors: [...errors, 'Pinned plugin capability or operation is unavailable'] };
   const contract: ProcessingContract = { ...registered, capability: originalCapability, contractVersion: 1, connectionId, operation, inputs: bound, parameters: values };

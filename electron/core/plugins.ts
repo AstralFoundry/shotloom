@@ -2,7 +2,7 @@ import { pluginI18nErrors } from '../../shared/pluginI18n';
 import { withNpmPluginIcons } from '../../shared/npmPluginIcons';
 import { pluginIconPath, pluginIconSource, packagedPluginIcon } from '../../shared/pluginIcon';
 import { addNewVendorModels, migrateVendorPlugins, vendorInstallState, vendorMigrationErrors, type VendorMigrationState, type VendorMigrationSettings } from '../../shared/vendorPluginMigration';
-import { pluginCapabilityErrors, capabilityParameterErrors } from '../../shared/pluginCapabilities';
+import { pluginCapabilityErrors, capabilityParameterErrors, modelProcessingCapabilities } from '../../shared/pluginCapabilities';
 import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import {
@@ -329,7 +329,7 @@ function validateManifest(manifest: unknown, appVersion: string): void {
       if (field(connection, 'pluginId') !== field(manifest, 'id') || field(connection, 'presetId') !== 'vendor') throw new Error('Vendor connection must belong to its package');
       for (const model of listField(connection, 'models') || []) {
         const modes = field(model, 'protocolModes');
-        if (!isRecord(modes) || !Object.keys(modes).length || Object.values(modes).some(id => typeof id !== 'string' || !ids.has(id))) throw new Error('Vendor model references unknown internal operation');
+        if (!isRecord(modes) || (!Object.keys(modes).length && !listField(model, 'processingModes')?.length) || Object.values(modes).some(id => typeof id !== 'string' || !ids.has(id))) throw new Error('Vendor model references unknown internal operation');
       }
     }
   } else if (providers.length === 0) {
@@ -1320,7 +1320,8 @@ export async function callProviderPlugin(env: PluginEnvironment, call: PluginCal
 
   const processing = field(call.input, 'processingContract');
   if (processing !== undefined) {
-    const capabilities = listField(manifest, 'capabilities') ?? [];
+    const modelModes = modelProcessingCapabilities(manifest);
+    const capabilities = [...(listField(manifest, 'capabilities') ?? []), ...modelModes];
     const capability = capabilities.find(c => field(c, 'id') === field(field(processing, 'capability'), 'id'));
     const operation = (listField(manifest, 'protocols') ?? []).find(p => field(p, 'id') === field(capability, 'operation'));
     if (field(processing, 'contractVersion') !== 1 || !capability || !operation
@@ -1328,6 +1329,10 @@ export async function callProviderPlugin(env: PluginEnvironment, call: PluginCal
       || !jsonEqual(call.reference, field(processing, 'reference')) || text(processing, 'digest') !== text(record, 'digest')
       || text(processing, 'connectionId') !== call.providerId) throw new Error('Invalid pinned processing contract');
     if (!connections.some(c => text(c, 'id') === call.providerId && text(c, 'pluginId') === text(manifest, 'id') && text(c, 'presetId') === (vendor ? 'vendor' : 'protocol'))) throw new Error('Processing requires a plugin connection');
+    const modelMode = modelModes.find(mode => mode.id === field(capability, 'id'));
+    if (call.method === 'submit' && modelMode && !connections.some(connection => text(connection, 'id') === call.providerId &&
+      listField(connection, 'models')?.some(model => field(model, 'enabled') !== false &&
+        (text(model, 'upstreamModel') || text(model, 'id')) === modelMode.modelId))) throw new Error('Processing model is disabled or unavailable');
     const parameters = field(processing, 'parameters');
     if (!isRecord(parameters)) throw new Error('Invalid processing parameters');
     const parameterErrors = capabilityParameterErrors(field(capability, 'parameters') as never, parameters);

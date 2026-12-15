@@ -10,7 +10,7 @@ import {
   parseStoryboardResult,
 } from '@/utils/textGenerationModes';
 import { isStoryboardScriptNode, parseStoryboardScriptResult, normalizeStoryboardShots, pruneStoryboardRowEdges, STORYBOARD_SCRIPT_SUBTASK } from '@/domain/graph/StoryboardScript';
-import { defaultCanvasNodeDimensions } from '@/domain/graph/CanvasNodeDimensions';
+import { canvasNodeDimensions, defaultCanvasNodeDimensions, MEDIA_NODE_MAX_HEIGHT } from '@/domain/graph/CanvasNodeDimensions';
 import { extractGeneratedFiles, extractGeneratedText } from '@/utils/generatedOutputParsing.ts';
 import {
   extensionForGeneratedFile,
@@ -163,6 +163,7 @@ export async function archiveGeneratedOutput({ project, node, task, output }: {
   const sourceNodeIds: string[] = processing ? [...new Set<string>(Object.values(processing.inputs as Record<string, Array<{ nodeId: string }>>).flat().map(input => input.nodeId))].filter(id => project.nodes.some((n: AnyRecord) => n.id === id)) : [];
   const sourceNode = processing ? project.nodes.find((n: AnyRecord) => n.id === sourceNodeIds[0]) : undefined;
   const attachResults = processing && sourceNodeIds.length > 0;
+  const splitLayers = processing?.capability?.capability === 'image.layerDecomposition';
   if (attachResults) recordCanvasHistory(node.title);
 
   // 下载全部完成后再提交项目状态，避免多文件任务中途失败留下半套节点，
@@ -176,14 +177,23 @@ export async function archiveGeneratedOutput({ project, node, task, output }: {
       const index = archivedFiles.length - 1;
       const type = `${material.resourceType}Generation`;
       const dimensions = defaultCanvasNodeDimensions(type);
+      const layer = splitLayers ? material.metadata?.layer : undefined;
+      const layerName = typeof layer?.name === 'string' ? layer.name.trim() : '';
       const result = { id: `plugin-result:${task.id}:${index}`, type,
         title: material.name, x: Number(sourceNode?.x || node.x || 0) + 410, y: Number(sourceNode?.y || node.y || 0) + index * 300,
+        ...(splitLayers && {
+          title: layerName || `${t('layers.ai')} ${index + 1}`,
+          x: Number(sourceNode.x ?? 0) + canvasNodeDimensions({ ...sourceNode, type: sourceNode.type }).width + 96 + (index % 2) * (dimensions.width + 72),
+          y: Number(sourceNode.y ?? 0) + Math.floor(index / 2) * (MEDIA_NODE_MAX_HEIGHT + 96),
+          imageLayer: { ...layer, group: task.id, index, modelId: processing.capability.modelId },
+        }),
         canvasWidth: dimensions.width, canvasHeight: dimensions.height, status: 'completed', progress: 100,
         uploadedFile: { ...material, filePath: material.path, url: material.remoteUrl },
         generatedFrom: { nodeId: sourceNodeIds[0], sourceNodeIds, taskId: task.id, plugin: processing.reference, capabilityId: processing.capability.id },
         createdAt: new Date().toISOString() };
       project.nodes.push(result);
-      for (const sourceId of sourceNodeIds) project.edges.push({ id: `plugin-output:${task.id}:${index}:${sourceId}`, source: sourceId, target: result.id, kind: 'reference' });
+      for (const sourceId of sourceNodeIds) project.edges.push({ id: `plugin-output:${task.id}:${index}:${sourceId}`, source: sourceId, target: result.id, kind: 'reference',
+        ...(splitLayers && { kind: 'derived-output', data: { skipTaskInput: true, derivation: 'image-layer' } }) });
       resultNodes.push(result);
     }
     node.selectedOutputNodeId = `material:${material.id}`;

@@ -40,6 +40,7 @@ import { localMediaPath as mediaFilePath, selectedNodeMedia } from "../../utils/
 import { copyTextNodeVersion, renameTextNodeVersion } from "../adapters/canvasAdapter";
 import { CanvasToolbarCustomizeDialog } from "./CanvasToolbarCustomizeDialog";
 import { VideoReverseResultDialog } from "./VideoReverseResultDialog";
+import { ImageLayersDialog } from "./ImageLayersDialog";
 import { VIDEO_REVERSE_SCHEMA } from "@/domain/graph/VideoReverseFacts";
 import type { WorkflowNodeActions, WorkflowNodeData } from "./WorkflowCanvas";
 
@@ -287,6 +288,7 @@ export function CanvasNodeToolbar({
   const [videoReverseResult, setVideoReverseResult] = useState<string | null>(null);
   const [dragReleaseSettling, setDragReleaseSettling] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [layerSource, setLayerSource] = useState('');
   const assetTriggerRef = useRef<HTMLButtonElement>(null);
   const assetMenuRef = useRef<HTMLDivElement>(null);
   const frameTriggerRef = useRef<HTMLButtonElement>(null);
@@ -526,6 +528,16 @@ export function CanvasNodeToolbar({
           pressed: imageCropMode === "crop",
           onClick: () => onImageCropOpen("crop"),
         };
+      case "ai-layers":
+        return isLocalImage && desktopBridge() ? {
+          title: t('layers.ai'),
+          onClick: () => setPluginActionKey('ai-layers'),
+        } : null;
+      case "image-layers":
+        return isLocalImage && desktopBridge() ? {
+          title: t('layers.title'),
+          onClick: () => setLayerSource(localMediaPath),
+        } : null;
       case "split-grid":
         return {
           title: t("ui.CanvasNodeToolbar.title.7c040e38"),
@@ -850,6 +862,7 @@ export function CanvasNodeToolbar({
       )}
       {pluginActionKey && <PluginActionDialog key={`${node.id}:${pluginActionKey}`} capabilityKey={pluginActionKey} nodeId={node.id} onClose={() => setPluginActionKey('')} />}
       {videoReverseResult === node.id && <VideoReverseResultDialog nodeId={node.id} content={textContent} onClose={() => setVideoReverseResult(null)} />}
+      {layerSource && <ImageLayersDialog path={layerSource} nodeId={node.id} onClose={() => setLayerSource('')} />}
       <CanvasToolbarCustomizeDialog
         open={customizeOpen}
         initialScope={scope || "image"}

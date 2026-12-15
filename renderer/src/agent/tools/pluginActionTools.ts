@@ -21,7 +21,7 @@ export function registerPluginActionTools() {
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     execute(_input, context) {
       assertContext(context);
-      return { capabilities: registeredCapabilities().map(c => ({ ...c, connections: capabilityConnections(c.reference.id).map(connection => ({ id: connection.id, name: connection.name })) })) };
+      return { capabilities: registeredCapabilities().map(entry => ({ ...entry, connections: capabilityConnections(entry.reference.id, entry.modelId).map(connection => ({ id: connection.id, name: connection.name })) })) };
     } });
   registerAgentTool({ id: 'prepare_plugin_action', title: t('pluginActions.prepare'), icon: 'blocks', effect: 'read',
     description: 'Check a plugin capability, named input node IDs, connection and parameters. Returns correctable errors. Does not submit or modify the canvas.',

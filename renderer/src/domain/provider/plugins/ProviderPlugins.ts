@@ -2,7 +2,7 @@ import { localizePluginMetadata, pluginI18nErrors, type PluginI18n } from '../..
 import { pluginIconPath, pluginIconSource } from '../../../../../shared/pluginIcon';
 import { vendorMigrationErrors, type VendorMigration } from '../../../../../shared/vendorPluginMigration';
 import { setPluginToolbarTools, type NodeToolbarScope, type NodeToolDefinition } from '../../../utils/canvasNodeToolbar';
-import { pluginCapabilityErrors, type PluginCapability } from '../../../../../shared/pluginCapabilities';
+import { pluginCapabilityErrors, type PluginCapability, type ModelProcessingMode } from '../../../../../shared/pluginCapabilities';
 import { satisfies, valid, validRange } from 'semver';
 import appPackage from '../../../../../package.json';
 import { catalogLabel, getLocale } from '../../../i18n/index.ts';
@@ -10,6 +10,7 @@ import type { CatalogMode, CatalogModel } from '../../catalog/ModelCatalog';
 
 export interface PluginReference { id: string; version: string; providerId: string; }
 export interface PluginModel extends Omit<CatalogModel, 'provider' | 'modes'> {
+  processingModes?: ModelProcessingMode[];
   provider?: string;
   modes?: CatalogMode[];
   protocol?: string;
@@ -130,7 +131,7 @@ export function setProviderPluginSnapshot(next: ProviderPluginSnapshot) {
   snapshot = structuredClone(next);
   const tools: Partial<Record<NodeToolbarScope, NodeToolDefinition[]>> = {};
   for (const plugin of allProviderPlugins().filter(p => p.enabled && !p.removed && !p.retired)) for (const capability of plugin.manifest.capabilities || []) {
-    if (!capability.surfaces.includes('toolbar')) continue;
+    if (!capability.surfaces.includes('toolbar') || capability.capability === 'image.layerDecomposition') continue;
     for (const scope of new Set(capability.inputs.map(slot => slot.type))) {
       if (scope !== 'image' && scope !== 'video' && scope !== 'audio') continue;
       (tools[scope] ||= []).push({ id: `plugin:${plugin.manifest.id}:${capability.id}`, label: `${capability.name} · ${plugin.manifest.name}`, icon: 'blocks', interaction: 'opens_dialog' });
@@ -218,7 +219,7 @@ export function expandProviderModels(provider: RegisteredProvider, manifest: Pro
   manifest = localizeProviderPluginManifest(manifest);
   const operationIds = new Set(manifest.protocols.map(operation => operation.id));
   return provider.models.filter(model => manifest.kind !== 'vendor' || !model.protocolModes
-    || Object.values(model.protocolModes).every(operation => operationIds.has(operation))).map(rawModel => {
+    || (Object.keys(model.protocolModes).length > 0 && Object.values(model.protocolModes).every(operation => operationIds.has(operation)))).map(rawModel => {
     const model = localizePluginMetadata(rawModel, manifest.i18n, getLocale());
     if (model.protocolPlugin || (manifest.kind === 'vendor' && model.protocolModes)) {
       const protocolManifest = manifest.kind === 'vendor' ? manifest : allProviderPlugins().find(plugin => plugin.manifest.id === model.protocolPlugin)?.manifest;
@@ -285,7 +286,7 @@ export function providerManifestErrors(value: unknown, appVersion = appPackage.v
     for (const connection of m.defaultConnections || []) {
       if (connection.pluginId !== m.id || connection.presetId !== 'vendor') errors.push('Vendor connection must belong to its package');
       for (const model of connection.models || []) {
-        if (!Object.keys(model.protocolModes || {}).length) errors.push('Vendor model requires internal operations');
+        if (!Object.keys(model.protocolModes || {}).length && !model.processingModes?.length) errors.push('Vendor model requires internal operations');
         for (const operation of Object.values(model.protocolModes || {})) if (!protocolIds.has(operation)) errors.push(`Unknown internal operation: ${operation}`);
       }
     }

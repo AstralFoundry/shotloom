@@ -901,6 +901,7 @@ export function createElectronApi(browserFallback: BrowserFallback): BrowserFall
       captureVideoFrameToProject: async (source: string, seconds: unknown, preferredName = 'video-frame.png') => command(
         'file:capture-video-frame', source, await uniqueProjectAssetPath(preferredName), seconds,
       ),
+      imageLayers: (source: string) => invoke<{ width: number; height: number; labels: string } | null>('file_image_layers', { source }),
       sampleVideoFrames: (source: string) => invoke<{
         duration: number;
         frames: Array<{ seconds: number; dataUrl: string }>;

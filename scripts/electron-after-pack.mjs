@@ -17,6 +17,9 @@ export default async function afterPack(context) {
     ? join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`, 'Contents', 'Resources')
     : join(context.appOutDir, 'resources');
   const target = join(resourcesDir, 'resources', 'agent-host');
+  if (context.electronPlatformName === 'darwin') {
+    cpSync(join(rootDir, 'dist', 'shotloom-image-layers'), join(resourcesDir, 'shotloom-image-layers'));
+  }
   mkdirSync(dirname(target), { recursive: true });
   rmSync(target, { recursive: true, force: true });
   cpSync(source, target, { recursive: true, dereference: true });

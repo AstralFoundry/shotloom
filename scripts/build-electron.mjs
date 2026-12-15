@@ -1,4 +1,5 @@
 import { build } from 'esbuild';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,6 +25,11 @@ function writeNativeMenuCatalog() {
 
 export async function buildElectron({ watch = false } = {}) {
   writeNativeMenuCatalog();
+  if (process.platform === 'darwin') {
+    execFileSync('xcrun', ['clang', '-O2', '-fobjc-arc', '-arch', 'arm64', '-arch', 'x86_64', '-mmacosx-version-min=13.0',
+      '-framework', 'Vision', '-framework', 'Foundation', '-framework', 'CoreGraphics', '-framework', 'CoreVideo', '-framework', 'ImageIO',
+      join(rootDir, 'electron/native/ImageLayers.m'), '-o', join(rootDir, 'dist', 'shotloom-image-layers')]);
+  }
   const options = {
     entryPoints: {
       main: join(rootDir, 'electron', 'main.ts'),

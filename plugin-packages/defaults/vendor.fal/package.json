@@ -1,6 +1,6 @@
 {
   "name": "@shotloom/shotloom-plugin-fal",
-  "version": "1.0.2",
+  "version": "1.2.0",
   "description": "fal.ai 厂商插件，统一提供模型和画布工具，共用连接与 API Key。",
   "keywords": [
     "shotloom-plugin"
@@ -9,7 +9,8 @@
   "files": [
     "manifest.json",
     "README.md",
-    "icon.png"
+    "icon.png",
+    "runtime"
   ],
   "shotloomIcon": "icon.png"
 }

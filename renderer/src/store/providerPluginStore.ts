@@ -93,7 +93,8 @@ export async function configureProviderPlugins(patch: Partial<Pick<ProviderPlugi
     if (manifest?.kind === 'vendor') {
       for (const model of connection.models || []) {
         if (model.protocolPlugin && model.protocolPlugin !== manifest.id) throw new Error('Models must use their vendor plugin');
-        if (!Object.keys(model.protocolModes || {}).length || Object.values(model.protocolModes || {}).some(operation => !manifest.protocols.some(item => item.id === operation))) throw new Error('Unknown internal model operation');
+        const processingOnly = manifest.defaultConnections?.some(preset => preset.models?.some(item => item.id === model.id && item.processingModes?.length));
+        if ((!Object.keys(model.protocolModes || {}).length && !processingOnly) || Object.values(model.protocolModes || {}).some(operation => !manifest.protocols.some(item => item.id === operation))) throw new Error('Unknown internal model operation');
       }
     } else if (manifest?.kind === 'protocol') {
       for (const model of connection.models || []) {

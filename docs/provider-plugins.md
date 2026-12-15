@@ -162,6 +162,10 @@ Then search the marketplace using the official npm source, or install the exact 
 
 ## 画布处理能力 / Canvas processing capabilities
 
+图片拆层属于模型，在 `defaultConnections[].models[].processingModes[]` 声明 `capability: "image.layerDecomposition"`，名称和上游标识继承模型的 `name` 和 `upstreamModel`。每项需要包内唯一 `id`、一个必填单图输入和一个名为 `layers` 的必填多图输出。`layerOutput` 可按实际能力标注 `transparency`、`backgroundCompletion`、`metadata`；可调层数、提示词等由 `parameters` 声明。仅拆层模型设置 `protocolModes: {}` 和 `modes: []`，不参与普通生图。工具栏、右键菜单和 Agent 只使用启用了对应模型的连接。顶层 `capabilities` 用于独立工具，旧版任务继续按原契约执行。
+
+按模型返回顺序提供 `result.outputs.layers` 文件数组。每个文件可带 `metadata.layer`，其中 `name`、`description`、`zIndex`、`width`、`height` 和底图像素坐标 `bounds: [left, top, right, bottom]` 均可省略，不用推测缺失值。宿主将它们存入素材和节点 `imageLayer`，同一任务用 `group` 关联，`index` 为返回顺序而非模型层级。示例见 `plugin-packages/defaults/vendor.fal`。
+
 `apiVersion: 2` 的 `kind: "vendor"` 包通过 `runtime` 执行工具，可用 `capabilities` 声明多个画布处理能力。旧 `apiVersion: 1` 包继续运行，但不能声明这个字段。能力不要求添加虚假的生成模型；一个厂商插件可以用同一连接提供多个能力。
 
 每个能力包含稳定 `id`、`name`、`description`、指向包内 protocol ID 的 `operation`，以及 `inputs`、`outputs`、`parameters`、`surfaces`。输入和输出槽都有 `id`、`label`、`type: image | video | audio`，可声明 `required`、`multiple`。参数支持 `string | number | boolean`、`default`、`enum`、数值 `minimum/maximum` 和 `visibleWhen: { parameter, equals }`；不执行表达式。入口支持 `toolbar`、`contextMenu`，工具条当前覆盖图片与视频，音频可通过右键和参数面板使用。远程取消由能力声明 `supportsCancel`，并由 runtime 实现 `cancel`。

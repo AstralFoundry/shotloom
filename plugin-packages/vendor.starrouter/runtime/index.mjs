@@ -9,13 +9,32 @@ function endpoint(context, path) {
 }
 async function request(context, path, body, allowEmpty = false) {
   if (!context.config.apiKey) throw new Error('Configure the Starrouter API key in this plugin connection');
-  const response = await fetch(endpoint(context, path), {
-    method: body === undefined ? 'GET' : 'POST', signal: context.signal,
-    headers: { Authorization: `Bearer ${context.config.apiKey}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  const text = await response.text();
-  const data = allowEmpty && !text.trim() && response.ok ? {} : JSON.parse(text);
+  const url = endpoint(context, path);
+  const method = body === undefined ? 'GET' : 'POST';
+  let response;
+  let text;
+  try {
+    response = await fetch(url, {
+      method, signal: context.signal, redirect: 'error',
+      headers: { Authorization: `Bearer ${context.config.apiKey}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    text = await response.text();
+  } catch (error) {
+    if (context.signal?.aborted || error.name === 'AbortError') throw error;
+    const cause = error.cause ?? error;
+    const codes = [...new Set([cause.code, ...(cause.errors ?? []).map(item => item.code)]
+      .filter(code => typeof code === 'string' && /^[A-Z0-9_]+$/.test(code)))];
+    const stage = response ? `HTTP ${response.status} 响应读取中断` : '未收到 HTTP 响应';
+    const notice = method === 'POST' ? '；请先核对服务端记录再重试，避免重复计费' : '';
+    throw new Error(`StarRouter ${method} ${url.host}：${stage}（${codes.join(', ') || '网络错误'}）${notice}`);
+  }
+  let data;
+  try {
+    data = allowEmpty && !text.trim() && response.ok ? {} : JSON.parse(text);
+  } catch {
+    throw new Error(`StarRouter HTTP ${response.status}：服务端未返回有效 JSON`);
+  }
   if (!response.ok || data.error || data.success === false || data.starrouter_error_source) {
     throw new Error(`Starrouter HTTP ${response.status}: ${data.error?.message || data.message || 'Request failed'}`);
   }
@@ -50,8 +69,43 @@ function normalize(data, input) {
     }] } } } : {}),
   };
 }
+async function splitLayers(contract, context) {
+  const sources = contract.inputs.source;
+  if (sources?.length !== 1 || sources[0].type !== 'image') throw new Error('Seedream requires one source image');
+  const source = sources[0];
+  let image = source.url;
+  if (source.filePath) {
+    const format = extname(source.filePath).slice(1).toLowerCase();
+    const mime = format === 'jpg' ? 'jpeg' : format;
+    if (!['jpeg', 'png', 'webp', 'bmp', 'tiff', 'gif'].includes(mime)) throw new Error('Unsupported Seedream image format');
+    const info = await stat(source.filePath);
+    if (!info.isFile() || !info.size || info.size > MAX_INPUT_BYTES) throw new Error('Invalid Seedream image size');
+    image = `data:image/${mime};base64,${(await readFile(source.filePath)).toString('base64')}`;
+  } else if (!/^https?:\/\//i.test(image)) throw new Error('Seedream requires an HTTP(S) image URL or local file');
+  const prompt = contract.parameters.prompt?.trim();
+  const response = await request(context, contract.operation.mode.endpoint.path, {
+    model: contract.capability.modelId, image, layer_decomposition: true, output_format: 'png',
+    response_format: 'url', watermark: false, size: contract.parameters.size || 'auto', ...(prompt && { prompt }),
+  });
+  if (!Array.isArray(response.data) || !response.data.some(item => item?.z_index === 0)
+      || !response.data.some(item => item?.z_index > 0)) throw new Error('StarRouter did not return a base image and separate layers');
+  const layers = response.data.map(item => {
+    if (!/^https?:\/\//i.test(item?.url) || !Number.isInteger(item.z_index)) throw new Error('Invalid Seedream layer');
+    const [width, height] = String(item.size || '').split('x').map(Number);
+    return {
+      url: item.url, mimeType: item.output_format === 'jpeg' ? 'image/jpeg' : 'image/png',
+      metadata: { layer: {
+        name: item.name, description: item.description, zIndex: item.z_index,
+        bounds: item.bounding_box?.absolute, normalizedBounds: item.bounding_box?.normalized,
+        ...(width > 0 && height > 0 && { width, height }),
+      } },
+    };
+  });
+  return { status: 'completed', result: { outputs: { layers } } };
+}
 export async function submit(input, context) {
   const contract = input.processingContract;
+  if (contract.capability.operation === 'starrouter.processing.seedream-layers') return splitLayers(contract, context);
   if (contract.capability.id !== 'video-upscale') throw new Error('Unknown Starrouter processing capability');
   const input_video = await inputVideo(contract.inputs.source[0]);
   // Starrouter does not document submission-key idempotency. The native host journals

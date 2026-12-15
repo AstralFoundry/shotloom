@@ -21,6 +21,9 @@ export interface CapabilityParameter {
   visibleWhen?: { parameter: string; equals: string | number | boolean };
 }
 export interface PluginCapability {
+  capability?: string;
+  modelId?: string;
+  layerOutput?: { transparency?: boolean; backgroundCompletion?: boolean; metadata?: boolean };
   id: string;
   name: string;
   nameKey?: string;
@@ -32,6 +35,16 @@ export interface PluginCapability {
   parameters: CapabilityParameter[];
   surfaces: Array<'toolbar' | 'contextMenu'>;
   supportsCancel?: boolean;
+}
+export type ModelProcessingMode = Omit<PluginCapability, 'name' | 'modelId'>;
+
+export function modelProcessingCapabilities(manifest: unknown): PluginCapability[] {
+  if (!object(manifest) || manifest.kind !== 'vendor' || !Array.isArray(manifest.defaultConnections)) return [];
+  return manifest.defaultConnections.flatMap(connection => !Array.isArray(connection?.models) ? [] :
+    connection.models.flatMap((model: any) => !Array.isArray(model?.processingModes) ? [] :
+      model.processingModes.map((mode: ModelProcessingMode) => ({
+        ...mode, name: model.name, modelId: model.upstreamModel || model.id,
+      }))));
 }
 export const capabilityIdValid = (value: unknown): value is string => typeof value === 'string' && /^[a-z0-9][a-z0-9._-]{0,95}$/.test(value);
 const object = (v: unknown): v is Record<string, any> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
@@ -60,14 +73,26 @@ export function pluginCapabilityErrors(manifest: unknown): string[] {
   if (manifest.apiVersion === 1) return manifest.capabilities !== undefined ? ['Capabilities require apiVersion 2'] : [];
   if (manifest.apiVersion !== 2) return ['Unsupported plugin apiVersion'];
   const errors: string[] = [];
-  if (manifest.kind === 'vendor' && manifest.capabilities === undefined) return errors;
+  const modelModes = modelProcessingCapabilities(manifest);
+  if (manifest.kind === 'vendor' && manifest.capabilities === undefined && !modelModes.length) return errors;
   if (manifest.kind === 'vendor' ? !manifest.runtime : manifest.kind !== 'protocol' || manifest.engine !== 'module') errors.push('Capability packages require a plugin runtime');
-  if (!Array.isArray(manifest.capabilities) || !manifest.capabilities.length) return [...errors, 'apiVersion 2 requires capabilities'];
+  const tools = manifest.capabilities ?? [];
+  if (!Array.isArray(tools) || (!tools.length && !modelModes.length)) return [...errors, 'apiVersion 2 requires capabilities'];
   const ids = new Set<string>();
-  for (const c of manifest.capabilities) {
+  for (const c of [...tools, ...modelModes]) {
     if (!object(c)) { errors.push('Invalid capability'); continue; }
     if (!capabilityIdValid(c.id) || ids.has(c.id)) errors.push('Invalid or duplicate capability id');
     ids.add(c.id);
+    if (c.capability !== undefined && (typeof c.capability !== 'string' || !c.capability.trim())) errors.push('Invalid capability identifier');
+    if (c.capability === 'image.layerDecomposition') {
+      if (typeof c.modelId !== 'string' || !c.modelId.trim()) errors.push('Layer decomposition requires a modelId');
+      if (!Array.isArray(c.inputs) || c.inputs.length !== 1 || c.inputs[0]?.type !== 'image' || !c.inputs[0].required || c.inputs[0].multiple)
+        errors.push('Layer decomposition requires one image input');
+      if (!Array.isArray(c.outputs) || c.outputs.length !== 1 || c.outputs[0]?.id !== 'layers' || c.outputs[0].type !== 'image' || !c.outputs[0].multiple || !c.outputs[0].required)
+        errors.push('Layer decomposition requires a multiple image output named layers');
+      if (c.layerOutput !== undefined && (!object(c.layerOutput) || Object.values(c.layerOutput).some(value => typeof value !== 'boolean')))
+        errors.push('Invalid layer output features');
+    }
     if (typeof c.name !== 'string' || !c.name.trim() || typeof c.description !== 'string' || !c.description.trim()) errors.push('Capability needs name and description');
     if (!manifest.protocols?.some((p: any) => p.id === c.operation)) errors.push(`Unknown capability operation: ${c.operation}`);
     if (c.supportsCancel !== undefined && typeof c.supportsCancel !== 'boolean') errors.push('Invalid cancellation support');

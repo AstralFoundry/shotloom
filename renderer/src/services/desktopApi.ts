@@ -325,6 +325,7 @@ function createBrowserFallback() {
       captureVideoFrameToProject: async () => {
         throw new Error(t("errors.aca0018390"));
       },
+      imageLayers: async (_source: string): Promise<{ width: number; height: number; labels: string } | null> => null,
       sampleVideoFrames: async (_source: string): Promise<{
         duration: number;
         frames: Array<{ seconds: number; dataUrl: string }>;

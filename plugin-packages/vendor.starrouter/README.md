@@ -1,6 +1,8 @@
 # Shotloom StarRouter 插件
 
-独立安装的 StarRouter 厂商插件，提供 20 个文本、图片、视频、音频模型，以及 `comfly/1849` 视频超分工具。普通生成与画布工具共用一个连接和 API Key。本插件不随 Shotloom 默认发行。
+1.2.0 新增图片节点「AI 拆图层」：Seedream 5.0 Pro (`doubao-seedream-5-0-pro-260628`) 和 Flash (`doubao-seedream-5-0-flash-260915`)。通过 StarRouter 的 `/volcengine/doubao/images/generations` 发送一张图片，启用 `layer_decomposition`。拆分要求留空可自动识别。运行会上传图片并可能按输出计费；不支持拆层时不会改用普通生图或自动重试。
+
+1.3.0 将 Seedream 5.0 Pro 和 Flash 归入模型列表，文生图、图片编辑和拆图层共用模型开关。插件提供 22 个模型和独立的 `comfly/1849` 视频超分工具，共用一个连接和 API Key。本插件不随 Shotloom 默认发行。
 
 HappyWan（`happywan`）支持文生视频、首帧、首尾帧和图像／视频／音频参考，使用 StarRouter 的 DashScope 透传接口。
 

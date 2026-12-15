@@ -1,0 +1,51 @@
+.image-layers-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 24px;
+}
+
+.image-layers-stage, .image-layers-list {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  gap: 12px;
+  color: var(--canvas-header-muted);
+  font-size: var(--text-body-12);
+}
+
+.image-layers-stage canvas {
+  align-self: center;
+  max-inline-size: 100%;
+  max-block-size: 56vh;
+  background: repeating-conic-gradient(var(--wash-inset) 0 25%, transparent 0 50%) 0 0 / 20px 20px;
+  color: var(--brand);
+  border-radius: var(--radius-sm);
+}
+
+.image-layers-stage canvas[data-mode="edit"] {
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.image-layers-list {
+  overflow: auto;
+  max-block-size: 65vh;
+  padding: 3px;
+}
+
+.image-layers-row {
+  display: flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--wash-inset);
+}
+
+.image-layers-row[data-active="true"] {
+  outline: 2px solid var(--brand);
+}
+
+@media (max-width: 760px) {
+  .image-layers-editor { grid-template-columns: minmax(0, 1fr); }
+  .image-layers-list { max-block-size: 28vh; }
+}
