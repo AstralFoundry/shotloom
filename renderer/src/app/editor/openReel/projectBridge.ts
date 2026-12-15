@@ -15,7 +15,7 @@ import type {
   OpenReelAssetPayload,
   OpenReelBridgeState,
   OpenReelNativeState,
-} from "../../../../../vendor/openreel/apps/web/src/embedded/runtime-types";
+} from "@/domain/editor/RuntimeContract";
 
 type AnyRecord = Record<string, any>;
 

@@ -1,4 +1,5 @@
 import { readPrevisScene } from './previsBridge';
+import { creativeNodePlugins } from '../../store/creativePluginStore';
 import { getModelCredentialStatus } from '@/store/settingsStore';
 import { defaultCanvasNodeDimensions } from '@/domain/graph/CanvasNodeDimensions';
 import { t } from '@/i18n';
@@ -325,6 +326,18 @@ export const canvasController: WorkflowCanvasController = {
       if (!connected) showToast(t('canvas.storyboard.contextConnection'));
       return connected;
     }
+    if (target?.type === 'creative') {
+      if (!isCanvasImageNode(connection.source)) {
+        showToast(t('canvas.batch.onlyImages'));
+        return false;
+      }
+      const result = addCanvasEdge(store.project, connection.source, connection.target, {
+        edge: { sourceHandle: connection.sourceHandle, targetHandle: connection.targetHandle,
+          data: { inputRole: 'referenceImage', creationSource: 'manual' } },
+      });
+      if (!result.ok) showToast(result.error);
+      return result.ok;
+    }
     if (target?.type === "clipStudio") {
       const candidate = editorCanvasCandidate(String(connection.source));
       if (!candidate) { showToast(t("ui.canvasAdapter.text.d210e170")); return false; }
@@ -449,6 +462,19 @@ export const canvasController: WorkflowCanvasController = {
     persistCanvasViewport(viewport);
   },
   async createNodeAt(type, position) {
+    if (type.startsWith('creative:')) {
+      const plugin = creativeNodePlugins().find(item => `creative:${item.manifest.id}` === type);
+      if (!plugin) return;
+      const { id, name, version, schema } = plugin.manifest;
+      recordCanvasHistory(name);
+      const node = addNode('creative');
+      Object.assign(node, {
+        title: name, x: Math.round(position.x), y: Math.round(position.y),
+        creative: { id, version, schema, revision: 0, state: null },
+      });
+      touchProject();
+      return;
+    }
     if (type === '__markdown__') { canvasCommands.createCanvasMarkdown(position); return; }
     if (type === 'canvasSection') { this.createSection?.(position); return; }
     if (type === 'storyboardScript') {
@@ -1037,7 +1063,7 @@ export const nodeActions: WorkflowNodeActions = {
     const existing = artifactId && store.project.nodes.find((node: any) => !node.archived && node.directorContext?.exportArtifactId === artifactId && node.materialId);
     if (existing) return { nodeId: existing.id, materialId: existing.materialId, filePath: existing.filePath };
     const director: any = (store.project.nodes || []).find(
-      (item: any) => item.id === id && item.type === "threeDDirector",
+      (item: any) => item.id === id && !item.archived && ['threeDDirector', 'creative'].includes(item.type),
     );
     if ((!director && id) || !dataUrl.startsWith("data:")) {
       showToast(t("ui.canvasAdapter.text.3bcc4e1a"));
@@ -1047,6 +1073,8 @@ export const nodeActions: WorkflowNodeActions = {
     const fallbackName = kind === "video" ? "3d-director.webm" : "3d-director.png";
     const preferredName = name.trim() || fallbackName;
     const file: any = await desktopApi.file.saveDataUrlToProject(dataUrl, preferredName);
+    if (director && !store.project.nodes.some((item: any) => item === director && !item.archived)) return null;
+    const sourceType = director?.type === 'creative' ? 'creative' : '3d-director';
     if (store.project !== exportProject || store.projectDir !== exportProjectDir) throw Error('工程已切换，未在新工程创建导出节点；请回到原工程重试入库');
     const path = String(file?.filePath || file?.path || "");
     if (!path) {
@@ -1064,8 +1092,8 @@ export const nodeActions: WorkflowNodeActions = {
       },
       {
         resourceType: kind,
-        source: "3d-director",
-        sourceType: "3d-director",
+        source: sourceType,
+        sourceType,
         nodeType: kind === "video" ? "videoGeneration" : "imageGeneration",
       },
     );
@@ -1082,7 +1110,7 @@ export const nodeActions: WorkflowNodeActions = {
     output.y = director ? Math.round(Number(director.y) || 0) : Math.round((100 - (store.project.canvasViewport?.y || 0)) / (store.project.canvasViewport?.zoom || 1));
     output.materialId = registered.material.id;
     output.resourceType = kind;
-    output.sourceType = "3d-director";
+    output.sourceType = sourceType;
     output.filePath = path;
     output.uploadedFile = {
       name: preferredName,
@@ -1091,9 +1119,9 @@ export const nodeActions: WorkflowNodeActions = {
       size: file?.size || 0,
       materialId: registered.material.id,
       resourceType: kind,
-      source: "3d-director",
+      source: sourceType,
     };
-    if (director) output.generatedFrom = { nodeId: id, type: "3d-director" };
+    if (director) output.generatedFrom = { nodeId: id, type: sourceType };
     registered.material.nodeId = output.id;
     registered.material.nodeType = output.type;
     if (director) {

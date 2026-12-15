@@ -1,5 +1,6 @@
 import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { verifyPluginFree } from './verify-plugin-free.mjs';
 
 /**
  * electron-builder 的 extraResources 会沿用默认的忽略规则，把 agent-host 的
@@ -10,8 +11,7 @@ export default async function afterPack(context) {
   const rootDir = context.packager.projectDir;
   const source = join(rootDir, 'electron', 'resources', 'agent-host');
   if (!existsSync(source)) {
-    console.warn('[electron] agent-host resources are missing; packaged app cannot start the Agent Host');
-    return;
+    throw new Error('Missing packaged Agent Host resources');
   }
   const resourcesDir = process.platform === 'darwin'
     ? join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`, 'Contents', 'Resources')
@@ -23,5 +23,6 @@ export default async function afterPack(context) {
   mkdirSync(dirname(target), { recursive: true });
   rmSync(target, { recursive: true, force: true });
   cpSync(source, target, { recursive: true, dereference: true });
+  verifyPluginFree(resourcesDir);
   console.log(`[electron] copied agent-host resources to ${target}`);
 }

@@ -1,4 +1,6 @@
 import { t } from '@/i18n';
+import { desktopApi } from '@/services/desktopApi';
+import { invokeCreativeTool } from '@/services/creativeInvocation';
 import { assertAgentProject } from '@/services/agentProjectIdentity';
 import { capturePrevisAgentFrame } from "@/services/previsAgentPreview";
 import { omitModelBinaryPayloads } from '@/services/agentCanvasContext';
@@ -16,10 +18,11 @@ interface PrevisEngine {
   applyAgentPrevisPatch(scene: Scene, operations: unknown[]): { scene: Scene; results: unknown[] };
 }
 let engine: Promise<PrevisEngine> | undefined;
-function loadPrevisEngine() {
+async function callEngine<Method extends keyof PrevisEngine>(method: Method, ...args: Parameters<PrevisEngine[Method]>): Promise<ReturnType<PrevisEngine[Method]>> {
+  if (desktopApi.creativePlugins.supported) return invokeCreativeTool('shotloom.director', method, args);
   engine ??= (import(/* @vite-ignore */ new URL('./previs-world-app/previs-agent.js', document.baseURI).href) as Promise<PrevisEngine>)
     .catch(error => { engine = undefined; throw error; });
-  return engine;
+  return Reflect.apply((await engine)[method], undefined, args);
 }
 
 function boundNode(context: AgentToolContext): DirectorNode {
@@ -43,7 +46,6 @@ async function writeScene(input: JsonObject, context: AgentToolContext, mode: 'c
   const initial = boundNode(context);
   const before = sceneText(initial);
   if (await revision(before) !== input.revision) return stale;
-  const runtime = await loadPrevisEngine();
   const node = boundNode(context);
   if (sceneText(node) !== before) return stale;
 
@@ -51,15 +53,15 @@ async function writeScene(input: JsonObject, context: AgentToolContext, mode: 'c
   try {
     if (mode === 'create') {
       if (node.directorData?.scene && input.replace !== true) return { success: false, applied: false, error: 'A scene already exists. Edit it with previs_apply_patch.' };
-      result = { scene: runtime.createAgentPrevisScene(String(input.title), input.template), results: [] };
+      result = { scene: await callEngine('createAgentPrevisScene', String(input.title), input.template), results: [] };
     } else {
       if (!node.directorData?.scene) return { success: false, applied: false, error: 'Scene is uninitialized. Create it first.' };
-      result = runtime.applyAgentPrevisPatch(JSON.parse(before), input.operations as unknown[]);
+      result = await callEngine('applyAgentPrevisPatch', JSON.parse(before), input.operations as unknown[]);
     }
   } catch (error) {
     return { success: false, applied: false, error: error instanceof Error ? error.message : String(error) };
   }
-  // Engine operations are synchronous: the project cannot change between the fence and the commit.
+  if (boundNode(context) !== node || sceneText(node) !== before) return stale;
   recordCanvasHistory(t('agent.role.director'));
   node.directorData = { ...node.directorData, scene: result.scene };
   node.updatedAt = new Date().toISOString();
@@ -81,7 +83,7 @@ export function registerPrevisTools() {
     description: '读取当前世界引擎节点的真实场景、revision、对象和镜头 ID。includeCatalog=true 时同时读取引擎可用布景、道具、动作、运镜、天气和镜头目录。',
     inputSchema: { type: 'object', properties: { includeCatalog: { type: 'boolean' } }, additionalProperties: false },
     async execute(input, context) {
-      const catalog = input.includeCatalog === true ? (await loadPrevisEngine()).previsAgentCatalog() : undefined;
+      const catalog = input.includeCatalog === true ? await callEngine('previsAgentCatalog') : undefined;
       const node = boundNode(context);
       const serialized = sceneText(node);
       const token = await revision(serialized);

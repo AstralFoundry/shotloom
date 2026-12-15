@@ -1,4 +1,5 @@
 import { PluginMarketplace } from './PluginMarketplace';
+import { CreativePluginsPanel } from './CreativePluginsPanel';
 import { ProviderPluginDetails } from './ProviderPluginDetails';
 import { Button, Checkbox, Empty, Input, Modal, Select, Segmented, Switch } from 'antd';
 import { useState, useSyncExternalStore } from 'react';
@@ -99,8 +100,9 @@ export function ProviderPluginsPanel({ standalone = false }: { standalone?: bool
         <IconSymbol name={item.icon} /><span>{t(item.label)}</span><small>{plugins.filter(plugin => item.id === 'all' || pluginTypes(plugin).has(item.id)).length}</small>
       </Button>)}
       <Button type="text" className={category === 'market' ? 'is-active' : ''} aria-pressed={category === 'market'} onClick={() => setCategory('market')}><IconSymbol name="blocks" /><span>{t('plugins.marketplace')}</span></Button>
+      {desktopApi.creativePlugins.supported && <Button type="text" className={category === 'creative' ? 'is-active' : ''} aria-pressed={category === 'creative'} onClick={() => setCategory('creative')}><IconSymbol name="package" /><span>{t('plugins.creative')}</span></Button>}
     </nav>
-    {category === 'market' ? <PluginMarketplace registry={npmRegistry} onRegistryChange={setNpmRegistry} onInstall={nextSource => {
+    {category === 'creative' ? <CreativePluginsPanel /> : category === 'market' ? <PluginMarketplace registry={npmRegistry} onRegistryChange={setNpmRegistry} onInstall={nextSource => {
       setInstallMethod('npm'); setSource(nextSource.replace(/^npm:/, '')); setInspection(null); setInstallOpen(true); setError('');
       void run(() => inspect(nextSource));
     }} /> : <>

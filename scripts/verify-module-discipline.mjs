@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // 分层依赖门禁：AGENTS.md 的分层约定只有在这里被机器检查才不会随时间漂移。
 // 类型导入（import type）不产生运行时依赖，因此不参与检查。
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
 const root = path.resolve(import.meta.dirname, '../renderer/src');
-const previsVendorRoot = path.resolve(import.meta.dirname, '../vendor/canvas-previs/src');
+const previsVendorRoot = path.resolve(import.meta.dirname, '../creative-plugins/director/src/src');
 
 const LAYERS = {
   app: ['app', 'agent', 'services', 'desktop', 'store', 'domain', 'config', 'utils', 'i18n', 'assets'],
@@ -210,7 +210,7 @@ for (const name of readdirSync(root)) {
   if (!SOURCE_EXTENSIONS.has(path.extname(name)) || ROOT_SOURCE_ENTRIES.has(name)) continue;
   violations.push(`src/${name} 直接放在源根目录（只能属于某个分层目录）`);
 }
-const sourceFiles = [...sources(root), ...sources(previsVendorRoot)];
+const sourceFiles = [...sources(root), ...(existsSync(previsVendorRoot) ? sources(previsVendorRoot) : [])];
 for (const file of sourceFiles) {
   if (!UNTYPED_SOURCE_EXTENSIONS.has(path.extname(file))) continue;
   violations.push(`${relativeToRoot(file)} 是无类型 JS（renderer/src 只允许 .ts/.tsx，tsc 不检查 JS 文件）`);

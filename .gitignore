@@ -7,12 +7,12 @@ npm-debug.log*
 .claude/
 .playwright-cli/
 release/
-# 由 scripts/prepare-openreel.mjs 从 vendor/openreel 生成
+# 由 scripts/prepare-openreel.mjs 从 creative-plugins/editor/src 生成
 renderer/public/openreel/
-vendor/openreel/packages/core/src/wasm/*/build/
+creative-plugins/editor/src/packages/core/src/wasm/*/build/
 
 # OpenReel 临时构建目录
-vendor/openreel/apps/web/dist-embedded/
+creative-plugins/editor/src/apps/web/dist-embedded/
 
 # Generated official Agent Host and bundled Node runtime
 electron/resources/agent-host/

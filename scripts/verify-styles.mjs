@@ -15,7 +15,7 @@ const read = (file) => readFileSync(file, 'utf8');
 const relative = (file) => path.relative(repoRoot, file).replace(/\\/g, '/');
 
 // 上游 vendor 样式属于第三方实现，改动它等于分叉厂商代码；隔离边界见 Stage 5.3。
-const VENDOR_EXEMPT = `${path.join(repoRoot, 'vendor')}${path.sep}`;
+const VENDOR_EXEMPT = `${path.join(repoRoot, 'creative-plugins')}${path.sep}`;
 
 // styles.css 是全局基础层：reset、滚动条、焦点环。类选择器只允许这两条登记例外——
 // `.hidden` 是被界面代码直接写在元素上的通用工具类，`label.button` 是“把链接呈现成按钮”的元素规则，

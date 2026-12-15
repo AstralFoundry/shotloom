@@ -2,7 +2,6 @@ import { cp, copyFile, mkdir, writeFile, chmod, rm, mkdtemp, rename, access, rea
 import { resolve, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { prepareOpenReelAgent } from './prepare-openreel-agent.mjs';
 
 async function runtimeDependencyFilter(root) {
   const lock = JSON.parse(await readFile(join(root, 'package-lock.json'), 'utf8'));
@@ -88,7 +87,6 @@ export async function stageHarnessResources({
 }
 
 async function prepareHarness() {
-  await prepareOpenReelAgent();
   const root = resolve('harness/host');
   const built = spawnSync(process.execPath, [join(root, 'node_modules/typescript/bin/tsc'), '-p', join(root, 'tsconfig.json')], { stdio: 'inherit' });
   if (built.status !== 0) process.exit(built.status ?? 1);

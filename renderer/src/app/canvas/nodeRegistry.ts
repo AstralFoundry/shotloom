@@ -1,4 +1,5 @@
 import { PluginProcessingNode } from './PluginProcessingNode';
+import { CreativeNode } from './CreativeNode';
 import { ClipStudioNode } from "./ClipStudioNode";
 import { BatchTableNode } from "./BatchTableNode";
 import { defaultNodeRenderers } from "./CanvasNodes";
@@ -13,4 +14,5 @@ export const workflowNodeRenderers: Record<string, WorkflowNodeRenderer> = {
   clipStudio: ClipStudioNode,
   batchTable: BatchTableNode,
   pluginProcessing: PluginProcessingNode,
+  creative: CreativeNode,
 };

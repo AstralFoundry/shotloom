@@ -18,7 +18,7 @@ import { prepareOpenReelAgent, runOpenReelPnpm } from './prepare-openreel-agent.
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const vendor = path.join(root, "vendor", "openreel");
+const vendor = path.join(root, "creative-plugins", "editor", "src");
 const webDir = path.join(vendor, "apps", "web");
 const embeddedDist = path.join(webDir, "dist-embedded");
 const target = path.join(root, "renderer", "public", "openreel");
@@ -50,7 +50,7 @@ const HASH_FILES = [
 
 const HASH_DIRS = [
   // Product bridge messages are compiled into each isolated editor factory.
-  "../../renderer/src/i18n",
+  "../../../renderer/src/i18n",
   "packages/agent/src",
   "packages/creation-schema/src",
   "apps/web/src",
@@ -110,7 +110,7 @@ function copyDir(source, destination) {
 
 function main() {
   if (!fs.existsSync(vendor)) {
-    console.error("缺少 vendor/openreel；先恢复 vendored 源码。");
+    console.error("缺少 creative-plugins/editor/src；先恢复 vendored 源码。");
     process.exit(1);
   }
   const hash = sourceHash();

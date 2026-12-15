@@ -8,7 +8,7 @@ import { join, resolve, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const root = resolve(import.meta.dirname, '..');
-const vendor = join(root, 'vendor/openreel');
+const vendor = join(root, 'creative-plugins/editor/src');
 
 export function runOpenReelPnpm(args, env = {}) {
   const version = JSON.parse(readFileSync(join(vendor, 'package.json'), 'utf8')).packageManager.split('@')[1];
@@ -82,7 +82,7 @@ export async function prepareOpenReelAgent() {
   const temp = await mkdtemp(join(tmpdir(), 'shotloom-openreel-tools-'));
   try {
     const outfile = join(temp, 'registry.mjs');
-    await build({ stdin: { contents: `export { toolDefs } from './vendor/openreel/packages/agent/src/registry.ts'; export { buildSystemPrompt } from './vendor/openreel/packages/agent/src/system-prompt.ts';`, resolveDir: root }, bundle: true, platform: 'node', format: 'esm', outfile, logLevel: 'error' });
+    await build({ stdin: { contents: `export { toolDefs } from './creative-plugins/editor/src/packages/agent/src/registry.ts'; export { buildSystemPrompt } from './creative-plugins/editor/src/packages/agent/src/system-prompt.ts';`, resolveDir: root }, bundle: true, platform: 'node', format: 'esm', outfile, logLevel: 'error' });
     const { toolDefs, buildSystemPrompt } = await import(pathToFileURL(outfile).href);
     const tools = toolDefs();
     if (new Set(tools.map(tool => tool.name)).size !== tools.length) throw new Error('Duplicate OpenReel tool');

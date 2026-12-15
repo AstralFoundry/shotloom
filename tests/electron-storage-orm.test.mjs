@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { build } from 'esbuild';
+import { createRendererEnv } from './helpers/rendererSsr.mjs';
 
 const bundled = await build({
   stdin: { contents: `export * from './electron/core/db'; export * from './electron/core/storage'; export * from './electron/core/projectStorage'; export { orm } from './electron/core/sqliteOrm'; export * as models from './electron/core/schema'; export { getTableConfig } from 'drizzle-orm/sqlite-core';`, resolveDir: process.cwd() },
@@ -30,6 +31,33 @@ function project() {
     harnessSessions: [{ id: 's1', agentId: 'agent' }], productionPlans: [{ id: 'p1', name: hostile }],
     agentBatches: [{ id: 'b1', name: hostile }], agentEvaluations: [{ id: 'r1', name: hostile }], canvasHistory: [{ title: hostile }], canvasRedoStack: [] };
 }
+
+test('缺少创作插件时重开和另存混合工程，保留节点、未知状态和连线', async context => {
+  const env = await createRendererEnv({ storage: new Map(), withWindow: true });
+  context.after(() => env.dispose());
+  const { createProject, normalizeProject } = await env.load('store/projectNormalization');
+  const original = createProject('Mixed');
+  const scene = { cameras: [{ id: 'left' }, { id: 'right' }], objects: [{ id: 'actor' }] };
+  const videoEditProject = { tracks: [{ id: 'video', clips: [] }, { id: 'subtitles', clips: [] }], assets: [] };
+  const creative = { id: 'shotloom.unknown', version: '3.0.0', schema: 7, revision: 5, state: { layers: [{ id: 'edge', left: 42 }] } };
+  original.nodes = [
+    { id: 'director', type: 'threeDDirector', directorData: { scene } },
+    { id: 'clip', type: 'clipStudio', clipNodeVersion: 1, videoEditProject },
+    { id: 'custom', type: 'creative', x: 23, y: 61, canvasWidth: 650, canvasHeight: 480, creative },
+  ];
+  original.edges = [{ id: 'edge', source: 'director', target: 'custom' }, { id: 'out', source: 'custom', target: 'clip' }];
+  let document = original;
+  for (const path of [workspace(context), workspace(context)]) {
+    api.withDatabase(path, database => api.transaction(database, () => api.saveProject(database, { ...document, storageRevision: 0 })));
+    document = normalizeProject(api.withDatabase(path, database => api.loadProject(database)));
+    const byId = new Map(document.nodes.map(node => [node.id, node]));
+    assert.deepEqual(byId.get('director').directorData.scene, scene);
+    assert.deepEqual(byId.get('clip').videoEditProject, videoEditProject);
+    assert.deepEqual(byId.get('custom').creative, creative);
+    assert.equal(byId.get('custom').canvasWidth, 650);
+    assert.deepEqual(document.edges.map(edge => edge.id), ['edge', 'out']);
+  }
+});
 
 test('ORM round-trips settings, catalogs and native records without interpreting SQL characters', t => {
   const path = workspace(t);

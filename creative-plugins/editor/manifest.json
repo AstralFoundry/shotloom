@@ -1,0 +1,12 @@
+{
+  "id": "shotloom.editor",
+  "name": "OpenReel",
+  "version": "1.0.0",
+  "api": 1,
+  "schema": 1,
+  "permissions": ["assets.read", "assets.create", "project.storage", "agent.tools"],
+  "entries": {
+    "node": "editor.html",
+    "workspace": "editor.html"
+  }
+}

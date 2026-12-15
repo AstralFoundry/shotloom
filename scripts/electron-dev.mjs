@@ -20,7 +20,6 @@ const require = createRequire(import.meta.url);
  */
 export function ensureElectronResources({ exists = existsSync, run = spawnSync } = {}) {
   const required = [
-    { file: ['renderer', 'public', 'previs-world-app', 'index.html'], script: 'prepare:previs-world' },
     { file: ['electron', 'resources', 'provider-plugins', 'index.json'], script: 'prepare:plugins' },
     { file: ['electron', 'resources', 'agent-host', 'dist', 'main.js'], script: 'prepare:harness' },
     { file: ['renderer', 'src', 'config', 'shotloom-defaults.generated.json'], script: 'config:generate' },
@@ -58,6 +57,10 @@ export async function startElectronDev({ env = {}, prod = false } = {}) {
   // 有些开发终端（含 Agent 运行时）会带 ELECTRON_RUN_AS_NODE=1，那会让 Electron
   // 退化成 plain Node 并直接崩在 protocol 注册上；启动 GUI 前必须去掉。
   const childEnv = { ...process.env, ...env, SHOTLOOM_ROOT: rootDir };
+  const { existsSync, readFileSync } = await import('node:fs');
+  const developmentKey = `${rootDir}/tmp/creative-dev/public.pem`;
+  if (existsSync(developmentKey)) childEnv.SHOTLOOM_DEV_CREATIVE_PUBLIC_KEY ??= readFileSync(developmentKey, 'utf8');
+  delete childEnv.SHOTLOOM_CREATIVE_SIGNING_KEY_FILE;
   if (url) childEnv.SHOTLOOM_DEV_URL = url;
   if (childEnv.SHOTLOOM_SMOKE) {
     // 冒烟运行把用户数据放进工作区，避免沙箱/CI 环境没有主目录写权限时直接失败。

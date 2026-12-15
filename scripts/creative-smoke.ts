@@ -1,0 +1,225 @@
+import { app, BrowserWindow, protocol } from 'electron';
+import { generateKeyPairSync } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import { join, extname } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { packCreative, inspectCreative } from '../electron/core/creativeArchive';
+import { CreativeRegistry } from '../electron/core/creativeRegistry';
+import { registerCreativePlugins } from '../electron/ipc/commands/creative';
+import { stageEditor, stageSdkPlugin } from './prepare-creative-editor.mjs';
+
+app.setPath('userData', __dirname);
+protocol.registerSchemesAsPrivileged(['shotloom', 'shotloom-plugin'].map(scheme => ({
+  scheme, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true },
+})));
+
+async function run() {
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+  process.env.SHOTLOOM_DEV_CREATIVE_PUBLIC_KEY = publicKey.export({ type: 'spki', format: 'pem' }).toString();
+  const registry = new CreativeRegistry(join(__dirname, 'creative-plugins'), publicKey);
+  await registry.restore();
+  const manifest = JSON.parse(await readFile('creative-plugins/director/manifest.json', 'utf8'));
+  const archive = join(__dirname, 'director.slc');
+  await packCreative('renderer/public/previs-world-app', manifest, archive, privateKey);
+  const { digest } = await inspectCreative(archive, publicKey);
+  await registry.install(archive, digest);
+  const editor = JSON.parse(await readFile('creative-plugins/editor/manifest.json', 'utf8'));
+  const editorArchive = join(__dirname, 'editor.slc');
+  await packCreative(await stageEditor(__dirname), editor, editorArchive, privateKey);
+  const editorIndex = await inspectCreative(editorArchive, publicKey);
+  await registry.install(editorArchive, editorIndex.digest);
+  const layers = JSON.parse(await readFile('creative-plugins/layers/manifest.json', 'utf8'));
+  const layersArchive = join(__dirname, 'layers.slc');
+  await packCreative(await stageSdkPlugin(__dirname, 'creative-plugins/layers/ui'), layers, layersArchive, privateKey);
+  const layersIndex = await inspectCreative(layersArchive, publicKey);
+  await registry.install(layersArchive, layersIndex.digest);
+  const types: Record<string, string> = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
+  await registerCreativePlugins(path => types[extname(path)] ?? 'application/octet-stream');
+  const html = await readFile('renderer/index.html', 'utf8');
+  protocol.handle('shotloom', () => new Response(`${html.split('</head>')[0]}</head><body></body>`, {
+    headers: { 'Content-Type': 'text/html' },
+  }));
+  const window = new BrowserWindow({ show: false, width: 1280, height: 800, webPreferences: { backgroundThrottling: false } });
+  const contents = window.webContents;
+  contents.on('console-message', (_event, _level, message) => console.log(message.slice(0, 300)));
+  await window.loadURL('shotloom://app/index.html');
+  const layerOrigin = `shotloom-plugin://${layersIndex.digest}`;
+  await contents.executeJavaScript(`new Promise((resolve,reject) => {
+    const frame = document.createElement('iframe');
+    frame.sandbox.add('allow-scripts','allow-same-origin');
+    frame.width = '640'; frame.height = '420';
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => reject(new Error('Layer startup timeout')), 8000);
+    const assets = ['red','blue'].map(name => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 8;
+      const brush = canvas.getContext('2d');
+      brush.fillStyle = name;
+      brush.fillRect(0,0,8,8);
+      return { id:name,name,dataUrl:canvas.toDataURL() };
+    });
+    channel.port1.onmessage = ({data}) => {
+      const {id,method,payload} = data;
+      if (method === 'project.load') channel.port1.postMessage({id,result:{revision:0,state:null}});
+      if (method === 'assets.inputs') {
+        channel.port1.postMessage({id,result:assets});
+        clearTimeout(timer);
+        resolve(true);
+      }
+      if (method === 'project.save') {
+        window.saved = payload;
+        channel.port1.postMessage({id,result:1});
+      }
+      if (method === 'assets.publish') {
+        window.output = payload.image;
+        channel.port1.postMessage({id,result:{nodeId:'result'}});
+      }
+    };
+    frame.onload = () => frame.contentWindow.postMessage({type:'shotloom:connect',api:1},'${layerOrigin}',[channel.port2]);
+    frame.src = '${layerOrigin}/index.html';
+    document.body.append(frame);
+  })`);
+  const layerFrame = contents.mainFrame.frames.find(child => child.url.startsWith(layerOrigin));
+  if (!layerFrame) throw new Error('Missing layer frame');
+  await layerFrame.executeJavaScript(`(async () => {
+    for (let attempt=0;attempt<100 && document.querySelector('#publish').disabled;attempt++)
+      await new Promise(resolve => setTimeout(resolve,20));
+    document.querySelector('#down').click();
+    await document.querySelector('#publish').onclick();
+  })()`);
+  const composed = await contents.executeJavaScript(`(async () => {
+    const image = new Image();
+    image.src = window.output;
+    await image.decode();
+    const brush = document.createElement('canvas').getContext('2d');
+    brush.drawImage(image,0,0);
+    document.querySelector('iframe').remove();
+    return window.saved.state.layers[0].id === 'blue' && brush.getImageData(0,0,1,1).data[0] === 255;
+  })()`);
+  if (!composed) throw new Error('Layer ordering or composition failed');
+  console.log('Layers: SDK connection, save and PNG compositing passed');
+  const transformed = await contents.executeJavaScript(`new Promise((resolve,reject) => {
+    const frame = document.createElement('iframe');
+    frame.sandbox.add('allow-scripts','allow-same-origin');
+    const timeout = setTimeout(() => reject(new Error('Layer Agent timeout')), 8000);
+    frame.onload = () => {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = ({data}) => {
+        clearTimeout(timeout);
+        frame.remove();
+        if (!data.ok) reject(new Error(data.error));
+        else resolve(data.result.state.layers);
+      };
+      frame.contentWindow.postMessage({type:'creative:invoke',method:'transform',
+        args:[window.saved.state,{id:'red',left:13,alpha:0.5}]},'${layerOrigin}',[channel.port2]);
+    };
+    frame.src = '${layerOrigin}/agent.html';
+    document.body.append(frame);
+  })`);
+  if (transformed[0].id !== 'blue' || transformed[0].alpha !== 1 ||
+      transformed[1].left !== 13 || transformed[1].alpha !== 0.5) throw new Error('Incorrect layer transform');
+  console.log('Layers: signed Agent transform passed');
+  await contents.executeJavaScript(await readFile(join(__dirname, 'controller.js'), 'utf8'));
+  const snapshot = await contents.executeJavaScript(`(async () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    const storage = new Map();
+    const noop = () => {};
+    const runtime = editorHost.isolatedEditor('shotloom-plugin://${editorIndex.digest}/editor.html', {
+      root, presentation: 'editor', active: true,
+      host: {
+        persistenceKey:'smoke', app:{ locale:'zh-CN', theme:'light' },
+        project:{changed:noop,bindFlush:()=>noop},
+        ui:{notify:noop,requestActivate:noop,requestExpand:noop,requestClose:noop},
+        media:{listIncoming:()=>[]},
+        storage:{get:key=>storage.get(key),set:(key,value)=>storage.set(key,value),delete:key=>storage.delete(key)}
+      },
+      events:{onState:noop,onStatus:noop,onExportProgress:noop,onError:console.error}
+    });
+    await runtime.ready;
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 360;
+    const brush = canvas.getContext('2d');
+    brush.fillStyle = '#fb2030';
+    brush.fillRect(0,0,640,360);
+    const bytes = await (await new Promise(resolve => canvas.toBlob(resolve))).arrayBuffer();
+    await runtime.load({name:'Smoke',width:640,height:360,fps:24,duration:1,
+      assets:[{key:'fixture',name:'red.png',type:'image',mime:'image/png',bytes,duration:1}],
+      tracks:[{id:'v1',name:'Video',type:'video',clips:[{id:'red',mediaKey:'fixture',start:0,duration:1,inPoint:0,outPoint:1}],transitions:[]}]});
+    const state = await runtime.getState();
+    if (!state || !runtime.getActionCatalog()) throw new Error('Editor state unavailable');
+    const result = await runtime.export({format:'video',settings:{width:640,height:360,fps:24}});
+    if (!result.buffer?.byteLength) throw new Error('Empty video export');
+    const player = document.createElement('video');
+    player.muted = true;
+    player.src = URL.createObjectURL(new Blob([result.buffer], {type:result.mime}));
+    await new Promise((resolve,reject) => {
+      player.onloadeddata = resolve;
+      player.onerror = () => reject(new Error(player.error.message));
+    });
+    await new Promise(resolve => {
+      player.onseeked = resolve;
+      player.currentTime = 0.5;
+    });
+    if (player.videoWidth !== 640 || player.videoHeight !== 360 ||
+        Math.abs(player.duration - 1) > 0.15) throw new Error('Unexpected export dimensions or duration');
+    URL.revokeObjectURL(player.src);
+    await runtime.dispose();
+    root.remove();
+    return result.buffer;
+  })()`);
+  const pixel = execFileSync(process.env.FFMPEG_PATH || 'ffmpeg', [
+    '-loglevel', 'error', '-i', 'pipe:0', '-ss', '0.5', '-frames:v', '1', '-vf', 'scale=1:1',
+    '-pix_fmt', 'rgb24', '-f', 'rawvideo', 'pipe:1',
+  ], { input: Buffer.from(snapshot) });
+  if (pixel.length !== 3 || pixel[0] < 180 || pixel[1] > 100) throw new Error(`Unexpected decoded frame: ${[...pixel]}`);
+  console.log('Editor: decoded video, RGB', [...pixel]);
+  const origin = `shotloom-plugin://${digest}`;
+  await contents.executeJavaScript(`new Promise((resolve, reject) => {
+    const frame = document.createElement('iframe');
+    frame.sandbox.add('allow-scripts','allow-same-origin');
+    const timer = setTimeout(() => reject(new Error('Agent timeout')), 8000);
+    frame.onload = () => {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = ({data}) => {
+        clearTimeout(timer);
+        frame.remove();
+        if (data?.ok && Object.keys(data.result).length) resolve(true);
+        else reject(new Error(data.error || 'Empty catalog'));
+      };
+      frame.contentWindow.postMessage({type:'creative:invoke',method:'previsAgentCatalog',args:[]},'${origin}',[channel.port2]);
+    };
+    frame.src = '${origin}/agent.html';
+    document.body.append(frame);
+  })`);
+  console.log('Director: Agent catalog round trip passed');
+  await contents.executeJavaScript(`new Promise((resolve, reject) => {
+    const frame = document.createElement('iframe');
+    frame.width = '1200'; frame.height = '750';
+    const timer = setTimeout(() => reject(new Error('Director startup timeout')), 12000);
+    window.addEventListener('message', event => {
+      if (event.source !== frame.contentWindow || event.origin !== '${origin}' || event.data?.type !== 'shotloom:previs-ready') return;
+      clearTimeout(timer);
+      frame.contentWindow.postMessage({type:'shotloom:previs-init',payload:{instanceId:'test',scene:null,imageNodes:[]}}, event.origin);
+      resolve(true);
+    });
+    frame.src = '${origin}/index.html?instanceId=test';
+    document.body.append(frame);
+  })`);
+  const frame = contents.mainFrame.frames.find(child => child.url.startsWith(origin));
+  if (!frame) throw new Error('Missing director frame');
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const rendered = await frame.executeJavaScript(`!window.shotloomDesktop && !!document.querySelector('.previs-desk') &&
+      Array.from(document.querySelectorAll('canvas')).some(canvas => canvas.width > 0 && canvas.getContext('webgl2'))`);
+    if (rendered) {
+      console.log('Director: signed frame, message handshake, WebGL and desktop bridge isolation passed');
+      return;
+    }
+    await delay(100);
+  }
+  throw new Error('Director failed to render WebGL');
+}
+
+app.whenReady().then(run).then(() => app.exit(0), error => { console.error(error); app.exit(1); });

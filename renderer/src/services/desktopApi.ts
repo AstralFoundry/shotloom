@@ -395,6 +395,11 @@ function createBrowserFallback() {
       getGlobal: async () => withBuiltInRecipes(JSON.parse(localStorage.getItem('shotloom-global-recipes') || 'null') || { storageVersion: 1, recipes: [] }),
       setGlobal: async (storage: AnyRecord) => { localStorage.setItem('shotloom-global-recipes', JSON.stringify(withoutBuiltInRecipes(storage))); return withBuiltInRecipes(storage); },
     },
+    creativePlugins: {
+      supported: false,
+      manage: async (_operation: string, _id?: string): Promise<unknown> => [],
+      onChanged: (_callback: () => void) => () => {},
+    },
     providerPlugins: createBrowserProviderPlugins(),
     settings: {
       get: async () => JSON.parse(localStorage.getItem('shotloom-settings') || 'null') || {

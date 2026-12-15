@@ -26,7 +26,7 @@ import {
   type OpenReelActionCatalog,
   type OpenReelBridgeState,
   type OpenReelImportedAsset,
-} from "../../../../../vendor/openreel/apps/web/src/embedded/runtime-types";
+} from "@/domain/editor/RuntimeContract";
 import {
   buildAssetPayload,
   buildLoadPayload,

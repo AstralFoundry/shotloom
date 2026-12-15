@@ -9,6 +9,9 @@ import { desktopApi } from "../../../services/desktopApi";
 import { createNativeEditorExport } from "../../../services/openReelNativeExport";
 import { listEditorMediaCandidates, resolveEditorMediaAsset, type EditorMediaCandidate } from "../../../services/editorMediaCatalog";
 import { buildAssetPayload } from "./projectBridge";
+import { CreativeBoundary } from '../../canvas/CreativeBoundary';
+import { creativeEntry } from '../../../store/creativePluginStore';
+import { isolatedEditor } from './isolatedEditor';
 import type { ClipStudioHost, ClipStudioLayout, ClipStudioRuntimeController, ClipStudioRuntimeEvents, ClipStudioRuntimeModule } from "./runtimeTypes";
 
 type RuntimeUI = Omit<ClipStudioHost["ui"], "notify" | "saveAgentFile">;
@@ -24,6 +27,10 @@ type Props = {
 
 /** The local factory owns one module graph, DOM scope and React root per session. */
 export function ClipStudioRuntimeHost(props: Props) {
+  return <CreativeBoundary id="shotloom.editor"><EditorSession {...props} /></CreativeBoundary>;
+}
+
+function EditorSession(props: Props) {
   const elementRef = useRef<HTMLDivElement>(null);
   const latest = useRef(props);
   latest.current = props;
@@ -107,7 +114,10 @@ export function ClipStudioRuntimeHost(props: Props) {
     };
     void (async () => {
       const url = new URL("/openreel/embedded-runtime.js", window.location.href).href;
-      const module = await import(/* @vite-ignore */ url) as ClipStudioRuntimeModule;
+      const entry = creativeEntry('shotloom.editor', 'node');
+      const module: ClipStudioRuntimeModule = entry
+        ? { createRuntime: options => isolatedEditor(entry, options) }
+        : await import(/* @vite-ignore */ url);
       if (cancelled) return;
       runtime = module.createRuntime({ root, shadowRoot, host, presentation: latest.current.presentation,
         active: latest.current.active, ...(latest.current.layout ? { layout: latest.current.layout } : {}), events: props.callbacks });
@@ -123,7 +133,11 @@ export function ClipStudioRuntimeHost(props: Props) {
       // Capture before detach, then release the engine even when persistence fails.
       const release = async () => {
         try {
-          if (runtime) { await runtime.ready.catch(() => {}); await latest.current.flushSnapshot(); }
+          if (runtime) {
+            await runtime.ready.catch(() => {});
+            await latest.current.flushSnapshot();
+          }
+          if (!root.isConnected && desktopApi.creativePlugins.supported) return;
           for (const flush of flushers) await flush();
         } catch (error) { props.callbacks.onError(error instanceof Error ? error : new Error(String(error))); }
         finally { props.bindRuntime(null); await runtime?.dispose(); root.remove(); }

@@ -1,9 +1,9 @@
 import type { PrevisAgentFrameRequest } from '../../services/previsAgentPreview';
 
-// 世界引擎（open-ai-canvas 性能预演工作台）从 vendor/canvas-previs 独立构建，
+// 世界引擎（open-ai-canvas 性能预演工作台）从 creative-plugins/director/src 独立构建，
 // 通过 iframe 运行，与产品之间唯一的通道就是 postMessage。这里拥有那份私有协议：
 // 消息名、消息构造、来源校验和回执整形都只写一次，画布与工作区只消费类型化的回调。
-// 对端见 vendor/canvas-previs/src/host/bridge.ts。
+// 对端见 creative-plugins/director/src/src/host/bridge.ts。
 
 export type PrevisWorldTheme = "light" | "dark";
 
@@ -63,23 +63,30 @@ export type PrevisWorldHandlers = {
 
 const PREFIX = "shotloom:previs";
 
-export function previsWorldFrameSrc(instanceId: string, theme: PrevisWorldTheme) {
-  return `./previs-world-app/index.html?instanceId=${encodeURIComponent(instanceId)}&theme=${theme}`;
+function frameOrigin(frame: HTMLIFrameElement | null) {
+  const source = frame?.src;
+  if (!source?.startsWith('shotloom-plugin://')) return window.location.origin;
+  const url = new URL(source);
+  return `${url.protocol}//${url.host}`;
+}
+
+export function previsWorldFrameSrc(instanceId: string, theme: PrevisWorldTheme, entry = './previs-world-app/index.html') {
+  return `${entry}?instanceId=${encodeURIComponent(instanceId)}&theme=${theme}`;
 }
 
 /** Canvas card preview: only the top-down mini viewport, never the workbench chrome. */
-export function previsCardSrc(instanceId: string, locale: string) {
-  return `./previs-world-app/card.html?instanceId=${encodeURIComponent(instanceId)}&locale=${encodeURIComponent(locale)}`;
+export function previsCardSrc(instanceId: string, locale: string, entry = './previs-world-app/card.html') {
+  return `${entry}?instanceId=${encodeURIComponent(instanceId)}&locale=${encodeURIComponent(locale)}`;
 }
 
 export function sendPrevisCardScene(frame: HTMLIFrameElement | null, scene: PrevisSceneDocument | null, locale?: string) {
-  frame?.contentWindow?.postMessage(plainMessage({ type: "shotloom:previs-card", payload: { scene, ...(locale ? { locale } : {}) } }), window.location.origin);
+  frame?.contentWindow?.postMessage(plainMessage({ type: "shotloom:previs-card", payload: { scene, ...(locale ? { locale } : {}) } }), frameOrigin(frame));
 }
 
 /** The card page posts this once its listener is installed; only then can it receive a scene. */
 export function subscribePrevisCardReady(getFrame: () => HTMLIFrameElement | null, onReady: () => void) {
   const receive = (event: MessageEvent) => {
-    if (event.origin !== window.location.origin || event.source !== getFrame()?.contentWindow) return;
+    if (event.origin !== frameOrigin(getFrame()) || event.source !== getFrame()?.contentWindow) return;
     if ((event.data as { type?: unknown } | null)?.type !== "shotloom:previs-card-ready") return;
     onReady();
   };
@@ -110,7 +117,7 @@ export function requestPrevisAgentFrame(frame: HTMLIFrameElement | null, request
       else reject(new Error('World engine returned no preview image'));
     };
     const receive = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin || event.source !== source) return;
+      if (event.origin !== frameOrigin(frame) || event.source !== source) return;
       const { type, payload } = event.data ?? {};
       if (type !== `${PREFIX}-agent-frame-result` || payload?.requestId !== requestId) return;
       if (payload.ok === true && typeof payload.dataUrl === 'string' && payload.dataUrl.startsWith('data:image/png;base64,')) finish(undefined, payload.dataUrl);
@@ -134,7 +141,7 @@ export function sendPrevisSession(
 }
 
 function post(frame: HTMLIFrameElement | null, message: { type: string; payload?: unknown }) {
-  frame?.contentWindow?.postMessage(plainMessage(message), window.location.origin);
+  frame?.contentWindow?.postMessage(plainMessage(message), frameOrigin(frame));
 }
 
 /**
@@ -163,8 +170,7 @@ export function subscribePrevisWorld(getFrame: () => HTMLIFrameElement | null, h
     );
   };
   const handleMessage = (event: MessageEvent) => {
-    // 只接受同源且确实来自当前引擎窗口的消息；其他 iframe 或扩展发来同名消息不算协议。
-    if (event.origin !== window.location.origin || event.source !== getFrame()?.contentWindow) return;
+    if (event.origin !== frameOrigin(getFrame()) || event.source !== getFrame()?.contentWindow) return;
     const message = event.data as { type?: unknown; payload?: Record<string, unknown> } | null;
     if (!message || typeof message.type !== "string" || !message.type.startsWith(PREFIX)) return;
     const payload = message.payload ?? {};

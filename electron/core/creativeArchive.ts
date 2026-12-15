@@ -1,0 +1,164 @@
+import { createHash, sign, verify, type KeyObject } from 'node:crypto';
+import { createWriteStream } from 'node:fs';
+import { mkdir, mkdtemp, open, readdir, readFile, rm, writeFile, type FileHandle } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { pipeline } from 'node:stream/promises';
+import { Transform } from 'node:stream';
+import { createGunzip, gzipSync } from 'node:zlib';
+
+export interface CreativeManifest {
+  id: string;
+  name: string;
+  version: string;
+  api: 1;
+  schema: number;
+  permissions: string[];
+  entries: Record<string, string>;
+  agent?: { skill: string; tools: Record<string, string> };
+}
+
+interface Asset { path: string; bytes: number; packed: number; sha256: string }
+interface Index { manifest: CreativeManifest; files: Asset[] }
+const mib = 1024 ** 2;
+const headerSize = 72;
+const permissions = new Set(['assets.read', 'assets.create', 'project.storage', 'agent.tools']);
+
+function validate(index: Index) {
+  const { manifest, files } = index;
+  if (!manifest || manifest.api !== 1 || !Number.isSafeInteger(manifest.schema) || manifest.schema < 1
+    || typeof manifest.name !== 'string' || !manifest.name.trim()
+    || typeof manifest.id !== 'string' || !/^shotloom\.[a-z][a-z0-9-]{0,63}$/.test(manifest.id)
+    || typeof manifest.version !== 'string' || !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(manifest.version)
+    || !Array.isArray(manifest.permissions) || manifest.permissions.some(value => !permissions.has(value))
+    || !Array.isArray(files) || !files.length || files.length > 2048) throw new Error('Invalid creative plugin metadata');
+  const names = new Set<string>();
+  if (manifest.agent !== undefined) {
+    const agent = manifest.agent;
+    if (!agent?.tools || typeof agent.tools !== 'object' || Array.isArray(agent.tools)
+      || !manifest.entries?.agent || typeof agent.skill !== 'string'
+      || !manifest.permissions.includes('project.storage') || !manifest.permissions.includes('agent.tools')
+      || Object.entries(agent.tools).some(([name, description]) =>
+        !/^[a-z][a-z0-9_]*$/.test(name) || typeof description !== 'string')) throw new Error('Invalid Agent contribution');
+  }
+  let expanded = 0;
+  let packed = 0;
+  for (const file of files) {
+    if (typeof file.path !== 'string' || file.path.length > 240 || names.has(file.path.toLowerCase())
+      || file.path.split('/').some(part => !/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(part)
+        || part.endsWith('.') || /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(part))
+      || !Number.isSafeInteger(file.bytes) || file.bytes < 0 || file.bytes > 64 * mib
+      || !Number.isSafeInteger(file.packed) || file.packed < 1 || !/^[a-f0-9]{64}$/.test(file.sha256)) {
+      throw new Error(`Invalid creative asset: ${file.path}`);
+    }
+    names.add(file.path.toLowerCase());
+    expanded += file.bytes;
+    packed += file.packed;
+  }
+  if (expanded > 192 * mib || packed > 96 * mib) throw new Error('Creative plugin too large');
+  if (!manifest.entries?.node || Object.values(manifest.entries).some(path => !files.some(file => file.path === path))) {
+    throw new Error('Missing creative plugin entry');
+  }
+  return { expanded, packed };
+}
+
+export async function packCreative(root: string, manifest: CreativeManifest, target: string, key: KeyObject) {
+  if (key.asymmetricKeyType !== 'ed25519') throw new Error('Expected Ed25519 signing key');
+  const files: Asset[] = [];
+  const payload: Buffer[] = [];
+  async function visit(prefix: string) {
+    for (const entry of await readdir(join(root, prefix), { withFileTypes: true })) {
+      const path = prefix + entry.name;
+      if (entry.isSymbolicLink()) throw new Error(`Link not allowed: ${path}`);
+      if (entry.name.startsWith('.')) continue;
+      if (entry.isDirectory()) await visit(`${path}/`);
+      else {
+        if (!entry.isFile()) throw new Error(`Not a file: ${path}`);
+        const data = await readFile(join(root, path));
+        const compressed = gzipSync(data);
+        files.push({ path, bytes: data.length, packed: compressed.length, sha256: createHash('sha256').update(data).digest('hex') });
+        payload.push(compressed);
+      }
+    }
+  }
+  await visit('');
+  const sizes = validate({ manifest, files });
+  const index = Buffer.from(JSON.stringify({ manifest, files }));
+  if (index.length > mib) throw new Error('Index too large');
+  const header = Buffer.alloc(headerSize);
+  header.write('SLC1');
+  header.writeUInt32BE(index.length, 4);
+  sign(null, index, key).copy(header, 8);
+  await pipeline([header, index, ...payload], createWriteStream(target, { flags: 'wx' }));
+  return { ...sizes, count: files.length };
+}
+
+async function readIndex(handle: FileHandle, key: KeyObject, receipt = false) {
+  const header = Buffer.alloc(headerSize);
+  if ((await handle.read(header, 0, headerSize, 0)).bytesRead !== headerSize || header.toString('ascii', 0, 4) !== 'SLC1'
+    || key.asymmetricKeyType !== 'ed25519' || header.readUInt32BE(4) > mib) throw new Error('Invalid archive header');
+  const data = Buffer.alloc(header.readUInt32BE(4));
+  if ((await handle.read(data, 0, data.length, headerSize)).bytesRead !== data.length
+    || !verify(null, data, key, header.subarray(8))) throw new Error('Invalid creative plugin signature');
+  const index: Index = JSON.parse(data.toString());
+  const sizes = validate(index);
+  const offset = headerSize + data.length;
+  if ((await handle.stat()).size !== offset + (receipt ? 0 : sizes.packed)) throw new Error('Incorrect archive size');
+  return { ...index, ...sizes, offset, proof: Buffer.concat([header, data]), digest: createHash('sha256').update(data).digest('hex') };
+}
+
+export async function installedCreative(directory: string, key: KeyObject) {
+  const handle = await open(join(directory, '.receipt'), 'r');
+  try { return await readIndex(handle, key, true); } finally { await handle.close(); }
+}
+
+export async function inspectCreative(path: string, key: KeyObject) {
+  const handle = await open(path, 'r');
+  try { return await readIndex(handle, key); } finally { await handle.close(); }
+}
+
+async function* readAsset(handle: FileHandle, offset: number, length: number) {
+  while (length > 0) {
+    const buffer = Buffer.allocUnsafe(Math.min(length, 64 * 1024));
+    const { bytesRead } = await handle.read(buffer, 0, buffer.length, offset);
+    if (!bytesRead) throw new Error('Truncated creative asset');
+    yield buffer.subarray(0, bytesRead);
+    offset += bytesRead;
+    length -= bytesRead;
+  }
+}
+
+export async function stageCreative(path: string, root: string, key: KeyObject, digest: string, signal?: AbortSignal) {
+  const handle = await open(path, 'r');
+  let stage: string | undefined;
+  try {
+    const index = await readIndex(handle, key);
+    if (index.digest !== digest) throw new Error('Package changed after confirmation');
+    await mkdir(root, { recursive: true });
+    stage = await mkdtemp(join(root, '.stage-'));
+    let start = index.offset;
+    for (const file of index.files) {
+      signal?.throwIfAborted();
+      const output = join(stage, file.path);
+      await mkdir(dirname(output), { recursive: true });
+      const hash = createHash('sha256');
+      let remaining = file.bytes;
+      const meter = new Transform({
+        transform(chunk, _encoding, done) {
+          remaining -= chunk.length;
+          if (remaining < 0) return done(new Error('Asset exceeds declared size'));
+          hash.update(chunk);
+          done(null, chunk);
+        },
+      });
+      await pipeline(readAsset(handle, start, file.packed), createGunzip(), meter,
+        createWriteStream(output, { flags: 'wx' }), { signal });
+      if (remaining || hash.digest('hex') !== file.sha256) throw new Error(`Damaged asset: ${file.path}`);
+      start += file.packed;
+    }
+    await writeFile(join(stage, '.receipt'), index.proof, { flag: 'wx' });
+    return { stage, index };
+  } catch (error) {
+    if (stage) await rm(stage, { recursive: true, force: true });
+    throw error;
+  } finally { await handle.close(); }
+}

@@ -2256,6 +2256,19 @@ body.annotation-editor-open .screenshots-textarea {
 }
 
 
+.creative-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--line-solid);
+  border-radius: var(--canvas-node-radius);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
 .clip-studio-node {
   width: 100%;
   height: 100%;

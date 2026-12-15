@@ -1,1 +1,1 @@
-export type * from "../../../../../vendor/openreel/apps/web/src/embedded/runtime-types";
+export type * from "@/domain/editor/RuntimeContract";

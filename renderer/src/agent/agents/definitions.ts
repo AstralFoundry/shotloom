@@ -64,6 +64,7 @@ export const AGENT_DEFINITIONS: AgentDefinition[] = [
     tools: [
       ...canvasReadTools, ...canvasWriteTools, ...generationTools, ...catalogTools,
       'project_snapshot', 'project_save', 'project_export_package', 'canvas_prepare_editor',
+      'creative_inspect', 'creative_edit',
       ...productionPlanWriteTools, ...productionPlanReadTools,
     ],
     skills: ['*'],

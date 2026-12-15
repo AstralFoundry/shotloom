@@ -14,7 +14,7 @@
 
 ## 第三方源码目录
 
-第三方源码统一放在项目根目录 `vendor/`：OpenReel 位于 `vendor/openreel/`，世界引擎（open-ai-canvas 性能预演工作台）位于 `vendor/canvas-previs/`，固定在 open-ai-canvas `0dcf3f6` 快照并记录于该目录 README。不要在 `renderer/src` 下再建 vendor。世界引擎单独编译到 `renderer/public/previs-world-app/`，只通过 iframe 运行；产品通过 `app/adapters/previsBridge.ts` 的 postMessage 协议交互，不直接导入其运行时状态。根 `npm run typecheck` 同时检查产品与世界引擎，模块分层检查也覆盖这份 vendored 源码。
+第三方引擎随创作插件维护：OpenReel 位于 `creative-plugins/editor/src/`，世界引擎位于 `creative-plugins/director/src/`，基于 open-ai-canvas `0dcf3f6`。宿主维护自己的 `domain/editor/RuntimeContract.ts`，不得从插件源码导入类型或实现。桌面主程序独立构建，`npm run creative:dev` 单独准备插件，`npm run creative:test` 检查跨端契约。需要内嵌引擎的 Web 版本使用 `npm run build:web`。
 
 世界引擎的文档是一份纯 JSON 场景（`PrevisScene`）：镜头、机位、灯光、天空/天气/地面和关键帧都在其中，产品只保存与转交，不解释渲染。画布节点、整页工作区与后台恢复共用同一份协议；节点数据存在 `directorData.scene`（沿用历史字段名以兼容既有工程），节点类型标识仍为 `threeDDirector`。
 

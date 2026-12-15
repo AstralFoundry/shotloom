@@ -1,5 +1,5 @@
 import type { VideoEditorAsset, VideoEditorProject } from '../app/editor/videoEditorTypes';
-import type { OpenReelActionCatalog, OpenReelActionResult, OpenReelImportedAsset, OpenReelNativeState, OpenReelNativeToolResult } from '../../../vendor/openreel/apps/web/src/embedded/runtime-types';
+import type { OpenReelActionCatalog, OpenReelActionResult, OpenReelImportedAsset, OpenReelNativeState, OpenReelNativeToolResult } from '@/domain/editor/RuntimeContract';
 import { assertAgentProject, getAgentProjectFenceKey } from './agentProjectIdentity';
 import type { AgentToolContext } from '../agent/core/types';
 

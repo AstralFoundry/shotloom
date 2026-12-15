@@ -16,6 +16,7 @@ import './ipc/commands/media';
 import './ipc/commands/generation';
 import './ipc/commands/openreel';
 import './ipc/commands/plugins';
+import { registerCreativePlugins } from './ipc/commands/creative';
 import './ipc/commands/videoExport';
 import './ipc/commands/agentE2e';
 import { initializeRecovery, markCleanExit } from './core/recovery';
@@ -57,6 +58,7 @@ const windowConfig = (() => {
 // 渲染进程走自定义 scheme（而不是 file://）：只有 standard scheme 才有可用的 origin，
 // CSP 的 'self'、localStorage 与 Worker 都会随 file:// 一起失效。
 protocol.registerSchemesAsPrivileged([
+  { scheme: 'shotloom-plugin', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
   { scheme: 'shotloom', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
 ]);
 
@@ -417,6 +419,7 @@ async function runSmoke(window: BrowserWindow): Promise<void> {
 app.whenReady().then(async () => {
   if (developmentIcon && process.platform === 'darwin') app.dock?.setIcon(developmentIcon);
   protocol.handle('shotloom', handleProtocolRequest);
+  await registerCreativePlugins(mimeType);
   // 只允许本机渲染进程使用原生通道；不做任意来源的 IPC。
   session.defaultSession.setPermissionRequestHandler((_contents, permission, callback) => {
     callback(['clipboard-read', 'clipboard-sanitized-write', 'media', 'fullscreen'].includes(permission));

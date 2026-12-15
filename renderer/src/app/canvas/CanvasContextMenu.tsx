@@ -6,6 +6,7 @@ import {
 import { t } from '@/i18n';
 import { IconSymbol } from '../components/IconSymbol';
 import { nodeTypes } from '../constants/navigation';
+import { creativeNodePlugins } from '../../store/creativePluginStore';
 
 const tileIcons = {
   canvasSection: Layers3,
@@ -132,6 +133,9 @@ export function CanvasContextMenu({ x, y, port, compact, commands, onCreate, onC
           {[
             { id: 'canvasSection' as const, label: t('canvas.section.create') },
             ...nodeTypes,
+            ...creativeNodePlugins().map(({ manifest }) => ({
+              id: `creative:${manifest.id}`, label: manifest.name, icon: 'blocks' as const,
+            })),
             { id: '__markdown__' as const, label: t('canvas.assetView.markdown') },
           ].map(item => {
             const Icon = tileIcons[item.id as keyof typeof tileIcons];

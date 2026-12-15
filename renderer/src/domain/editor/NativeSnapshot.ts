@@ -1,5 +1,5 @@
 import { t } from '../../i18n/index.ts';
-import type { OpenReelNativeState } from '../../../../vendor/openreel/apps/web/src/embedded/runtime-types';
+import type { OpenReelNativeState } from '@/domain/editor/RuntimeContract';
 import { isRecord } from '../../utils/typeGuards.ts';
 
 /** Minimum durable OpenReel snapshot contract; vendor owns the remaining fields. */

@@ -1,6 +1,6 @@
 import { invoke as nativeInvoke, type InvokeArgs } from '@/desktop/core.ts';
 import { localizeNativeError, t } from '../i18n/index.ts';
-import type { ClipStudioNativeExport, NativeExportReceipt } from '../../../vendor/openreel/apps/web/src/embedded/runtime-types';
+import type { ClipStudioNativeExport, NativeExportReceipt } from '@/domain/editor/RuntimeContract';
 
 async function invoke<T>(command: string, args: InvokeArgs): Promise<T> {
   try { return await nativeInvoke<T>(command, args); }

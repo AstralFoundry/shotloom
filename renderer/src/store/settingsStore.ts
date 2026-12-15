@@ -1,5 +1,6 @@
 import { normalizeThemePreference, type ThemePreference } from '../utils/appTheme';
 import { loadProviderPlugins } from './providerPluginStore';
+import { loadCreativePlugins } from './creativePluginStore';
 import { t } from '../i18n/index.ts';
 import { getLocale, normalizeLocale } from '@/i18n';
 import { reactive, toRaw } from '@/store/domainReactivity';
@@ -200,7 +201,7 @@ function applySettings(settings: AnyRecord) {
 }
 
 export async function loadAppSettings() {
-  await loadProviderPlugins();
+  await Promise.all([loadProviderPlugins(), loadCreativePlugins()]);
   settingsStore.loading = true;
   try {
     let settings: AnyRecord = await desktopApi.settings.get();

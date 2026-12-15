@@ -8,7 +8,9 @@ import { registerPrevisTools } from "../agent/tools/previsTools";
 import { registerProductionPlanTools } from '../agent/tools/productionPlanTools';
 import { registerTextDraftTools } from '../agent/tools/textTools';
 import { registerVideoEditorTools } from '../agent/tools/videoEditorTools';
-import { allAgentTools, hasAgentTool, prepareAgentToolCall, registerAgentTool } from '../agent/core/toolRegistry';
+import { allAgentTools, hasAgentTool, prepareAgentToolCall, registerAgentTool, unregisterAgentTool } from '../agent/core/toolRegistry';
+import { creativePlugins } from '../store/creativePluginStore';
+import { registerCreativeTools } from '../agent/tools/creativeTools';
 import type { AgentToolContext, AgentRunFacts, JsonObject } from '../agent/core/types';
 import { getAgentProjectIdentity, assertAgentProject } from './agentProjectIdentity';
 import { store, touchProject, saveProject, exportProjectPackage } from '../store/projectStore';
@@ -35,10 +37,23 @@ export function registerEditorSessionBinder(binder: (nodeId: string) => Promise<
   editorSessionBinder = binder;
 }
 
-function register() {
-  if (hasAgentTool('canvas_list_nodes')) return;
-  registerPluginActionTools(); registerCanvasTools(); registerCanvasSuiteTools(); registerCatalogTools(); registerProductionPlanTools();
-  registerTextDraftTools(); registerVideoEditorTools(); registerPrevisTools();
+const creativeTools = new Map<string, string[]>();
+function syncTools(id: string, install: () => void) {
+  const active = !desktopApi.creativePlugins.supported || creativePlugins.records.some(plugin =>
+    plugin.enabled && plugin.manifest.id === id && plugin.manifest.permissions.includes('agent.tools'));
+  const registered = creativeTools.get(id);
+  if (!active && registered) {
+    registered.forEach(unregisterAgentTool);
+    creativeTools.delete(id);
+  } else if (active && !registered) {
+    const previous = new Set(allAgentTools().map(tool => tool.id));
+    install();
+    creativeTools.set(id, allAgentTools().map(tool => tool.id).filter(name => !previous.has(name)));
+  }
+}
+
+function installEditorTools() {
+  registerVideoEditorTools();
   registerAgentTool({ id: 'canvas_prepare_editor', title: t('agent.role.editor'),
     description: '为剪辑委派打开并绑定真实剪辑工程。nodeId 指定现有剪辑节点；省略时打开独立剪辑工作台。不表示已完成剪辑；使用 delegate_editor 派发剪辑子 Agent。',
     effect: 'agent_state_write', inputSchema: { type: 'object', properties: { nodeId: { type: 'string' } }, additionalProperties: false },
@@ -55,6 +70,21 @@ function register() {
       return { success: true, binding };
     },
   });
+}
+
+function register() {
+  const available = creativePlugins.records.some(plugin => plugin.enabled && plugin.manifest.agent &&
+    plugin.manifest.permissions.includes('agent.tools'));
+  if (available && !hasAgentTool('creative_inspect')) registerCreativeTools();
+  if (!available && hasAgentTool('creative_inspect')) {
+    unregisterAgentTool('creative_inspect');
+    unregisterAgentTool('creative_edit');
+  }
+  syncTools('shotloom.editor', installEditorTools);
+  syncTools('shotloom.director', registerPrevisTools);
+  if (hasAgentTool('canvas_list_nodes')) return;
+  registerPluginActionTools(); registerCanvasTools(); registerCanvasSuiteTools(); registerCatalogTools(); registerProductionPlanTools();
+  registerTextDraftTools();
   registerAgentTool({ id: 'project_snapshot', title: t('tool.title.project_snapshot'), description: '读取当前工程概览、节点摘要和当前会话制作计划。节点详情、素材和任务使用对应读取工具；不含聊天历史或媒体字节。', effect: 'read',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     execute: (_input, context) => ({ ...getAgentCanvasSnapshot({ view: 'summary' }),
@@ -117,6 +147,7 @@ export async function executeProductRequest(request: {
     if (!node || boundNodeId !== binding.nodeId || (binding.agentId === DIRECTOR_AGENT_ID && (node.type !== 'threeDDirector' || node.archived))) throw new Error(t('agent.bindingNodeMissing'));
   }
   context.capabilities.nodeExecution = settingsStore.agentCanRunNodes === true;
+  register();
   if (!supportsEditorTool(request.toolName, desktopApi.platform !== 'browser' && Boolean(store.projectDir))) {
     throw new Error(t('agent.toolUnavailable', { name: request.toolName }));
   }

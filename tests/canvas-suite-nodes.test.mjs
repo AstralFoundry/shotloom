@@ -1,9 +1,46 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRendererEnv } from './helpers/rendererSsr.mjs';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const env = await createRendererEnv({ storage: new Map(), withWindow: true });
 after(() => env.dispose());
+
+test('创作节点接收多图并将合成图登记为关联素材', async context => {
+  const { desktopApi } = await env.load('services/desktopApi');
+  const directory = await mkdtemp(join(tmpdir(), 'shotloom-layers-'));
+  context.after(() => rm(directory, { recursive: true, force: true }));
+  context.mock.method(desktopApi.file, 'saveDataUrlToProject', async (data, name) => {
+    const bytes = Buffer.from(data.split(',')[1], 'base64');
+    const filePath = join(directory, name);
+    await writeFile(filePath, bytes);
+    return { filePath, name, size: bytes.length };
+  });
+  const { creativePlugins } = await env.load('store/creativePluginStore');
+  const { canvasController, nodeActions } = await env.load('app/adapters/canvasAdapter');
+  const { store } = await env.load('store/projectStore');
+  const { createProject } = await env.load('store/projectNormalization');
+  store.project = createProject('Layers');
+  creativePlugins.records = [{ enabled: true, manifest: { id: 'shotloom.layers', name: 'Layers', version: '1.0.0', schema: 1 } }];
+  await canvasController.createNodeAt('creative:shotloom.layers', { x: 200, y: 100 });
+  const target = store.project.nodes[0];
+  assert.equal(target.type, 'creative');
+  const url = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
+  for (const id of ['top', 'bottom']) {
+    store.project.nodes.push({ id, type: 'imageGeneration', resourceType: 'image',
+      uploadedFile: { name: `${id}.png`, type: 'image/png', url, path: url } });
+    assert.equal(canvasController.connect({ source: id, target: target.id, sourceHandle: 'port-right', targetHandle: 'port-left' }), true);
+  }
+  const inputs = await nodeActions.getDirectorIncomingImages(target.id);
+  assert.equal(inputs.length, 2);
+  const receipt = await nodeActions.exportDirectorAsset(target.id, url, 'combined.png', 'image');
+  const output = store.project.nodes.find(node => node.id === receipt.nodeId);
+  assert.equal(output.generatedFrom.type, 'creative');
+  assert.ok(output.materialId);
+  assert.ok(store.project.edges.some(edge => edge.source === target.id && edge.target === output.id));
+});
 
 test('剪辑节点默认跟随轨道数，手动调整后保留高度且至少显示一轨', async () => {
   const { canvasNodeDimensions } = await env.load('domain/graph/CanvasNodeDimensions');

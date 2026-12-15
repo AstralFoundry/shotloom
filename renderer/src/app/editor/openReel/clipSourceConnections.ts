@@ -1,5 +1,5 @@
 import { t } from '@/i18n';
-import type { OpenReelBridgeState, OpenReelImportedAsset } from "../../../../../vendor/openreel/apps/web/src/embedded/runtime-types";
+import type { OpenReelBridgeState, OpenReelImportedAsset } from "@/domain/editor/RuntimeContract";
 import type { VideoEditorAsset } from "../videoEditorTypes";
 
 type RecordValue = Record<string, any>;

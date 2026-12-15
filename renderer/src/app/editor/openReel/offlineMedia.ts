@@ -1,5 +1,5 @@
 import { t } from '@/i18n';
-import type { OpenReelNativeState } from "../../../../../vendor/openreel/apps/web/src/embedded/runtime-types";
+import type { OpenReelNativeState } from "@/domain/editor/RuntimeContract";
 import type { VideoEditorAsset, VideoEditorProject } from "../videoEditorTypes";
 
 export type OfflineEditorMedia = { id: string; assetId: string; name: string; type: string; requiredDuration: number; reason?: string };

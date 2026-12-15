@@ -760,6 +760,11 @@ export function createElectronApi(browserFallback: BrowserFallback): BrowserFall
 
   return {
     ...browserFallback,
+    creativePlugins: {
+      supported: true,
+      manage: (operation: string, id?: string) => invoke('creative_plugins', { operation, id }),
+      onChanged: (callback: () => void) => subscribe<void>((handler) => listen<void>('creative-plugins-changed', () => handler()), callback),
+    },
     providerPlugins: {
       onChanged: (callback: () => void) => subscribe<void>((handler) => listen<void>('provider-plugins-changed', () => handler()), callback),
       manage: (operation: string, args: unknown = {}) => invoke('provider_plugins', { operation, args }),

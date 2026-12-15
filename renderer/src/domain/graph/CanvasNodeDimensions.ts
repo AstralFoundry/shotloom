@@ -36,6 +36,7 @@ export function defaultCanvasNodeDimensions(type: string) {
   if (type === "batchTable") return { width: 1280, height: 560 };
   if (type === "clipStudio") return { width: 960, height: clipNodeHeight(null) };
   if (type === "threeDDirector") return { width: scaled(540), height: scaled(330) };
+  if (type === "creative") return { width: 640, height: 420 };
   return { width: scaled(370), height: scaled(270) };
 }
 

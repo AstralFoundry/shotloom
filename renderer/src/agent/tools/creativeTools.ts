@@ -1,0 +1,53 @@
+import { registerAgentTool } from '../core/toolRegistry';
+import { assertAgentProject } from '../../services/agentProjectIdentity';
+import { invokeCreativeTool } from '../../services/creativeInvocation';
+import { creativePlugins } from '../../store/creativePluginStore';
+import { store, touchProject } from '../../store/projectStore';
+import { recordCanvasHistory } from '../../store/canvasHistoryStore';
+import type { AgentToolContext, JsonObject } from '../core/types';
+import { t } from '@/i18n';
+
+function binding(input: JsonObject, context: AgentToolContext) {
+  assertAgentProject(context.projectKey, context.projectInstanceId, context.projectGeneration);
+  const node = store.project.nodes.find((item: { id: string }) => item.id === input.nodeId);
+  const plugin = creativePlugins.records.find(item => item.enabled && item.manifest.id === node?.creative?.id);
+  if (node?.type !== 'creative' || node.archived || !plugin?.manifest.agent ||
+      !plugin.manifest.permissions.includes('project.storage') || !plugin.manifest.permissions.includes('agent.tools') ||
+      node.creative.schema !== plugin.manifest.schema) throw new Error('Creative node unavailable');
+  return { node, plugin };
+}
+
+export function registerCreativeTools() {
+  registerAgentTool({
+    id: 'creative_inspect', title: t('plugins.creative'), effect: 'read',
+    description: 'Inspect a creative node, its current revision, plugin skill and supported operations before editing.',
+    inputSchema: { type: 'object', required: ['nodeId'], properties: { nodeId: { type: 'string' } }, additionalProperties: false },
+    async execute(input, context) {
+      const { node, plugin } = binding(input, context);
+      return { success: true, nodeId: node.id, revision: node.creative.revision,
+        state: JSON.parse(JSON.stringify(node.creative.state)), ...plugin.manifest.agent };
+    },
+  });
+  registerAgentTool({
+    id: 'creative_edit', title: t('plugins.creative'), effect: 'canvas_write', approvalRequired: true,
+    description: 'Apply a declared operation from creative_inspect to one node at its inspected revision.',
+    inputSchema: { type: 'object', required: ['nodeId', 'revision', 'method', 'args'], additionalProperties: false,
+      properties: { nodeId: { type: 'string' }, revision: { type: 'number' }, method: { type: 'string' }, args: { type: 'object' } } },
+    async execute(input, context) {
+      const { node, plugin } = binding(input, context);
+      const data = node.creative;
+      const method = String(input.method);
+      if (!Object.hasOwn(plugin.manifest.agent!.tools, method)) throw new Error('Unknown plugin operation');
+      if (input.revision !== data.revision) throw new Error('Reload the current revision');
+      const result = await invokeCreativeTool<{ state: JsonObject }>(plugin.manifest.id, method, [data.state, input.args]);
+      const latest = binding(input, context);
+      if (context.signal.aborted || latest.node !== node || latest.plugin.digest !== plugin.digest ||
+          latest.node.creative !== data || !result?.state) throw new Error('Creative edit cancelled or stale');
+      recordCanvasHistory(plugin.manifest.name);
+      node.creative = { ...data, state: JSON.parse(JSON.stringify(result.state)), revision: data.revision + 1 };
+      node.updatedAt = new Date().toISOString();
+      touchProject();
+      return { success: true, nodeId: node.id, revision: node.creative.revision };
+    },
+  });
+}

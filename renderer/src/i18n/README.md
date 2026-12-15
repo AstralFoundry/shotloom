@@ -8,9 +8,9 @@
 - 插件的 `labelKey`、`nameKey`、`descriptionKey`、`optionLabelKeys` 从插件 manifest 的 `i18n.messages` 读取，不向应用语言表登记新词条。按当前语言、插件默认语言、原始标签回退；提交协议与参数值不翻译。应用中已有的目录词条只兼容旧版插件和应用自身共用文案。
 - 官方 Harness 文案通过官方 locale 服务处理；Shotloom 的自有界面复用本目录字典。聊天 iframe 的译文和文档 `lang` 统一由 URL hash 的 `shotloomLocale` 决定，不读取 iframe 自身的语言缓存；未知或缺失参数回退中文。聊天嵌入客户端的启动失败和缺失组件提示也使用该字典，插件 ID、目录阶段和上游错误作为参数保留。三维导演台只导入纯文案函数，不导入产品状态。
 - OpenReel 产品桥接的导入、恢复、重关联、导出提示与默认名称同样复用 JSON 字典；独立运行时按宿主语言配置翻译，局部文档同步 lang/title。共享字典纳入嵌入产物的构建哈希。上游英文界面和中文覆盖层保持各自的语言入口。
-- 剪辑运行时验证：在 `vendor/openreel/apps/web` 运行 `npx vitest run src/shotloom-mode.test.ts src/shotloom-bridge.recovery.test.ts src/shotloom-i18n.test.ts src/embedded/dom.test.ts`，覆盖语言隔离、导入/字幕导出错误和原始文件名/错误详情保留。
+- 剪辑运行时验证：在 `creative-plugins/editor/src/apps/web` 运行 `npx vitest run src/shotloom-mode.test.ts src/shotloom-bridge.recovery.test.ts src/shotloom-i18n.test.ts src/embedded/dom.test.ts`，覆盖语言隔离、导入/字幕导出错误和原始文件名/错误详情保留。
 - 剪辑字幕数量、搜索范围、分页、字幕选择和批量文字提示直接复用产品 JSON 的完整句子，参数类型同样由根脚本生成。`editorMessage` 在独立上游界面默认英文，嵌入工厂挂载前按宿主语言配置；不从剪辑组件读取产品 Store。
-- OpenReel 属性面板新增的固定说明集中于 `vendor/openreel/apps/web/src/shotloom-i18n-inspector.json`（235 条）。这是现有上游英文覆盖层的精确匹配词典，英文仍使用上游界面，产品自有文案继续使用稳定语义 key。
+- OpenReel 属性面板新增的固定说明集中于 `creative-plugins/editor/src/apps/web/src/shotloom-i18n-inspector.json`（235 条）。这是现有上游英文覆盖层的精确匹配词典，英文仍使用上游界面，产品自有文案继续使用稳定语义 key。
 - OpenReel 中文覆盖层包含属性面板锚点、文字动画和轨道显隐等无障碍标签。动态模板只对明确的固定面板标题（`section`）与媒体类型（`type`）查译文，片段/轨道/文件名等用户参数原样回填；面板展开/收起两种状态均翻译；时间线的真实文字和已命名轨道使用 `data-shotloom-user-content` 标记，缺省界面标签仍可翻译。
 - 导出校验/浏览器编码探测返回结构化 `ExportPreflightIssue`（错误类型及原始参数，含缺失素材、In/Out 范围、重复导出与音频预检），界面通过 `exportPreflightMessage` 读取 JSON；底层错误继续保留英文兼容信息，`ExportError.preflightIssue` 将结构化信息传到导出执行器。界面不按错误原文匹配译文，探测失败的上游详情按一次占位符替换保留；没有结构化信息的第三方错误仍原样显示。
 - 导出执行器的文件位置、空文件、内存下载上限、写入数据/命令、重复导出错误，以及初始化/保存完成状态和系统文件类型名称直接通过 JSON 读取。音频导出与视频导出共用结构化错误翻译，取消仍通过 AbortError 处理，不改变取消语义。

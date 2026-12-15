@@ -471,7 +471,7 @@ const CanvasNode = memo(function CanvasNode({ data, selected, dragging }: NodePr
   );
   const resizable =
     item.type === "textGeneration" || item.type === "batchTable" ||
-    item.type === "threeDDirector" || item.type === "clipStudio";
+    item.type === "threeDDirector" || item.type === "clipStudio" || item.type === "creative";
   const defaultSize = defaultCanvasNodeDimensions(item.type);
   const storyboardScript = isStoryboardScriptNode(item);
   function portMenuProps(side: CanvasPortSide) {

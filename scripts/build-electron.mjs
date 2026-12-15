@@ -1,4 +1,5 @@
 import { build } from 'esbuild';
+import { createPublicKey } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -6,6 +7,14 @@ import { fileURLToPath } from 'node:url';
 
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
 export const electronOutDir = join(rootDir, 'dist', 'electron');
+
+export function creativePublicKey(value) {
+  if (!value) return '';
+  if (!value.trim().startsWith('-----BEGIN PUBLIC KEY-----')) throw new Error('Expected an Ed25519 public key');
+  const key = createPublicKey(value);
+  if (key.asymmetricKeyType !== 'ed25519') throw new Error('Expected an Ed25519 public key');
+  return key.export({ type: 'spki', format: 'pem' }).toString();
+}
 
 /**
  * Electron 主进程与 preload 各自打包：主进程跑 Node，preload 在渲染进程的隔离上下文里
@@ -44,7 +53,11 @@ export async function buildElectron({ watch = false } = {}) {
     sourcemap: true,
     external: ['electron'],
     logLevel: 'warning',
-    define: { 'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV || 'production') },
+    define: {
+      'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV || 'production'),
+      CREATIVE_PUBLIC_KEY: JSON.stringify(creativePublicKey(process.env.SHOTLOOM_CREATIVE_PUBLIC_KEY)),
+      CREATIVE_CATALOG: JSON.stringify(process.env.SHOTLOOM_CREATIVE_CATALOG || ''),
+    },
     ...(watch ? { plugins: [watchLogger()] } : {}),
   };
   if (!watch) {

@@ -11,8 +11,8 @@ this document is not a complete dependency inventory.
 ## OpenReel
 
 Source: https://github.com/Augani/openreel-video
-Local source: `vendor/openreel/`
-License: MIT. The upstream license is preserved in `vendor/openreel/LICENSE`.
+Local source: `creative-plugins/editor/src/`
+License: MIT. The upstream license is preserved in `creative-plugins/editor/src/LICENSE`.
 
 MIT License
 
@@ -39,9 +39,9 @@ SOFTWARE.
 ## Open AI Canvas — previs world engine
 
 Source: https://github.com/ddcat-ai/open-ai-canvas
-Local source: `vendor/canvas-previs/` (snapshot `0dcf3f6`)
+Local source: `creative-plugins/director/src/` (snapshot `0dcf3f6`)
 License: MIT. The upstream license is preserved in
-`vendor/canvas-previs/LICENSE`.
+`creative-plugins/director/src/LICENSE`.
 
 MIT License
 

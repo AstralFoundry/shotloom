@@ -449,17 +449,17 @@ test('vendored 导演台只通过宿主适配层通信', () => {
   // 上游私有协议在产品侧只有一个拥有者：消息名与 iframe 入口都写在宿主适配层里。
   assert.match(directorHost, /const PREFIX = "shotloom:previs"/);
   assert.match(directorHost, /\$\{PREFIX\}-scene-changed/);
-  assert.match(directorHost, /previs-world-app\/index\.html\?instanceId=\$\{encodeURIComponent\(instanceId\)\}&theme=\$\{theme\}/);
+  assert.match(directorHost, /entry = '\.\/previs-world-app\/index\.html'/);
   // 来源校验属于协议：别的窗口发来的同名消息不能被当成导演台回执。
   assert.match(
     directorHost,
-    /event\.origin !== window\.location\.origin \|\| event\.source !== getFrame\(\)\?\.contentWindow/,
+    /event\.origin !== frameOrigin\(getFrame\(\)\) \|\| event\.source !== getFrame\(\)\?\.contentWindow/,
   );
   // 画布组件只消费类型化回调，不再自己比较协议字符串。
   assert.doesNotMatch(director, /shotloom:previs/);
   assert.doesNotMatch(director, /previs-world-app/);
   assert.match(director, /subscribePrevisWorld\(getFrame, \{/);
-  assert.match(director, /src=\{previsWorldFrameSrc\(node\.id, "light"\)\}/);
+  assert.match(director, /src=\{previsWorldFrameSrc\(node\.id, "light", creativeEntry\('shotloom.director', 'workspace'\)/);
 });
 test('并发任务轮询只在状态变化时触发合并持久化', () => {
   const update =

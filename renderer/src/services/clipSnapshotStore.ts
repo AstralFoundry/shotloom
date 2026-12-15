@@ -1,7 +1,7 @@
 import { t } from '../i18n/index.ts';
 import { assertNativeSnapshot } from '../domain/editor/NativeSnapshot';
 import { desktopApi } from "./desktopApi.ts";
-import type { OpenReelNativeState } from "../../../vendor/openreel/apps/web/src/embedded/runtime-types";
+import type { OpenReelNativeState } from "@/domain/editor/RuntimeContract";
 
 const SNAPSHOT_DIR = "project.sqlite#editor";
 // Failed drafts outlive the React editor that produced them. A remount may

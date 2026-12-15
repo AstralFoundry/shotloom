@@ -8,12 +8,15 @@ import { buildElectron } from './build-electron.mjs';
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const require = createRequire(import.meta.url);
 export async function packageElectron({ dirOnly = CLI_ONLY_DIR() } = {}) {
+  if (!process.env.SHOTLOOM_CREATIVE_PUBLIC_KEY) {
+    throw new Error('Set SHOTLOOM_CREATIVE_PUBLIC_KEY to the Ed25519 verification public key before packaging');
+  }
   // Electron 44 downloads its binary lazily; npm ci alone does not create the
   // electronDist configured in electron-builder.yml on a clean packaging runner.
   const installed = spawnSync(process.execPath, [require.resolve('electron/install.js')], { cwd: rootDir, stdio: 'inherit' });
   if (installed.error) throw installed.error;
   if (installed.status !== 0) throw new Error(`Electron binary preparation failed (${installed.signal || installed.status})`);
-  for (const script of ['build', 'prepare:media']) {
+  for (const script of ['build:desktop-renderer', 'prepare:media']) {
     const npmCli = process.env.npm_execpath;
     const result = spawnSync(npmCli ? process.execPath : 'npm', npmCli ? [npmCli, 'run', script] : ['run', script], {
       cwd: rootDir, stdio: 'inherit', shell: !npmCli && process.platform === 'win32',
