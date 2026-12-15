@@ -21,6 +21,16 @@ export async function registerCreativePlugins(mimeType: (path: string) => string
   defineCommand('creative_plugins', async ({ operation, id }) => {
     if (operation === 'list') return registry?.list() ?? [];
     if (!registry || !key) throw new Error('Creative plugin verification key not configured');
+    if (operation === 'layout') {
+      const record = registry.list().find(item => item.enabled && item.manifest.id === id);
+      if (!record?.manifest.entries.layout) throw new Error('Missing plugin layout');
+      if (!record.manifest.entries.styles || !['shotloom.editor', 'shotloom.director'].includes(record.manifest.id)) {
+        throw new Error('Unsupported native layout');
+      }
+      const [data, styles] = await Promise.all([record.manifest.entries.layout, record.manifest.entries.styles]
+        .map(path => registry.asset(record.manifest.id, record.digest, path)));
+      return { templates: JSON.parse(data.toString('utf8')), styles: styles.toString('utf8') };
+    }
     if (operation === 'catalog') {
       if (!catalog) throw new Error('Creative plugin catalog not configured');
       releases = await fetchCreativeCatalog(catalog, key, AbortSignal.timeout(15000));

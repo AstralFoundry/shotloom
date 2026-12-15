@@ -20,7 +20,21 @@ export interface CapabilityParameter {
   maximum?: number;
   visibleWhen?: { parameter: string; equals: string | number | boolean };
 }
+export interface ProcessingView {
+  title: string;
+  modelLabel: string;
+  submit: string;
+  pending: string;
+  icon: 'layers' | 'waveform' | 'blocks';
+  preview: 'image' | 'audio';
+  width: number;
+  rows: number;
+  extractAudio?: boolean;
+  result: 'tracks' | 'grid';
+  labels?: Record<string, string>;
+}
 export interface PluginCapability {
+  view?: ProcessingView;
   capability?: string;
   modelId?: string;
   layerOutput?: { transparency?: boolean; backgroundCompletion?: boolean; metadata?: boolean };
@@ -44,6 +58,7 @@ export function modelProcessingCapabilities(manifest: unknown): PluginCapability
     connection.models.flatMap((model: any) => !Array.isArray(model?.processingModes) ? [] :
       model.processingModes.map((mode: ModelProcessingMode) => ({
         ...mode, name: model.name, modelId: model.upstreamModel || model.id,
+        ...(mode.capability && manifest.processingViews?.[mode.capability] ? { view: manifest.processingViews[mode.capability] } : {}),
       }))));
 }
 export const capabilityIdValid = (value: unknown): value is string => typeof value === 'string' && /^[a-z0-9][a-z0-9._-]{0,95}$/.test(value);
@@ -84,6 +99,18 @@ export function pluginCapabilityErrors(manifest: unknown): string[] {
     if (!capabilityIdValid(c.id) || ids.has(c.id)) errors.push('Invalid or duplicate capability id');
     ids.add(c.id);
     if (c.capability !== undefined && (typeof c.capability !== 'string' || !c.capability.trim())) errors.push('Invalid capability identifier');
+    if (c.view !== undefined) {
+      const view = c.view;
+      if (!object(view) || !/^[a-z0-9][a-z0-9._-]{0,95}$/i.test(c.capability ?? '') ||
+        ![view.title, view.modelLabel, view.submit, view.pending].every(value => typeof value === 'string' && value.trim()) ||
+        !['layers', 'waveform', 'blocks'].includes(view.icon) || !['tracks', 'grid'].includes(view.result) ||
+        !['image', 'audio'].includes(view.preview) || view.preview !== c.inputs?.[0]?.type ||
+        !Number.isInteger(view.width) || view.width < 320 || view.width > 960 ||
+        !Number.isInteger(view.rows) || view.rows < 1 || view.rows > 5 ||
+        (view.extractAudio !== undefined && (typeof view.extractAudio !== 'boolean' || view.preview !== 'audio' || c.inputs?.length !== 1)) ||
+        (view.labels !== undefined && (!object(view.labels) || Object.values(view.labels).some(label => typeof label !== 'string'))))
+        errors.push('Invalid processing view');
+    }
     if (c.capability === 'audio.stemSeparation') {
       if (!c.modelId || c.inputs?.length !== 1 || c.inputs[0]?.type !== 'audio' || !c.inputs[0].required || c.inputs[0].multiple
         || c.outputs?.length !== 1 || c.outputs[0]?.id !== 'stems' || c.outputs[0].type !== 'audio' || !c.outputs[0].required || !c.outputs[0].multiple)

@@ -1,0 +1,918 @@
+{
+  "$states": {
+    "timeline": { "initial": "compact", "events": { "expand": "expanded", "close": "compact" } },
+    "agent": { "initial": "open", "events": { "toggle": { "open": "closed", "closed": "open" }, "close": "closed" } },
+    "picker": { "initial": "grid", "events": { "grid": "grid", "list": "list" } }
+  },
+  "ClipStudioNode.work-node-kicker": {
+    "tag": "div",
+    "props": {
+      "className": "work-node-kicker",
+      "style": "$work-node-kicker.style"
+    },
+    "children": [
+      {
+        "tag": "icon",
+        "props": {
+          "name": "work-node-type-icon"
+        }
+      },
+      {
+        "tag": "span",
+        "props": {},
+        "children": [
+          "$span.content0"
+        ]
+      }
+    ]
+  },
+  "ClipStudioNode.div": {
+    "tag": "div",
+    "props": {
+      "className": "$div.className",
+      "data-clip-node-id": "$div.data-clip-node-id"
+    },
+    "children": [
+      "$div.content0",
+      {
+        "tag": "div",
+        "props": {
+          "className": "clip-studio-placeholder",
+          "role": "status"
+        },
+        "children": [
+          "$clip-studio-placeholder.content0"
+        ]
+      },
+      "$div.content2"
+    ]
+  },
+  "VideoEditorWorkspace.ov-openreel-error": {
+    "tag": "span",
+    "props": {
+      "className": "ov-openreel-error",
+      "title": "$ov-openreel-error.title"
+    },
+    "children": [
+      "$ov-openreel-error.content0"
+    ]
+  },
+  "VideoEditorWorkspace.button2": {
+    "tag": "button",
+    "props": {
+      "type": "button",
+      "aria-pressed": "$button2.aria-pressed",
+      "onClick": "$button2.onClick",
+      "disabled": "$button2.disabled"
+    },
+    "children": [
+      {
+        "tag": "icon",
+        "props": {
+          "name": "spark"
+        }
+      },
+      "$button2.content1"
+    ]
+  },
+  "VideoEditorWorkspace.ov-openreel-agent-divider": {
+    "tag": "div",
+    "props": {
+      "className": "ov-openreel-agent-divider",
+      "style": "$ov-openreel-agent-divider.style",
+      "role": "separator",
+      "aria-label": "$ov-openreel-agent-divider.aria-label",
+      "aria-orientation": "vertical",
+      "aria-valuemin": "$ov-openreel-agent-divider.aria-valuemin",
+      "aria-valuemax": "$ov-openreel-agent-divider.aria-valuemax",
+      "aria-valuenow": "$ov-openreel-agent-divider.aria-valuenow",
+      "tabIndex": "$ov-openreel-agent-divider.tabIndex",
+      "onPointerDown": "$ov-openreel-agent-divider.onPointerDown",
+      "onKeyDown": "$ov-openreel-agent-divider.onKeyDown"
+    },
+    "children": []
+  },
+  "VideoEditorWorkspace.clip-export-progress": {
+    "tag": "div",
+    "props": {
+      "className": "clip-export-progress",
+      "role": "status"
+    },
+    "children": [
+      {
+        "tag": "span",
+        "props": {},
+        "children": [
+          "$span.content0",
+          "$span.content1",
+          "%"
+        ]
+      },
+      {
+        "tag": "button",
+        "props": {
+          "type": "button",
+          "onClick": "$button3.onClick"
+        },
+        "children": [
+          "$button3.content0"
+        ]
+      }
+    ]
+  },
+  "VideoEditorWorkspace.clip-persistence-error": {
+    "tag": "div",
+    "props": {
+      "className": "clip-persistence-error",
+      "role": "alert"
+    },
+    "children": [
+      {
+        "tag": "span",
+        "props": {},
+        "children": [
+          "$span2.content0"
+        ]
+      },
+      {
+        "tag": "button",
+        "props": {
+          "type": "button",
+          "disabled": "$button4.disabled",
+          "onClick": "$button4.onClick"
+        },
+        "children": [
+          "$button4.content0"
+        ]
+      }
+    ]
+  },
+  "VideoEditorWorkspace.clip-persistence-error2": {
+    "tag": "div",
+    "props": {
+      "className": "clip-persistence-error clip-operation-error",
+      "role": "alert"
+    },
+    "children": [
+      {
+        "tag": "span",
+        "props": {},
+        "children": [
+          "$span3.content0"
+        ]
+      },
+      {
+        "tag": "button",
+        "props": {
+          "type": "button",
+          "onClick": "$button5.onClick"
+        },
+        "children": [
+          "$button5.content0"
+        ]
+      }
+    ]
+  },
+  "VideoEditorWorkspace.span4": {
+    "tag": "span",
+    "props": {},
+    "children": [
+      "$span4.content0"
+    ]
+  },
+  "VideoEditorWorkspace.div2": {
+    "tag": "div",
+    "props": {
+      "key": "$div2.key"
+    },
+    "children": [
+      {
+        "tag": "span",
+        "props": {},
+        "children": [
+          "$span5.content0",
+          "$span5.content1",
+          "$span5.content2"
+        ]
+      },
+      {
+        "tag": "button",
+        "props": {
+          "type": "button",
+          "disabled": "$button6.disabled",
+          "onClick": "$button6.onClick"
+        },
+        "children": [
+          "$button6.content0"
+        ]
+      }
+    ]
+  },
+  "VideoEditorWorkspace.clip-offline-media": {
+    "tag": "div",
+    "props": {
+      "className": "clip-offline-media nodrag nowheel",
+      "role": "alert"
+    },
+    "children": [
+      "$clip-offline-media.content0",
+      "$clip-offline-media.content1"
+    ]
+  },
+  "VideoEditorWorkspace.div3": {
+    "tag": "div",
+    "props": {
+      "key": "$div3.key"
+    },
+    "children": [
+      {
+        "tag": "span",
+        "props": {},
+        "children": [
+          "$span6.content0",
+          "：",
+          "$span6.content2",
+          "。",
+          "$span6.content4"
+        ]
+      },
+      {
+        "tag": "button",
+        "props": {
+          "type": "button",
+          "disabled": "$button7.disabled",
+          "onClick": "$button7.onClick"
+        },
+        "children": [
+          "$button7.content0"
+        ]
+      },
+      {
+        "tag": "button",
+        "props": {
+          "type": "button",
+          "disabled": "$button8.disabled",
+          "onClick": "$button8.onClick"
+        },
+        "children": [
+          "$button8.content0"
+        ]
+      },
+      {
+        "tag": "small",
+        "props": {},
+        "children": [
+          "$small.content0",
+          "$small.content1"
+        ]
+      }
+    ]
+  },
+  "VideoEditorWorkspace.clip-export-recovery": {
+    "tag": "div",
+    "props": {
+      "className": "clip-export-recovery",
+      "role": "alert"
+    },
+    "children": [
+      "$clip-export-recovery.content0"
+    ]
+  },
+  "VideoEditorWorkspace.section": {
+    "tag": "section",
+    "props": {
+      "className": "$section.className",
+      "role": "$section.role",
+      "aria-label": "$section.aria-label"
+    },
+    "children": [
+      {
+        "tag": "header",
+        "props": {
+          "className": "ov-openreel-head"
+        },
+        "children": [
+          {
+            "tag": "div",
+            "props": {
+              "className": "ov-openreel-title"
+            },
+            "children": [
+              {
+                "tag": "button",
+                "props": {
+                  "type": "button",
+                  "className": "ov-openreel-back",
+                  "onClick": "$ov-openreel-back.onClick",
+                  "disabled": "$ov-openreel-back.disabled"
+                },
+                "children": [
+                  {
+                    "tag": "icon",
+                    "props": {
+                      "name": "arrow-left"
+                    }
+                  },
+                  "$ov-openreel-back.content1"
+                ]
+              },
+              {
+                "tag": "strong",
+                "props": {},
+                "children": [
+                  "$strong.content0"
+                ]
+              },
+              "$ov-openreel-title.content2"
+            ]
+          },
+          {
+            "tag": "div",
+            "props": {
+              "className": "ov-openreel-actions"
+            },
+            "children": [
+              {
+                "tag": "button",
+                "props": {
+                  "type": "button",
+                  "className": "ov-openreel-icon",
+                  "aria-label": "$ov-openreel-icon.aria-label",
+                  "title": "$ov-openreel-icon.title",
+                  "disabled": "$ov-openreel-icon.disabled",
+                  "onClick": "$ov-openreel-icon.onClick"
+                },
+                "children": [
+                  {
+                    "tag": "icon",
+                    "props": {
+                      "name": "undo"
+                    }
+                  }
+                ]
+              },
+              {
+                "tag": "button",
+                "props": {
+                  "type": "button",
+                  "className": "ov-openreel-icon",
+                  "aria-label": "$ov-openreel-icon2.aria-label",
+                  "title": "$ov-openreel-icon2.title",
+                  "disabled": "$ov-openreel-icon2.disabled",
+                  "onClick": "$ov-openreel-icon2.onClick"
+                },
+                "children": [
+                  {
+                    "tag": "icon",
+                    "props": {
+                      "name": "redo"
+                    }
+                  }
+                ]
+              },
+              {
+                "tag": "span",
+                "props": {
+                  "className": "ov-openreel-divider",
+                  "aria-hidden": true
+                },
+                "children": []
+              },
+              {
+                "tag": "button",
+                "props": {
+                  "type": "button",
+                  "onClick": "$button.onClick",
+                  "disabled": "$button.disabled"
+                },
+                "children": [
+                  {
+                    "tag": "icon",
+                    "props": {
+                      "name": "upload"
+                    }
+                  },
+                  "$button.content1"
+                ]
+              },
+              "$ov-openreel-actions.content4",
+              {
+                "tag": "button",
+                "props": {
+                  "type": "button",
+                  "className": "primary",
+                  "onClick": "$primary.onClick",
+                  "disabled": "$primary.disabled"
+                },
+                "children": [
+                  {
+                    "tag": "icon",
+                    "props": {
+                      "name": "download"
+                    }
+                  },
+                  "$primary.content1"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tag": "div",
+        "props": {
+          "className": "$div.className",
+          "ref": "$div.ref",
+          "data-resizing": "$div.data-resizing"
+        },
+        "children": [
+          "$div.content0",
+          "$div.content1",
+          "$div.content2"
+        ]
+      },
+      "$section.content2",
+      "$section.content3",
+      "$section.content4",
+      "$section.content5",
+      "$section.content6",
+      "$section.content7",
+      "$section.content8"
+    ]
+  },
+  "ClipExportMenu.clip-export-item": {
+    "tag": "span",
+    "props": {
+      "className": "clip-export-item"
+    },
+    "children": [
+      {
+        "tag": "strong",
+        "props": {},
+        "children": [
+          "$strong.content0",
+          "$strong.content1"
+        ]
+      },
+      {
+        "tag": "span",
+        "props": {},
+        "children": [
+          "$span.content0"
+        ]
+      }
+    ]
+  },
+  "ClipExportMenu.clip-export-anchor": {
+    "tag": "span",
+    "props": {
+      "className": "clip-export-anchor",
+      "style": "$clip-export-anchor.style"
+    },
+    "children": []
+  },
+  "AssetPickerDialog.ov-picker-duration": {
+    "tag": "span",
+    "props": {
+      "className": "ov-picker-duration"
+    },
+    "children": [
+      "$ov-picker-duration.content0"
+    ]
+  },
+  "AssetPickerDialog.span": {
+    "tag": "span",
+    "props": {
+      "className": "$span.className",
+      "data-type": "$span.data-type"
+    },
+    "children": [
+      "$span.content0",
+      "$span.content1"
+    ]
+  },
+  "AssetPickerDialog.ov-picker-duration2": {
+    "tag": "span",
+    "props": {
+      "className": "ov-picker-duration list"
+    },
+    "children": [
+      "$ov-picker-duration2.content0"
+    ]
+  },
+  "AssetPickerDialog.ov-picker-added": {
+    "tag": "span",
+    "props": {
+      "className": "ov-picker-added"
+    },
+    "children": [
+      {
+        "tag": "icon",
+        "props": {
+          "name": "check"
+        }
+      },
+      "$ov-picker-added.content1"
+    ]
+  },
+  "AssetPickerDialog.ov-picker-order": {
+    "tag": "span",
+    "props": {
+      "className": "ov-picker-order"
+    },
+    "children": [
+      "$ov-picker-order.content0"
+    ]
+  },
+  "AssetPickerDialog.button": {
+    "tag": "button",
+    "props": {
+      "key": "$button.key",
+      "type": "button",
+      "className": "$button.className",
+      "data-view": "$button.data-view",
+      "disabled": "$button.disabled",
+      "aria-pressed": "$button.aria-pressed",
+      "title": "$button.title",
+      "onClick": "$button.onClick"
+    },
+    "children": [
+      "$button.content0",
+      {
+        "tag": "span",
+        "props": {
+          "className": "ov-picker-name"
+        },
+        "children": [
+          "$ov-picker-name.content0"
+        ]
+      },
+      "$button.content2",
+      "$button.content3"
+    ]
+  },
+  "AssetPickerDialog.ov-picker-tab-label": {
+    "tag": "span",
+    "props": {
+      "className": "ov-picker-tab-label"
+    },
+    "children": [
+      "$ov-picker-tab-label.content0",
+      {
+        "tag": "span",
+        "props": {},
+        "children": [
+          "$span2.content0"
+        ]
+      }
+    ]
+  },
+  "AssetPickerDialog.button2": {
+    "tag": "button",
+    "props": {
+      "key": "$button2.key",
+      "type": "button",
+      "className": "$button2.className",
+      "onClick": "$button2.onClick"
+    },
+    "children": [
+      {
+        "tag": "span",
+        "props": {},
+        "children": [
+          "$span3.content0"
+        ]
+      },
+      {
+        "tag": "span",
+        "props": {
+          "className": "ov-picker-count"
+        },
+        "children": [
+          "$ov-picker-count.content0"
+        ]
+      }
+    ]
+  },
+  "AssetPickerDialog.button3": {
+    "tag": "button",
+    "props": {
+      "key": "$button3.key",
+      "type": "button",
+      "className": "$button3.className",
+      "onClick": "$button3.onClick"
+    },
+    "children": [
+      "$button3.content0"
+    ]
+  },
+  "AssetPickerDialog.ov-picker-tags": {
+    "tag": "div",
+    "props": {
+      "className": "ov-picker-tags"
+    },
+    "children": [
+      {
+        "tag": "span",
+        "props": {
+          "className": "ov-picker-section-label"
+        },
+        "children": [
+          "$ov-picker-section-label.content0"
+        ]
+      },
+      "$ov-picker-tags.content1"
+    ]
+  },
+  "AssetPickerDialog.ov-picker-tag-chip": {
+    "tag": "button",
+    "props": {
+      "type": "button",
+      "className": "ov-picker-tag-chip",
+      "onClick": "$ov-picker-tag-chip.onClick"
+    },
+    "children": [
+      "$ov-picker-tag-chip.content0",
+      {
+        "tag": "icon",
+        "props": {
+          "name": "x"
+        }
+      }
+    ]
+  },
+  "AssetPickerDialog.button6": {
+    "tag": "button",
+    "props": {
+      "type": "button",
+      "onClick": "$button6.onClick"
+    },
+    "children": [
+      "$button6.content0"
+    ]
+  },
+  "AssetPickerDialog.ov-picker-empty": {
+    "tag": "div",
+    "props": {
+      "className": "ov-picker-empty"
+    },
+    "children": [
+      "$ov-picker-empty.content0",
+      "$ov-picker-empty.content1"
+    ]
+  },
+  "AssetPickerDialog.div": {
+    "tag": "div",
+    "props": {
+      "className": "$div.className"
+    },
+    "children": [
+      {
+        "tag": "button",
+        "props": {
+          "type": "button",
+          "className": "ov-picker-upload",
+          "data-view": "$ov-picker-upload.data-view",
+          "disabled": "$ov-picker-upload.disabled",
+          "onClick": "$ov-picker-upload.onClick"
+        },
+        "children": [
+          {
+            "tag": "icon",
+            "props": {
+              "name": "upload"
+            }
+          },
+          "$ov-picker-upload.content1"
+        ]
+      },
+      "$div.content1",
+      "$div.content2"
+    ]
+  },
+  "AssetPickerDialog.li": {
+    "tag": "li",
+    "props": {
+      "key": "$li.key"
+    },
+    "children": [
+      "$li.content0",
+      "：",
+      "$li.content2"
+    ]
+  },
+  "AssetPickerDialog.ov-picker-failures": {
+    "tag": "div",
+    "props": {
+      "className": "ov-picker-failures",
+      "role": "alert"
+    },
+    "children": [
+      {
+        "tag": "strong",
+        "props": {},
+        "children": [
+          "$strong.content0"
+        ]
+      },
+      {
+        "tag": "ul",
+        "props": {},
+        "children": [
+          "$ul.content0"
+        ]
+      }
+    ]
+  },
+  "AssetPickerDialog.div3": {
+    "tag": "div",
+    "props": {
+      "className": "$div3.className"
+    },
+    "children": [
+      "$div3.content0",
+      {
+        "tag": "div",
+        "props": {
+          "className": "ov-picker-body"
+        },
+        "children": [
+          {
+            "tag": "aside",
+            "props": {
+              "className": "ov-picker-aside"
+            },
+            "children": [
+              {
+                "tag": "label",
+                "props": {
+                  "className": "ov-picker-search"
+                },
+                "children": [
+                  {
+                    "tag": "icon",
+                    "props": {
+                      "name": "search"
+                    }
+                  },
+                  {
+                    "tag": "input",
+                    "props": {
+                      "value": "$input.value",
+                      "onChange": "$input.onChange",
+                      "placeholder": "$input.placeholder",
+                      "aria-label": "$input.aria-label"
+                    },
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "props": {
+                  "className": "ov-picker-types"
+                },
+                "children": [
+                  "$ov-picker-types.content0"
+                ]
+              },
+              "$ov-picker-aside.content2"
+            ]
+          },
+          {
+            "tag": "div",
+            "props": {
+              "className": "ov-picker-main"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "props": {
+                  "className": "ov-picker-bar"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "props": {
+                      "className": "ov-picker-view",
+                      "role": "group",
+                      "aria-label": "$ov-picker-view.aria-label"
+                    },
+                    "children": [
+                      {
+                        "tag": "button",
+                        "props": {
+                          "type": "button",
+                          "aria-pressed": "$button4.aria-pressed",
+                          "onClick": "$button4.onClick",
+                          "title": "$button4.title"
+                        },
+                        "children": [
+                          {
+                            "tag": "icon",
+                            "props": {
+                              "name": "grid"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "button",
+                        "props": {
+                          "type": "button",
+                          "aria-pressed": "$button5.aria-pressed",
+                          "onClick": "$button5.onClick",
+                          "title": "$button5.title"
+                        },
+                        "children": [
+                          {
+                            "tag": "icon",
+                            "props": {
+                              "name": "list"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "$ov-picker-bar.content1",
+                  "$ov-picker-bar.content2"
+                ]
+              },
+              {
+                "tag": "div",
+                "props": {
+                  "className": "ov-picker-scroll"
+                },
+                "children": [
+                  "$ov-picker-scroll.content0"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "$div3.content2",
+      {
+        "tag": "footer",
+        "props": {
+          "className": "ov-picker-foot"
+        },
+        "children": [
+          {
+            "tag": "span",
+            "props": {
+              "className": "ov-picker-selected",
+              "aria-live": "$ov-picker-selected.aria-live",
+              "title": "$ov-picker-selected.title"
+            },
+            "children": [
+              "$ov-picker-selected.content0"
+            ]
+          },
+          {
+            "tag": "div",
+            "props": {},
+            "children": [
+              {
+                "tag": "button",
+                "props": {
+                  "type": "button",
+                  "onClick": "$button7.onClick",
+                  "disabled": "$button7.disabled"
+                },
+                "children": [
+                  "$button7.content0"
+                ]
+              },
+              {
+                "tag": "button",
+                "props": {
+                  "type": "button",
+                  "className": "primary",
+                  "disabled": "$primary.disabled",
+                  "onClick": "$primary.onClick"
+                },
+                "children": [
+                  "$primary.content0"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "OpenReelAgentPanel.ov-openreel-agent": {
+    "tag": "aside",
+    "props": {
+      "className": "ov-openreel-agent",
+      "aria-label": "$ov-openreel-agent.aria-label",
+      "style": "$ov-openreel-agent.style",
+      "hidden": "$ov-openreel-agent.hidden"
+    },
+    "children": [
+      "$ov-openreel-agent.content0"
+    ]
+  }
+}

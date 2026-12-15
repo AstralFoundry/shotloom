@@ -36,4 +36,5 @@ runNpm(['run', 'build']);
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 await cp(path.join(source, 'dist'), output, { recursive: true });
+await cp(path.join(source, '../ui'), output, { recursive: true });
 await cp(path.join(source, 'LICENSE'), path.join(output, 'LICENSE-open-ai-canvas.txt'));

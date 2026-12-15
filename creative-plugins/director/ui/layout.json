@@ -1,0 +1,420 @@
+{
+  "$states": {
+    "workspace": { "initial": "preview", "events": { "open": "detail", "close": "preview" } },
+    "agent": { "initial": "closed", "events": { "toggle": { "open": "closed", "closed": "open" }, "close": "closed" } }
+  },
+  "PrevisWorldNode.nodrag2": {
+    "tag": "button",
+    "props": {
+      "type": "button",
+      "className": "nodrag",
+      "title": "$nodrag2.title",
+      "onClick": "$nodrag2.onClick"
+    },
+    "children": [
+      {
+        "tag": "icon",
+        "props": {
+          "name": "trash"
+        }
+      }
+    ]
+  },
+  "PrevisWorldNode.previs-node-label": {
+    "tag": "div",
+    "props": {
+      "className": "previs-node-label"
+    },
+    "children": [
+      {
+        "tag": "span",
+        "props": {
+          "className": "previs-node-drag-handle",
+          "title": "$previs-node-drag-handle.title",
+          "aria-hidden": "true"
+        },
+        "children": []
+      },
+      {
+        "tag": "icon",
+        "props": {
+          "name": "box"
+        }
+      },
+      {
+        "tag": "input",
+        "props": {
+          "className": "nodrag",
+          "aria-label": "$nodrag.aria-label",
+          "value": "$nodrag.value",
+          "onClick": "$nodrag.onClick",
+          "onChange": "$nodrag.onChange"
+        },
+        "children": []
+      },
+      "$previs-node-label.content3"
+    ]
+  },
+  "PrevisWorldNode.previs-card-empty": {
+    "tag": "span",
+    "props": {
+      "className": "previs-card-empty"
+    },
+    "children": [
+      {
+        "tag": "span",
+        "props": {
+          "className": "previs-card-empty-mark"
+        },
+        "children": [
+          {
+            "tag": "icon",
+            "props": {
+              "name": "film"
+            }
+          }
+        ]
+      },
+      {
+        "tag": "strong",
+        "props": {},
+        "children": [
+          "$strong.content0"
+        ]
+      },
+      {
+        "tag": "span",
+        "props": {},
+        "children": [
+          "$span2.content0"
+        ]
+      }
+    ]
+  },
+  "PrevisWorldNode.div2": {
+    "tag": "div",
+    "props": {
+      "className": "$div2.className",
+      "onClick": "$div2.onClick"
+    },
+    "children": [
+      {
+        "tag": "div",
+        "props": {
+          "className": "$div.className",
+          "onDoubleClick": "$div.onDoubleClick"
+        },
+        "children": [
+          {
+            "tag": "div",
+            "props": {
+              "className": "previs-card"
+            },
+            "children": [
+              {
+                "tag": "header",
+                "props": {
+                  "className": "previs-card-header"
+                },
+                "children": [
+                  {
+                    "tag": "span",
+                    "props": {
+                      "className": "previs-card-kicker"
+                    },
+                    "children": [
+                      {
+                        "tag": "span",
+                        "props": {
+                          "className": "previs-card-mark"
+                        },
+                        "children": [
+                          {
+                            "tag": "icon",
+                            "props": {
+                              "name": "film"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "props": {},
+                        "children": [
+                          "PREVIS / 3D"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "span",
+                    "props": {
+                      "className": "previs-card-status"
+                    },
+                    "children": [
+                      {
+                        "tag": "i",
+                        "props": {
+                          "className": "previs-card-dot",
+                          "aria-hidden": "true"
+                        },
+                        "children": []
+                      },
+                      "$previs-card-status.content1"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "props": {
+                  "className": "previs-card-title-row"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "props": {
+                      "className": "previs-card-title-block"
+                    },
+                    "children": [
+                      {
+                        "tag": "h3",
+                        "props": {
+                          "className": "previs-card-title",
+                          "title": "$previs-card-title.title"
+                        },
+                        "children": [
+                          "$previs-card-title.content0"
+                        ]
+                      },
+                      {
+                        "tag": "p",
+                        "props": {
+                          "className": "previs-card-shot",
+                          "title": "$previs-card-shot.title"
+                        },
+                        "children": [
+                          "$previs-card-shot.content0"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "span",
+                    "props": {
+                      "className": "previs-card-duration"
+                    },
+                    "children": [
+                      {
+                        "tag": "icon",
+                        "props": {
+                          "name": "clock"
+                        }
+                      },
+                      "$previs-card-duration.content1",
+                      "s"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "props": {
+                  "className": "previs-card-preview-shell"
+                },
+                "children": [
+                  {
+                    "tag": "button",
+                    "props": {
+                      "type": "button",
+                      "className": "previs-card-preview nodrag",
+                      "title": "$previs-card-preview.title",
+                      "onPointerDown": "$previs-card-preview.onPointerDown",
+                      "onClick": "$previs-card-preview.onClick"
+                    },
+                    "children": [
+                      "$previs-card-preview.content0"
+                    ]
+                  },
+                  "$previs-card-preview-shell.content1",
+                  {
+                    "tag": "span",
+                    "props": {
+                      "className": "previs-card-cta"
+                    },
+                    "children": [
+                      {
+                        "tag": "icon",
+                        "props": {
+                          "name": "film"
+                        }
+                      },
+                      "$previs-card-cta.content1"
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "footer",
+                "props": {
+                  "className": "previs-card-footer"
+                },
+                "children": [
+                  {
+                    "tag": "span",
+                    "props": {
+                      "className": "previs-card-stat",
+                      "title": "$previs-card-stat.title"
+                    },
+                    "children": [
+                      {
+                        "tag": "icon",
+                        "props": {
+                          "name": "box"
+                        }
+                      },
+                      {
+                        "tag": "b",
+                        "props": {},
+                        "children": [
+                          "$b.content0"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "props": {},
+                        "children": [
+                          "$span3.content0"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "span",
+                    "props": {
+                      "className": "previs-card-stat",
+                      "title": "$previs-card-stat2.title"
+                    },
+                    "children": [
+                      {
+                        "tag": "icon",
+                        "props": {
+                          "name": "camera"
+                        }
+                      },
+                      {
+                        "tag": "b",
+                        "props": {},
+                        "children": [
+                          "$b2.content0"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "props": {},
+                        "children": [
+                          "$span4.content0"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "span",
+                    "props": {
+                      "className": "previs-card-stat",
+                      "title": "$previs-card-stat3.title"
+                    },
+                    "children": [
+                      {
+                        "tag": "icon",
+                        "props": {
+                          "name": "sun"
+                        }
+                      },
+                      {
+                        "tag": "b",
+                        "props": {},
+                        "children": [
+                          "$b3.content0"
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "props": {},
+                        "children": [
+                          "$span5.content0"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "span",
+                    "props": {
+                      "className": "previs-card-footer-action"
+                    },
+                    "children": [
+                      {
+                        "tag": "icon",
+                        "props": {
+                          "name": "cursor"
+                        }
+                      },
+                      "$previs-card-footer-action.content1"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "PrevisWorldNode.previs-detail-agent": {
+    "tag": "aside",
+    "props": {
+      "className": "previs-detail-agent",
+      "aria-label": "$previs-detail-agent.aria-label"
+    },
+    "children": [
+      "$previs-detail-agent.content0"
+    ]
+  },
+  "PrevisWorldNode.button": {
+    "tag": "button",
+    "props": {
+      "type": "button",
+      "className": "button ghost previs-detail-agent-open",
+      "onClick": "$button.onClick"
+    },
+    "children": [
+      {
+        "tag": "icon",
+        "props": {
+          "name": "spark"
+        }
+      },
+      "$button.content1"
+    ]
+  },
+  "PrevisWorldNode.previs-detail-backdrop": {
+    "tag": "div",
+    "props": {
+      "className": "previs-detail-backdrop",
+      "role": "dialog",
+      "aria-label": "$previs-detail-backdrop.aria-label"
+    },
+    "children": [
+      {
+        "tag": "div",
+        "props": {
+          "className": "previs-detail-window"
+        },
+        "children": [
+          "$previs-detail-window.content0",
+          "$previs-detail-window.content1"
+        ]
+      }
+    ]
+  }
+}

@@ -14,6 +14,52 @@ export function registerTools(tools) {
   });
 }
 
+async function mediaUrl(media) {
+  if (typeof media === 'string') return media;
+  if (!(media instanceof Blob)) throw new Error('Expected Blob or data URL');
+  const mime = media.type.split(';')[0];
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(media.slice(0, media.size, mime));
+  });
+}
+
+export function renderForm(root, fields, change = () => {}) {
+  const controls = new Map();
+  const read = () => Object.fromEntries([...controls].map(([name, input]) => [
+    name, input.type === 'checkbox' ? input.checked :
+      ['range', 'number'].includes(input.type) ? input.valueAsNumber : input.value,
+  ]));
+  const rows = fields.map(field => {
+    if (!field.name || controls.has(field.name) ||
+        !['text', 'number', 'range', 'checkbox', 'select'].includes(field.type)) throw new Error('Invalid form field');
+    const label = document.createElement('label');
+    label.textContent = field.label ?? field.name;
+    const input = document.createElement(field.type === 'select' ? 'select' : 'input');
+    if (field.type === 'select') {
+      for (const option of field.options) input.add(new Option(option.label, option.value));
+    } else input.type = field.type;
+    for (const key of ['min', 'max', 'step', 'placeholder']) if (field[key] != null) input[key] = field[key];
+    if (field.type === 'checkbox') input.defaultChecked = !!field.value;
+    else if (field.type === 'select') {
+      for (const option of input.options) option.defaultSelected = option.value === String(field.value);
+    } else input.defaultValue = field.value ?? '';
+    input.name = field.name;
+    controls.set(field.name, input);
+    label.append(input);
+    const output = document.createElement('output');
+    if (field.type === 'range') label.append(output);
+    const refresh = () => { output.textContent = input.value + (field.unit ?? ''); };
+    input.oninput = () => { refresh(); change(read()); };
+    refresh();
+    return label;
+  });
+  root.replaceChildren(...rows);
+  return { read };
+}
+
 export function connect() {
   return new Promise(resolve => {
     function receive(event) {
@@ -22,6 +68,14 @@ export function connect() {
       const port = event.ports[0];
       if (!port) return;
       window.removeEventListener('message', receive);
+      if (event.data.task) {
+        return resolve({ task: {
+          ...event.data.task,
+          progress: value => port.postMessage({ method: 'progress', value }),
+          complete: async media => port.postMessage({ method: 'complete', dataUrl: await mediaUrl(media) }),
+          fail: error => port.postMessage({ method: 'fail', error: String(error) }),
+        } });
+      }
       const pending = new Map();
       const changes = new Set();
       port.onmessage = ({ data }) => {
@@ -40,14 +94,19 @@ export function connect() {
         });
       }
       resolve({
-        ui: { theme: event.data.theme ?? {}, close: () => port.postMessage({ method: 'ui.close' }) },
+        ui: { theme: event.data.theme ?? {}, form: renderForm, close: () => port.postMessage({ method: 'ui.close' }) },
+        tasks: {
+          start: input => call('tasks.start', { input }),
+          list: () => call('tasks.list'),
+          cancel: id => call('tasks.cancel', { id }),
+        },
         project: {
           load: () => call('project.load'),
           save: (state, revision) => call('project.save', { state, revision }),
         },
         assets: {
           inputs: () => call('assets.inputs'),
-          publish: image => call('assets.publish', { image }),
+          publish: async media => call('assets.publish', { image: await mediaUrl(media) }),
           onChange(listener) { changes.add(listener); return () => changes.delete(listener); },
         },
       });

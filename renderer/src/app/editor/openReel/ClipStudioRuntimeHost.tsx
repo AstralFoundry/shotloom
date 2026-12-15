@@ -9,7 +9,6 @@ import { desktopApi } from "../../../services/desktopApi";
 import { createNativeEditorExport } from "../../../services/openReelNativeExport";
 import { listEditorMediaCandidates, resolveEditorMediaAsset, type EditorMediaCandidate } from "../../../services/editorMediaCatalog";
 import { buildAssetPayload } from "./projectBridge";
-import { CreativeBoundary } from '../../canvas/CreativeBoundary';
 import { creativeEntry } from '../../../store/creativePluginStore';
 import { isolatedEditor } from './isolatedEditor';
 import type { ClipStudioHost, ClipStudioLayout, ClipStudioRuntimeController, ClipStudioRuntimeEvents, ClipStudioRuntimeModule } from "./runtimeTypes";
@@ -27,10 +26,6 @@ type Props = {
 
 /** The local factory owns one module graph, DOM scope and React root per session. */
 export function ClipStudioRuntimeHost(props: Props) {
-  return <CreativeBoundary id="shotloom.editor"><EditorSession {...props} /></CreativeBoundary>;
-}
-
-function EditorSession(props: Props) {
   const elementRef = useRef<HTMLDivElement>(null);
   const latest = useRef(props);
   latest.current = props;

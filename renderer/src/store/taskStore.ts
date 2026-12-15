@@ -564,11 +564,12 @@ export async function startPluginProcessingTask(node: AnyRecord, processingContr
     requestPayload, processingNodeSnapshot: JSON.parse(JSON.stringify(node)), submissionId, requestFingerprint: fingerprint,
     status: 'running', progress: 0, timeoutMs: DEFAULT_GENERATION_TIMEOUT_MS, attempt: 1, startedAt: now, createdAt: now, error: '' };
   node.status = 'running';
-  const stems = processingContract.capability.capability === 'audio.stemSeparation';
-  if (stems || processingContract.capability.capability === 'image.layerDecomposition') {
+  const view = processingContract.capability.view;
+  const stems = view?.result === 'tracks';
+  if (view) {
     const source = project.nodes.find((item: AnyRecord) => item.id === task.sourceNodeIds[0]);
     if (!source || source.archived) throw new Error(t('imageEdit.error.source'));
-    const label = t(stems ? 'stems.title' : 'layers.ai');
+    const label = view.title;
     recordCanvasHistory(label);
     const output = defaultCanvasNodeDimensions(stems ? 'audioGeneration' : 'imageGeneration');
     const left = Number(source.x || 0) + canvasNodeDimensions(source).width + 96;

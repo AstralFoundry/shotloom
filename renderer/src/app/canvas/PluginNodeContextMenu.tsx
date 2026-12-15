@@ -1,21 +1,26 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { store } from '../../store/projectStore';
-import { capabilitiesForNode } from '../../domain/provider/plugins/PluginCapabilities';
+import { actionKey, capabilitiesForNode } from '../../domain/provider/plugins/PluginCapabilities';
 import { PluginActionDialog } from './PluginActionDialog';
 import { Dropdown } from 'antd';
-import { t } from '@/i18n';
+import { creativeToolbar } from '../../store/creativePluginStore';
+import { nodeToolbarScope } from '../../utils/canvasNodeToolbar';
+import { localMediaPath, selectedNodeMedia } from '../../utils/nodeMedia';
+import { CreativeToolbar } from './CreativeToolbar';
+import type { WorkflowNodeActions } from './WorkflowCanvas';
 
-export function PluginNodeContextMenu({ nodeId, x, y, onClose }: {
+export function PluginNodeContextMenu({ nodeId, x, y, onClose, actions }: {
+  actions: WorkflowNodeActions;
   nodeId: string; x: number; y: number; onClose: () => void;
 }) {
   const [key, setKey] = useState('');
   const node = store.project.nodes.find((n: any) => n.id === nodeId);
+  const scope = node ? nodeToolbarScope(node.type) : null;
   const capabilities = node ? capabilitiesForNode(node, store.project, 'contextMenu') : [];
-  const items = capabilities.filter(entry => entry.capability.capability !== 'image.layerDecomposition' && entry.capability.capability !== 'audio.stemSeparation')
-    .map(entry => ({ key: entry.key, label: `${entry.capability.name} · ${entry.pluginName}` }));
-  if (capabilities.some(entry => entry.capability.capability === 'image.layerDecomposition')) items.unshift({ key: 'ai-layers', label: t('layers.ai') });
-  if (capabilities.some(entry => entry.capability.capability === 'audio.stemSeparation')) items.unshift({ key: 'audio-stems', label: t('stems.title') });
+  const items = Array.from(new Map(capabilities.map(entry => [actionKey(entry),
+    entry.capability.view?.title ?? `${entry.capability.name} · ${entry.pluginName}`])).entries(),
+    ([key, label]) => ({ key, label }));
   useEffect(() => {
     if (key) return;
     const close = () => onClose();
@@ -24,6 +29,9 @@ export function PluginNodeContextMenu({ nodeId, x, y, onClose }: {
     window.addEventListener('keydown', escape);
     return () => { window.removeEventListener('pointerdown', close); window.removeEventListener('keydown', escape); };
   }, [key, onClose]);
+  for (const tool of creativeToolbar(scope, 'contextMenu')) items.push({ key: tool.key, label: tool.title });
+  if (key.startsWith('contextMenu:')) return <CreativeToolbar actions={actions} nodeId={nodeId}
+    scope={scope ?? ''} path={localMediaPath(selectedNodeMedia(node))} showLabels={false} menuKey={key} onClose={onClose} />;
   if (key) return <PluginActionDialog capabilityKey={key} nodeId={nodeId} onClose={onClose} surfaceName="contextMenu" />;
   return createPortal(<Dropdown open trigger={['contextMenu']}
     onOpenChange={open => { if (!open) onClose(); }}

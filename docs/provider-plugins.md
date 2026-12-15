@@ -1,5 +1,9 @@
 # 厂商插件 / Vendor plugins
 
+模型处理界面由厂商包顶层 `processingViews` 声明，键与 `processingModes[].capability` 一致。同一能力的模型合并到一个入口；入口位置由 `surfaces` 决定。未配置视图的旧包使用通用单模型表单。
+
+`title`、`modelLabel`、`submit`、`pending` 分别定义入口、模型选择、提交和加载文案。`preview` 选择图片或音频预览，`width` 和 `rows` 控制弹窗宽度和文本框行数。`extractAudio` 允许单音频输入从本地视频提取音轨。`result` 选择 `grid` 或 `tracks` 分组方式，`labels` 映射音轨名称。宿主保留费用提示、权限检查、提交和归档，不执行清单提供的脚本。
+
 Shotloom 以厂商插件为安装、启停和更新单位。一个插件同时包含普通生成模型、画布工具和内部请求协议。用户安装插件后配置一次连接与 API Key，模型和工具共用该连接；无需安装或选择协议插件。
 
 ## 使用

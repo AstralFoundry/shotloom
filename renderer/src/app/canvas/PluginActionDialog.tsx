@@ -3,7 +3,7 @@ import { Alert, Button, Checkbox, Input, InputNumber, Modal, Select } from 'antd
 import { t } from '../../i18n';
 import { store } from '../../store/projectStore';
 import { subscribeDomain, getDomainRevision } from '../../store/domainReactivity';
-import { acceptsProcessingInput, capabilityConnections, nodeCapabilityMedia, registeredCapabilities } from '../../domain/provider/plugins/PluginCapabilities';
+import { acceptsProcessingInput, actionKey, capabilityConnections, nodeCapabilityMedia, registeredCapabilities } from '../../domain/provider/plugins/PluginCapabilities';
 import { runCanvasPluginAction } from '../../store/pluginActionStore';
 import { useWorkbenchSurfaceRoot } from '../layout/workbenchSurface';
 import { mediaSourceUrl } from '@/services/mediaPoster';
@@ -17,10 +17,12 @@ type DialogProps = {
 
 export function PluginActionDialog(props: DialogProps) {
   useSyncExternalStore(subscribeDomain, getDomainRevision, getDomainRevision);
-  const operation = props.capabilityKey === 'audio-stems' ? 'audio.stemSeparation'
-    : props.capabilityKey === 'ai-layers' ? 'image.layerDecomposition' : '';
-  const models = operation ? registeredCapabilities().filter(entry => entry.capability.capability === operation
-    && entry.capability.surfaces.includes(props.surfaceName ?? 'toolbar')) : [];
+  const operation = props.capabilityKey.startsWith('plugin:view:');
+  const node = store.project.nodes.find((item: { id: string }) => item.id === props.nodeId);
+  const media = node && nodeCapabilityMedia(node, store.project);
+  const models = operation ? registeredCapabilities().filter(entry => actionKey(entry) === props.capabilityKey
+    && entry.capability.surfaces.includes(props.surfaceName ?? 'toolbar')
+    && entry.capability.inputs.some(slot => acceptsProcessingInput(entry.capability, slot.type, media))) : [];
   const [selected, setSelected] = useState(() => operation ? models[0]?.key || '' : props.capabilityKey);
   const options = models.map(entry => ({ value: entry.key, label: `${entry.capability.name} · ${entry.pluginName}` }));
   return (
@@ -29,14 +31,12 @@ export function PluginActionDialog(props: DialogProps) {
       key={selected}
       capabilityKey={selected}
       models={operation ? options : undefined}
-      stems={operation === 'audio.stemSeparation'}
       selectModel={setSelected}
     />
   );
 }
 
-function PluginActionForm({ capabilityKey, nodeId, onClose, models, selectModel, stems }: DialogProps & {
-  stems: boolean;
+function PluginActionForm({ capabilityKey, nodeId, onClose, models, selectModel }: DialogProps & {
   models: { value: string; label: string }[] | undefined;
   selectModel: (key: string) => void;
 }) {
@@ -44,6 +44,7 @@ function PluginActionForm({ capabilityKey, nodeId, onClose, models, selectModel,
   const surface = useWorkbenchSurfaceRoot();
   const registered = registeredCapabilities().find(c => c.key === capabilityKey);
   const capability = registered?.capability;
+  const view = capability?.view;
   const connections = registered ? capabilityConnections(registered.reference.id, registered.modelId) : [];
   const [connectionId, setConnectionId] = useState(connections[0]?.id || '');
   const [parameters, setParameters] = useState<Record<string, any>>(() =>
@@ -86,10 +87,10 @@ function PluginActionForm({ capabilityKey, nodeId, onClose, models, selectModel,
   const sourceId = models && capability && inputs[capability.inputs[0]!.id]?.[0];
   const source = sourceId && store.project.nodes.find((item: { id: string }) => item.id === sourceId);
   const media = source && nodeCapabilityMedia(source, store.project);
-  const thumbnail = !stems && media?.filePath ? mediaSourceUrl({ sourceFile: media.filePath }) : '';
-  return <Modal open centered={Boolean(models)} title={stems ? t('stems.title') : models ? t('layers.ai') : capability?.name || t('pluginActions.unavailable')} onCancel={() => { if (!busy) onClose(); }}
-    getContainer={surface || false} footer={null} width={models && !stems ? 520 : 600}>
-    {models && !models.length ? <Alert type="info" message={t(stems ? 'stems.unavailable' : 'layers.unavailable')} /> :
+  const thumbnail = view?.preview === 'image' && media?.filePath ? mediaSourceUrl({ sourceFile: media.filePath }) : '';
+  return <Modal open centered={Boolean(models)} title={view?.title || capability?.name || t('pluginActions.unavailable')} onCancel={() => { if (!busy) onClose(); }}
+    getContainer={surface || false} footer={null} width={view?.width ?? 600}>
+    {models && !models.some(model => model.value === capabilityKey) ? <Alert type="info" message={t('pluginActions.unavailable')} /> :
       !registered || registered.digest !== digest || store.project !== project ? <Alert type="warning" message={t('pluginActions.unavailable')} /> :
       <div className={models ? 'provider-plugin-dialog layer-form' : 'provider-plugin-dialog'}>
         {!models && <p>{capability!.description}</p>}
@@ -105,8 +106,8 @@ function PluginActionForm({ capabilityKey, nodeId, onClose, models, selectModel,
             onChange={value => setInputs(prev => ({ ...prev, [slot.id]: Array.isArray(value) ? value : value ? [value] : [] }))}
             options={store.project.nodes.filter((item: any) => !item.archived && acceptsProcessingInput(capability!, slot.type, nodeCapabilityMedia(item, store.project))).map((item: any) => ({ value: item.id, label: item.title || item.id }))} />
         </label>)}
-        {stems && media?.filePath && <audio controls preload="metadata" style={{ width: '100%', order: 0 }} src={mediaSourceUrl({ sourceFile: media.filePath })} />}
-        {models && <label className="layer-model">{t(stems ? 'stems.model' : 'layers.model')}<Select disabled={busy} value={capabilityKey} options={models} onChange={selectModel} /></label>}
+        {view?.preview === 'audio' && media?.filePath && <audio controls preload="metadata" style={{ width: '100%', order: 0 }} src={mediaSourceUrl({ sourceFile: media.filePath })} />}
+        {models && <label className="layer-model">{view?.modelLabel}<Select disabled={busy} value={capabilityKey} options={models} onChange={selectModel} /></label>}
         {capability!.parameters.filter(p => !p.visibleWhen || parameters[p.visibleWhen.parameter] === p.visibleWhen.equals).map(p => {
           const update = (value: unknown) => setParameters(prev => ({ ...prev, [p.id]: value ?? undefined }));
           return <label key={p.id} className={models && p.enum ? 'layer-option' : undefined}>{p.label}{p.required ? ' *' : ''}
@@ -114,7 +115,7 @@ function PluginActionForm({ capabilityKey, nodeId, onClose, models, selectModel,
               options={p.enum.map(option => ({ value: String(option), label: models && option === 'auto' ? t('catalog.label.4afad87755') : String(option) }))} onChange={value => update(p.enum!.find(option => String(option) === value))} /> :
               p.type === 'boolean' ? <Checkbox disabled={busy} checked={parameters[p.id] === true} onChange={e => update(e.target.checked)} /> :
                 p.type === 'number' ? <InputNumber disabled={busy} value={parameters[p.id]} min={p.minimum} max={p.maximum} onChange={update} /> :
-                  models ? <Input.TextArea autoSize={{ minRows: stems ? 3 : 2, maxRows: 5 }} placeholder={capability!.description}
+                  view ? <Input.TextArea autoSize={{ minRows: view.rows, maxRows: 5 }} placeholder={capability!.description}
                     disabled={busy} value={parameters[p.id] || ''} onChange={event => update(event.target.value)} /> :
                   <Input disabled={busy} value={parameters[p.id] || ''} onChange={e => update(e.target.value)} />}
           </label>;
@@ -124,7 +125,7 @@ function PluginActionForm({ capabilityKey, nodeId, onClose, models, selectModel,
         <div className="provider-plugin-actions">
           {models && <small>{t('pluginActions.remoteNotice')}</small>}
           <Button type={models ? 'text' : 'default'} disabled={busy} onClick={onClose}>{t('plugins.cancel')}</Button>
-          <Button type="primary" loading={busy} disabled={!connectionId || Boolean(models && !source)} onClick={() => void run()}>{t(stems ? 'stems.run' : models ? 'layers.run' : 'pluginActions.run')}</Button></div>
+          <Button type="primary" loading={busy} disabled={!connectionId || Boolean(models && !source)} onClick={() => void run()}>{view?.submit ?? t('pluginActions.run')}</Button></div>
       </div>}
   </Modal>;
 }

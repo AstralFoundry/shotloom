@@ -12,6 +12,28 @@ const bundle = await build({ entryPoints: ['electron/core/creativeRegistry.ts'],
 const { CreativeRegistry } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].contents).toString('base64')}`);
 const manifest = { id: 'shotloom.demo', name: 'Demo', version: '1.0.0', api: 1, schema: 1, permissions: [], entries: { node: 'index.html' } };
 
+test('画布工具支持左右侧栏和全屏入口，拒绝未知容器', async context => {
+  const { root } = await workspace(context);
+  const source = join(root, 'source');
+  await mkdir(source);
+  await writeFile(join(source, 'index.html'), 'panel');
+  const toolbar = ['left', 'right', 'workspace', 'modal'].map(surface => ({
+    target: 'canvas', title: surface, entry: 'index.html', surface,
+  }));
+  const panel = { ...manifest, entries: {}, contributes: { toolbar } };
+  const output = join(root, 'panels.slc');
+  await packCreative(source, panel, output, privateKey);
+  assert.deepEqual((await inspectCreative(output, publicKey)).manifest.contributes.toolbar, toolbar);
+  const menu = { ...manifest, entries: { task: 'index.html' }, contributes: {
+    contextMenu: [{ target: 'audio', title: 'Mix', entry: 'index.html' }],
+  } };
+  await packCreative(source, menu, join(root, 'menu.slc'), privateKey);
+  menu.contributes.contextMenu[0].target = 'canvas';
+  await assert.rejects(packCreative(source, menu, join(root, 'bad-menu.slc'), privateKey), /contextMenu/);
+  toolbar[0].surface = 'unknown';
+  await assert.rejects(packCreative(source, panel, join(root, 'invalid.slc'), privateKey), /toolbar/);
+});
+
 async function workspace(context) {
   const root = await mkdtemp(join(tmpdir(), 'creative-'));
   context.after(() => rm(root, { recursive: true, force: true }));

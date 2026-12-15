@@ -10,7 +10,7 @@ import { canvasInputIndex } from '../../renderer/src/app/canvas/canvasInputIndex
 import '../../renderer/styles/tokens.css';
 import '../../renderer/styles/canvas.css';
 import '../../renderer/styles/creation-canvas.css';
-import '../../renderer/src/app/editor/OpenReelWorkspace.css';
+import '../../creative-plugins/editor/ui/layout.css';
 
 const count = Math.min(5000, Math.max(3, Number(new URLSearchParams(location.search).get('nodes')) || 200));
 const image = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="350" height="240"><rect width="350" height="240" fill="#506c85"/><circle cx="180" cy="110" r="70" fill="#dbbe78"/></svg>')}`;

@@ -82,6 +82,10 @@ test('模型开关按连接控制拆层，不把仅拆层模型注册为普通�
   const state = structuredClone(registry.providerPluginSnapshot());
   const layers = () => actions.registeredCapabilities().filter(entry => entry.capability.capability === 'image.layerDecomposition');
   assert.equal(layers().length, 4);
+  const toolbar = await env.load('utils/canvasNodeToolbar');
+  const group = actions.actionKey(layers()[0]);
+  assert.equal(new Set(layers().map(actions.actionKey)).size, 1);
+  assert.equal(toolbar.nodeToolbarTools('image').filter(tool => tool.id === group).length, 1);
   const models = registry.registeredModels();
   assert.ok(!models.some(model => model.upstreamModel === 'fal-ai/qwen-image-layered'));
   const pro = 'doubao-seedream-5-0-pro-260628';
@@ -101,6 +105,9 @@ test('模型开关按连接控制拆层，不把仅拆层模型注册为普通�
   second.enabled = false;
   registry.setProviderPluginSnapshot(state);
   assert.ok(!layers().some(entry => entry.modelId === pro));
+  for (const plugin of state.plugins) plugin.enabled = false;
+  registry.setProviderPluginSnapshot(state);
+  assert.equal(toolbar.nodeToolbarTools('image').some(tool => tool.id === group), false);
 });
 
 for (const capability of modelProcessingCapabilities(manifest).filter(item => item.capability === 'image.layerDecomposition')) test(`${capability.name} 按提交模型轮询并独立归档`, async context => {

@@ -1,6 +1,6 @@
 import { PluginActionDialog } from './PluginActionDialog';
 import { CreativeToolbar } from './CreativeToolbar';
-import { capabilitiesForNode } from '../../domain/provider/plugins/PluginCapabilities';
+import { actionKey, capabilitiesForNode } from '../../domain/provider/plugins/PluginCapabilities';
 import { localAssetLibrary, loadLocalAssetLibrary } from '../../store/localAssetLibraryStore';
 import { nodeAssetCollections } from '../adapters/canvas/canvasMediaSelection';
 import { useAppStore } from '../store/appStore';
@@ -492,7 +492,7 @@ export function CanvasNodeToolbar({
   function resolveTool(tool: NodeToolDefinition): ResolvedTool | null {
     if (!scope) return null;
     if (tool.id.startsWith('plugin:')) {
-      const capability = capabilitiesForNode(node, store.project).find(c => c.key === tool.id);
+      const capability = capabilitiesForNode(node, store.project).find(entry => actionKey(entry) === tool.id);
       return capability ? { title: tool.label, onClick: () => { setOpenMenu(null); setPluginActionKey(tool.id); } } : null;
     }
     switch (tool.id) {
@@ -529,11 +529,6 @@ export function CanvasNodeToolbar({
           pressed: imageCropMode === "crop",
           onClick: () => onImageCropOpen("crop"),
         };
-      case "ai-layers":
-        return isLocalImage && desktopBridge() ? {
-          title: t('layers.ai'),
-          onClick: () => setPluginActionKey('ai-layers'),
-        } : null;
       case "image-layers":
         return isLocalImage && desktopBridge() ? {
           title: t('layers.title'),
@@ -613,11 +608,6 @@ export function CanvasNodeToolbar({
             { id: "frame-last", label: t("ui.CanvasNodeToolbar.label.35b12241"), icon: "camera", onSelect: () => captureFrame('last') },
           ],
         };
-      case "audio-stems":
-        return desktopBridge() && localMediaPath ? {
-          title: t('stems.title'), disabled: isLocalVideo && !canExtractAudio,
-          onClick: () => setPluginActionKey('audio-stems'),
-        } : null;
       case "extract-audio":
         return {
           title: audioSplitRunning

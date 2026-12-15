@@ -1347,7 +1347,7 @@ export async function callProviderPlugin(env: PluginEnvironment, call: PluginCal
       const items = listField(inputs, text(slot, 'id'));
       if (!items || (field(slot, 'required') === true && !items.length) || (field(slot, 'multiple') !== true && items.length > 1)) throw new Error('Invalid processing input cardinality');
       for (const item of items) {
-        const videoAudio = field(capability, 'capability') === 'audio.stemSeparation' && field(item, 'type') === 'video' && text(item, 'filePath');
+        const videoAudio = extractsAudio(capability) && field(slot, 'type') === 'audio' && field(item, 'type') === 'video' && text(item, 'filePath');
         if ((!videoAudio && field(item, 'type') !== field(slot, 'type')) || (!text(item, 'filePath') && !text(item, 'url'))) throw new Error('Invalid processing media input');
         if (call.method === 'submit' && text(item, 'filePath') && !isFile(text(item, 'filePath'))) throw new Error('Processing input file is unavailable');
       }
@@ -1420,10 +1420,14 @@ export async function callProviderPlugin(env: PluginEnvironment, call: PluginCal
     child.once('close', (code) => resolve(code));
   });
 
+  function extractsAudio(capability: unknown) {
+    const view = field(capability, 'view');
+    return view ? field(view, 'extractAudio') === true : field(capability, 'capability') === 'audio.stemSeparation';
+  }
   let temporaryAudio = '';
   const runWork = async (): Promise<unknown> => {
     let input = call.input;
-    if (call.method === 'submit' && field(field(processing, 'capability'), 'capability') === 'audio.stemSeparation') {
+    if (call.method === 'submit' && extractsAudio(field(processing, 'capability'))) {
       const slot = text(listField(field(processing, 'capability'), 'inputs')?.[0], 'id');
       const source = listField(field(processing, 'inputs'), slot)?.[0];
       const path = text(source, 'filePath');

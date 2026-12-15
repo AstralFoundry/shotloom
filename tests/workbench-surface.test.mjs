@@ -16,14 +16,14 @@ const shell = read('../renderer/src/app/AppShell.tsx');
 const store = read('../renderer/src/app/layout/workbenchSurface.ts');
 const shellStyles = read('../renderer/styles/app-shell.css');
 const editorSource = read('../renderer/src/app/editor/VideoEditorWorkspace.tsx');
-const editorLayout = read('../renderer/src/app/editor/OpenReelWorkspace.css');
+const editorLayout = read('../creative-plugins/editor/ui/layout.css');
 const viewerSource = read('../renderer/src/app/components/MediaViewer.tsx');
 const viewerStyles = read('../renderer/styles/media-overlays.css');
 const searchSource = read('../renderer/src/app/components/ProjectSearch.tsx');
 const antdProvider = read('../renderer/src/app/ui/antd/AntdProvider.tsx');
 const antdThemeCss = read('../renderer/styles/antd-theme.css');
 const directorSource = read('../renderer/src/app/canvas/PrevisWorldNode.tsx');
-const directorStyles = read('../renderer/src/app/canvas/PrevisWorldNode.css');
+const directorStyles = read('../creative-plugins/director/ui/layout.css');
 
 const surfaces = [
   ['文本与媒体预览', viewerSource],
@@ -44,7 +44,7 @@ test('挂载点为空时浮层不渲染，取到挂载点后重新渲染', () =>
   assert.match(store, /useSyncExternalStore\(/);
   assert.match(editorSource, /if \(!surface\) return null;\n  return createPortal\(/);
   assert.match(viewerSource, /if \(!media\.open \|\| !surface\) return null;/);
-  assert.match(directorSource, /\{detailOpen && surface && createPortal\(/);
+  assert.match(directorSource, /\{detailOpen &&\s+surface &&\s+createPortal\(/);
 });
 
 test('三个大工作区都挂进内容区挂载点而不是 document.body', () => {
@@ -59,7 +59,7 @@ test('三个大工作区都挂进内容区挂载点而不是 document.body', () 
   assert.match(mount, /const nodeRoot = anchor\?\.closest<HTMLElement>\("\.react-flow__node"\)/);
   assert.doesNotMatch(mount, /document\.body/);
   // 导演台的节点标题仍属于画布内部层叠，只有详情面板进内容区。
-  assert.match(directorSource, /\{labelRoot && createPortal\(/);
+  assert.match(directorSource, /\{labelRoot &&\s+createPortal\(/);
 });
 
 test('浮层用内容区绝对定位，尺寸不再按整个窗口计算', () => {

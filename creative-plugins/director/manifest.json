@@ -1,11 +1,13 @@
 {
   "id": "shotloom.director",
   "name": "3D Director",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "api": 1,
   "schema": 1,
   "permissions": ["assets.read", "assets.create", "project.storage", "agent.tools"],
   "entries": {
+    "layout": "layout.json",
+    "styles": "layout.css",
     "node": "card.html",
     "workspace": "index.html",
     "agent": "agent.html"

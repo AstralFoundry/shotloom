@@ -199,9 +199,9 @@ export function ProviderPluginsPanel({ standalone = false }: { standalone?: bool
           <div className="provider-plugin-model-grid">
           {editing.models?.map((model, i) => <div className="provider-plugin-model-card" key={model.id}>
             <span className="provider-plugin-model-name" title={model.name}>{model.name || t('plugins.newModel')}
-              {model.processingModes?.some(mode => mode.capability === 'audio.stemSeparation') && <small>{t('stems.title')}</small>}
-              {model.processingModes?.some(mode => mode.capability === 'image.layerDecomposition') && <small>
-                {[...(model.modes || []).map(mode => mode.label), t('layers.ai')].join(' · ')}
+              {Boolean(model.processingModes?.length) && <small>
+                {[...(model.modes || []).map(mode => mode.label), ...(model.processingModes || []).map(mode =>
+                  selected.manifest.processingViews?.[mode.capability ?? '']?.title ?? mode.view?.title ?? mode.capability)].join(' · ')}
               </small>}
             </span>
             <Switch size="small" checked={model.enabled !== false} disabled={busy} aria-label={`${model.name} ${t('plugins.enabled')}`} onChange={enabled => updateModel(i, { ...model, enabled })} />

@@ -140,6 +140,8 @@ function main() {
 
 try {
   main();
+  fs.copyFileSync(path.join(root, 'creative-plugins/editor/ui/layout.json'), path.join(target, 'layout.json'));
+  fs.copyFileSync(path.join(root, 'creative-plugins/editor/ui/layout.css'), path.join(target, 'layout.css'));
 } catch (error) {
   console.error("[openreel]", error instanceof Error ? error.message : error);
   process.exit(1);

@@ -2256,6 +2256,32 @@ body.annotation-editor-open .screenshots-textarea {
 }
 
 
+.creative-top-tools {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  z-index: 12;
+  display: flex;
+  max-width: 35%;
+  overflow-x: auto;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line-solid);
+  border-radius: var(--radius-md);
+}
+.creative-top-tools button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: transparent;
+  color: inherit;
+  border: none;
+  white-space: nowrap;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+.creative-top-tools button:hover { background: var(--line); }
 .creative-placeholder {
   display: flex;
   flex-direction: column;

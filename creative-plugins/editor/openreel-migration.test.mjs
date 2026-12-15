@@ -127,14 +127,16 @@ test('打开剪辑助手不能把剪辑台压成紧凑布局：断点归属剪�
 test('剪辑助手列宽可以左右拖动，拖动期间剪辑台不吃指针', () => {
   // 调整侧栏时禁用剪辑内容命中，避免触发媒体或时间线拖拽。
   const workspace = read('renderer/src/app/editor/VideoEditorWorkspace.tsx');
-  assert.match(workspace, /className="ov-openreel-agent-divider"/);
-  assert.match(workspace, /role="separator"[\s\S]{0,400}aria-orientation="vertical"/);
-  assert.match(workspace, /onPointerDown=\{startAgentResize\}/);
-  assert.match(workspace, /onKeyDown=\{resizeAgentWithKeyboard\}/);
+  const template = JSON.parse(read('creative-plugins/editor/ui/layout.json'))['VideoEditorWorkspace.ov-openreel-agent-divider'];
+  assert.equal(template.props.className, 'ov-openreel-agent-divider');
+  assert.equal(template.props.role, 'separator');
+  assert.equal(template.props['aria-orientation'], 'vertical');
+  assert.match(workspace, /onPointerDown": startAgentResize/);
+  assert.match(workspace, /onKeyDown": resizeAgentWithKeyboard/);
   assert.match(workspace, /localStorage\.setItem\(AGENT_WIDTH_STORAGE_KEY/);
   assert.match(workspace, /width=\{agentWidth\}/);
 
-  const css = read('renderer/src/app/editor/OpenReelWorkspace.css');
+  const css = read('creative-plugins/editor/ui/layout.css');
   assert.match(css, /\.ov-openreel-agent-divider \{[^}]*cursor: col-resize/);
   assert.match(css, /\.ov-openreel-stage\[data-resizing\] \.clip-studio-runtime-host \{\s*pointer-events: none;/);
   // 列宽由拖动状态给出，CSS 再钉一个 max-width 会把拖动卡在中间。

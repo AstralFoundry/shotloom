@@ -34,6 +34,11 @@ async function run() {
   await packCreative(await stageSdkPlugin(__dirname, 'creative-plugins/layers/ui'), layers, layersArchive, privateKey);
   const layersIndex = await inspectCreative(layersArchive, publicKey);
   await registry.install(layersArchive, layersIndex.digest);
+  const color = JSON.parse(await readFile('creative-plugins/color/manifest.json', 'utf8'));
+  const colorArchive = join(__dirname, 'color.slc');
+  await packCreative(await stageSdkPlugin(__dirname, 'creative-plugins/color/ui'), color, colorArchive, privateKey);
+  const colorIndex = await inspectCreative(colorArchive, publicKey);
+  await registry.install(colorArchive, colorIndex.digest);
   const types: Record<string, string> = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
   await registerCreativePlugins(path => types[extname(path)] ?? 'application/octet-stream');
   const html = await readFile('renderer/index.html', 'utf8');
@@ -99,6 +104,69 @@ async function run() {
   })()`);
   if (!composed) throw new Error('Layer ordering or composition failed');
   console.log('Layers: SDK connection, save and PNG compositing passed');
+  const colorOrigin = `shotloom-plugin://${colorIndex.digest}`;
+  await contents.executeJavaScript(`new Promise((resolve, reject) => {
+    const panel = document.createElement('iframe');
+    panel.sandbox.add('allow-scripts','allow-same-origin');
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => reject(Error('Color startup timeout')), 8000);
+    channel.port1.onmessage = ({data}) => {
+      if (data.method === 'assets.inputs') {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 8;
+        const brush = canvas.getContext('2d');
+        brush.fillStyle = 'red';
+        brush.fillRect(0,0,8,8);
+        canvas.toBlob(async blob => {
+          channel.port1.postMessage({id:data.id,result:[{mime:blob.type,bytes:await blob.arrayBuffer()}]});
+          clearTimeout(timer);
+          resolve(true);
+        });
+      } else if (data.method === 'tasks.start') {
+        window.colorInput = data.payload.input;
+        channel.port1.postMessage({id:data.id,result:'smoke'});
+      }
+    };
+    panel.onload = () => panel.contentWindow.postMessage({type:'shotloom:connect',api:1},'${colorOrigin}',[channel.port2]);
+    panel.src = '${colorOrigin}/panel.html';
+    document.body.append(panel);
+  })`);
+  const colorFrame = contents.mainFrame.frames.find(child => child.url.startsWith(colorOrigin));
+  if (!colorFrame) throw new Error('Missing color panel');
+  await colorFrame.executeJavaScript(`(async () => {
+    for (let attempt=0;attempt<100 && document.querySelector('#apply').disabled;attempt++)
+      await new Promise(resolve => setTimeout(resolve,20));
+    const brightness = document.querySelector('input[name=brightness]');
+    brightness.value = '50';
+    brightness.dispatchEvent(new Event('input'));
+    await document.querySelector('#apply').onclick();
+  })()`);
+  await contents.executeJavaScript(`new Promise((resolve,reject) => {
+    document.querySelector('iframe').remove();
+    const frame = document.createElement('iframe');
+    frame.hidden = true;
+    frame.sandbox.add('allow-scripts','allow-same-origin');
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => reject(Error('Color task timeout')), 8000);
+    channel.port1.onmessage = async ({data}) => {
+      if (data.method === 'progress') return;
+      if (data.method !== 'complete') return reject(Error(data.error));
+      const image = new Image();
+      image.src = data.dataUrl;
+      await image.decode();
+      const brush = document.createElement('canvas').getContext('2d');
+      brush.drawImage(image,0,0);
+      frame.remove();
+      clearTimeout(timer);
+      if (Math.abs(brush.getImageData(0,0,1,1).data[0]-128)>1) reject(Error('Wrong brightness'));
+      else resolve(true);
+    };
+    frame.onload = () => frame.contentWindow.postMessage({type:'shotloom:connect',api:1,
+      task:{id:'smoke',input:window.colorInput}},'${colorOrigin}',[channel.port2]);
+    frame.src = '${colorOrigin}/task.html';
+    document.body.append(frame);
+  })`);
+  console.log('Color: declarative controls and detached task output passed');
   const transformed = await contents.executeJavaScript(`new Promise((resolve,reject) => {
     const frame = document.createElement('iframe');
     frame.sandbox.add('allow-scripts','allow-same-origin');

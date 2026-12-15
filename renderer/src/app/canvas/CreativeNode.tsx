@@ -3,6 +3,8 @@ import { creativeEntry, creativePlugins } from '../../store/creativePluginStore'
 import { store } from '../../store/projectStore';
 import { recordCanvasHistory } from '../../store/canvasHistoryStore';
 import { CreativeBoundary } from './CreativeBoundary';
+import { creativeTask } from './creativeTasks';
+import { publishCreativeMedia } from './creativeMedia';
 import type { WorkflowNodeRenderer } from './WorkflowCanvas';
 
 interface DocumentState {
@@ -54,6 +56,10 @@ function CreativeFrame({ node, actions, inputRevision, pluginId }: ComponentProp
       return data;
     }
     async function handle(method: string, payload: Record<string, unknown>) {
+      if (method.startsWith('tasks.')) {
+        current('assets.create');
+        return creativeTask(plugin!, actions, node.id, method, payload);
+      }
       if (method === 'project.load') return JSON.parse(JSON.stringify(current('project.storage')));
       if (method === 'project.save') {
         const previous = current('project.storage');
@@ -75,12 +81,7 @@ function CreativeFrame({ node, actions, inputRevision, pluginId }: ComponentProp
       }
       if (method === 'assets.publish') {
         current('assets.create');
-        if (typeof payload.image !== 'string' || !payload.image.startsWith('data:image/png;base64,iVBORw0KGgo')) {
-          throw new Error('Expected PNG');
-        }
-        const receipt = await actions.exportDirectorAsset(node.id, payload.image, `output-${crypto.randomUUID()}.png`, 'image');
-        if (!receipt?.nodeId) throw new Error('Unable to save image');
-        return { nodeId: receipt.nodeId };
+        return publishCreativeMedia(actions, node.id, payload.dataUrl ?? payload.image);
       }
       throw new Error('Unknown SDK method');
     }

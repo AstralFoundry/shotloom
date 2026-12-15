@@ -62,8 +62,12 @@ export function nodeCapabilityMedia(node: Record<string, any>, project?: any): C
 }
 
 export function acceptsProcessingInput(capability: PluginCapability, type: string, media: CapabilityInput | null) {
-  return media?.type === type || (capability.capability === 'audio.stemSeparation' && type === 'audio'
+  return media?.type === type || (Boolean(capability.view?.extractAudio) && type === 'audio'
     && media?.type === 'video' && Boolean(media.filePath));
+}
+
+export function actionKey(entry: RegisteredCapability) {
+  return entry.capability.view ? `plugin:view:${entry.capability.capability!.toLowerCase()}` : entry.key;
 }
 
 export function capabilitiesForNode(node: Record<string, any>, project?: any, surface: 'toolbar' | 'contextMenu' = 'toolbar') {

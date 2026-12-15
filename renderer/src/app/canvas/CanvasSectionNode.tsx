@@ -22,8 +22,8 @@ function LayerTaskStatus({ taskId, sectionId }: { taskId: string; sectionId: str
   const busy = isActiveTaskStatus(task.status);
   return <div className="canvas-layer-task-status" role="status">
     {busy && <Spin size="large" />}
-    <strong>{task.status === 'running' ? t(task.requestPayload?.processingContract?.capability?.capability === 'audio.stemSeparation'
-      ? 'stems.processing' : 'layers.processing') : statusLabel(task.status)}</strong>
+    <strong>{task.status === 'running' ? task.requestPayload?.processingContract?.capability?.view?.pending
+      ?? statusLabel(task.status) : statusLabel(task.status)}</strong>
     {busy && task.progress > 0 && task.progress < 100 && <span>{task.progress}%</span>}
     {!busy && task.error && <span>{String(task.error)}</span>}
   </div>;

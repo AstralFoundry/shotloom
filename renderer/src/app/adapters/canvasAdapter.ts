@@ -1084,7 +1084,8 @@ export const nodeActions: WorkflowNodeActions = {
     const preferredName = name.trim() || fallbackName;
     const file: any = await desktopApi.file.saveDataUrlToProject(dataUrl, preferredName);
     if (director && !store.project.nodes.some((item: any) => item === director && !item.archived)) return null;
-    const sourceType = director && director.type !== 'threeDDirector' ? 'creative' : '3d-director';
+    const sourceType = director ? (director.type !== 'threeDDirector' ? 'creative' : '3d-director') : directorContext ? '3d-director' : 'creative';
+    const outputType = kind === 'audio' ? 'audioGeneration' : kind === 'video' ? 'videoGeneration' : 'imageGeneration';
     if (store.project !== exportProject || store.projectDir !== exportProjectDir) throw Error('工程已切换，未在新工程创建导出节点；请回到原工程重试入库');
     const path = String(file?.filePath || file?.path || "");
     if (!path) {
@@ -1104,7 +1105,7 @@ export const nodeActions: WorkflowNodeActions = {
         resourceType: kind,
         source: sourceType,
         sourceType,
-        nodeType: kind === "video" ? "videoGeneration" : "imageGeneration",
+        nodeType: outputType,
       },
     );
     if (!registered.material) return null;
@@ -1112,7 +1113,7 @@ export const nodeActions: WorkflowNodeActions = {
     if (director) registered.material.nodeId = id;
     // Keep the source director selected while its iframe finishes the export job.
     // Selecting the new output closes the director detail and destroys that job.
-    const output: any = addNode(kind === "video" ? "videoGeneration" : "imageGeneration", { select: !director });
+    const output: any = addNode(outputType, { select: !director });
     output.title = preferredName;
     output.prompt = "";
     if (directorContext) output.directorContext = directorContext;
@@ -1141,7 +1142,7 @@ export const nodeActions: WorkflowNodeActions = {
     }
     if (!director) setSelectedNodeIds([output.id]);
     touchProject();
-    showToast(kind === "video" ? t("ui.canvasAdapter.text.07952638") : t("ui.canvasAdapter.text.2b29d01f"));
+    showToast(kind === 'audio' ? '音频已添加到画布' : kind === "video" ? t("ui.canvasAdapter.text.07952638") : t("ui.canvasAdapter.text.2b29d01f"));
     return { nodeId: output.id, materialId: registered.material.id, filePath: path };
   },
   notify(message) {

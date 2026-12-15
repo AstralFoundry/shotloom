@@ -1,6 +1,8 @@
 import type { PrevisSceneDocument, PrevisSceneRevision } from '../adapters/previsBridge';
 import { batchColumnHandle, parseBatchCellHandle } from '@/domain/graph/BatchTable';
 import { PluginNodeContextMenu } from './PluginNodeContextMenu';
+import { creativeToolbar } from '../../store/creativePluginStore';
+import { nodeToolbarScope } from '../../utils/canvasNodeToolbar';
 import { capabilitiesForNode } from '../../domain/provider/plugins/PluginCapabilities';
 import { isStoryboardScriptNode } from "@/domain/graph/StoryboardScript";
 import { canvasInputIndex } from './canvasInputIndex';
@@ -166,7 +168,7 @@ export interface WorkflowNodeActions {
     id: string,
     dataUrl: string,
     name: string,
-    kind: "image" | "video",
+    kind: "image" | "video" | "audio",
     directorContext?: Record<string, unknown>,
   ) => Promise<{ nodeId: string } | null>;
   notify: (message: string) => void;
@@ -1529,11 +1531,12 @@ export function WorkflowCanvas({
           }}
         >
           {appearance.pattern !== "solid" && <div aria-hidden="true" className="canvas-world-pattern" data-pattern={appearance.pattern} ref={bindPattern} />}
-          {pluginContext && <PluginNodeContextMenu key={pluginContext.nodeId} {...pluginContext} onClose={() => setPluginContext(null)} />}
+          {pluginContext && <PluginNodeContextMenu actions={nodeActions} key={pluginContext.nodeId} {...pluginContext} onClose={() => setPluginContext(null)} />}
           <ReactFlow
             onNodeContextMenu={(event, flowNode) => {
               const node = flowNode.data.node;
-              if (!capabilitiesForNode(node, undefined, 'contextMenu').length) return;
+              if (!capabilitiesForNode(node, undefined, 'contextMenu').length &&
+                !creativeToolbar(nodeToolbarScope(node.type), 'contextMenu').length) return;
               event.preventDefault(); event.stopPropagation();
               setPluginContext({ nodeId: node.id, x: event.clientX, y: event.clientY });
             }}

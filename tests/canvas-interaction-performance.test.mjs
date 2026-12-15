@@ -17,7 +17,7 @@ const mediaCache = readSource('renderer/src/services/mediaPreviewCache.ts');
 const mediaCommands = readSource('electron/ipc/commands/media.ts') + readSource('electron/core/media.ts');
 const director = readSource('renderer/src/app/canvas/PrevisWorldNode.tsx');
 const directorRaw = readRawSource('renderer/src/app/canvas/PrevisWorldNode.tsx');
-const directorStyles = readSource('renderer/src/app/canvas/PrevisWorldNode.css');
+const directorStyles = readSource('creative-plugins/director/ui/layout.css');
 const directorHost = readSource('renderer/src/app/adapters/previsBridge.ts');
 const workbench = readSource('renderer/src/app/ReactWorkbench.tsx');
 const creationView = readSource('renderer/src/app/views/CreationView.tsx');
@@ -286,7 +286,7 @@ test('节点文字、图标和错误态共享语义尺寸并沿同一缩放轨�
 });
 test('导演台名称使用画布外部标签并和语义缩放同步', () => {
   assert.match(director, /CanvasNodeLabelRootContext/);
-  assert.match(director, /className="previs-node-label"/);
+  assert.match(readRawSource('creative-plugins/director/ui/layout.json'), /"className": "previs-node-label"/);
   assert.match(directorStyles, /\.previs-node-label > svg \{\s*width: var\(--canvas-node-icon-size\)/);
   assert.match(directorStyles, /\.previs-node-workspace \{[\s\S]*?height: 100%;/);
   assert.match(canvas, /<CanvasNodeContent width=\{dimensions\.width\} height=\{dimensions\.height\}/);
@@ -399,8 +399,8 @@ test('端口对齐、交错或位于同侧时仍用一条曲线并保持水平�
   }
 });
 test('3D 导演台随节点比例铺满，画布删除键删除当前节点选择', () => {
-  assert.match(director, /className="previs-card"/);
-  assert.match(director, /className="previs-card-preview nodrag"/);
+  assert.match(readRawSource('creative-plugins/director/ui/layout.json'), /"className": "previs-card"/);
+  assert.match(readRawSource('creative-plugins/director/ui/layout.json'), /"className": "previs-card-preview nodrag"/);
   assert.match(directorRaw, /t\("ui\.previsWorld\.open"\)/);
   assert.match(canvas, /keepAspectRatio=\{item\.type === "threeDDirector"\}/);
   assert.match(canvas, /resizing=\{resizing\}/);
@@ -423,16 +423,16 @@ test('3D 导演台随节点比例铺满，画布删除键删除当前节点选�
 test('3D 导演台的删除键只删除内部对象，不删除画布节点', () => {
   assert.doesNotMatch(directorHost, /onDeleteNode/);
   assert.doesNotMatch(director, /onDeleteNode/);
-  assert.match(directorRaw, /title=\{t\("ui\.previsWorld\.delete"\)\}[\s\S]*?actions\.delete\(node\.id\)/);
+  assert.match(directorRaw, /title": t\("ui\.previsWorld\.delete"\)[\s\S]*?actions\.delete\(node\.id\)/);
 });
 test('3D 导演台默认整块可移动，双击后进入场景交互', () => {
   assert.doesNotMatch(canvas, /dragHandle: node\.type === "threeDDirector"/);
-  assert.match(director, /className="previs-node-drag-handle"/);
-  assert.match(director, /interacting \? " nodrag" : ""/);
-  assert.match(director, /onDoubleClick=[\s\S]*?setInteracting\(true\)/);
-  assert.match(director, /event\.key === "Escape"[\s\S]*?setInteracting\(false\)/);
-  assert.match(director, /onClose: \(\) => \{[\s\S]*?setInteracting\(false\)/);
-  assert.match(directorRaw, /className="previs-card-preview nodrag"[\s\S]*?ui\.previsWorld\.open/);
+  assert.match(readRawSource('creative-plugins/director/ui/layout.json'), /"className": "previs-node-drag-handle"/);
+  assert.match(director, /detailOpen \? " nodrag" : ""/);
+  assert.match(director, /onDoubleClick":[\s\S]*?sendWorkspace\("open"\)/);
+  assert.match(director, /event\.key === "Escape"[\s\S]*?sendWorkspace\("close"\)/);
+  assert.match(director, /onClose: \(\) => \{[\s\S]*?sendWorkspace\("close"\)/);
+  assert.match(directorRaw, /previs-card-preview\.title[\s\S]*?ui\.previsWorld\.open/);
   assert.match(directorStyles, /\.previs-node-drag-handle[\s\S]*?cursor: grab/);
 });
 test('3D 导演台从真实上游连线同步当前图片输出', () => {
@@ -459,7 +459,7 @@ test('vendored 导演台只通过宿主适配层通信', () => {
   assert.doesNotMatch(director, /shotloom:previs/);
   assert.doesNotMatch(director, /previs-world-app/);
   assert.match(director, /subscribePrevisWorld\(getFrame, \{/);
-  assert.match(director, /src=\{previsWorldFrameSrc\(node\.id, "light", creativeEntry\('shotloom.director', 'workspace'\)/);
+  assert.match(director, /src=\{previsWorldFrameSrc\([\s\S]*?creativeEntry\("shotloom.director", "workspace"\)/);
 });
 test('并发任务轮询只在状态变化时触发合并持久化', () => {
   const update =

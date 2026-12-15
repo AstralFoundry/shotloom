@@ -21,6 +21,7 @@ import { CanvasUploadDialog, type CanvasUploadEntry, type CanvasUploadFailure } 
 import { CanvasAssetView } from "../canvas/CanvasAssetView";
 import { IconSymbol } from "../components/IconSymbol";
 import { BottomModeBar } from "../canvas/BottomModeBar";
+import { CanvasCreativeToolbar } from '../canvas/CreativeToolbar';
 import { PoseLibraryModal } from "../canvas/PoseLibraryModal";
 import { ProjectVersionHistory } from "../components/ProjectVersionHistory";
 import {
@@ -212,6 +213,7 @@ function CreationCanvas({ data, controller }: { data: CreationViewData; controll
         }
       >
         <div ref={workspace} className="forge-canvas-workspace">
+          {view !== 'assets' && <CanvasCreativeToolbar actions={controller.nodes} />}
           <div className="forge-canvas-stage" inert={view === 'assets'}>
             <WorkflowCanvas
               onReady={markCanvasReady}

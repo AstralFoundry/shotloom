@@ -164,8 +164,9 @@ export async function archiveGeneratedOutput({ project, node, task, output }: {
   const sourceNodeIds: string[] = processing ? [...new Set<string>(Object.values(processing.inputs as Record<string, Array<{ nodeId: string }>>).flat().map(input => input.nodeId))].filter(id => project.nodes.some((n: AnyRecord) => n.id === id)) : [];
   const sourceNode = processing ? project.nodes.find((n: AnyRecord) => n.id === sourceNodeIds[0]) : undefined;
   const attachResults = processing && sourceNodeIds.length > 0;
-  const splitLayers = processing?.capability?.capability === 'image.layerDecomposition';
-  const stems = processing?.capability?.capability === 'audio.stemSeparation';
+  const view = processing?.capability?.view;
+  const splitLayers = view ? view.result === 'grid' : processing?.capability?.capability === 'image.layerDecomposition';
+  const stems = view ? view.result === 'tracks' : processing?.capability?.capability === 'audio.stemSeparation';
   const section = (splitLayers || stems) && task.layerSectionId && project.nodes.find((item: AnyRecord) =>
     item.type === 'canvasSection' && item.id === task.layerSectionId && !item.archived);
   if (attachResults) recordCanvasHistory(node.title);
@@ -184,9 +185,8 @@ export async function archiveGeneratedOutput({ project, node, task, output }: {
       const layer = splitLayers ? material.metadata?.layer : undefined;
       const layerName = typeof layer?.name === 'string' ? layer.name.trim() : '';
       const stem = material.metadata?.stem;
-      const stemNames = new Map([['speaker', t('stems.voice')], ['bgm', t('stems.music')], ['sfx', t('stems.effects')],
-        ['target', t('stems.target')], ['residual', t('stems.rest')]]);
-      const stemName = stemNames.get(stem?.type) || stem?.name || stem?.type || t('stems.track');
+      const stemName = view?.labels && Object.hasOwn(view.labels, stem?.type) ? view.labels[stem.type]
+        : stem?.name || stem?.type || t('stems.track');
       const result = { id: `plugin-result:${task.id}:${index}`, type,
         title: material.name, x: Number(sourceNode?.x || node.x || 0) + 410, y: Number(sourceNode?.y || node.y || 0) + index * 300,
         ...(stems && {
@@ -196,7 +196,7 @@ export async function archiveGeneratedOutput({ project, node, task, output }: {
         }),
         ...(splitLayers && {
           canvasSectionId: section?.id ?? null,
-          title: layerName || `${t('layers.ai')} ${index + 1}`,
+          title: layerName || `${view?.title ?? t('layers.ai')} ${index + 1}`,
           x: Number(sourceNode.x ?? 0) + canvasNodeDimensions({ ...sourceNode, type: sourceNode.type }).width + 96 + (index % 2) * (dimensions.width + 72),
           y: Number(sourceNode.y ?? 0) + Math.floor(index / 2) * (MEDIA_NODE_MAX_HEIGHT + 96),
           imageLayer: { ...layer, group: task.id, index, modelId: processing.capability.modelId },

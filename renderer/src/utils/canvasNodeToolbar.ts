@@ -50,7 +50,6 @@ export const NODE_TOOLBAR_TOOLS: Record<NodeToolbarScope, NodeToolDefinition[]> 
     { id: "annotate", label: t("ui.canvasMediaActions.suffix.c57f2cf0"), icon: "pencil", interaction: "opens_mode" },
     { id: "split-grid", label: t("ui.canvasMediaActions.text.08b65689"), icon: "grid", interaction: "opens_mode" },
     { id: "image-layers", label: t("layers.title"), icon: "scissors", interaction: "opens_dialog" },
-    { id: "ai-layers", label: t("layers.ai"), icon: "layers", interaction: "opens_dialog" },
     { id: "watermark", label: t("ui.canvasMediaActions.suffix.d52f4ea8"), icon: "stamp", interaction: "opens_panel" },
     { id: "angle", label: t("imageRecipe.tool.angle.label"), icon: "camera", interaction: "opens_panel" },
     { id: "lighting", label: t("imageRecipe.tool.lighting.label"), icon: "sun", interaction: "opens_panel" },
@@ -60,11 +59,9 @@ export const NODE_TOOLBAR_TOOLS: Record<NodeToolbarScope, NodeToolDefinition[]> 
     { id: "history", label: t("imageHistory.tool.label"), icon: "clock", interaction: "opens_dialog" },
   ],
   audio: [
-    { id: "audio-stems", label: t("stems.title"), icon: "waveform", interaction: "opens_dialog" },
     { id: "collect-asset", label: t("assets.collection.collect"), icon: "archive", interaction: "opens_panel" },
   ],
   video: [
-    { id: "audio-stems", label: t("stems.title"), icon: "waveform", interaction: "opens_dialog" },
     { id: "video-reverse-prompt", label: t("videoReverse.label"), icon: "scan-text", interaction: "side_effect" },
     { id: "collect-asset", label: t("assets.collection.collect"), icon: "archive", interaction: "opens_panel" },
     { id: "clip", label: t("ui.videoEditorActions.text.801f1d23"), icon: "scissors", interaction: "side_effect" },
@@ -81,9 +78,9 @@ export function nodeToolbarTools(scope: NodeToolbarScope): NodeToolDefinition[] 
 
 export const NODE_TOOLBAR_DEFAULT_PINNED: Record<NodeToolbarScope, string[]> = {
   text: ["copy-text", "collect-asset", "mention-node", "expand-text"],
-  image: ["crop", "annotate", "split-grid", "image-layers", "ai-layers", "watermark", "angle", "lighting", "mask-edit", "emotion", "reverse-prompt", "history", "collect-asset"],
-  audio: ["audio-stems", "collect-asset"],
-  video: ["clip", "video-reverse-prompt", "extract-frame", "extract-audio", "audio-stems", "collect-asset"],
+  image: ["crop", "annotate", "split-grid", "image-layers", "watermark", "angle", "lighting", "mask-edit", "emotion", "reverse-prompt", "history", "collect-asset"],
+  audio: ["collect-asset"],
+  video: ["clip", "video-reverse-prompt", "extract-frame", "extract-audio", "collect-asset"],
 };
 
 export const CANVAS_TOOLBAR_LAYOUT_VERSION = 1;

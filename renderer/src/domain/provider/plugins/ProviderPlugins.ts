@@ -2,7 +2,7 @@ import { localizePluginMetadata, pluginI18nErrors, type PluginI18n } from '../..
 import { pluginIconPath, pluginIconSource } from '../../../../../shared/pluginIcon';
 import { vendorMigrationErrors, type VendorMigration } from '../../../../../shared/vendorPluginMigration';
 import { setPluginToolbarTools, type NodeToolbarScope, type NodeToolDefinition } from '../../../utils/canvasNodeToolbar';
-import { pluginCapabilityErrors, type PluginCapability, type ModelProcessingMode } from '../../../../../shared/pluginCapabilities';
+import { modelProcessingCapabilities, pluginCapabilityErrors, type PluginCapability, type ModelProcessingMode, type ProcessingView } from '../../../../../shared/pluginCapabilities';
 import { satisfies, valid, validRange } from 'semver';
 import appPackage from '../../../../../package.json';
 import { catalogLabel, getLocale } from '../../../i18n/index.ts';
@@ -37,6 +37,7 @@ export interface ProviderPluginManifest {
   descriptionKey?: string;
   apiVersion: 1 | 2;
   capabilities?: PluginCapability[];
+  processingViews?: Record<string, ProcessingView>;
   kind?: 'vendor' | 'protocol';
   vendorMigration?: VendorMigration;
   category?: string;
@@ -130,11 +131,16 @@ export const providerPluginSnapshot = () => snapshot;
 export function setProviderPluginSnapshot(next: ProviderPluginSnapshot) {
   snapshot = structuredClone(next);
   const tools: Partial<Record<NodeToolbarScope, NodeToolDefinition[]>> = {};
-  for (const plugin of allProviderPlugins().filter(p => p.enabled && !p.removed && !p.retired)) for (const capability of plugin.manifest.capabilities || []) {
-    if (!capability.surfaces.includes('toolbar') || capability.capability === 'image.layerDecomposition') continue;
-    for (const scope of new Set(capability.inputs.map(slot => slot.type))) {
+  for (const plugin of allProviderPlugins().filter(item => item.enabled && !item.removed && !item.retired)) for (const capability of [
+    ...plugin.manifest.capabilities || [], ...modelProcessingCapabilities(plugin.manifest),
+  ]) {
+    if (!capability.surfaces.includes('toolbar')) continue;
+    const scopes = new Set(capability.inputs.map(slot => slot.type));
+    if (capability.view?.extractAudio) scopes.add('video');
+    const id = capability.view ? `plugin:view:${capability.capability!.toLowerCase()}` : `plugin:${plugin.manifest.id}:${capability.id}`;
+    for (const scope of scopes) {
       if (scope !== 'image' && scope !== 'video' && scope !== 'audio') continue;
-      (tools[scope] ||= []).push({ id: `plugin:${plugin.manifest.id}:${capability.id}`, label: `${capability.name} · ${plugin.manifest.name}`, icon: 'blocks', interaction: 'opens_dialog' });
+      if (!tools[scope]?.some(tool => tool.id === id)) (tools[scope] ||= []).push({ id, label: capability.view?.title ?? `${capability.name} · ${plugin.manifest.name}`, icon: capability.view?.icon ?? 'blocks', interaction: 'opens_dialog' });
     }
   }
   setPluginToolbarTools(tools);

@@ -1,4 +1,5 @@
-import { t } from '@/i18n';
+import { useCreativeLayout } from "@/app/canvas/CreativeLayout";
+import { t } from "@/i18n";
 import { Dropdown, type MenuProps } from "antd";
 import { showErrorMessage } from "../../store/notificationStore";
 import { clipExportPresets } from "./editorMediaPresentation";
@@ -7,12 +8,22 @@ import { clipExportPresets } from "./editorMediaPresentation";
  * 导出菜单由 antd Dropdown 定位：目标分组用 Menu group 同时列出，
  * 不再自己监听 Escape、量尺寸或维护 ResizeObserver。
  */
-export function ClipExportMenu({ anchor, project, onClose, onExport }: {
+export function ClipExportMenu({
+  anchor,
+  project,
+  onClose,
+  onExport,
+}: {
   anchor: { x: number; y: number; top?: number };
   project: unknown;
   onClose: () => void;
-  onExport: (options: { target: "canvas" | "local"; presetId?: string; format?: "video" | "srt" }) => Promise<unknown>;
+  onExport: (options: {
+    target: "canvas" | "local";
+    presetId?: string;
+    format?: "video" | "srt";
+  }) => Promise<unknown>;
 }) {
+  const layout = useCreativeLayout();
   const run = (options: Parameters<typeof onExport>[0]) => {
     onClose();
     void onExport(options).catch((cause) => {
@@ -24,15 +35,11 @@ export function ClipExportMenu({ anchor, project, onClose, onExport }: {
   const presetItems = (target: "canvas" | "local") =>
     clipExportPresets(project).map((preset) => ({
       key: `${target}:${preset.id}`,
-      label: (
-        <span className="clip-export-item">
-          <strong>
-            {preset.label}
-            {preset.recommended ? t("ui.ClipExportMenu.text.a727b813") : ""}
-          </strong>
-          <span>{preset.desc}</span>
-        </span>
-      ),
+      label: layout("ClipExportMenu.clip-export-item", {
+        "strong.content0": preset.label,
+        "strong.content1": preset.recommended ? t("ui.ClipExportMenu.text.a727b813") : "",
+        "span.content0": preset.desc,
+      }),
     }));
 
   const items: MenuProps["items"] = [
@@ -62,12 +69,13 @@ export function ClipExportMenu({ anchor, project, onClose, onExport }: {
       trigger={[]}
       placement="bottomRight"
       menu={{ items, onClick }}
-      onOpenChange={(open) => { if (!open) onClose(); }}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
     >
-      <span
-        className="clip-export-anchor"
-        style={{ position: "fixed", left: anchor.x, top: anchor.y }}
-      />
+      {layout("ClipExportMenu.clip-export-anchor", {
+        "clip-export-anchor.style": { position: "fixed", left: anchor.x, top: anchor.y },
+      })}
     </Dropdown>
   );
 }
