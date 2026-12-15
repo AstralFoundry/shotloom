@@ -36,4 +36,3 @@ export function clipExportPresets(project: unknown): ClipExportPreset[] {
     { id: "1080p60", label: "1080p 60fps", desc: t("ui.editorMediaPresentation.desc.d7122cf9"), size: { width: 1920, height: 1080, fps: 60 } },
   ];
 }
-

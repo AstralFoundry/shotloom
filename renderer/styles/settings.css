@@ -576,6 +576,27 @@
 .provider-plugin-inspection { display: grid; gap: 12px; padding: 16px; border-radius: var(--radius-md); background: var(--surface-2); }
 .provider-plugin-inspection > .ant-btn { justify-self: start; }
 .provider-plugin-install .provider-plugin-actions { justify-content: flex-end; }
+.provider-plugin-dialog.layer-form {
+  grid-template-columns: minmax(0, 1fr) 120px;
+  gap: 14px;
+  max-height: 72vh;
+  overflow-y: auto;
+  padding: 6px 3px 3px;
+}
+.layer-form > * { grid-column: 1 / -1; min-width: 0; }
+.layer-form > label { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.layer-form > .layer-source { grid-template-columns: 84px minmax(0, 1fr); column-gap: 12px; }
+.layer-source img { grid-row: span 2; width: 84px; height: 64px; object-fit: contain; background: var(--wash-inset); border-radius: var(--radius-sm); }
+.layer-form > .layer-model:has(~ .layer-option) { grid-column: 1; }
+.layer-form > .layer-option { grid-column: 2; grid-row: auto; }
+.layer-form > .layer-model + label:not(.layer-option):has(+ .layer-option) { order: 1; }
+.layer-form > :not(label) { order: 2; }
+.layer-form .provider-plugin-actions { justify-content: flex-end; border-top: 1px solid var(--wash-inset); padding-top: 14px; }
+.layer-form .provider-plugin-actions small { flex: 1 1 200px; line-height: 1.5; }
+@media (max-width: 500px) {
+  .provider-plugin-dialog.layer-form { grid-template-columns: minmax(0, 1fr); }
+  .layer-form > .layer-option { grid-column: 1; }
+}
 .provider-plugin-install .provider-plugin-inspection > .ant-btn { justify-self: end; }
 .provider-plugin-marketplace { display: grid; gap: 16px; }
 .provider-plugin-marketplace .provider-plugin-card-footer { justify-content: flex-end; }

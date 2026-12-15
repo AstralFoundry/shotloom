@@ -54,4 +54,3 @@ test('模型画布视图只省略二进制正文，不截断普通长文本', ()
   assert.match(result.image, /媒体正文已省略/);
   assert.match(result.b64_json, /媒体正文已省略/);
 });
-

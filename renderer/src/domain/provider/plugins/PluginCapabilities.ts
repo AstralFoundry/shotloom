@@ -30,9 +30,16 @@ export function registeredCapabilities(): RegisteredCapability[] {
   return allProviderPlugins().filter(p => p.enabled && !p.removed && !p.retired).flatMap(p => {
     const modelModes = modelProcessingCapabilities(p.manifest).filter(mode => capabilityConnections(p.manifest.id, mode.modelId).length);
     return [...(p.manifest.capabilities || []), ...modelModes].map(capability => ({
-    ...(modelModes.includes(capability) && capability.modelId ? { modelId: capability.modelId } : {}),
-    key: `plugin:${p.manifest.id}:${capability.id}`, pluginName: p.manifest.name,
-    reference: { id: p.manifest.id, version: p.manifest.version, providerId: p.manifest.kind === 'vendor' ? 'tools' : 'protocol' }, digest: p.digest, capability,
+      ...(modelModes.includes(capability) && capability.modelId ? { modelId: capability.modelId } : {}),
+      key: `plugin:${p.manifest.id}:${capability.id}`,
+      pluginName: p.manifest.name,
+      reference: {
+        id: p.manifest.id,
+        version: p.manifest.version,
+        providerId: p.manifest.kind === 'vendor' ? 'tools' : 'protocol',
+      },
+      digest: p.digest,
+      capability,
     }));
   });
 }

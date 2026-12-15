@@ -14,5 +14,3 @@ test('中文输入法确认候选词时不会提交助手输入或生成节点',
   // 输入法守卫必须是 keydown 的第一件事，否则 compositionend 前的 Enter 已经发出去了。
   assert.match(generationNode, /!isImeKeyEvent\(e\.nativeEvent\)[\s\S]*?actions\.run\(node\.id\)/);
 });
-
-

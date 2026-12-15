@@ -17,4 +17,3 @@ export function skillAgentLabels(skillId: string, assignedIds?: string[]): strin
     .map((agent) => agent.title)
     .filter(Boolean);
 }
-

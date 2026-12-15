@@ -123,5 +123,3 @@ test('互相引用的模块只能在调用时读取对方的绑定', () => {
     assert.doesNotMatch(source, /const store = /);
   }
 });
-
-

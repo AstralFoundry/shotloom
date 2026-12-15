@@ -210,4 +210,3 @@ export function deleteHarnessSession(project: HarnessProject, id: string): Harne
   if (project.activeHarnessSessionId === id) project.activeHarnessSessionId = project.harnessSessions[0]?.id;
   return deleted;
 }
-

@@ -32,4 +32,3 @@ test('未配置默认模型时回落到目录里的新一代模型', () => {
     assert.equal(model?.type, nodeType, `${modelId} 必须是 ${nodeType}`);
   }
 });
-

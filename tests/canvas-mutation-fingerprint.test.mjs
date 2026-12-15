@@ -73,4 +73,3 @@ test('节点内容、连接与增删仍然改变画布指纹', () => {
   project.nodes.pop();
   assert.notEqual(canvasMutationFingerprint(project), withThird);
 });
-

@@ -267,4 +267,3 @@ export function normalizeCanvasViewport(viewport: AnyRecord = {}): { x: number; 
     zoom: Number.isFinite(zoom) && zoom > 0 ? zoom : 1,
   };
 }
-
