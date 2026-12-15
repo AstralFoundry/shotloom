@@ -169,6 +169,7 @@ test('音画模型发送两种真实附件，结构化结果复用为可编辑�
   const submit = context.mock.method(desktopApi.model, 'chatCompletion', async (body) => {
     assert.match(body.__endpointPath, /:generateContent$/);
     assert.equal(body.generationConfig.responseMimeType, 'application/json');
+    assert.match(body.contents[0].parts[0].text, /顶层 videoPrompt 是可独立使用的全片生成稿/);
     assert.deepEqual(body.contents[0].parts.map(({ inlineData }) => inlineData?.mimeType), [undefined, 'image/jpeg', 'audio/mpeg']);
     return { candidates: [{ content: { parts: [{ text: sample }] } }] };
   });
