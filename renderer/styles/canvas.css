@@ -97,6 +97,21 @@
 }
 .canvas-section-surface { position: absolute; inset: 0; pointer-events: auto; cursor: grab; }
 .canvas-section-surface:active { cursor: grabbing; }
+.canvas-layer-task-status {
+  position: absolute;
+  inset: 56px 32px 32px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--canvas-header-muted);
+  font-size: var(--text-body-14);
+}
+.canvas-layer-task-status strong { font-size: 24px; }
 .canvas-section.is-selected { border-color: var(--canvas-card-border-selected); }
 .canvas-section {
   transition: border-color var(--duration-fast) var(--ease-out), background-color var(--duration-base) var(--ease-out);

@@ -10055,6 +10055,7 @@
   "imageMask.tool.label": "局部重绘",
   "layers.title": "智能抠图",
   "layers.ai": "AI 拆图层",
+  "layers.processing": "正在拆分图层…",
   "layers.model": "拆分模型",
   "layers.unavailable": "没有可用的拆图层模型。请在插件中心安装或更新支持 AI 拆图层的插件并启用。",
   "layers.run": "开始拆分",

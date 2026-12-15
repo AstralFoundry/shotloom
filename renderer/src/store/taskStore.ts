@@ -2,6 +2,8 @@ import type { ProcessingContract } from '../domain/provider/plugins/PluginCapabi
 import { t } from '../i18n/index.ts';
 import { recordDiagnosticEvent } from '@/services/diagnosticsService';
 import { isActiveTaskStatus } from '@/domain/tasks/TaskStatus';
+import { canvasNodeDimensions, defaultCanvasNodeDimensions } from '@/domain/graph/CanvasNodeDimensions';
+import { recordCanvasHistory } from '@/store/canvasHistoryStore';
 import {
   createSubmissionId,
   resolveSubmission,
@@ -562,6 +564,29 @@ export async function startPluginProcessingTask(node: AnyRecord, processingContr
     requestPayload, processingNodeSnapshot: JSON.parse(JSON.stringify(node)), submissionId, requestFingerprint: fingerprint,
     status: 'running', progress: 0, timeoutMs: DEFAULT_GENERATION_TIMEOUT_MS, attempt: 1, startedAt: now, createdAt: now, error: '' };
   node.status = 'running';
+  if (processingContract.capability.capability === 'image.layerDecomposition') {
+    const source = project.nodes.find((item: AnyRecord) => item.id === task.sourceNodeIds[0]);
+    if (!source || source.archived) throw new Error(t('imageEdit.error.source'));
+    recordCanvasHistory(t('layers.ai'));
+    const image = defaultCanvasNodeDimensions('imageGeneration');
+    const left = Number(source.x || 0) + canvasNodeDimensions(source).width + 96;
+    const width = image.width * 2 + 96;
+    let top = Number(source.y || 0);
+    for (const other of [...project.nodes].sort((first, second) => Number(first.y) - Number(second.y))) {
+      if (other.archived) continue;
+      const size = canvasNodeDimensions(other);
+      const otherLeft = Number(other.x || 0);
+      const otherTop = Number(other.y || 0);
+      if (otherLeft + size.width > left && otherLeft < left + width && otherTop + size.height + 64 > top
+        && otherTop < top + image.height + 88) top = otherTop + size.height + 64;
+    }
+    task.layerSectionId = uid();
+    project.nodes.push({
+      id: task.layerSectionId, type: 'canvasSection', title: `${t('layers.ai')} · ${node.title}`,
+      x: left, y: top, canvasWidth: width, canvasHeight: image.height + 88,
+      canvasSectionAutoLayout: true, layerTaskId: task.id, createdAt: now,
+    });
+  }
   project.tasks.unshift(task);
   touchProject();
   if (!(await flushProjectCheckpoint({ force: true }))) {

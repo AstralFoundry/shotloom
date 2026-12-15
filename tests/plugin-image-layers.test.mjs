@@ -141,10 +141,16 @@ for (const capability of modelProcessingCapabilities(manifest)) test(`${capabili
   const result = await poll({ processingContract: contract, remoteTaskId }, { config });
   assert.equal(result.result.outputs.layers.length, 2);
   context.mock.method(desktopApi.file, 'downloadUrlToProject', async url => ({ path: `/sample/${url.split('/').at(-1)}` }));
-  const task = { id: 'task', requestPayload: { processingContract: contract } };
+  const section = { id: 'section', type: 'canvasSection', x: 1800, y: 300, canvasWidth: 1536, canvasHeight: 493 };
+  store.project.nodes.push(section);
+  const task = { id: 'task', layerSectionId: section.id, requestPayload: { processingContract: contract } };
   const { resultNodes } = await archiveGeneratedOutput({ project: store.project, task,
     node: { id: 'processing', type: 'pluginProcessing', title: capability.name }, output: { files: result.result.outputs.layers } });
   assert.equal(resultNodes.length, 2);
+  assert.ok(resultNodes.every(node => node.canvasSectionId === section.id));
+  assert.equal(resultNodes[0].x, section.x + 32);
+  assert.equal(resultNodes[0].y, section.y + 56);
+  assert.ok(resultNodes[1].x > resultNodes[0].x);
   assert.ok(store.project.edges.every(edge => edge.data.skipTaskInput));
   assert.equal(resultNodes[1].imageLayer.modelId, capability.modelId);
   assert.equal(resultNodes[0].imageLayer.zIndex, detailed ? 0 : undefined);

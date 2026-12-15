@@ -1,4 +1,8 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
+import { Spin } from 'antd';
+import { store } from '@/store/projectStore';
+import { subscribeDomain, getDomainRevision } from '@/store/domainReactivity';
+import { isActiveTaskStatus, statusLabel } from '@/domain/tasks/TaskStatus';
 import { NodeResizer } from '@xyflow/react';
 import { t } from '@/i18n';
 import type { WorkflowNodeActions, WorkflowNodeData } from './WorkflowCanvas';
@@ -9,6 +13,19 @@ import { IconSymbol } from '../components/IconSymbol';
 export type SectionDragFeedback = 'join' | 'inside' | 'leave' | 'joined';
 export const CanvasSectionNodesContext = createContext<WorkflowNodeData[]>([]);
 export const SectionDragFeedbackContext = createContext<ReadonlyMap<string, SectionDragFeedback>>(new Map());
+
+function LayerTaskStatus({ taskId, sectionId }: { taskId: string; sectionId: string }) {
+  useSyncExternalStore(subscribeDomain, getDomainRevision, getDomainRevision);
+  const task = store.project.tasks.find((item: { id: string }) => item.id === taskId);
+  if (!task || task.layerSectionId !== sectionId || task.status === 'completed') return null;
+  const busy = isActiveTaskStatus(task.status);
+  return <div className="canvas-layer-task-status" role="status">
+    {busy && <Spin size="large" />}
+    <strong>{task.status === 'running' ? t('layers.processing') : statusLabel(task.status)}</strong>
+    {busy && task.progress > 0 && task.progress < 100 && <span>{task.progress}%</span>}
+    {!busy && task.error && <span>{String(task.error)}</span>}
+  </div>;
+}
 
 /** A section keeps its content together without generation controls or graph ports. */
 export function CanvasSectionNode({ node, selected, dragging, actions }: {
@@ -44,6 +61,7 @@ export function CanvasSectionNode({ node, selected, dragging, actions }: {
       })} />
     <div className={`canvas-section${selected ? ' is-selected' : ''}${dragging ? ' is-dragging' : ''}`} data-drop-state={feedback}>
       <div className="canvas-section-surface" title={t('canvas.section.moveHint')} />
+      {typeof node.layerTaskId === 'string' && <LayerTaskStatus taskId={node.layerTaskId} sectionId={node.id} />}
       <span className="canvas-section-drop-hint" role="status" aria-live="polite">
         {feedback === 'joined' && <IconSymbol name="check" />}{hint}
       </span>

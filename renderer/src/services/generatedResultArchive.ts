@@ -11,6 +11,7 @@ import {
 } from '@/utils/textGenerationModes';
 import { isStoryboardScriptNode, parseStoryboardScriptResult, normalizeStoryboardShots, pruneStoryboardRowEdges, STORYBOARD_SCRIPT_SUBTASK } from '@/domain/graph/StoryboardScript';
 import { canvasNodeDimensions, defaultCanvasNodeDimensions, MEDIA_NODE_MAX_HEIGHT } from '@/domain/graph/CanvasNodeDimensions';
+import { arrangeCanvasSection } from '@/domain/graph/CanvasSections';
 import { extractGeneratedFiles, extractGeneratedText } from '@/utils/generatedOutputParsing.ts';
 import {
   extensionForGeneratedFile,
@@ -164,6 +165,8 @@ export async function archiveGeneratedOutput({ project, node, task, output }: {
   const sourceNode = processing ? project.nodes.find((n: AnyRecord) => n.id === sourceNodeIds[0]) : undefined;
   const attachResults = processing && sourceNodeIds.length > 0;
   const splitLayers = processing?.capability?.capability === 'image.layerDecomposition';
+  const section = splitLayers && task.layerSectionId && project.nodes.find((item: AnyRecord) =>
+    item.type === 'canvasSection' && item.id === task.layerSectionId && !item.archived);
   if (attachResults) recordCanvasHistory(node.title);
 
   // 下载全部完成后再提交项目状态，避免多文件任务中途失败留下半套节点，
@@ -182,6 +185,7 @@ export async function archiveGeneratedOutput({ project, node, task, output }: {
       const result = { id: `plugin-result:${task.id}:${index}`, type,
         title: material.name, x: Number(sourceNode?.x || node.x || 0) + 410, y: Number(sourceNode?.y || node.y || 0) + index * 300,
         ...(splitLayers && {
+          canvasSectionId: section?.id ?? null,
           title: layerName || `${t('layers.ai')} ${index + 1}`,
           x: Number(sourceNode.x ?? 0) + canvasNodeDimensions({ ...sourceNode, type: sourceNode.type }).width + 96 + (index % 2) * (dimensions.width + 72),
           y: Number(sourceNode.y ?? 0) + Math.floor(index / 2) * (MEDIA_NODE_MAX_HEIGHT + 96),
@@ -200,6 +204,7 @@ export async function archiveGeneratedOutput({ project, node, task, output }: {
     node.selectedOutputTaskId = task.id;
   }
 
+  if (section && resultNodes.length) arrangeCanvasSection(section, project.nodes.filter((item: AnyRecord) => item.canvasSectionId === section.id));
   const text = extractGeneratedText(output);
   if (node.type === 'textGeneration' && text) {
     const subtask = normalizeTextSubtask(task.requestPayload?.textSubtask || node.config?.textSubtask);

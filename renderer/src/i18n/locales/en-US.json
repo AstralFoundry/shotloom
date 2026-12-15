@@ -10055,6 +10055,7 @@
   "imageMask.tool.label": "Touch-up",
   "layers.title": "Smart cutout",
   "layers.ai": "AI layer split",
+  "layers.processing": "Separating layers…",
   "layers.model": "Layer model",
   "layers.unavailable": "No layer models available. Install or update a compatible plugin and enable it in Plugins.",
   "layers.run": "Split image",
