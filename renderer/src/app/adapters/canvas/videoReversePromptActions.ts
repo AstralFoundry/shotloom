@@ -13,8 +13,45 @@ import { showToast } from '@/store/notificationStore';
 import { store, touchProject } from '@/store/projectStore';
 import { isModelAvailable, saveAppSettings, settingsStore } from '@/store/settingsStore';
 import { normalizeCustomImageStyle } from '@/utils/imageStylePresets';
-import { localMediaPath, selectedNodeMedia } from '@/utils/nodeMedia';
+import { createNodeMediaCatalog, localMediaPath, selectedNodeMedia } from '@/utils/nodeMedia';
 import { videoContactSheet, type VideoFramePreview } from '@/utils/videoContactSheet';
+import { captureVideoFrame } from './canvasMediaActions';
+
+type ReviewNode = CanvasSizedNode & { id: string; title?: string; archived?: boolean; videoReviewVersion?: number; x?: number; y?: number };
+type ReviewEdge = { source: string; target: string; data?: Record<string, unknown> };
+
+export function videoReviewSource(nodeId: string) {
+  const project = store.project;
+  const edges = project.edges as ReviewEdge[];
+  const nodes = project.nodes as ReviewNode[];
+  const review = nodes.find(node => node.id === nodeId && !node.archived);
+  if (!review) return null;
+  const binding = edges.find(edge => edge.target === nodeId && edge.data?.derivation === 'video-review-source');
+  if (binding) {
+    const source = nodes.find(node => node.id === binding.source && node.type === 'videoGeneration' && !node.archived);
+    if (!source) return null;
+    const media = createNodeMediaCatalog(project);
+    const path = [media.selected(source), ...media.outputs(source)].map(localMediaPath)
+      .find(item => item && item === binding.data?.sourceMediaPath);
+    return path ? { id: source.id, title: source.title || '', path, verified: true } : null;
+  }
+  if (review.videoReviewVersion === 1) return null;
+  const evidence = edges.find(edge => edge.target === nodeId && edge.data?.creationSource === 'video-reverse-prompt'
+    && edge.data?.inputRole === 'referenceImage');
+  const origin = evidence && edges.find(edge => edge.target === evidence.source && edge.data?.derivation === 'video-reverse-prompt');
+  const source = origin && nodes.find(node => node.id === origin.source && node.type === 'videoGeneration' && !node.archived);
+  const path = localMediaPath(selectedNodeMedia(source, project));
+  return source && path ? { id: source.id, title: source.title || '', path, verified: false } : null;
+}
+
+export async function captureVideoReviewFrame(nodeId: string, seconds: number | 'last') {
+  const source = videoReviewSource(nodeId);
+  if (!source) throw new Error(t('videoReview.noSource'));
+  await captureVideoFrame(source.id, seconds, {
+    path: source.path, parentId: nodeId,
+    sourceIsCurrent: () => videoReviewSource(nodeId)?.path === source.path,
+  });
+}
 
 export async function createVideoReversePromptNode(nodeId: string): Promise<void> {
   const { project, projectDir } = store;
@@ -92,18 +129,19 @@ export async function createVideoReversePromptNode(nodeId: string): Promise<void
 
     const analysis = addNode('textGeneration');
     Object.assign(analysis, {
-      title: t('videoReverse.label'),
+      title: t('videoReview.node'),
       x: evidenceX + canvasNodeDimensions(evidence).width + 96,
       y: rowY,
       model: choice.model,
       inputMode: choice.mode.value,
       config: defaultGenerationConfig('textGeneration', choice.model),
       videoReverseSchema: VIDEO_REVERSE_SCHEMA,
+      videoReviewVersion: 1,
       prompt: `${t('videoReverse.prompt', {
         duration: Number(duration.toFixed(3)),
         times: frames.map(({ seconds }) => seconds).join(', '),
         audioNotes,
-      })}\n${JSON.stringify(VIDEO_REVERSE_JSON_EXAMPLE)}`,
+      })}\n${t('videoReview.prompt')}\n${JSON.stringify(VIDEO_REVERSE_JSON_EXAMPLE)}`,
     });
     addCanvasEdge(project, source.id, evidence.id, {
       touch: false, kind: 'derived-output', edge: { data: { skipTaskInput: true, derivation: 'video-reverse-prompt' } },
@@ -111,6 +149,10 @@ export async function createVideoReversePromptNode(nodeId: string): Promise<void
     addCanvasEdge(project, evidence.id, analysis.id, {
       touch: false, kind: 'typed-input',
       edge: { data: { inputRole: 'referenceImage', inputSlot: 'reference', required: true, creationSource: 'video-reverse-prompt' } },
+    });
+    addCanvasEdge(project, source.id, analysis.id, {
+      touch: false, kind: 'derived-output',
+      edge: { data: { skipTaskInput: true, derivation: 'video-review-source', sourceMediaPath: path } },
     });
     if (audio) {
       addCanvasEdge(project, source.id, audio.id, {

@@ -1,8 +1,13 @@
-import { useState } from 'react';
-import { Alert, App, Button, Descriptions, Empty, Input, Modal, Space, Table, Tabs } from 'antd';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Alert, App, Button, Checkbox, Empty, Input, Modal, Popover, Radio, Segmented, Select, Space, Tabs } from 'antd';
+import { createReviewProduction, reviewReferenceOptions, type ReviewProduction } from '../adapters/canvas/videoReviewProduction';
+import { focusCanvasNodes } from '../adapters/canvasAdapter';
 import { parseVideoReverseFacts, reverseShotTime } from '@/domain/graph/VideoReverseFacts';
 import { t } from '@/i18n';
-import { createStoryboardFromVideoReverse, saveVideoReverseStyle } from '../adapters/canvas/videoReversePromptActions';
+import { captureVideoReviewFrame, createStoryboardFromVideoReverse, saveVideoReverseStyle, videoReviewSource } from '../adapters/canvas/videoReversePromptActions';
+import { mediaSourceUrl } from '@/services/mediaPoster';
+import { getDomainRevision, subscribeDomain } from '@/store/domainReactivity';
+import { IconSymbol } from '../components/IconSymbol';
 import { useWorkbenchSurfaceRoot } from '../layout/workbenchSurface';
 import './VideoReverseResultDialog.css';
 
@@ -13,25 +18,84 @@ export function VideoReverseResultDialog({ nodeId, content, onClose }: {
 }) {
   const { message } = App.useApp();
   const surface = useWorkbenchSurfaceRoot();
-  const [tab, setTab] = useState('video');
+  const [tab, setTab] = useState('shots');
+  const [showJson, setShowJson] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [mode, setMode] = useState<ReviewProduction['mode'] | null>(null);
+  const [scope, setScope] = useState<'clip' | 'shots'>('clip');
+  const [frame, setFrame] = useState<'source' | 'redraw' | 'none'>('source');
+  const [ideas, setIdeas] = useState({ adapt: '', style: '' });
+  const [references, setReferences] = useState<string[]>([]);
+  const keepOptions = [t('videoReverse.composition'), t('videoReverse.camera'), t('videoReview.motion'),
+    t('videoReverse.lighting'), t('videoReverse.styleDNA'), t('videoReview.setting')];
+  const [preserve, setPreserve] = useState(keepOptions);
   const [styleName, setStyleName] = useState(t('videoReverse.styleDNA'));
+  const [styleOpen, setStyleOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [capturing, setCapturing] = useState(false);
+  const [duration, setDuration] = useState(0);
+  const [unplayable, setUnplayable] = useState(false);
+  const [activeShot, setActiveShot] = useState(0);
+  const player = useRef<HTMLVideoElement>(null);
+  useSyncExternalStore(subscribeDomain, getDomainRevision, getDomainRevision);
+  const source = videoReviewSource(nodeId);
+  const sourceUrl = source ? mediaSourceUrl({ sourceFile: source.path }) : '';
+  const playable = Boolean(sourceUrl && !unplayable && Number.isFinite(duration) && duration > 0);
+  useEffect(() => {
+    setDuration(0);
+    setUnplayable(false);
+    setActiveShot(0);
+  }, [sourceUrl]);
   const facts = parseVideoReverseFacts(content);
+  const canCapture = source?.verified && playable && (scope === 'clip'
+    || facts?.shots.every(shot => shot.start !== null && shot.start < duration));
+  const canRedraw = scope === 'shots' || Boolean(facts?.openingFramePrompt);
+  const idea = mode === 'adapt' || mode === 'style' ? ideas[mode] : '';
+  const disabled = mode === 'recreate' ? (scope === 'shots' ? !facts?.shots.length : !facts?.videoPrompt)
+    || (frame === 'source' && !canCapture) || (frame === 'redraw' && !canRedraw) : !idea.trim();
+
+  async function makeDraft() {
+    if (!mode || !facts || creating || disabled) return;
+    setCreating(true);
+    try {
+      const ids = await createReviewProduction(nodeId, facts, mode === 'recreate'
+        ? { mode, scope, frame } : { mode, idea, preserve, references }, duration);
+      onClose();
+      focusCanvasNodes(ids);
+      void message.success(t('videoCreate.ready'));
+    } catch (error) {
+      void message.error(error instanceof Error ? error.message : String(error));
+    } finally {
+      setCreating(false);
+    }
+  }
   const json = facts ? JSON.stringify(facts, null, 2) : content;
   const block = (value: string) => value
-    ? <pre className="video-reverse-result-text" tabIndex={0}>{value}</pre>
+    ? <p className="video-reverse-result-text">{value}</p>
     : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('videoReverse.empty')} />;
-  const styleItems = facts ? [
-    { key: 'palette', label: t('videoReverse.palette'), children: facts.style.palette },
-    { key: 'lighting', label: t('videoReverse.lighting'), children: facts.style.lighting },
-    { key: 'texture', label: t('videoReverse.texture'), children: facts.style.texture },
-    { key: 'composition', label: t('videoReverse.composition'), children: facts.style.composition },
-    { key: 'camera', label: t('videoReverse.camera'), children: facts.style.camera },
-    { key: 'editing', label: t('videoReverse.editing'), children: facts.style.editing },
-  ].filter(({ children }) => children) : [];
-  const copyValue = !facts ? content : tab === 'video' ? facts.videoPrompt
+  const fields = (items: [string, string][]) => {
+    const entries = items.filter(([, value]) => value);
+    return entries.length ? <dl className="video-review-fields">
+      {entries.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+    </dl> : null;
+  };
+  const copyValue = !facts ? content : showJson ? json : tab === 'video' ? facts.videoPrompt
     : tab === 'frame' ? [facts.openingFramePrompt, facts.videoPrompt].filter(Boolean).join('\n\n')
-    : tab === 'style' ? facts.style.prompt : tab === 'json' ? json : '';
+    : tab === 'style' ? facts.style.prompt : '';
+
+  async function capture() {
+    const video = player.current;
+    if (!video || video.seeking || !duration || capturing) return;
+    setCapturing(true);
+    try {
+      video.pause();
+      await captureVideoReviewFrame(nodeId, video.currentTime >= duration ? 'last' : video.currentTime);
+    } catch (error) {
+      void message.error(error instanceof Error ? error.message : String(error));
+    } finally {
+      setCapturing(false);
+    }
+  }
 
   async function copy() {
     try {
@@ -46,7 +110,10 @@ export function VideoReverseResultDialog({ nodeId, content, onClose }: {
     if (!facts || saving) return;
     setSaving(true);
     try {
-      if (await saveVideoReverseStyle(styleName, facts)) void message.success(t('videoReverse.styleSaved'));
+      if (await saveVideoReverseStyle(styleName, facts)) {
+        setStyleOpen(false);
+        void message.success(t('videoReverse.styleSaved'));
+      }
     } catch {
       void message.error(t('canvas.imageTools.styleSaveFailed'));
     } finally {
@@ -63,56 +130,158 @@ export function VideoReverseResultDialog({ nodeId, content, onClose }: {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  return <Modal open title={t('videoReverse.results')} width={960} footer={null} onCancel={onClose}
+  return <Modal open title={t('videoReview.workspace')} classNames={{ header: 'video-review-hidden-heading' }}
+    width={1160} footer={null} onCancel={() => { if (!creating) onClose(); }} closable={!creating}
+    modalRender={(dialog) => <div onClick={(event) => event.stopPropagation()}>{dialog}</div>}
     getContainer={surface || false}>
-    <div className="video-reverse-result-body">
-      {!facts ? <Space direction="vertical" className="video-reverse-result-stack">
+    <div className="video-review-layout">
+      <section className="video-review-source" aria-label={t('videoReview.source')}>
+        {sourceUrl && !unplayable ? <>
+          <div className="video-review-monitor"><video key={sourceUrl} ref={player} src={sourceUrl} controls playsInline preload="metadata"
+            aria-label={source?.title || t('videoReview.source')}
+            onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
+            onError={() => setUnplayable(true)} /></div>
+          <div className="video-review-source-actions">
+            <Button size="small" type="text" icon={<IconSymbol name="camera" />}
+              disabled={!playable || creating} loading={capturing} onClick={() => void capture()}>{t('videoReview.capture')}</Button>
+          </div>
+          {!source?.verified && <p className="video-review-muted">{t('videoReview.legacySource')}</p>}
+        </> : <Alert type="warning" showIcon message={t('videoReview.noSource')} />}
+      </section>
+      <section className="video-review-notes" aria-label={t('videoReverse.results')} tabIndex={0}>
+      {!content ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('videoReview.waiting')} />
+      : !facts ? <Space direction="vertical" className="video-reverse-result-stack">
         <Alert type="warning" showIcon message={t('videoReverse.invalid')} />
         {block(content)}
       </Space> : <>
-        {facts.limitations && <Alert type="info" showIcon message={facts.limitations} />}
-        <Tabs activeKey={tab} onChange={setTab} items={[
-          { key: 'video', label: t('videoReverse.videoPrompt'), children: block(facts.videoPrompt) },
+        {mode ? <div className="video-review-create">
+          <strong>{t('videoCreate.open')}</strong>
+          <Segmented<ReviewProduction['mode']> block disabled={creating} value={mode} onChange={setMode} options={[
+            { value: 'recreate', label: t('videoCreate.recreate') },
+            { value: 'adapt', label: t('videoCreate.adapt') },
+            { value: 'style', label: t('videoCreate.style'), disabled: !Object.values(facts.style).some(Boolean) },
+          ]} />
+          {mode === 'recreate' ? <>
+            <div><strong>{t('videoCreate.scope')}</strong>
+              <Radio.Group disabled={creating} value={scope} onChange={event => setScope(event.target.value)}>
+                <Radio value="clip" disabled={!facts.videoPrompt}>{t('videoCreate.clip')}</Radio>
+                <Radio value="shots" disabled={!facts.shots.length}>{t('videoCreate.shots')} · {facts.shots.length}</Radio>
+              </Radio.Group>
+            </div>
+            <div><strong>{t('videoCreate.frame')}</strong>
+              <Radio.Group disabled={creating} value={frame} onChange={event => setFrame(event.target.value)}>
+                <Radio value="source" disabled={!canCapture}>{t('videoCreate.source')}</Radio>
+                <Radio value="redraw" disabled={!canRedraw}>{t('videoCreate.redraw')}</Radio>
+                <Radio value="none">{t('videoCreate.none')}</Radio>
+              </Radio.Group>
+              {!canCapture && <span className="video-review-muted">{t('videoCreate.noFrames')}</span>}
+            </div>
+          </> : <>
+            <Input.TextArea disabled={creating} aria-label={t('videoCreate.idea')} value={idea}
+              onChange={event => setIdeas({ ...ideas, [mode]: event.target.value })}
+              autoSize={{ minRows: 4, maxRows: 8 }} placeholder={t(mode === 'style' ? 'videoCreate.story' : 'videoCreate.change')} />
+            {mode === 'adapt' && <div><strong>{t('videoCreate.keep')}</strong>
+              <Checkbox.Group<string> disabled={creating} options={keepOptions} value={preserve} onChange={setPreserve} />
+            </div>}
+            <Select mode="multiple" disabled={creating} aria-label={t('videoCreate.references')}
+              placeholder={t('videoCreate.references')} options={reviewReferenceOptions()} value={references}
+              onChange={setReferences} optionFilterProp="label" getPopupContainer={trigger => trigger.parentElement || trigger} />
+          </>}
+          <span className="video-review-muted">{t(mode === 'recreate' ? 'videoCreate.safe' : 'videoCreate.next')}</span>
+        </div> : showJson ? <div className="video-review-json">
+          <h3>{t('videoReverse.json')}</h3>
+          <pre tabIndex={0} aria-label={t('videoReverse.json')}>{json}</pre>
+        </div> : <Tabs size="small" activeKey={tab} onChange={setTab} items={[
           { key: 'shots', label: t('videoReverse.storyboard'), children: <>
-            <Table size="small" pagination={false} scroll={{ x: 820 }}
-              dataSource={facts.shots.map((shot, index) => ({ ...shot, key: index + 1, time: reverseShotTime(shot) }))}
-              columns={[
-                { dataIndex: 'time', title: t('videoReverse.time'), width: 100 },
-                { dataIndex: 'visual', title: t('videoReverse.visual'), width: 230 },
-                { dataIndex: 'framing', title: t('videoReverse.composition'), width: 125 },
-                { dataIndex: 'camera', title: t('videoReverse.camera'), width: 125 },
-                { title: t('videoReverse.audioTrack'), render: (_, shot) => [shot.dialogue, shot.sound].filter(Boolean).join(' · '), width: 135 },
-                { dataIndex: 'uncertainty', title: t('videoReverse.uncertainty'), width: 120 },
-              ]} />
-            <Descriptions size="small" column={1} items={[
-              { key: 'dialogue', label: t('videoReverse.dialogue'), children: facts.audio.dialogue },
-              { key: 'music', label: t('videoReverse.music'), children: facts.audio.music },
-              { key: 'effects', label: t('videoReverse.effects'), children: facts.audio.effects },
-            ].filter(({ children }) => children)} />
+            {!facts.shots.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('videoReverse.empty')} />}
+            <ol className="video-review-shots">
+              {facts.shots.map((shot, index) => {
+                const number = index + 1;
+                const start = shot.start;
+                const time = reverseShotTime(shot);
+                return <li key={number} className={`video-review-shot${number === activeShot ? ' is-active' : ''}`}>
+                  <header className="video-review-shot-header">
+                    <strong>{t('videoReview.shotNumber', { count: number })}</strong>
+                    {time && (playable && start !== null && start < duration
+                      ? <Button size="small" type="text" className="video-review-time" aria-pressed={number === activeShot}
+                        aria-label={t('videoReview.seek', { time })} onClick={() => {
+                          if (!player.current) return;
+                          player.current.pause();
+                          player.current.currentTime = start;
+                          setActiveShot(number);
+                        }}>{time}</Button>
+                      : <span className="video-review-time">{time}</span>)}
+                  </header>
+                  <p className="video-reverse-result-text">{shot.visual}</p>
+                  {fields([
+                    [t('videoReview.subjects'), shot.subjects], [t('videoReview.setting'), shot.setting],
+                    [t('videoReverse.composition'), shot.framing], [t('videoReverse.camera'), shot.camera],
+                    [t('videoReview.motion'), shot.motion], [t('videoReverse.dialogue'), shot.dialogue],
+                    [t('videoReverse.audioTrack'), shot.sound], [t('videoReverse.uncertainty'), shot.uncertainty],
+                  ])}
+                </li>;
+              })}
+            </ol>
+            {fields([
+              [t('videoReverse.dialogue'), facts.audio.dialogue],
+              [t('videoReverse.music'), facts.audio.music],
+              [t('videoReverse.effects'), facts.audio.effects],
+            ])}
           </> },
+          { key: 'video', label: t('videoReverse.videoPrompt'), children: block(facts.videoPrompt) },
           { key: 'frame', label: t('videoReverse.frameAndVideo'), children: <>
             <h4>{t('videoReverse.openingFrame')}</h4>{block(facts.openingFramePrompt)}
             <h4>{t('videoReverse.videoPrompt')}</h4>{block(facts.videoPrompt)}
           </> },
           { key: 'style', label: t('videoReverse.styleDNA'), children: <>
-            <Descriptions size="small" column={1} items={styleItems} />
+            {fields([
+              [t('videoReverse.palette'), facts.style.palette],
+              [t('videoReverse.lighting'), facts.style.lighting],
+              [t('videoReverse.texture'), facts.style.texture],
+              [t('videoReverse.composition'), facts.style.composition],
+              [t('videoReverse.camera'), facts.style.camera],
+              [t('videoReverse.editing'), facts.style.editing],
+            ])}
             {block(facts.style.prompt)}
           </> },
-          { key: 'json', label: t('videoReverse.json'), children: block(json) },
-        ]} />
+        ]} />}
       </>}
+      </section>
     </div>
-    <Space wrap className="video-reverse-result-actions">
-      {copyValue && <Button onClick={() => void copy()}>{t('videoReverse.copy')}</Button>}
-      {facts && tab === 'shots' && <Button type="primary" disabled={!facts.shots.length}
+    <div className="video-reverse-result-actions">
+      {mode ? <>
+        <Button type="text" disabled={creating} onClick={() => setMode(null)}>{t('videoReview.backToNotes')}</Button>
+        <Button type="primary" loading={creating} disabled={disabled} onClick={() => void makeDraft()}>{t('videoCreate.draft')}</Button>
+      </> : <>
+      <Space wrap>
+      {copyValue && <Button type="text" onClick={() => void copy()}>{t('videoReverse.copy')}</Button>}
+      {facts && !showJson && tab === 'shots' && <Button disabled={!facts.shots.length}
         onClick={() => {
           if (createStoryboardFromVideoReverse(nodeId, facts)) onClose();
         }}>{t('videoReverse.makeStoryboard')}</Button>}
-      {facts && tab === 'style' && facts.style.prompt && <>
-        <Input aria-label={t('videoReverse.styleName')} value={styleName} onChange={(event) => setStyleName(event.target.value)} />
-        <Button type="primary" loading={saving} disabled={!styleName.trim()} onClick={() => void saveStyle()}>{t('videoReverse.saveStyle')}</Button>
+      {facts && !showJson && tab === 'style' && facts.style.prompt && <Popover trigger="click" open={styleOpen} onOpenChange={setStyleOpen}
+        getPopupContainer={(trigger) => trigger.parentElement || trigger}
+        content={<Space>
+          <Input aria-label={t('videoReverse.styleName')} value={styleName} onChange={(event) => setStyleName(event.target.value)}
+            onPressEnter={() => { if (styleName.trim()) void saveStyle(); }} />
+          <Button type="primary" loading={saving} disabled={!styleName.trim()} onClick={() => void saveStyle()}>{t('ui.MediaViewer.text.fadf24db')}</Button>
+        </Space>}>
+        <Button>{t('videoReverse.saveStyle')}</Button>
+      </Popover>}
+      {facts && showJson && <Button type="text" icon={<IconSymbol name="download" />} onClick={downloadJson}>{t('videoReverse.downloadJson')}</Button>}
+      </Space>
+      {facts && <Space wrap><Button type="text" aria-pressed={showJson} onClick={() => setShowJson(!showJson)}>
+        {showJson ? t('videoReview.backToNotes') : t('videoReverse.json')}
+      </Button>
+      {!showJson && <Button type="primary" disabled={capturing} onClick={() => {
+        setStyleOpen(false);
+        setMode(tab === 'style' && Object.values(facts.style).some(Boolean) ? 'style' : 'recreate');
+        setScope((tab === 'shots' && facts.shots.length) || !facts.videoPrompt ? 'shots' : 'clip');
+        setFrame(tab === 'video' ? 'none' : tab === 'frame' && facts.openingFramePrompt ? 'redraw'
+          : source?.verified && playable ? 'source' : 'none');
+      }}>{t('videoCreate.open')}</Button>}
+      </Space>}
       </>}
-      {facts && tab === 'json' && <Button onClick={downloadJson}>{t('videoReverse.downloadJson')}</Button>}
-    </Space>
+    </div>
   </Modal>;
 }

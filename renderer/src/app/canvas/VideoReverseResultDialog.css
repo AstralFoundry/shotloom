@@ -1,6 +1,10 @@
-.video-reverse-result-body {
-  max-height: 65vh;
-  overflow: auto;
+.video-review-hidden-heading {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .video-reverse-result-stack {
@@ -11,9 +15,194 @@
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  line-height: 1.65;
+  font-size: var(--text-body-14);
+  line-height: var(--text-body-14--line-height);
 }
 
 .video-reverse-result-actions {
-  margin-block-start: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 12px;
+}
+
+.video-review-card,
+.video-review-shot {
+  display: grid;
+  gap: 8px;
+}
+
+.video-review-card {
+  inline-size: 100%;
+  box-sizing: border-box;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding-inline: 20px;
+  overflow-wrap: anywhere;
+}
+
+.video-review-card > svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+.video-review-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+  padding-inline-end: 32px;
+}
+
+.video-review-source {
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.video-review-muted {
+  color: var(--canvas-header-muted);
+  font-size: var(--text-body-12);
+}
+
+.video-review-create {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  padding-block: 8px;
+}
+
+.video-review-create .ant-radio-group,
+.video-review-create .ant-checkbox-group {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-block: 8px;
+}
+
+.video-review-create .ant-radio-group {
+  flex-direction: column;
+}
+
+.video-review-monitor {
+  background: var(--overlay-stage);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.video-review-source video {
+  display: block;
+  inline-size: 100%;
+  max-block-size: min(40vh, 420px);
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+}
+
+.video-review-source-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.video-review-notes {
+  min-inline-size: 0;
+  max-block-size: 65vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 2px 2px 4px;
+}
+
+.video-review-notes .ant-tabs-nav {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background: var(--elevated-surface);
+}
+
+.video-review-shots {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.video-review-shot {
+  overflow-wrap: anywhere;
+}
+
+.video-review-shot + .video-review-shot {
+  border-block-start: 1px solid var(--line-soft);
+  padding-block-start: 12px;
+}
+
+.video-review-shot.is-active .video-review-time {
+  background: var(--brand-accent-wash);
+}
+
+.video-review-shot-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.video-review-time {
+  font-family: var(--font-mono);
+  font-size: var(--text-body-12);
+  font-variant-numeric: tabular-nums;
+}
+
+.video-review-fields {
+  margin: 8px 0;
+  font-size: var(--text-body-13);
+  line-height: var(--text-body-13--line-height);
+}
+
+.video-review-fields > div {
+  display: grid;
+  grid-template-columns: minmax(72px, 23%) minmax(0, 1fr);
+  gap: 8px;
+  padding-block: 3px;
+}
+
+.video-review-fields dt {
+  color: var(--canvas-header-muted);
+}
+
+.video-review-fields dd,
+.video-review-muted {
+  margin: 0;
+}
+
+.video-review-json h3 {
+  margin: 4px 0 10px;
+  font-size: var(--text-body-14);
+}
+
+.video-review-json pre {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-body-12);
+  line-height: var(--text-body-12--line-height);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .video-review-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    max-block-size: 65vh;
+    overflow: auto;
+  }
+
+  .video-review-notes {
+    max-block-size: none;
+    overflow: visible;
+  }
 }

@@ -1,4 +1,5 @@
 import { clipNodeHeight } from "../../utils/clipNodeLayout.ts";
+import { VIDEO_REVERSE_SCHEMA } from "./VideoReverseFacts.ts";
 
 export interface CanvasSizedNode {
   type: string;
@@ -10,6 +11,7 @@ export interface CanvasSizedNode {
   generatedOutputs?: unknown;
   selectedOutputNodeId?: unknown;
   videoEditProject?: unknown;
+  videoReverseSchema?: unknown;
 }
 
 export const CANVAS_NODE_SIZE_SCALE = 1;
@@ -21,6 +23,7 @@ const MEDIA_PREVIEW_MAX_WIDTH = scaled(720);
 const LEGACY_PREVIEW_WIDTH = scaled(360);
 const MEDIA_NODE_HEIGHT = MEDIA_NODE_WIDTH * 9 / 16;
 const LEGACY_MEDIA_NODE_WIDTH = scaled(350);
+const VIDEO_REVIEW_SIZE = { width: scaled(480), height: scaled(160) };
 
 export function defaultCanvasNodeDimensions(type: string) {
   if (type === "canvasSection") return { width: 800, height: 560 };
@@ -112,6 +115,10 @@ function configuredMediaDimensions(node: CanvasSizedNode) {
 export function canvasNodeDimensions(node: CanvasSizedNode) {
   const storedWidth = Number(node.canvasWidth);
   const storedHeight = Number(node.canvasHeight);
+  if (node.type === "textGeneration" && node.videoReverseSchema === VIDEO_REVERSE_SCHEMA
+    && (!node.canvasSizeManuallySet || storedHeight >= storedWidth)) {
+    return { ...VIDEO_REVIEW_SIZE };
+  }
   const hasMedia = Boolean(node.uploadedFile || node.selectedOutputNodeId
     || (Array.isArray(node.generatedOutputs) && node.generatedOutputs.length));
   const typeDefaults = defaultCanvasNodeDimensions(node.type);

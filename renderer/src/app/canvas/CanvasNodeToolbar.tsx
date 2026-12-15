@@ -511,7 +511,7 @@ export function CanvasNodeToolbar({
         } : null;
       case "expand-text":
         return textContent ? {
-          title: node.videoReverseSchema === VIDEO_REVERSE_SCHEMA ? t('videoReverse.results') : t("ui.CanvasNodeToolbar.title.5fbaa77b"),
+          title: node.videoReverseSchema === VIDEO_REVERSE_SCHEMA ? t('videoReview.open') : t("ui.CanvasNodeToolbar.title.5fbaa77b"),
           onClick: openTextDetail,
         } : null;
       case "collect-asset":

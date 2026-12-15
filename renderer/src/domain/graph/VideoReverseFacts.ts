@@ -1,5 +1,5 @@
-import { isRecord } from '@/utils/typeGuards';
-import { createStoryboardShot, type StoryboardShot } from './StoryboardScript';
+import { isRecord } from '../../utils/typeGuards.ts';
+import { createStoryboardShot, type StoryboardShot } from './StoryboardScript.ts';
 
 export const VIDEO_REVERSE_SCHEMA = 'shotloom.video-facts.v1';
 export const VIDEO_REVERSE_JSON_EXAMPLE = {
@@ -7,6 +7,7 @@ export const VIDEO_REVERSE_JSON_EXAMPLE = {
   shots: [{
     start: null, end: null, visual: '', framing: '', camera: '', motion: '',
     dialogue: '', sound: '', imagePrompt: '', videoPrompt: '', uncertainty: '',
+    subjects: '', setting: '',
   }],
   videoPrompt: '', openingFramePrompt: '',
   style: { palette: '', lighting: '', texture: '', composition: '', camera: '', editing: '', prompt: '' },
@@ -26,6 +27,8 @@ export type ReverseShot = {
   imagePrompt: string;
   videoPrompt: string;
   uncertainty: string;
+  subjects: string;
+  setting: string;
 };
 
 const styleFields = ['palette', 'lighting', 'texture', 'composition', 'camera', 'editing', 'prompt'] as const;
@@ -60,6 +63,7 @@ export function parseVideoReverseFacts(content: string): VideoReverseFacts | nul
       visual, framing: text(shot.framing), camera: text(shot.camera), motion: text(shot.motion),
       dialogue: text(shot.dialogue), sound: text(shot.sound), imagePrompt: text(shot.imagePrompt),
       videoPrompt: text(shot.videoPrompt), uncertainty: text(shot.uncertainty),
+      subjects: text(shot.subjects), setting: text(shot.setting),
     }];
   });
   const style = isRecord(value.style) ? value.style : {};
@@ -86,7 +90,8 @@ export function storyboardFromVideoFacts(facts: VideoReverseFacts): StoryboardSh
   return facts.shots.map((shot, index) => createStoryboardShot(index + 1, {
     ...(shot.start !== null && shot.end !== null && shot.end > shot.start
       ? { durationSeconds: shot.end - shot.start } : {}),
-    plot: [reverseShotTime(shot), shot.visual, shot.uncertainty].filter(Boolean).join('\n'),
+    plot: [reverseShotTime(shot), shot.visual, shot.setting, shot.uncertainty].filter(Boolean).join('\n'),
+    characters: shot.subjects,
     shotSize: shot.framing, camera: shot.camera, motion: shot.motion,
     imagePrompt: shot.imagePrompt, videoPrompt: shot.videoPrompt, dialogue: shot.dialogue, sound: shot.sound,
   }));

@@ -10,11 +10,21 @@ import {
   mediaCanvasNodeDimensions,
   reconcileMediaNodeDimensions,
 } from '../renderer/src/domain/graph/CanvasNodeDimensions.ts';
+import { VIDEO_REVERSE_SCHEMA } from '../renderer/src/domain/graph/VideoReverseFacts.ts';
 import { readSource } from './helpers/sourceContract.mjs';
 
 function node(id, type, extra = {}) {
   return { id, type, title: id, x: -999, y: -999, ...extra };
 }
+
+test('拉片节点使用横向尺寸，保留手动设置的横向尺寸', () => {
+  const review = node('review', 'textGeneration', { videoReverseSchema: VIDEO_REVERSE_SCHEMA });
+  assert.deepEqual(canvasNodeDimensions(review), { width: 480, height: 160 });
+  assert.deepEqual(canvasNodeDimensions({ ...review, canvasWidth: 350, canvasHeight: 500 }), { width: 480, height: 160 });
+  assert.deepEqual(canvasNodeDimensions({
+    ...review, canvasWidth: 640, canvasHeight: 240, canvasSizeManuallySet: true,
+  }), { width: 640, height: 240 });
+});
 
 function project(nodes, edges = []) {
   return { nodes, edges, tasks: [] };

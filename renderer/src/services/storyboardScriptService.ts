@@ -2,7 +2,7 @@ import { canvasVideoSources } from './canvasVideoMergeService';
 import { t } from '@/i18n';
 import { subscribeDomain } from '@/store/domainReactivity';
 import { store, touchProject } from '@/store/projectStore';
-import { addNode, ensureGenerationConfig } from '@/store/nodeStore';
+import { addNode, defaultGenerationConfig, ensureGenerationConfig } from '@/store/nodeStore';
 import { assetCategoryFor } from '@/domain/asset/assetCategories';
 import { applyMaterialToCanvas, inferFileResourceType } from '@/store/assetStore';
 import { textNodeContent } from '@/utils/textNodeContent';
@@ -520,7 +520,7 @@ function syncStoryboardShotAssets(scriptNode: AnyRecord, shotId: string): void {
   }
 }
 
-export function ensureStoryboardShotNode(scriptNodeId: string, shotId: string, kind: StoryboardOutputKind): AnyRecord | null {
+export function ensureStoryboardShotNode(scriptNodeId: string, shotId: string, kind: StoryboardOutputKind, initialVideoModel?: string): AnyRecord | null {
   const scriptNode = projectNode(scriptNodeId);
   if (!scriptNode) return null;
   const shots = storyboardShots(scriptNode);
@@ -548,6 +548,10 @@ export function ensureStoryboardShotNode(scriptNodeId: string, shotId: string, k
   output.title = title;
   output.prompt = storyboardShotPrompt(shot, kind);
   if (kind === 'video') {
+    if (initialVideoModel && initialVideoModel !== output.model) {
+      output.model = initialVideoModel;
+      output.config = defaultGenerationConfig(outputType, initialVideoModel);
+    }
     output.outputSpec = { ...(output.outputSpec || {}), duration: shot.durationSeconds };
     output.config = { ...(output.config || {}), duration: shot.durationSeconds };
     ensureGenerationConfig(output);

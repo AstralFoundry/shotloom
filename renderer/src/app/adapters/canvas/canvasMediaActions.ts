@@ -326,11 +326,13 @@ export async function splitImageGrid(id: string, rows: number, cols: number, sel
     showSuccessToast(t("ui.canvasMediaActions.text.f3bb5b2f", { value0: created.length }));
 }
 
-export async function captureVideoFrame(id: string, seconds: number | 'last') {
-    const source: any = (store.project.nodes || []).find(
+export async function captureVideoFrame(id: string, seconds: number | 'last',
+  review?: { path: string; parentId: string; sourceIsCurrent: () => boolean }) {
+    const { project, projectDir } = store;
+    const source: any = (project.nodes || []).find(
       (item: any) => item.id === id && item.type === "videoGeneration" && !item.archived,
     );
-    const { path } = selectedNodeLocalMedia(store.project, source);
+    const path = review?.path || selectedNodeLocalMedia(project, source).path;
     if (!source || !path) throw new Error(t("ui.canvasMediaActions.text.49c2f9a6"));
     if (seconds !== 'last' && (!Number.isFinite(seconds) || seconds < 0)) throw new Error(t("ui.canvasMediaActions.text.3f51b31f"));
     const stem = String(source.title || path.split(/[\\/]/).pop() || t("ui.canvasMediaActions.text.fa4e33b6"))
@@ -341,17 +343,23 @@ export async function captureVideoFrame(id: string, seconds: number | 'last') {
     const file: any = await desktopApi.file.captureVideoFrameToProject(path, seconds, frameName);
     const filePath = String(file?.filePath || file?.path || "");
     if (!filePath) throw new Error(t("ui.canvasMediaActions.text.1f8dac30"));
+    const parent = review ? project.nodes.find((item: any) => item.id === review.parentId && !item.archived) : source;
+    if (store.project !== project || store.projectDir !== projectDir || !parent || source.archived
+      || !project.nodes.includes(source) || (review && !review.sourceIsCurrent())) {
+      if (projectDir) await desktopApi.file.trash(filePath, projectDir).catch(() => undefined);
+      throw new Error(t('videoReverse.sourceChanged'));
+    }
+    recordCanvasHistory(t("ui.canvasMediaActions.assetTag.c87869a7"));
     const registered: any = registerImportedMaterial(
       { ...file, type: "image/png", mimeType: "image/png" },
       { resourceType: "image", source: "video-frame", sourceType: "video-frame", nodeType: "imageGeneration", assetTag: t("ui.canvasMediaActions.assetTag.c87869a7") },
     );
     if (!registered.material) throw new Error(t("ui.canvasMediaActions.text.eeaab800"));
-    recordCanvasHistory(t("ui.canvasMediaActions.assetTag.c87869a7"));
     const output: any = addNode("imageGeneration");
     output.title = `${stem} ${timeLabel}`;
     output.prompt = "";
-    output.x = Math.round((Number(source.x) || 0) + canvasNodeDimensions(source).width + 80);
-    output.y = Math.round(Number(source.y) || 0);
+    output.x = Math.round((Number(parent.x) || 0) + canvasNodeDimensions(parent).width + 80);
+    output.y = Math.round(Number(parent.y) || 0);
     output.materialId = registered.material.id;
     output.assetId = registered.asset?.id || "";
     output.resourceType = "image";
@@ -360,7 +368,7 @@ export async function captureVideoFrame(id: string, seconds: number | 'last') {
     output.filePath = filePath;
     output.uploadedFile = { name: file.name || frameName, path: filePath, filePath, type: "image/png", mimeType: "image/png", size: file.size || 0, materialId: output.materialId, assetId: output.assetId, resourceType: "image", source: "video-frame" };
     registered.material.nodeId = output.id;
-    addCanvasEdge(store.project, source.id, output.id, {
+    addCanvasEdge(project, parent.id, output.id, {
       touch: false,
       kind: "derived-output",
       edge: { data: { skipTaskInput: true, derivation: "video-frame" } },
