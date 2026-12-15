@@ -7,10 +7,15 @@ import { store, touchProject } from "../../store/projectStore";
 import { getAgentProjectFenceKey } from "../../services/agentProjectIdentity";
 import { IconSymbol } from "../components/IconSymbol";
 import { VideoEditorWorkspace } from "../editor/VideoEditorWorkspace";
+import { CreativeBoundary } from './CreativeBoundary';
 import { CanvasNodeLabelRootContext, type WorkflowNodeRenderer } from "./WorkflowCanvas";
 
 /** One stable native timeline per node; selection only toggles the floating preview. */
-export const ClipStudioNode: WorkflowNodeRenderer = memo(({ node, selected, actions }) => {
+export const ClipStudioNode: WorkflowNodeRenderer = props => (
+  <CreativeBoundary id="shotloom.editor"><ClipSession {...props} /></CreativeBoundary>
+);
+
+const ClipSession: WorkflowNodeRenderer = memo(({ node, selected, actions }) => {
   const dragging = useStore((state) => Boolean(state.nodeLookup.get(node.id)?.dragging));
   const labelRoot = useContext(CanvasNodeLabelRootContext);
   const [expanded, setExpanded] = useState(false);

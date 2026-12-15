@@ -13,7 +13,8 @@ export function CreativeBoundary({ id, children }: { id: string; children: React
   if (plugin?.enabled) return <Fragment key={plugin.digest}>{children}</Fragment>;
   return <div className="creative-placeholder">
     {!ready ? <Spin /> : <>
-      <strong>{plugin?.manifest.name ?? id}</strong>
+      <strong>{id === 'shotloom.editor' ? t('ui.videoEditorActions.text.801f1d23')
+        : id === 'shotloom.director' ? t('ui.navigation.label.1386e28f') : plugin?.manifest.name ?? t('plugins.creative')}</strong>
       <span>{t('plugins.creativeRetained')}</span>
       <Button className="nodrag" disabled={Boolean(busy)}
         onClick={() => void manageCreativePlugin(plugin ? 'enable' : 'install', id)}>

@@ -18,6 +18,10 @@ const nextRevision = await sdk.project.save({ ...state, selected: inputs[0]?.id 
 
 `project.storage` 用于当前节点的 JSON 状态。串行保存，每次使用上一次成功返回的版本；遇到冲突重新读取，不要覆盖其他编辑。`assets.read` 返回已连接的内嵌图片，可用 `sdk.assets.onChange` 订阅输入变化。`assets.create` 允许 `sdk.assets.publish(canvas.toDataURL())` 发布 PNG，成功返回画布节点 ID。不要把图片字节写进工程状态。
 
+## 自定义工具条
+
+参考 `creative-plugins/color/manifest.json`，纯工具条插件可设置 `entries: {}`，在 `contributes.toolbar` 声明 `target`（image、video、audio）、`title`、`entry` 和可选 `icon`，资源路径相对插件包根目录。使用 `sdk: 1` 时入口可导入 `./sdk.js`。`sdk.assets.inputs()` 返回当前本地素材的 `bytes`、`mime` 和名称，不提供本地路径。`sdk.ui.theme` 提供主题，`sdk.assets.publish()` 可输出 PNG 到新节点，`sdk.ui.close()` 关闭面板。
+
 ## 独立发布
 
 将正式签名私钥留在受控签名环境，设置 `SHOTLOOM_CREATIVE_SIGNING_KEY_FILE` 为密钥文件路径。每次发布使用新的版本号或空输出目录。
@@ -28,6 +32,7 @@ npm run prepare:previs-world
 npm run creative:pack -- creative-plugins/editor/manifest.json renderer/public/openreel
 npm run creative:pack -- creative-plugins/director/manifest.json renderer/public/previs-world-app
 npm run creative:pack -- creative-plugins/layers/manifest.json creative-plugins/layers/ui
+npm run creative:pack -- creative-plugins/color/manifest.json creative-plugins/color/ui
 npm run creative:catalog
 npm run creative:smoke
 ```

@@ -40,6 +40,7 @@ export function connect() {
         });
       }
       resolve({
+        ui: { theme: event.data.theme ?? {}, close: () => port.postMessage({ method: 'ui.close' }) },
         project: {
           load: () => call('project.load'),
           save: (state, revision) => call('project.save', { state, revision }),

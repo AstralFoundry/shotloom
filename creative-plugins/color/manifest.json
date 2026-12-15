@@ -1,0 +1,15 @@
+{
+  "id": "shotloom.color",
+  "name": "图片调色",
+  "version": "1.0.0",
+  "api": 1,
+  "sdk": 1,
+  "schema": 1,
+  "permissions": ["assets.read", "assets.create"],
+  "entries": {},
+  "contributes": {
+    "toolbar": [
+      { "target": "image", "title": "调色", "icon": "color.svg", "entry": "panel.html" }
+    ]
+  }
+}

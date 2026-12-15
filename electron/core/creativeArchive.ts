@@ -14,6 +14,7 @@ export interface CreativeManifest {
   schema: number;
   permissions: string[];
   entries: Record<string, string>;
+  contributes?: { toolbar?: Array<{ target: string; title: string; entry: string; icon?: string }> };
   agent?: { skill: string; tools: Record<string, string> };
 }
 
@@ -55,7 +56,12 @@ function validate(index: Index) {
     packed += file.packed;
   }
   if (expanded > 192 * mib || packed > 96 * mib) throw new Error('Creative plugin too large');
-  if (!manifest.entries?.node || Object.values(manifest.entries).some(path => !files.some(file => file.path === path))) {
+  const toolbar = manifest.contributes?.toolbar ?? [];
+  const hasAsset = (path: string) => files.some(file => file.path === path);
+  if (!Array.isArray(toolbar) || toolbar.some(tool => !tool || !['image', 'video', 'audio'].includes(tool.target)
+    || typeof tool.title !== 'string' || !tool.title.trim() || !hasAsset(tool.entry) || !tool.entry.endsWith('.html')
+    || (tool.icon !== undefined && !hasAsset(tool.icon)))) throw new Error('Invalid toolbar contribution');
+  if (!manifest.entries || (!manifest.entries.node && !toolbar.length) || Object.values(manifest.entries).some(path => !hasAsset(path))) {
     throw new Error('Missing creative plugin entry');
   }
   return { expanded, packed };

@@ -1,4 +1,5 @@
 import { PluginActionDialog } from './PluginActionDialog';
+import { CreativeToolbar } from './CreativeToolbar';
 import { capabilitiesForNode } from '../../domain/provider/plugins/PluginCapabilities';
 import { localAssetLibrary, loadLocalAssetLibrary } from '../../store/localAssetLibraryStore';
 import { nodeAssetCollections } from '../adapters/canvas/canvasMediaSelection';
@@ -742,6 +743,9 @@ export function CanvasNodeToolbar({
             </button>
           )}
           {pinnedTools.map(renderToolButton)}
+          {selected && scope && scope !== 'text' && localMediaPath &&
+            <CreativeToolbar key={`${node.id}:${localMediaPath}`} nodeId={node.id} scope={scope}
+              path={localMediaPath} actions={actions} showLabels={showLabels} />}
           {showMoreButton && (
             <button
               ref={moreTriggerRef}

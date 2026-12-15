@@ -1,5 +1,5 @@
 import { readPrevisScene } from './previsBridge';
-import { creativeNodePlugins } from '../../store/creativePluginStore';
+import { creativeNodePlugins, creativePlugins, manageCreativePlugin } from '../../store/creativePluginStore';
 import { getModelCredentialStatus } from '@/store/settingsStore';
 import { defaultCanvasNodeDimensions } from '@/domain/graph/CanvasNodeDimensions';
 import { t } from '@/i18n';
@@ -462,6 +462,16 @@ export const canvasController: WorkflowCanvasController = {
     persistCanvasViewport(viewport);
   },
   async createNodeAt(type, position) {
+    const required = type === 'clipStudio' ? 'shotloom.editor' : type === 'threeDDirector' ? 'shotloom.director' : null;
+    if (required && desktopApi.creativePlugins.supported) {
+      const project = store.project;
+      const installed = creativePlugins.records.find(item => item.manifest.id === required);
+      if (!installed?.enabled) {
+        await manageCreativePlugin(installed ? 'enable' : 'install', required);
+        if (creativePlugins.error) showToast(creativePlugins.error);
+        if (store.project !== project || !creativePlugins.records.some(item => item.manifest.id === required && item.enabled)) return;
+      }
+    }
     if (type.startsWith('creative:')) {
       const plugin = creativeNodePlugins().find(item => `creative:${item.manifest.id}` === type);
       if (!plugin) return;
@@ -1063,7 +1073,7 @@ export const nodeActions: WorkflowNodeActions = {
     const existing = artifactId && store.project.nodes.find((node: any) => !node.archived && node.directorContext?.exportArtifactId === artifactId && node.materialId);
     if (existing) return { nodeId: existing.id, materialId: existing.materialId, filePath: existing.filePath };
     const director: any = (store.project.nodes || []).find(
-      (item: any) => item.id === id && !item.archived && ['threeDDirector', 'creative'].includes(item.type),
+      (item: any) => item.id === id && !item.archived && ['threeDDirector', 'creative', 'imageGeneration', 'videoGeneration', 'audioGeneration'].includes(item.type),
     );
     if ((!director && id) || !dataUrl.startsWith("data:")) {
       showToast(t("ui.canvasAdapter.text.3bcc4e1a"));
@@ -1074,7 +1084,7 @@ export const nodeActions: WorkflowNodeActions = {
     const preferredName = name.trim() || fallbackName;
     const file: any = await desktopApi.file.saveDataUrlToProject(dataUrl, preferredName);
     if (director && !store.project.nodes.some((item: any) => item === director && !item.archived)) return null;
-    const sourceType = director?.type === 'creative' ? 'creative' : '3d-director';
+    const sourceType = director && director.type !== 'threeDDirector' ? 'creative' : '3d-director';
     if (store.project !== exportProject || store.projectDir !== exportProjectDir) throw Error('工程已切换，未在新工程创建导出节点；请回到原工程重试入库');
     const path = String(file?.filePath || file?.path || "");
     if (!path) {
@@ -1125,7 +1135,7 @@ export const nodeActions: WorkflowNodeActions = {
     registered.material.nodeId = output.id;
     registered.material.nodeType = output.type;
     if (director) {
-      director.selectedOutputNodeId = `material:${registered.material.id}`;
+      if (director.type === 'creative' || director.type === 'threeDDirector') director.selectedOutputNodeId = `material:${registered.material.id}`;
       director.updatedAt = new Date().toISOString();
       addCanvasEdge(store.project, id, output.id, { touch: false });
     }

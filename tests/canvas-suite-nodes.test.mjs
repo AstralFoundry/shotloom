@@ -8,6 +8,21 @@ import { join } from 'node:path';
 const env = await createRendererEnv({ storage: new Map(), withWindow: true });
 after(() => env.dispose());
 
+test('纯工具条插件按素材类型挂载，停用后移除且不生成节点入口', async () => {
+  const { creativePlugins, creativeToolbar, creativeNodePlugins } = await env.load('store/creativePluginStore');
+  creativePlugins.records = [{ enabled: true, digest: 'demo', manifest: {
+    id: 'shotloom.demo', entries: {}, contributes: {
+      toolbar: [{ target: 'image', title: 'Color', entry: 'panel.html' }],
+    },
+  } }];
+  assert.equal(creativeToolbar('image')[0].title, 'Color');
+  assert.equal(creativeToolbar('video').length, 0);
+  assert.equal(creativeNodePlugins().length, 0);
+  creativePlugins.records[0].enabled = false;
+  assert.equal(creativeToolbar('image').length, 0);
+  creativePlugins.records = [];
+});
+
 test('创作节点接收多图并将合成图登记为关联素材', async context => {
   const { desktopApi } = await env.load('services/desktopApi');
   const directory = await mkdtemp(join(tmpdir(), 'shotloom-layers-'));
@@ -23,7 +38,7 @@ test('创作节点接收多图并将合成图登记为关联素材', async conte
   const { store } = await env.load('store/projectStore');
   const { createProject } = await env.load('store/projectNormalization');
   store.project = createProject('Layers');
-  creativePlugins.records = [{ enabled: true, manifest: { id: 'shotloom.layers', name: 'Layers', version: '1.0.0', schema: 1 } }];
+  creativePlugins.records = [{ enabled: true, manifest: { id: 'shotloom.layers', entries: { node: 'index.html' }, name: 'Layers', version: '1.0.0', schema: 1 } }];
   await canvasController.createNodeAt('creative:shotloom.layers', { x: 200, y: 100 });
   const target = store.project.nodes[0];
   assert.equal(target.type, 'creative');

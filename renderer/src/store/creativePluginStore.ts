@@ -9,6 +9,7 @@ export interface CreativePlugin {
     schema: number;
     permissions: string[];
     entries: Record<string, string>;
+    contributes?: { toolbar?: Array<{ target: string; title: string; entry: string; icon?: string }> };
     agent?: { skill: string; tools: Record<string, string> };
   };
   digest: string;
@@ -72,6 +73,12 @@ export function creativeEntry(id: string, entry: string) {
 }
 
 export function creativeNodePlugins() {
-  return creativePlugins.records.filter(plugin => plugin.enabled &&
+  return creativePlugins.records.filter(plugin => plugin.enabled && plugin.manifest.entries?.node &&
     !['shotloom.editor', 'shotloom.director'].includes(plugin.manifest.id));
+}
+
+export function creativeToolbar(scope: string | null) {
+  return creativePlugins.records.flatMap(plugin => !plugin.enabled ? [] :
+    (plugin.manifest.contributes?.toolbar ?? []).flatMap((tool, index) => tool.target === scope
+      ? [{ ...tool, plugin, key: `${plugin.digest}:${index}` }] : []));
 }

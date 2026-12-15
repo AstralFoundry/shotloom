@@ -15,7 +15,7 @@ try {
 const key = createPrivateKey(await readFile(path));
 await writeFile(join(directory, 'public.pem'), createPublicKey(key).export({ type: 'spki', format: 'pem' }));
 const output = await mkdtemp(join(directory, 'packages-'));
-for (const [name, source] of [['editor', 'renderer/public/openreel'], ['director', 'renderer/public/previs-world-app'], ['layers', 'creative-plugins/layers/ui']]) {
+for (const [name, source] of [['editor', 'renderer/public/openreel'], ['director', 'renderer/public/previs-world-app'], ['layers', 'creative-plugins/layers/ui'], ['color', 'creative-plugins/color/ui']]) {
   execFileSync(process.execPath, ['scripts/creative-pack.mjs', `creative-plugins/${name}/manifest.json`, source, output], {
     env: { ...process.env, SHOTLOOM_CREATIVE_SIGNING_KEY_FILE: path }, stdio: 'inherit',
   });
