@@ -1,15 +1,6 @@
 import { memo, useLayoutEffect, useState } from 'react';
-import { BaseEdge, Position, useStore, useStoreApi, type ConnectionLineComponentProps, type EdgeProps } from '@xyflow/react';
-
-function connectionPath(
-  sourceX: number, sourceY: number, targetX: number, targetY: number,
-  sourcePosition: Position, targetPosition: Position,
-) {
-  const distance = Math.max(Math.abs(targetX - sourceX) / 2, 50);
-  const sourceControl = sourceX + (sourcePosition === Position.Left ? -distance : distance);
-  const targetControl = targetX + (targetPosition === Position.Left ? -distance : distance);
-  return `M ${sourceX} ${sourceY} C ${sourceControl} ${sourceY}, ${targetControl} ${targetY}, ${targetX} ${targetY}`;
-}
+import { BaseEdge, useStore, useStoreApi, type ConnectionLineComponentProps, type EdgeProps } from '@xyflow/react';
+import { canvasConnectionPath } from './canvasConnectionPath';
 
 function BatchCellConnection(props: EdgeProps) {
   const { target, targetX, targetY } = props;
@@ -47,7 +38,7 @@ function BatchCellConnection(props: EdgeProps) {
 function ConnectionStroke({
   id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, interactionWidth = 16,
 }: EdgeProps & { interactionWidth?: number }) {
-  const path = connectionPath(sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition);
+  const path = canvasConnectionPath(sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition);
   return (
     <>
       <BaseEdge id={id} path={path} interactionWidth={interactionWidth} />
@@ -72,6 +63,6 @@ export function CanvasConnectionDraft({
 }: ConnectionLineComponentProps) {
   return <path
     className="react-flow__connection-path"
-    d={connectionPath(fromX, fromY, toX, toY, fromPosition, toPosition)}
+    d={canvasConnectionPath(fromX, fromY, toX, toY, fromPosition, toPosition)}
   />;
 }

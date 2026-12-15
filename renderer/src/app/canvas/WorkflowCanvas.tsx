@@ -904,18 +904,14 @@ export function WorkflowCanvas({
         .map((edge) => {
           const source = visibleById.get(edge.source);
           const target = visibleById.get(edge.target);
-          const sourceCenter = Number(source?.x || 0) + nodeDimensions(source!).width / 2;
-          const targetCenter = Number(target?.x || 0) + nodeDimensions(target!).width / 2;
-          const targetIsRight = targetCenter >= sourceCenter;
-          const sourceHandle = edge.sourceHandle?.startsWith("storyboard-") ? edge.sourceHandle
-            : targetIsRight ? "port-right" : "port-left";
           const batchColumnId = edge.data?.batchColumnId;
           const batchCell = Boolean(parseBatchCellHandle(edge.targetHandle));
+          const sourceHandle = edge.sourceHandle?.startsWith("storyboard-") ? edge.sourceHandle : "port-right";
           const targetHandle = target?.type === 'batchTable' && typeof batchColumnId === 'string' && batchColumnId
             ? batchColumnHandle(batchColumnId)
             : batchCell || edge.targetHandle?.startsWith("storyboard") || edge.targetHandle?.startsWith("batch-reference:")
               ? edge.targetHandle ?? null
-              : targetIsRight ? "port-left" : "port-right";
+              : "port-left";
           const selected = edge.id === selectedEdgeId;
           const connectedHighlight = Boolean(source?.selected || target?.selected);
           const signature = JSON.stringify([

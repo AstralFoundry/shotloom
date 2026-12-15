@@ -1350,10 +1350,6 @@ body.annotation-editor-open .screenshots-textarea {
 .canvas-flow-port-out::before { left: 100%; }
 .canvas-flow-port-out::after { left: 100%; }
 
-/* Measured by React Flow for direction-aware edge routing, but never exposed as
-   interactive ports. The visible left-input/right-output controls stay intact. */
-.edge-routing-port { opacity: 0 !important; pointer-events: none !important; }
-
 .work-progress { position: absolute; left: 12px; right: 12px; bottom: 10px; height: 4px; border-radius: 999px; overflow: hidden; background: var(--wash-inset); }
 .work-progress span { display: block; height: 100%; background: var(--brand); }
 .work-error {

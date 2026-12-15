@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readGenerationNodeSource } from './helpers/generationNodeSource.mjs';
 import { readLocalizedSource as readSource, readSource as readRawSource } from './helpers/sourceContract.mjs';
+import { canvasConnectionPath } from '../renderer/src/app/canvas/canvasConnectionPath.ts';
 const canvas = readSource('renderer/src/app/canvas/CanvasNodeToolbar.tsx') + readSource('renderer/src/app/canvas/WorkflowCanvas.tsx');
 const node = readGenerationNodeSource();
 const audioPreview = readSource('renderer/src/app/canvas/GenerationAudioPreview.tsx');
@@ -236,7 +237,7 @@ test('画布视图用索引关联素材且每个节点只保留两个 Loose 端�
   assert.match(media, /const related = new Map/);
   assert.match(media, /related\.get\(String\(node\.id/);
   assert.match(adapter, /createNodeMediaCatalog\(store\.project\)/);
-  assert.equal(canvas.match(/<Handle/g)?.length, 2);
+  assert.equal(canvas.match(/<Handle\b/g)?.length, 2);
   assert.equal(node.match(/<Handle/g)?.length || 0, 0);
 });
 test('节点与连线使用线性索引和稳定集合', () => {
@@ -299,7 +300,9 @@ test('语义缩放时端口与节点边缘使用同一屏幕坐标', () => {
   for (const zoom of [0.55, 1, 1.8]) {
     const width = 240 * zoom;
     const height = 160 * zoom;
-    const [left, right] = nodeChrome.canvasNodePortBounds(width, height);
+    const ports = nodeChrome.canvasNodePortBounds(width, height);
+    assert.deepEqual(ports.map(port => port.id), ['port-left', 'port-right']);
+    const [left, right] = ports;
     assert.equal(left.x, 0);
     assert.equal(right.x + right.width, width);
     assert.equal(left.y + left.height / 2, height / 2);
@@ -365,12 +368,35 @@ test('连线使用 Loose 模式、点击连接和恒定屏幕吸附范围', () =
   assert.match(canvas, /ConnectionMode\.Loose/);
   assert.match(canvas, /connectionRadius=\{64 \/ Math\.max\(MIN_CANVAS_ZOOM, zoomPercent \/ 100\)\}/);
 });
-test('连线按节点相对位置选择最近端口且不会折返回头', () => {
-  assert.match(canvas, /const targetIsRight = targetCenter >= sourceCenter/);
-  assert.match(canvas, /: targetIsRight \? "port-right" : "port-left"/);
-  assert.match(canvas, /: targetIsRight \? "port-left" : "port-right"/);
-  assert.equal(canvas.match(/<Handle/g)?.length, 2);
-  assert.match(canvas, /className="canvas-flow-port canvas-flow-port-in"[\s\S]*?className="canvas-flow-port canvas-flow-port-out"/);
+test('连线固定从右侧输出、左侧输入，保留分镜与批量表专用端口', () => {
+  assert.match(canvas, /id="port-left"[\s\S]*?position=\{Position.Left\}/);
+  assert.match(canvas, /id="port-right"[\s\S]*?position=\{Position.Right\}/);
+  assert.match(canvas, /const sourceHandle = edge.sourceHandle\?\.startsWith\("storyboard-"\) \? edge.sourceHandle : "port-right"/);
+  assert.match(canvas, /const targetHandle = target\?\.type === 'batchTable'[\s\S]*?\? batchColumnHandle\(batchColumnId\)[\s\S]*?: batchCell \|\| edge.targetHandle\?\.startsWith\("storyboard"\) \|\| edge.targetHandle\?\.startsWith\("batch-reference:"\)\s*\? edge.targetHandle \?\? null\s*: "port-left"/);
+});
+test('横向间距很小时曲线不会越过端口再折回', () => {
+  assert.equal(canvasConnectionPath(100, 20, 104, 220, 'right', 'left'), 'M 100 20 C 102 20, 102 220, 104 220');
+  assert.equal(canvasConnectionPath(104, 220, 100, 20, 'left', 'right'), 'M 104 220 C 102 220, 102 20, 100 20');
+});
+test('端口对齐、交错或位于同侧时仍用一条曲线并保持水平进出方向', () => {
+  for (const [sourceX, targetX, targetY, sourceSide, targetSide] of [
+    [100, 100, 220, 'right', 'left'],
+    [120, 100, 220, 'right', 'left'],
+    [822, 406, 727, 'right', 'left'],
+    [210, 149, 852, 'right', 'left'],
+    [100, 120, 20, 'left', 'right'],
+    [120, 100, 220, 'left', 'left'],
+  ]) {
+    const path = canvasConnectionPath(sourceX, 20, targetX, targetY, sourceSide, targetSide);
+    const curve = /^M (\S+) (\S+) C (\S+) (\S+), (\S+) (\S+), (\S+) (\S+)$/.exec(path);
+    assert.ok(curve, path);
+    const [startX, startY, departure, departureY, arrival, arrivalY, endX, endY] = curve.slice(1).map(Number);
+    assert.deepEqual([startX, startY, endX, endY], [sourceX, 20, targetX, targetY]);
+    assert.equal(departureY, startY);
+    assert.equal(arrivalY, endY);
+    assert.ok((Number(departure) - sourceX) * (sourceSide === 'right' ? 1 : -1) > 0, path);
+    assert.ok((Number(arrival) - targetX) * (targetSide === 'right' ? 1 : -1) > 0, path);
+  }
 });
 test('3D 导演台随节点比例铺满，画布删除键删除当前节点选择', () => {
   assert.match(director, /className="previs-card"/);
