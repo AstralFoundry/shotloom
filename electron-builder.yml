@@ -7,10 +7,12 @@ directories:
 # 使用 node_modules 里已安装的 Electron（CI 中 electron 包安装后自带 dist），
 # 打包时不再从 GitHub 下载发行包。
 electronDist: node_modules/electron/dist
-# 主进程与前端产物；模型/插件/Agent Host 等大文件走 extraResources。
 files:
   - dist/electron/**/*
   - dist/renderer/**/*
+  - "!**/provider-plugins/**"
+  - "!**/plugin-packages/**"
+  - "!**/*.shotloom-plugin"
   - package.json
 # agent-host 由 scripts/electron-after-pack.mjs 完整拷贝（含 node_modules 与 node 运行时）。
 afterPack: scripts/electron-after-pack.mjs
@@ -19,8 +21,6 @@ extraResources:
     to: licenses/Shotloom-MIT.txt
   - from: THIRD_PARTY_NOTICES.md
     to: licenses/THIRD_PARTY_NOTICES.md
-  - from: electron/resources/provider-plugins
-    to: resources/provider-plugins
   - from: electron/resources/FFmpeg-GPL-3.0.txt
     to: resources/FFmpeg-GPL-3.0.txt
   - from: electron/resources/FFmpeg-SOURCE.txt

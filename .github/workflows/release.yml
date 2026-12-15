@@ -120,7 +120,7 @@ jobs:
           echo "CSC_NAME=$APPLE_SIGNING_IDENTITY" >> "$GITHUB_ENV"
 
       - name: Prepare desktop resources
-        run: npm run prepare:plugins && npm run prepare:media && npm run prepare:harness
+        run: npm run prepare:media && npm run prepare:harness
 
       - name: Build and package desktop application
         env:

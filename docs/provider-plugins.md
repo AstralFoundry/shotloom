@@ -6,7 +6,7 @@ Shotloom 以厂商插件为安装、启停和更新单位。一个插件同时�
 
 在插件中心选择厂商，点击设置填写 API 地址和 Key。模型出现在相应生成节点的模型选择中；超分、去字幕等工具由插件的能力声明挂到画布工具条和右键菜单。厂商可以提供多个连接用于不同账号，但每个连接下的模型与工具共享凭据。
 
-默认发行 17 个厂商插件、17 个连接和 68 个模型。StarRouter 不再默认发行，源码独立位于 `plugin-packages/vendor.starrouter/`，通过已发布的 npm 包 [`@shotloom/shotloom-plugin-starrouter@1.0.1`](https://www.npmjs.com/package/@shotloom/shotloom-plugin-starrouter) 按需安装，包含 19 个文本、图片、视频、音频模型及 `comfly/1849` 视频超分。普通生成采用声明式请求，超分采用包内 Node runtime，二者使用同一个 `starrouter` 连接。
+正式版不预装厂商插件。请在插件中心按需安装 npm 包（例如 `@shotloom/shotloom-plugin-starrouter`）或本地 `.shotloom-plugin` 文件。
 
 面向插件作者的完整操作指南见 [插件开发指南](./plugin-development.md)，涵盖建包、模型、画布工具、图标、调试和发布。
 
@@ -208,7 +208,7 @@ README 的 HTML 不执行；Markdown 表格、代码块和链接按文本安全�
 Raw HTML is inert. Markdown tables, code blocks and links are rendered safely. Relative Markdown links read installed package documentation; external HTTP(S) links require a user click. Plugins without a README still show generated contract details. Saved API keys are never read or displayed by Details.
 
 
-## 发行时默认安装 / Default installation in releases
+## 开发环境预置 / Development presets
 
 所有默认插件的源码位于 `plugin-packages/defaults/<plugin-id>/`，发行目录只由 `plugin-packages/defaults/index.json` 登记包名，不复制模型定义。例如 OpenAI 位于 `plugin-packages/defaults/vendor.openai/`。每个包可独立校验、打包，也可以按前文的 npm 方式分发；仓库里的 npm 包名不表示已经发布到 registry。
 
@@ -220,9 +220,9 @@ npm run plugin -- validate plugin-packages/defaults/vendor.openai
 npm run plugin -- pack plugin-packages/defaults/vendor.openai /tmp/openai-images.shotloom-plugin
 ```
 
-开发和构建入口会运行 `prepare:plugins`。它校验全部操作和预设，生成固定时间戳的 ZIP 与 SHA-256 索引，分别写入 `electron/resources/provider-plugins/` 和 `renderer/public/provider-plugins/`。这些是生成产物，不提交。桌面打包包含前者；启动时离线安装到用户目录，运行目录不导入任何内置厂商 JSON。
+开发入口运行 `prepare:plugins`，将预置包和索引写入 `electron/resources/provider-plugins/` 和 `renderer/public/provider-plugins/`。正式构建排除上述目录和插件源码，不自动安装插件，也不删除用户已安装的插件。
 
-Development/build hooks prepare deterministic archives and a SHA-256 index for desktop resources and browser static assets. Generated artifacts are ignored by Git. Desktop releases carry the archives and install them offline into user storage. The application catalog imports no built-in provider JSON.
+Only development builds use preset plugins. Releases exclude provider archives, indexes and plugin sources. Existing user installations are preserved.
 
 默认安装的插件可以卸载、停用、手动更新和回滚。再次启动只安装从未登记过的新包，已卸载记录和用户安装的版本优先，不会自动恢复或覆盖。同一版本仍不得修改内容；发布变更请升版本。`defaultConnections` 在首次安装时填充；手动更新只为已有默认连接补充首次出现的模型，不覆盖现有配置。重新启动不改写模型能力。历史凭据和包文件继续保留，支持旧任务查询。
 

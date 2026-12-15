@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
+import { cpSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { readShotloomConfig } from './scripts/shotloom-config.mjs';
 
@@ -9,7 +10,16 @@ const { development } = readShotloomConfig();
 
 export default defineConfig({
   root: path.join(rootDir, 'renderer'),
-  plugins: [react()],
+  plugins: [react(), {
+    name: 'shotloom-release-assets',
+    apply: 'build',
+    writeBundle(options) {
+      cpSync(path.join(rootDir, 'renderer/public'), options.dir, {
+        recursive: true,
+        filter: source => !['provider-plugins', 'plugin-packages'].includes(path.basename(source)) && !source.endsWith('.shotloom-plugin'),
+      });
+    },
+  }],
 
   base: './',
   server: {
@@ -20,6 +30,7 @@ export default defineConfig({
     fs: { allow: [rootDir] },
   },
   build: {
+    copyPublicDir: false,
     outDir: path.join(rootDir, 'dist', 'renderer'),
     emptyOutDir: true,
     // 桌面端从本地磁盘加载 dist/renderer，百万字节级的 vendor chunk 不是网络问题；

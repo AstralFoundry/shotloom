@@ -35,7 +35,7 @@ export interface PluginEnvironment {
   /** app.sqlite 绝对路径。 */
   databaseFile: string;
   /** 发行包内置的默认插件目录（含 index.json 与 .shotloom-plugin）。 */
-  distributionDir: string;
+  distributionDir: string | null;
   /** 内置 Node 运行时目录（包含 node / node.exe）。 */
   runtimeRoot: string;
   /** 应用版本，用于 manifest.shotloom 兼容范围校验。 */
@@ -991,6 +991,7 @@ function installInState(
 }
 
 function provisionDistribution(env: PluginEnvironment, state: unknown): boolean {
+  if (!env.distributionDir) return false;
   let bytes: Buffer;
   try {
     bytes = readFileSync(join(env.distributionDir, 'index.json'));

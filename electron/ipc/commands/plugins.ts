@@ -27,7 +27,7 @@ function pluginEnvironment(): PluginEnvironment {
   return {
     appData: appDataDir(),
     databaseFile: appDataFile(APP_DATABASE),
-    distributionDir: join(runtimeResourceRoot(), 'provider-plugins'),
+    distributionDir: app.isPackaged ? null : join(runtimeResourceRoot(), 'provider-plugins'),
     runtimeRoot: join(runtimeResourceRoot(), 'agent-host'),
     appVersion: app.getVersion(),
   };

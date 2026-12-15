@@ -8,6 +8,7 @@ import type { ProviderPluginSnapshot } from '../domain/provider/plugins/Provider
 
 /** Browser preview supports declarative packages only; executable plugins require the native host. */
 export function createBrowserProviderPlugins({ loadDistribution = async () => {
+  if (import.meta.env.PROD) return [];
   const response = await fetch(new URL('provider-plugins/index.json', document.baseURI));
   if (!response.ok) throw new Error('Default plugin distribution is unavailable');
   const index = await response.json();
