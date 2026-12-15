@@ -84,6 +84,11 @@ export function pluginCapabilityErrors(manifest: unknown): string[] {
     if (!capabilityIdValid(c.id) || ids.has(c.id)) errors.push('Invalid or duplicate capability id');
     ids.add(c.id);
     if (c.capability !== undefined && (typeof c.capability !== 'string' || !c.capability.trim())) errors.push('Invalid capability identifier');
+    if (c.capability === 'audio.stemSeparation') {
+      if (!c.modelId || c.inputs?.length !== 1 || c.inputs[0]?.type !== 'audio' || !c.inputs[0].required || c.inputs[0].multiple
+        || c.outputs?.length !== 1 || c.outputs[0]?.id !== 'stems' || c.outputs[0].type !== 'audio' || !c.outputs[0].required || !c.outputs[0].multiple)
+        errors.push('Stem separation requires a model, one audio input and multiple audio outputs named stems');
+    }
     if (c.capability === 'image.layerDecomposition') {
       if (typeof c.modelId !== 'string' || !c.modelId.trim()) errors.push('Layer decomposition requires a modelId');
       if (!Array.isArray(c.inputs) || c.inputs.length !== 1 || c.inputs[0]?.type !== 'image' || !c.inputs[0].required || c.inputs[0].multiple)

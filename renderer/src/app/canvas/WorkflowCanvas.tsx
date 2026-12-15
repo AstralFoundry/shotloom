@@ -601,7 +601,6 @@ const CanvasNode = memo(function CanvasNode({ data, selected, dragging }: NodePr
           keepAspectRatio={item.type === "threeDDirector"}
           minHeight={minimum.height}
           minWidth={minimum.width}
-          maxHeight={item.type === "clipStudio" ? dimensions.height : Number.MAX_VALUE}
           onResize={onResize}
           onResizeEnd={onResizeEnd}
         />

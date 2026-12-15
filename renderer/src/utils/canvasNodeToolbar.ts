@@ -60,9 +60,11 @@ export const NODE_TOOLBAR_TOOLS: Record<NodeToolbarScope, NodeToolDefinition[]> 
     { id: "history", label: t("imageHistory.tool.label"), icon: "clock", interaction: "opens_dialog" },
   ],
   audio: [
+    { id: "audio-stems", label: t("stems.title"), icon: "waveform", interaction: "opens_dialog" },
     { id: "collect-asset", label: t("assets.collection.collect"), icon: "archive", interaction: "opens_panel" },
   ],
   video: [
+    { id: "audio-stems", label: t("stems.title"), icon: "waveform", interaction: "opens_dialog" },
     { id: "video-reverse-prompt", label: t("videoReverse.label"), icon: "scan-text", interaction: "side_effect" },
     { id: "collect-asset", label: t("assets.collection.collect"), icon: "archive", interaction: "opens_panel" },
     { id: "clip", label: t("ui.videoEditorActions.text.801f1d23"), icon: "scissors", interaction: "side_effect" },
@@ -80,8 +82,8 @@ export function nodeToolbarTools(scope: NodeToolbarScope): NodeToolDefinition[] 
 export const NODE_TOOLBAR_DEFAULT_PINNED: Record<NodeToolbarScope, string[]> = {
   text: ["copy-text", "collect-asset", "mention-node", "expand-text"],
   image: ["crop", "annotate", "split-grid", "image-layers", "ai-layers", "watermark", "angle", "lighting", "mask-edit", "emotion", "reverse-prompt", "history", "collect-asset"],
-  audio: ["collect-asset"],
-  video: ["clip", "video-reverse-prompt", "extract-frame", "extract-audio", "collect-asset"],
+  audio: ["audio-stems", "collect-asset"],
+  video: ["clip", "video-reverse-prompt", "extract-frame", "extract-audio", "audio-stems", "collect-asset"],
 };
 
 export const CANVAS_TOOLBAR_LAYOUT_VERSION = 1;

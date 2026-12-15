@@ -105,6 +105,31 @@ async function splitLayers(contract, context) {
 }
 export async function submit(input, context) {
   const contract = input.processingContract;
+  if (contract.capability.operation === 'starrouter.audio.stems') {
+    const source = contract.inputs.source[0];
+    let url = source.url;
+    if (source.filePath) {
+      const mime = { '.wav': 'wav', '.mp3': 'mpeg' }[extname(source.filePath).toLowerCase()];
+      const info = await stat(source.filePath);
+      if (!mime || !info.isFile() || !info.size || info.size > 90000000) throw new Error('Use WAV or MP3 up to 90 MB');
+      url = `data:audio/${mime};base64,${(await readFile(source.filePath)).toString('base64')}`;
+    } else if (!/^https?:\/\//i.test(url)) throw new Error('Invalid audio URL');
+    const format = contract.parameters.output_format || 'wav';
+    const response = await request(context, contract.operation.mode.endpoint.path, {
+      model: contract.capability.modelId, output_format: format, content: [
+        { type: 'text', text: contract.parameters.prompt?.trim() || '所有人声一轨，背景音乐一轨，所有音效一轨。' },
+        { type: 'audio_url', audio_url: { url }, role: 'separate_audio' },
+      ],
+    });
+    const tracks = response.content?.audios;
+    if (!Array.isArray(tracks) || !tracks.length) throw new Error('No audio stems returned');
+    const stems = tracks.map(track => {
+      if (!/^https?:\/\//i.test(track?.url)) throw new Error('Missing audio stem URL');
+      return { url: track.url, mimeType: (response.output_format || format) === 'wav' ? 'audio/wav' : 'audio/mpeg',
+        metadata: { stem: { type: track.type, description: track.description, name: track.name } } };
+    });
+    return { status: 'completed', result: { outputs: { stems } } };
+  }
   if (contract.capability.operation === 'starrouter.processing.seedream-layers') return splitLayers(contract, context);
   if (contract.capability.id !== 'video-upscale') throw new Error('Unknown Starrouter processing capability');
   const input_video = await inputVideo(contract.inputs.source[0]);

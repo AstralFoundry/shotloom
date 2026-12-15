@@ -9,7 +9,7 @@ import { registerImportedMaterial } from "../../../store/assetStore.ts";
 import { addCanvasEdge } from "../../../store/canvasGraphStore.ts";
 import { canvasNodeDimensions } from "../../../services/agentLayoutService";
 import { store, touchProject } from "../../../store/projectStore.ts";
-import { createVideoEditorProject, appendEditorMediaAsset } from "../../../utils/videoEditorProject.ts";
+import { createVideoEditorProject, appendEditorMediaAsset, addEditorTrack } from "../../../utils/videoEditorProject.ts";
 import { showToast } from "../../../store/notificationStore";
 
 let videoEditorOpener: ((id: string, expanded: boolean, intent?: VideoEditorIntent) => void) | null = null;
@@ -183,6 +183,78 @@ function videoExportPosition(
 const creatingClipNodes = new Set<string>();
 
 /** Resolve and read the selected output before mutating the canvas. No empty node on failure. */
+export async function createStemClip(sectionId: string) {
+  if (creatingClipNodes.has(sectionId)) return;
+  creatingClipNodes.add(sectionId);
+  const owner = store.project;
+  try {
+    const section = owner.nodes.find((item: any) => item.id === sectionId && !item.archived);
+    const task = owner.tasks.find((item: any) => item.id === section?.stemTaskId && item.layerSectionId === sectionId);
+    const inputs = task?.requestPayload?.processingContract?.inputs;
+    const source = Object.values(inputs || {}).flat()[0] as { type: string; nodeId: string; filePath: string } | undefined;
+    const ids: string[] = owner.nodes.filter((item: any) => !item.archived && item.canvasSectionId === sectionId
+      && item.audioStem?.group === task?.id).map((item: any) => item.id);
+    if (!section || !source || !ids.length) throw new Error(t('stems.changed'));
+    if (source.type === 'video') ids.unshift(source.nodeId);
+    const assets = await Promise.all(ids.map(async id => {
+      const candidate = editorCanvasCandidate(id);
+      if (!candidate || (id === source.nodeId && candidate.sourceFile !== source.filePath)) throw new Error(t('stems.changed'));
+      const asset = await resolveEditorMediaAsset(candidate);
+      await buildAssetPayload(asset);
+      return asset;
+    }));
+    if (store.project !== owner || !owner.nodes.includes(section) || section.archived ||
+      ids.some((id, index) => editorCanvasCandidate(id)?.sourceFile !== assets[index]?.sourceFile)) throw new Error(t('stems.changed'));
+    let timeline = createVideoEditorProject({ width: assets[0]?.width || 1920, height: assets[0]?.height || 1080 });
+    const links = assets.map((asset, index) => {
+      const added = appendEditorMediaAsset(timeline, asset);
+      if (!added.added) throw new Error(t('stems.changed'));
+      timeline = added.project;
+      const track = timeline.tracks.find(row => row.clips.some(clip => clip.id === added.clipId))!;
+      const clip = track.clips.find(item => item.id === added.clipId)!;
+      const edgeId = uid();
+      clip.sourceConnectionId = edgeId;
+      clip.timelineStart = 0;
+      if (asset.type === 'video') {
+        clip.volume = 0;
+        clip.muted = true;
+      } else {
+        const title = owner.nodes.find((item: any) => item.id === ids[index])?.title || asset.name;
+        if (track.clips.length === 1) track.name = title;
+        else {
+          track.clips = track.clips.filter(item => item !== clip);
+          timeline = addEditorTrack(timeline, 'audio', title);
+          timeline.tracks.at(-1)!.clips.push(clip);
+        }
+      }
+      return { sourceId: ids[index]!, edgeId, assetId: asset.id, clipId: clip.id };
+    });
+    timeline.tracks = timeline.tracks.filter(track => track.clips.length);
+    recordCanvasHistory(t('stems.edit'));
+    const node = addNode('clipStudio');
+    Object.assign(node, videoExportPosition(section, canvasNodeDimensions(node), node.id), {
+      title: t('stems.title'), videoEditProject: timeline,
+    });
+    node.clipSources = links.map(link => {
+      const result = addCanvasEdge(owner, link.sourceId, node.id, { id: link.edgeId, touch: false,
+        edge: { data: { skipTaskInput: true, derivation: 'clip-source', assetId: link.assetId, clipIds: [link.clipId] } } });
+      if (!result.ok) {
+        owner.edges = owner.edges.filter((edge: { target: string }) => edge.target !== node.id);
+        owner.nodes = owner.nodes.filter((item: { id: string }) => item.id !== node.id);
+        setSelectedNodeIds([sectionId]);
+        touchProject();
+        throw new Error(result.error);
+      }
+      return { edge: result.edge, assetId: link.assetId, state: 'connected', used: true };
+    });
+    touchProject();
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : t('stems.changed'));
+  } finally {
+    creatingClipNodes.delete(sectionId);
+  }
+}
+
 export async function createClipNode(sourceId: string) {
   if (creatingClipNodes.has(sourceId)) return;
   creatingClipNodes.add(sourceId);

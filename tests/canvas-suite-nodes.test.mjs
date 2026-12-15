@@ -5,6 +5,16 @@ import { createRendererEnv } from './helpers/rendererSsr.mjs';
 const env = await createRendererEnv({ storage: new Map(), withWindow: true });
 after(() => env.dispose());
 
+test('剪辑节点默认跟随轨道数，手动调整后保留高度且至少显示一轨', async () => {
+  const { canvasNodeDimensions } = await env.load('domain/graph/CanvasNodeDimensions');
+  const node = { type: 'clipStudio', videoEditProject: { tracks: [{}, {}, {}] } };
+  assert.equal(canvasNodeDimensions(node).height, 310);
+  const manual = { ...node, canvasSizeManuallySet: true };
+  for (const canvasHeight of [600, 210, 100]) {
+    assert.equal(canvasNodeDimensions({ ...manual, canvasHeight }).height, Math.max(150, canvasHeight));
+  }
+});
+
 test('批量创作表是独立画布节点，尺寸与默认数据可持久化', async () => {
   const { NodeType, CANVAS_NODE_TYPES, UTILITY_NODE_TYPES } = await env.load('domain/graph/NodeType');
   const { canvasNodeDimensions } = await env.load('domain/graph/CanvasNodeDimensions');

@@ -61,9 +61,15 @@ export function nodeCapabilityMedia(node: Record<string, any>, project?: any): C
   return { nodeId: node.id, mediaId: String(media.materialId || media.id || filePath || url), type, filePath, url };
 }
 
+export function acceptsProcessingInput(capability: PluginCapability, type: string, media: CapabilityInput | null) {
+  return media?.type === type || (capability.capability === 'audio.stemSeparation' && type === 'audio'
+    && media?.type === 'video' && Boolean(media.filePath));
+}
+
 export function capabilitiesForNode(node: Record<string, any>, project?: any, surface: 'toolbar' | 'contextMenu' = 'toolbar') {
   const media = nodeCapabilityMedia(node, project);
-  return media ? registeredCapabilities().filter(c => c.capability.surfaces.includes(surface) && c.capability.inputs.some(slot => slot.type === media.type)) : [];
+  return media ? registeredCapabilities().filter(entry => entry.capability.surfaces.includes(surface)
+    && entry.capability.inputs.some(slot => acceptsProcessingInput(entry.capability, slot.type, media))) : [];
 }
 
 /** Preparation reports correctable facts; it never submits or creates canvas data. */
@@ -89,7 +95,7 @@ export function preparePluginAction({ key, connectionId, inputs, parameters = {}
     for (const id of ids) {
       const node = project.nodes.find((n: any) => n.id === id);
       const media = node && nodeCapabilityMedia(node, project);
-      if (!media || media.type !== slot.type) errors.push(`Unavailable ${slot.type} input: ${slot.label} (${id})`);
+      if (!media || node.archived || !acceptsProcessingInput(capability, slot.type, media)) errors.push(`Unavailable ${slot.type} input: ${slot.label} (${id})`);
       else bound[slot.id]!.push(media);
     }
   }

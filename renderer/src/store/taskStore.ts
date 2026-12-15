@@ -564,13 +564,16 @@ export async function startPluginProcessingTask(node: AnyRecord, processingContr
     requestPayload, processingNodeSnapshot: JSON.parse(JSON.stringify(node)), submissionId, requestFingerprint: fingerprint,
     status: 'running', progress: 0, timeoutMs: DEFAULT_GENERATION_TIMEOUT_MS, attempt: 1, startedAt: now, createdAt: now, error: '' };
   node.status = 'running';
-  if (processingContract.capability.capability === 'image.layerDecomposition') {
+  const stems = processingContract.capability.capability === 'audio.stemSeparation';
+  if (stems || processingContract.capability.capability === 'image.layerDecomposition') {
     const source = project.nodes.find((item: AnyRecord) => item.id === task.sourceNodeIds[0]);
     if (!source || source.archived) throw new Error(t('imageEdit.error.source'));
-    recordCanvasHistory(t('layers.ai'));
-    const image = defaultCanvasNodeDimensions('imageGeneration');
+    const label = t(stems ? 'stems.title' : 'layers.ai');
+    recordCanvasHistory(label);
+    const output = defaultCanvasNodeDimensions(stems ? 'audioGeneration' : 'imageGeneration');
     const left = Number(source.x || 0) + canvasNodeDimensions(source).width + 96;
-    const width = image.width * 2 + 96;
+    const width = stems ? output.width + 64 : output.width * 2 + 96;
+    const height = stems ? 420 : output.height + 88;
     let top = Number(source.y || 0);
     for (const other of [...project.nodes].sort((first, second) => Number(first.y) - Number(second.y))) {
       if (other.archived) continue;
@@ -578,12 +581,13 @@ export async function startPluginProcessingTask(node: AnyRecord, processingContr
       const otherLeft = Number(other.x || 0);
       const otherTop = Number(other.y || 0);
       if (otherLeft + size.width > left && otherLeft < left + width && otherTop + size.height + 64 > top
-        && otherTop < top + image.height + 88) top = otherTop + size.height + 64;
+        && otherTop < top + height) top = otherTop + size.height + 64;
     }
     task.layerSectionId = uid();
     project.nodes.push({
-      id: task.layerSectionId, type: 'canvasSection', title: `${t('layers.ai')} · ${node.title}`,
-      x: left, y: top, canvasWidth: width, canvasHeight: image.height + 88,
+      id: task.layerSectionId, type: 'canvasSection', title: `${label} · ${node.title}`,
+      x: left, y: top, canvasWidth: width, canvasHeight: height,
+      ...(stems && { stemTaskId: task.id }),
       canvasSectionAutoLayout: true, layerTaskId: task.id, createdAt: now,
     });
   }

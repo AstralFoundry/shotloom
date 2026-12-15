@@ -90,6 +90,7 @@ test('manual update adds HappyWan without reviving removed models or losing sett
     const next = structuredClone(packages.find(item => item.manifest.id === 'vendor.starrouter').manifest);
     delete next.runtime;
     delete next.capabilities;
+    next.defaultConnections[0].models = next.defaultConnections[0].models.filter(model => Object.keys(model.protocolModes).length);
     for (const model of next.defaultConnections[0].models) delete model.processingModes;
     const previous = structuredClone(next);
     previous.version = '1.0.1';
@@ -197,7 +198,7 @@ test('plugin center presents vendors, media types, model and tool counts without
     const { ProviderPluginsPanel } = await env.load('app/views/ProviderPluginsPanel.tsx');
     const html = renderToStaticMarkup(createElement(ProviderPluginsPanel, { standalone: true }));
     assert.match(html, /StarRouter/);
-    assert.match(html, /22 个模型/);
+    assert.match(html, /23 个模型/);
     assert.match(html, /1 个工具/);
     assert.doesNotMatch(html, /协议插件|文本协议|provider-plugin-sections/);
   } finally { await env.dispose(); }

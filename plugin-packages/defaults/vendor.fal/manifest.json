@@ -3,13 +3,25 @@
   "kind": "vendor",
   "id": "vendor.fal",
   "name": "fal.ai",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "shotloom": ">=0.9.2, <1.0.0",
   "iconId": "fal",
   "description": "fal.ai 厂商插件，统一提供模型和画布工具，共用连接与 API Key。",
   "engine": "declarative",
   "runtime": { "entry": "runtime/index.mjs" },
   "protocols": [
+    { "id": "fal.seed.stems", "mode": {
+      "id": "seed-stems", "label": "Seed Audio 1.5", "params": [], "isAsync": true,
+      "endpoint": { "method": "POST", "path": "/bytedance/seed-audio-1.5/stem-separation", "scope": "root" },
+      "taskEndpoint": { "method": "GET", "path": "/bytedance/seed-audio-1.5/requests/{taskId}/status", "scope": "root" },
+      "taskIdPath": "request_id", "statusPath": "status"
+    } },
+    { "id": "fal.sam.stems", "mode": {
+      "id": "sam-stems", "label": "SAM Audio", "params": [], "isAsync": true,
+      "endpoint": { "method": "POST", "path": "/fal-ai/sam-audio/separate", "scope": "root" },
+      "taskEndpoint": { "method": "GET", "path": "/fal-ai/sam-audio/requests/{taskId}/status", "scope": "root" },
+      "taskIdPath": "request_id", "statusPath": "status"
+    } },
     { "id": "fal.qwen.layers", "mode": {
       "id": "qwen-layered", "label": "Qwen Image Layered", "isAsync": true,
       "endpoint": { "method": "POST", "path": "/fal-ai/qwen-image-layered", "scope": "root" },
@@ -229,6 +241,34 @@
       "pluginId": "vendor.fal",
       "models": [
         {
+          "id": "fal-seed-audio-15", "name": "Seed Audio 1.5", "upstreamModel": "bytedance/seed-audio-1.5/stem-separation",
+          "type": "audioGeneration", "enabled": true, "protocolModes": {}, "modes": [],
+          "processingModes": [{
+            "id": "seed-stems", "capability": "audio.stemSeparation", "operation": "fal.seed.stems",
+            "description": "留空分离人声、背景音乐和音效。支持 2–360 秒，最大 90 MB。", "descriptionKey": "stems.seed",
+            "inputs": [{ "id": "source", "type": "audio", "label": "音源", "labelKey": "stems.source", "required": true }],
+            "outputs": [{ "id": "stems", "type": "audio", "label": "音轨", "labelKey": "stems.tracks", "required": true, "multiple": true }],
+            "parameters": [
+              { "id": "prompt", "type": "string", "label": "分轨要求", "labelKey": "stems.prompt" },
+              { "id": "output_format", "type": "string", "label": "输出格式", "labelKey": "stems.format", "enum": ["wav","mp3"], "default": "wav" }
+            ], "surfaces": ["toolbar","contextMenu"]
+          }]
+        },
+        {
+          "id": "fal-sam-audio", "name": "SAM Audio", "upstreamModel": "fal-ai/sam-audio/separate",
+          "type": "audioGeneration", "enabled": true, "protocolModes": {}, "modes": [],
+          "processingModes": [{
+            "id": "sam-stems", "capability": "audio.stemSeparation", "operation": "fal.sam.stems",
+            "description": "描述要单独提取的声音，例如雨声。其余声音会另存一轨。", "descriptionKey": "stems.sam",
+            "inputs": [{ "id": "source", "type": "audio", "label": "音源", "labelKey": "stems.source", "required": true }],
+            "outputs": [{ "id": "stems", "type": "audio", "label": "音轨", "labelKey": "stems.tracks", "required": true, "multiple": true }],
+            "parameters": [
+              { "id": "prompt", "type": "string", "label": "目标声音", "labelKey": "stems.target", "required": true },
+              { "id": "output_format", "type": "string", "label": "输出格式", "labelKey": "stems.format", "enum": ["wav","mp3"], "default": "wav" }
+            ], "surfaces": ["toolbar","contextMenu"]
+          }]
+        },
+        {
           "id": "fal-qwen-layered", "name": "Qwen Image Layered", "upstreamModel": "fal-ai/qwen-image-layered",
           "type": "imageGeneration", "enabled": true, "protocolModes": {}, "modes": [],
           "processingModes": [{
@@ -404,6 +444,9 @@
     "defaultLocale": "zh-CN",
     "messages": {
       "zh-CN": {
+        "stems.seed": "留空分离人声、背景音乐和音效。支持 2–360 秒，最大 90 MB。",
+        "stems.sam": "描述要单独提取的声音，例如雨声。其余声音会另存一轨。",
+        "stems.source": "音源", "stems.tracks": "音轨", "stems.prompt": "分轨要求", "stems.format": "输出格式", "stems.target": "目标声音",
         "layers.qwen": "将图片拆成透明图层，可指定层数。图片描述用于说明原图内容。",
         "layers.seedream": "生成底图和可独立编辑的图层。留空时自动拆分主要元素。",
         "layers.source": "原图",
@@ -421,6 +464,9 @@
         "plugins.provider.fal": "fal.ai 图片与视频队列任务"
       },
       "en-US": {
+        "stems.seed": "Leave blank for vocals, music and effects. 2–360 seconds, up to 90 MB.",
+        "stems.sam": "Describe the sound to isolate, e.g. rain. Other sounds are saved separately.",
+        "stems.source": "Source", "stems.tracks": "Tracks", "stems.prompt": "Instructions", "stems.format": "Format", "stems.target": "Target sound",
         "layers.qwen": "Generate transparent layers. Choose the count and optionally caption the source image.",
         "layers.seedream": "Generate a base image and editable layers. Leave the prompt blank for automatic separation.",
         "layers.source": "Source image",

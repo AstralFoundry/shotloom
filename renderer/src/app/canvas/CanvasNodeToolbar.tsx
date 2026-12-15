@@ -612,6 +612,11 @@ export function CanvasNodeToolbar({
             { id: "frame-last", label: t("ui.CanvasNodeToolbar.label.35b12241"), icon: "camera", onSelect: () => captureFrame('last') },
           ],
         };
+      case "audio-stems":
+        return desktopBridge() && localMediaPath ? {
+          title: t('stems.title'), disabled: isLocalVideo && !canExtractAudio,
+          onClick: () => setPluginActionKey('audio-stems'),
+        } : null;
       case "extract-audio":
         return {
           title: audioSplitRunning

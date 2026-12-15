@@ -28,7 +28,7 @@ test('StarRouter 网络错误保留阶段和错误码，不泄露凭据或重发
   assert.equal(network.mock.callCount(), 2);
 });
 
-for (const capability of modelProcessingCapabilities(starRouter)) {
+for (const capability of modelProcessingCapabilities(starRouter).filter(item => item.capability === 'image.layerDecomposition')) {
   test(`StarRouter ${capability.name} 单图拆层、保留坐标并拒绝普通生图`, async context => {
     const local = capability.id === 'seedream-pro-layers';
     const source = local ? { filePath: 'plugin-packages/vendor.starrouter/icon.png' } : { url: 'https://example.com/input.png' };
@@ -65,7 +65,7 @@ for (const capability of modelProcessingCapabilities(starRouter)) {
 test('拆层要求明确的模型标识、单图输入、命名多图输出', () => {
   assert.deepEqual(pluginCapabilityErrors(manifest), []);
   const invalid = structuredClone(manifest);
-  const model = invalid.defaultConnections[0].models.find(item => item.processingModes);
+  const model = invalid.defaultConnections[0].models.find(item => item.processingModes?.[0]?.capability === 'image.layerDecomposition');
   const capability = model.processingModes[0];
   delete model.upstreamModel;
   delete model.id;
@@ -103,7 +103,7 @@ test('模型开关按连接控制拆层，不把仅拆层模型注册为普通�
   assert.ok(!layers().some(entry => entry.modelId === pro));
 });
 
-for (const capability of modelProcessingCapabilities(manifest)) test(`${capability.name} 按提交模型轮询并独立归档`, async context => {
+for (const capability of modelProcessingCapabilities(manifest).filter(item => item.capability === 'image.layerDecomposition')) test(`${capability.name} 按提交模型轮询并独立归档`, async context => {
   const env = await createRendererEnv({ storage: new Map(), withWindow: true });
   context.after(() => env.dispose());
   const { store } = await env.load('store/projectStore');

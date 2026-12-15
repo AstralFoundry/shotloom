@@ -165,7 +165,8 @@ export async function archiveGeneratedOutput({ project, node, task, output }: {
   const sourceNode = processing ? project.nodes.find((n: AnyRecord) => n.id === sourceNodeIds[0]) : undefined;
   const attachResults = processing && sourceNodeIds.length > 0;
   const splitLayers = processing?.capability?.capability === 'image.layerDecomposition';
-  const section = splitLayers && task.layerSectionId && project.nodes.find((item: AnyRecord) =>
+  const stems = processing?.capability?.capability === 'audio.stemSeparation';
+  const section = (splitLayers || stems) && task.layerSectionId && project.nodes.find((item: AnyRecord) =>
     item.type === 'canvasSection' && item.id === task.layerSectionId && !item.archived);
   if (attachResults) recordCanvasHistory(node.title);
 
@@ -182,8 +183,17 @@ export async function archiveGeneratedOutput({ project, node, task, output }: {
       const dimensions = defaultCanvasNodeDimensions(type);
       const layer = splitLayers ? material.metadata?.layer : undefined;
       const layerName = typeof layer?.name === 'string' ? layer.name.trim() : '';
+      const stem = material.metadata?.stem;
+      const stemNames = new Map([['speaker', t('stems.voice')], ['bgm', t('stems.music')], ['sfx', t('stems.effects')],
+        ['target', t('stems.target')], ['residual', t('stems.rest')]]);
+      const stemName = stemNames.get(stem?.type) || stem?.name || stem?.type || t('stems.track');
       const result = { id: `plugin-result:${task.id}:${index}`, type,
         title: material.name, x: Number(sourceNode?.x || node.x || 0) + 410, y: Number(sourceNode?.y || node.y || 0) + index * 300,
+        ...(stems && {
+          canvasSectionId: section?.id ?? null,
+          title: `${index + 1} · ${stemName}`, titleOverride: `${index + 1} · ${stemName}`,
+          audioStem: { ...stem, group: task.id, index, modelId: processing.capability.modelId },
+        }),
         ...(splitLayers && {
           canvasSectionId: section?.id ?? null,
           title: layerName || `${t('layers.ai')} ${index + 1}`,
@@ -197,7 +207,7 @@ export async function archiveGeneratedOutput({ project, node, task, output }: {
         createdAt: new Date().toISOString() };
       project.nodes.push(result);
       for (const sourceId of sourceNodeIds) project.edges.push({ id: `plugin-output:${task.id}:${index}:${sourceId}`, source: sourceId, target: result.id, kind: 'reference',
-        ...(splitLayers && { kind: 'derived-output', data: { skipTaskInput: true, derivation: 'image-layer' } }) });
+        ...((splitLayers || stems) && { kind: 'derived-output', data: { skipTaskInput: true, derivation: stems ? 'audio-stem' : 'image-layer' } }) });
       resultNodes.push(result);
     }
     node.selectedOutputNodeId = `material:${material.id}`;

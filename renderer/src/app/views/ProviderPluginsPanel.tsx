@@ -197,6 +197,7 @@ export function ProviderPluginsPanel({ standalone = false }: { standalone?: bool
           <div className="provider-plugin-model-grid">
           {editing.models?.map((model, i) => <div className="provider-plugin-model-card" key={model.id}>
             <span className="provider-plugin-model-name" title={model.name}>{model.name || t('plugins.newModel')}
+              {model.processingModes?.some(mode => mode.capability === 'audio.stemSeparation') && <small>{t('stems.title')}</small>}
               {model.processingModes?.some(mode => mode.capability === 'image.layerDecomposition') && <small>
                 {[...(model.modes || []).map(mode => mode.label), t('layers.ai')].join(' · ')}
               </small>}

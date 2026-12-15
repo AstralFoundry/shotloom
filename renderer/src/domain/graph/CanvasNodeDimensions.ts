@@ -130,8 +130,12 @@ export function canvasNodeDimensions(node: CanvasSizedNode) {
     return defaults;
   }
   const width = Number.isFinite(storedWidth) && storedWidth > 0 ? storedWidth : defaults.width;
-  return {
-    width,
-    height: node.type === "clipStudio" ? clipNodeHeight(node.videoEditProject) : Number.isFinite(storedHeight) && storedHeight > 0 ? storedHeight : defaults.height,
-  };
+  const hasHeight = Number.isFinite(storedHeight) && storedHeight > 0;
+  if (node.type === "clipStudio") {
+    const height = node.canvasSizeManuallySet && hasHeight
+      ? Math.max(typeDefaults.height, storedHeight)
+      : clipNodeHeight(node.videoEditProject);
+    return { width, height };
+  }
+  return { width, height: hasHeight ? storedHeight : defaults.height };
 }

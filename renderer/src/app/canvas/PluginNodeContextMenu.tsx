@@ -12,9 +12,10 @@ export function PluginNodeContextMenu({ nodeId, x, y, onClose }: {
   const [key, setKey] = useState('');
   const node = store.project.nodes.find((n: any) => n.id === nodeId);
   const capabilities = node ? capabilitiesForNode(node, store.project, 'contextMenu') : [];
-  const items = capabilities.filter(entry => entry.capability.capability !== 'image.layerDecomposition')
+  const items = capabilities.filter(entry => entry.capability.capability !== 'image.layerDecomposition' && entry.capability.capability !== 'audio.stemSeparation')
     .map(entry => ({ key: entry.key, label: `${entry.capability.name} · ${entry.pluginName}` }));
-  if (items.length < capabilities.length) items.unshift({ key: 'ai-layers', label: t('layers.ai') });
+  if (capabilities.some(entry => entry.capability.capability === 'image.layerDecomposition')) items.unshift({ key: 'ai-layers', label: t('layers.ai') });
+  if (capabilities.some(entry => entry.capability.capability === 'audio.stemSeparation')) items.unshift({ key: 'audio-stems', label: t('stems.title') });
   useEffect(() => {
     if (key) return;
     const close = () => onClose();

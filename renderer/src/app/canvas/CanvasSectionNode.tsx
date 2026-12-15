@@ -9,6 +9,7 @@ import type { WorkflowNodeActions, WorkflowNodeData } from './WorkflowCanvas';
 import { canvasSectionMembers } from '../../domain/graph/CanvasSections.ts';
 import { canvasNodeDimensions } from '../../domain/graph/CanvasNodeDimensions.ts';
 import { IconSymbol } from '../components/IconSymbol';
+import { createStemClip } from '../adapters/canvas/videoEditorActions';
 
 export type SectionDragFeedback = 'join' | 'inside' | 'leave' | 'joined';
 export const CanvasSectionNodesContext = createContext<WorkflowNodeData[]>([]);
@@ -21,7 +22,8 @@ function LayerTaskStatus({ taskId, sectionId }: { taskId: string; sectionId: str
   const busy = isActiveTaskStatus(task.status);
   return <div className="canvas-layer-task-status" role="status">
     {busy && <Spin size="large" />}
-    <strong>{task.status === 'running' ? t('layers.processing') : statusLabel(task.status)}</strong>
+    <strong>{task.status === 'running' ? t(task.requestPayload?.processingContract?.capability?.capability === 'audio.stemSeparation'
+      ? 'stems.processing' : 'layers.processing') : statusLabel(task.status)}</strong>
     {busy && task.progress > 0 && task.progress < 100 && <span>{task.progress}%</span>}
     {!busy && task.error && <span>{String(task.error)}</span>}
   </div>;
@@ -74,6 +76,10 @@ export function CanvasSectionNode({ node, selected, dragging, actions }: {
             if (event.key === 'Escape') { setTitle(node.title || ''); setEditing(false); }
           }} /> : <span className="canvas-section-title" title={t('canvas.section.renameHint')}>{node.title || t('canvas.section.default')}</span>}
         <div className="canvas-section-actions nodrag nopan" onDoubleClick={event => event.stopPropagation()}>
+          {node.stemTaskId && members.some(member => member.type === 'audioGeneration') ? (
+            <button type="button" title={t('stems.edit')} aria-label={t('stems.edit')}
+              onClick={() => void createStemClip(node.id)}><IconSymbol name="scissors" /></button>
+          ) : null}
           <button type="button" title={t('canvas.section.arrangeHint')} aria-label={t('canvas.section.arrange')}
             onClick={() => actions.arrangeSection?.(node.id)}><IconSymbol name="grid" /></button>
           <button type="button" title={t('canvas.section.autoArrangeHint')} aria-label={t('canvas.section.autoArrange')} aria-pressed={node.canvasSectionAutoLayout === true}

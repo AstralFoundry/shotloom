@@ -13,6 +13,7 @@ import { crc32, gunzipSync, inflateRawSync } from 'node:zlib';
 import { parse as parseSemver, satisfies as rangeSatisfies, validRange } from 'semver';
 import { withDatabase, transaction } from './db';
 import { errorMessage } from './errors';
+import { captureMediaProcess, createTempDirectory, removeTempDirectory, resolveMediaTool } from './media';
 import { loadCatalog, loadSettings, saveCatalog, saveSettings } from './storage';
 
 /**
@@ -1346,7 +1347,8 @@ export async function callProviderPlugin(env: PluginEnvironment, call: PluginCal
       const items = listField(inputs, text(slot, 'id'));
       if (!items || (field(slot, 'required') === true && !items.length) || (field(slot, 'multiple') !== true && items.length > 1)) throw new Error('Invalid processing input cardinality');
       for (const item of items) {
-        if (field(item, 'type') !== field(slot, 'type') || (!text(item, 'filePath') && !text(item, 'url'))) throw new Error('Invalid processing media input');
+        const videoAudio = field(capability, 'capability') === 'audio.stemSeparation' && field(item, 'type') === 'video' && text(item, 'filePath');
+        if ((!videoAudio && field(item, 'type') !== field(slot, 'type')) || (!text(item, 'filePath') && !text(item, 'url'))) throw new Error('Invalid processing media input');
         if (call.method === 'submit' && text(item, 'filePath') && !isFile(text(item, 'filePath'))) throw new Error('Processing input file is unavailable');
       }
     }
@@ -1418,8 +1420,29 @@ export async function callProviderPlugin(env: PluginEnvironment, call: PluginCal
     child.once('close', (code) => resolve(code));
   });
 
+  let temporaryAudio = '';
   const runWork = async (): Promise<unknown> => {
-    const payload = JSON.stringify({ input: call.input, config });
+    let input = call.input;
+    if (call.method === 'submit' && field(field(processing, 'capability'), 'capability') === 'audio.stemSeparation') {
+      const slot = text(listField(field(processing, 'capability'), 'inputs')?.[0], 'id');
+      const source = listField(field(processing, 'inputs'), slot)?.[0];
+      const path = text(source, 'filePath');
+      if (path && (field(source, 'type') === 'video' || !/\.(wav|mp3)$/i.test(path))) {
+        temporaryAudio = await createTempDirectory('shotloom-stems');
+        const audio = join(temporaryAudio, 'source.mp3');
+        const converted = await captureMediaProcess(await resolveMediaTool('ffmpeg'), [
+          '-nostdin', '-loglevel', 'error', '-protocol_whitelist', 'file', '-i', path,
+          '-map', '0:a:0', '-vn', '-ac', '2', '-c:a', 'libmp3lame', '-b:a', '256k', audio,
+        ]);
+        if (!converted.ok || !isFile(audio)) throw new Error('No readable audio track');
+        if (child.killed) throw new Error('Plugin call cancelled');
+        input = structuredClone(call.input);
+        const prepared = listField(field(field(input, 'processingContract'), 'inputs'), slot)?.[0];
+        if (!isRecord(prepared)) throw new Error('Missing audio input');
+        Object.assign(prepared, { type: 'audio', filePath: audio, url: '' });
+      }
+    }
+    const payload = JSON.stringify({ input, config });
     await new Promise<void>((resolve, reject) => {
       const onError = (error: Error) => reject(error);
       stdin.once('error', onError);
@@ -1481,6 +1504,7 @@ export async function callProviderPlugin(env: PluginEnvironment, call: PluginCal
     if (timeoutHandle) clearTimeout(timeoutHandle);
     if (pendingCalls.get(call.requestId) === cancel) pendingCalls.delete(call.requestId);
     if (child.exitCode === null) child.kill('SIGKILL');
+    if (temporaryAudio) await removeTempDirectory(temporaryAudio);
   }
 
   if (receiptKey !== null) {

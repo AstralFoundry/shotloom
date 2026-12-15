@@ -162,6 +162,8 @@ Then search the marketplace using the official npm source, or install the exact 
 
 ## 画布处理能力 / Canvas processing capabilities
 
+音频分轨模型在 `processingModes` 声明 `audio.stemSeparation`，需要一个必填单音频输入和一个名为 `stems` 的必填多音频输出。桌面宿主在提交前将本地视频的第一条音轨或其他非 WAV、MP3 格式转换成临时 MP3，原始任务仍绑定原素材版本。返回 `result.outputs.stems` 文件数组，`metadata.stem` 可带 `type`、`name` 和 `description`。每条音轨独立归档，组内剪刀按钮可创建对齐的剪辑工程。
+
 图片拆层属于模型，在 `defaultConnections[].models[].processingModes[]` 声明 `capability: "image.layerDecomposition"`，名称和上游标识继承模型的 `name` 和 `upstreamModel`。每项需要包内唯一 `id`、一个必填单图输入和一个名为 `layers` 的必填多图输出。`layerOutput` 可按实际能力标注 `transparency`、`backgroundCompletion`、`metadata`；可调层数、提示词等由 `parameters` 声明。仅拆层模型设置 `protocolModes: {}` 和 `modes: []`，不参与普通生图。工具栏、右键菜单和 Agent 只使用启用了对应模型的连接。顶层 `capabilities` 用于独立工具，旧版任务继续按原契约执行。
 
 按模型返回顺序提供 `result.outputs.layers` 文件数组。每个文件可带 `metadata.layer`，其中 `name`、`description`、`zIndex`、`width`、`height` 和底图像素坐标 `bounds: [left, top, right, bottom]` 均可省略，不用推测缺失值。宿主将它们存入素材和节点 `imageLayer`，同一任务用 `group` 关联，`index` 为返回顺序而非模型层级。示例见 `plugin-packages/defaults/vendor.fal`。
