@@ -29,7 +29,7 @@ try {
     globalName: 'workspaceTest', outfile: join(root, 'workspace.js'),
     define: { 'process.env.NODE_ENV': '"production"' },
     plugins: [{ name: 'workspace-fixture', setup(builder) {
-      builder.onResolve({ filter: /\/(workbenchSurface|creativePluginStore|projectStore|canvasHistoryStore|CreativeBoundary|creativeTasks|creativeMedia)$/ },
+      builder.onResolve({ filter: /\/(workbenchSurface|creativePluginStore|projectStore|canvasHistoryStore|CreativeBoundary|creativeTasks|creativeMedia|creativePluginHost)$/ },
         args => args.importer.endsWith('/CreativeNode.tsx') ? { path: args.path, namespace: 'fixture' } : undefined);
       builder.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({ contents: `
         export const store = window.fixtureStore;
@@ -41,6 +41,7 @@ try {
         export function creativeTask() {}
         export function publishCreativeMedia() {}
         export function publishCreativeGroup() {}
+        export function createCreativeHostSession() { return { storage: {}, media: {}, invoke: async () => { throw new Error('Unavailable') }, dispose: async () => {} }; }
       ` }));
     }}],
   });

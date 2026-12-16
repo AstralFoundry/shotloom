@@ -26,7 +26,7 @@ await mkdir(destination, { recursive: true });
 const output = await realpath(destination);
 if (output === root || output.startsWith(root + sep)) throw new Error('Output must be outside plugin sources');
 const target = join(output, `${manifest.id}-${manifest.version}.slc`);
-const staged = assets ? await stageCreativeAssets(tmpdir(), root, ui)
+const staged = assets ? await stageCreativeAssets(tmpdir(), root, ui, manifest.sdk === 1)
   : manifest.sdk === 1 ? await stageSdkPlugin(tmpdir(), root) : undefined;
 const sizes = await packCreative(staged ?? root, manifest, target).finally(async () => {
   if (staged) await rm(staged, { recursive: true, force: true });

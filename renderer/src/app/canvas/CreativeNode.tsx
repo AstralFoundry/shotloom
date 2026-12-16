@@ -3,6 +3,7 @@ import { Modal } from 'antd';
 import { useWorkbenchSurfaceRoot } from '../layout/workbenchSurface';
 import { creativeNodePlugins, creativePlugins } from '../../store/creativePluginStore';
 import { store } from '../../store/projectStore';
+import { createCreativeHostSession } from '../../services/creativePluginHost';
 import { recordCanvasHistory } from '../../store/canvasHistoryStore';
 import { CreativeBoundary } from './CreativeBoundary';
 import { creativeTask } from './creativeTasks';
@@ -48,6 +49,7 @@ function CreativeFrame({ node, actions, inputRevision, pluginId, workspace, setE
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const port = useRef<MessagePort | null>(null);
+  const session = useRef<ReturnType<typeof createCreativeHostSession> | null>(null);
   const revision = (node.creative as DocumentState).revision;
   const known = useRef(revision);
   useEffect(() => {
@@ -64,7 +66,11 @@ function CreativeFrame({ node, actions, inputRevision, pluginId, workspace, setE
   };
   const entry = resolveEntry();
   const plugin = creativePlugins.records.find(item => item.manifest.id === pluginId && item.enabled);
-  useEffect(() => () => port.current?.close(), []);
+  useEffect(() => () => {
+    port.current?.close();
+    void session.current?.dispose();
+    session.current = null;
+  }, []);
   useEffect(() => { port.current?.postMessage({ event: 'inputs' }); }, [inputRevision]);
   if (!entry || !plugin) return <span role="alert">{pluginId}: {nodeType || 'node'} unavailable</span>;
   const { manifest, digest } = plugin;
@@ -72,6 +78,8 @@ function CreativeFrame({ node, actions, inputRevision, pluginId, workspace, setE
     const target = frame.current?.contentWindow;
     if (!target) return;
     port.current?.close();
+    void session.current?.dispose();
+    session.current = null;
     const { port1, port2 } = new MessageChannel();
     port.current = port1;
     function current(permission?: string) {
@@ -84,7 +92,18 @@ function CreativeFrame({ node, actions, inputRevision, pluginId, workspace, setE
       if (data.schema !== manifest.schema) throw new Error('Incompatible project schema');
       return data;
     }
+    const capabilities = createCreativeHostSession({
+      nodeId: node.id,
+      permissions: manifest.permissions,
+      projectDirectory: () => store.projectDir ?? '',
+      nativeExport: true,
+      assertActive: () => { current(); },
+    });
+    session.current = capabilities;
     async function handle(method: string, payload: Record<string, unknown>) {
+      if (method.startsWith('storage.') || method.startsWith('media.') || method.startsWith('nativeExport.')) {
+        return capabilities.invoke(method, payload);
+      }
       if (method === 'ui.expand' || method === 'ui.close') {
         current();
         if (!manifest.entries.workspace || workspace !== (method === 'ui.close')) throw new Error('Workspace unavailable');

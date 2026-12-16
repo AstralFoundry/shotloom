@@ -19,12 +19,12 @@ async function run() {
   await registry.restore();
   const manifest = JSON.parse(await readFile('creative-plugins/director/manifest.json', 'utf8'));
   const archive = join(__dirname, 'director.slc');
-  await packCreative(await stageCreativeAssets(__dirname, join('renderer/public', manifest.buildAssets), 'creative-plugins/director/ui'), manifest, archive);
+  await packCreative(await stageCreativeAssets(__dirname, join('renderer/public', manifest.buildAssets), 'creative-plugins/director/ui', manifest.sdk === 1), manifest, archive);
   const { digest } = await inspectCreative(archive);
   await registry.install(archive, digest);
   const editor = JSON.parse(await readFile('creative-plugins/editor/manifest.json', 'utf8'));
   const editorArchive = join(__dirname, 'editor.slc');
-  await packCreative(await stageCreativeAssets(__dirname, join('renderer/public', editor.buildAssets), 'creative-plugins/editor/ui'), editor, editorArchive);
+  await packCreative(await stageCreativeAssets(__dirname, join('renderer/public', editor.buildAssets), 'creative-plugins/editor/ui', editor.sdk === 1), editor, editorArchive);
   const editorIndex = await inspectCreative(editorArchive);
   await registry.install(editorArchive, editorIndex.digest);
   const layers = JSON.parse(await readFile('creative-plugins/layers/manifest.json', 'utf8'));
@@ -302,18 +302,30 @@ async function run() {
     document.body.append(root);
     const storage = new Map();
     const noop = () => {};
+    const host = {
+      persistenceKey:'smoke', app:{ locale:'zh-CN', theme:'light' },
+      project:{changed:noop,bindFlush:()=>noop},
+      ui:{notify:noop,requestActivate:noop,requestExpand:noop,requestClose:noop},
+      media:{listIncoming:()=>[]},
+      storage:{get:key=>storage.get(key),set:(key,value)=>storage.set(key,value),delete:key=>storage.delete(key)}
+    };
+    const sdkCalls = [];
+    const invoke = async (method, payload) => {
+      sdkCalls.push(method);
+      if (method === 'storage.get') return host.storage.get(payload.key);
+      if (method === 'storage.set') return host.storage.set(payload.key, payload.value);
+      if (method === 'storage.delete') return host.storage.delete(payload.key);
+      if (method === 'media.listIncoming') return host.media.listIncoming();
+      throw new Error('Unsupported SDK method');
+    };
     const runtime = editorHost.isolatedEditor('shotloom-plugin://${editorIndex.digest}/editor.html', {
-      root, presentation: 'editor', active: true,
-      host: {
-        persistenceKey:'smoke', app:{ locale:'zh-CN', theme:'light' },
-        project:{changed:noop,bindFlush:()=>noop},
-        ui:{notify:noop,requestActivate:noop,requestExpand:noop,requestClose:noop},
-        media:{listIncoming:()=>[]},
-        storage:{get:key=>storage.get(key),set:(key,value)=>storage.set(key,value),delete:key=>storage.delete(key)}
-      },
+      root, presentation: 'editor', active: true, host,
       events:{onState:noop,onStatus:noop,onExportProgress:noop,onError:console.error}
-    });
+    }, invoke);
     await runtime.ready;
+    const projects = await runtime.executeNativeTool('list_projects', {});
+    if (!projects.ok) throw new Error('Editor list_projects failed');
+    if (!sdkCalls.includes('storage.get')) throw new Error('Editor did not use the SDK storage capability');
     const canvas = document.createElement('canvas');
     canvas.width = 640;
     canvas.height = 360;

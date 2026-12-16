@@ -27,7 +27,7 @@ interface Asset { path: string; bytes: number; packed: number; sha256: string }
 interface Index { manifest: CreativeManifest; files: Asset[] }
 const mib = 1024 ** 2;
 const headerSize = 72;
-const permissions = new Set(['assets.read', 'assets.create', 'project.storage', 'agent.tools']);
+const permissions = new Set(['assets.read', 'assets.create', 'project.storage', 'agent.tools', 'native.export']);
 
 function validate(index: Index) {
   const { manifest, files } = index;

@@ -111,6 +111,24 @@ export function connect() {
           load: () => call('project.load'),
           save: (state, revision) => call('project.save', { state, revision }),
         },
+        storage: {
+          get: key => call('storage.get', { key }),
+          set: (key, value) => call('storage.set', { key, value }),
+          delete: key => call('storage.delete', { key }),
+        },
+        media: {
+          listIncoming: () => call('media.listIncoming', {}),
+          read: candidate => call('media.read', { candidate }),
+          fetch: url => call('media.fetch', { url }),
+          saveFile: (filename, bytes) => call('media.saveFile', { filename, bytes }),
+          removeOwned: key => call('media.removeOwned', { key }),
+        },
+        nativeExport: {
+          start: settings => call('nativeExport.start', { settings }),
+          write: (jobId, kind, bytes, position) => call('nativeExport.write', { jobId, kind, bytes, position }),
+          finish: jobId => call('nativeExport.finish', { jobId }),
+          cancel: jobId => call('nativeExport.cancel', { jobId }),
+        },
         assets: {
           inputs: () => call('assets.inputs'),
           publish: async media => call('assets.publish', { image: await mediaUrl(media) }),

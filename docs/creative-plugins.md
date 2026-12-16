@@ -20,7 +20,7 @@ npm run dev
 
 名称以小写字母开头，只能包含小写字母、数字和连字符，最多 64 个字符。已有目录不会被覆盖。`task` 从调色示例复制独立源码；替换 `ui/panel.js` 和 `ui/task.js` 即可更换交互与算法。
 
-编辑 `manifest.json` 声明入口和最小权限，页面、脚本及资源放进 `ui/`。入口路径以 `ui/` 为根。不要手工创建 `ui/sdk.js`，不要放入密钥。发布更新时递增清单 `version`。自定义插件不自动加入内置示例构建或主程序安装包。
+编辑 `manifest.json` 声明入口和最小权限，页面、脚本及资源放进 `ui/`。可用权限为 `assets.read`、`assets.create`、`project.storage`、`agent.tools`、`native.export`。入口路径以 `ui/` 为根。不要手工创建 `ui/sdk.js`，不要放入密钥。发布更新时递增清单 `version`。自定义插件不自动加入内置示例构建或主程序安装包。
 
 ## 隔离开发与调试
 
@@ -83,6 +83,19 @@ const nextRevision = await sdk.project.save({ ...state, selected: inputs[0]?.id 
 参考 `creative-plugins/color`。在 `contributes.contextMenu` 声明右键入口，字段与工具条相同，目标为 `image`、`video` 或 `audio`。可仅注册右键菜单，或与工具条共用同一 HTML。
 
 `assets.create` 允许 `await sdk.assets.publish(blobOrDataUrl)` 创建新素材并返回 `{ nodeId }`。支持 PNG、JPEG、WebP、WAV、MP3、Ogg 音频、WebM 音视频和 MP4 视频。编码后的完整 data URL 上限 128 MiB；宿主校验格式标识，不做转码。
+
+### 节点存储、素材与原生导出
+
+节点和工具条页面通过通用 SDK 使用宿主能力，宿主不需要为每个插件单独编写接口：
+
+| 能力 | 所需权限 | 接口 |
+|---|---|---|
+| 节点键值存储 | `project.storage` | `sdk.storage.get(key)`、`set(key, value)`、`delete(key)`，值按 JSON 持久化 |
+| 读取素材 | `assets.read` | `sdk.media.listIncoming()`、`sdk.media.read(candidate)`，返回字节，不暴露本地路径 |
+| 写入素材 | `assets.create` | `sdk.media.fetch(url)` 下载到工程、`sdk.media.saveFile(filename, bytes)` 保存输出文件 |
+| 原生导出 | `native.export` | `sdk.nativeExport.start(settings)` 取得任务，`write(jobId, 'frame' \| 'audio', bytes, position)`，`finish(jobId)` 返回真实文件回执，`cancel(jobId)` |
+
+每次调用都会重新校验插件权限、当前工程和会话；切换工程、移除节点或停用插件后，旧会话的调用会被拒绝。剪辑插件接入的存储、素材和原生导出都走这组能力，旧宿主没有该通道时退回旧的专用端口。
 
 `sdk.ui.form(root, fields, onChange)` 在插件页面中生成有标签的控件，支持 `text`、`number`、`range`、`checkbox`、`select`。每项需要唯一 `name`，下拉项使用 `options: [{ label, value }]`。
 

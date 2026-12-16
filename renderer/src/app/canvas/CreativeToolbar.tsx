@@ -8,6 +8,7 @@ import { creativePlugins, creativeToolbar } from '../../store/creativePluginStor
 import { subscribeDomain, getDomainRevision } from '../../store/domainReactivity';
 import { store } from '../../store/projectStore';
 import { desktopApi } from '../../services/desktopApi';
+import { createCreativeHostSession } from '../../services/creativePluginHost';
 import { localMediaPath, selectedNodeMedia } from '../../utils/nodeMedia';
 import { useWorkbenchSurfaceRoot } from '../layout/workbenchSurface';
 import { IconSymbol } from '../components/IconSymbol';
@@ -39,11 +40,16 @@ export function CreativeToolbar({ nodeId, scope, path, actions, showLabels, menu
   const panel = tools.find(tool => tool.key === active);
   const surface = useWorkbenchSurfaceRoot();
   const port = useRef<MessagePort | null>(null);
+  const session = useRef<ReturnType<typeof createCreativeHostSession> | null>(null);
   const project = store.project;
   useEffect(() => {
     if (!panel && active) setActive('');
     if (!panel && menuKey) onClose?.();
-    return () => port.current?.close();
+    return () => {
+      port.current?.close();
+      void session.current?.dispose();
+      session.current = null;
+    };
   }, [active, panel?.key, menuKey, path, project]);
 
   useEffect(() => {
@@ -56,20 +62,32 @@ export function CreativeToolbar({ nodeId, scope, path, actions, showLabels, menu
   function connect(frame: HTMLIFrameElement) {
     if (!panel || !frame.contentWindow) return;
     port.current?.close();
+    void session.current?.dispose();
+    session.current = null;
     const { port1, port2 } = new MessageChannel();
     port.current = port1;
     const { plugin, key } = panel;
-    const current = (permission: string) => {
+    const current = (permission?: string) => {
       const node = project.nodes.find((item: { id: string }) => item.id === nodeId);
       if (!frame.isConnected || port.current !== port1 || project !== store.project || ((!node || node.archived) && (scope !== 'canvas' || nodeId)) ||
         (scope === 'canvas' && (store.selectedNodeId || '') !== nodeId) ||
-        localMediaPath(selectedNodeMedia(node)) !== path || !plugin.manifest.permissions.includes(permission) ||
+        localMediaPath(selectedNodeMedia(node)) !== path || (permission && !plugin.manifest.permissions.includes(permission)) ||
         !creativeToolbar(scope, location).some(tool => tool.key === key)) throw new Error('Plugin session unavailable');
       return node;
     };
+    const capabilities = createCreativeHostSession({
+      nodeId,
+      permissions: plugin.manifest.permissions,
+      projectDirectory: () => store.projectDir ?? '',
+      nativeExport: desktopApi.platform !== 'browser',
+      assertActive: () => { if (!current()) throw new Error('Plugin node unavailable'); },
+    });
+    session.current = capabilities;
     port1.onmessage = async ({ data }) => {
       try {
-        if (data.method.startsWith('tasks.')) {
+        if (data.method.startsWith('storage.') || data.method.startsWith('media.') || data.method.startsWith('nativeExport.')) {
+          port1.postMessage({ id: data.id, result: await capabilities.invoke(data.method, data.payload ?? {}) });
+        } else if (data.method.startsWith('tasks.')) {
           current('assets.create');
           port1.postMessage({ id: data.id, result: await creativeTask(plugin, actions, nodeId, data.method, data.payload) });
         } else if (data.method === 'assets.inputs') {

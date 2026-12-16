@@ -1,7 +1,11 @@
 import type { ClipStudioRuntimeController, ClipStudioRuntimeOptions, OpenReelActionCatalog, OpenReelBridgeState } from './runtimeTypes';
 import { postCreativeFrame } from '../../canvas/creativeFrameChannel';
 
-export function isolatedEditor(entry: string, options: ClipStudioRuntimeOptions): ClipStudioRuntimeController {
+export function isolatedEditor(
+  entry: string,
+  options: ClipStudioRuntimeOptions,
+  invoke?: (method: string, payload: Record<string, unknown>) => Promise<unknown>,
+): ClipStudioRuntimeController {
   const { host, events, root } = options;
   const frame = document.createElement('iframe');
   frame.title = 'OpenReel';
@@ -9,6 +13,7 @@ export function isolatedEditor(entry: string, options: ClipStudioRuntimeOptions)
   frame.style.cssText = 'display:block;width:100%;height:100%;border:0';
   root.style.cssText = 'width:100%;height:100%';
   const { port1, port2 } = new MessageChannel();
+  const sdk = new MessageChannel();
   const pending = new Map<number, { resolve(value: unknown): void; reject(error: Error): void }>();
   let sequence = 0;
   let closed = false;
@@ -55,6 +60,13 @@ export function isolatedEditor(entry: string, options: ClipStudioRuntimeOptions)
       port1.postMessage({ id, result: await handler(...args) });
     } catch (cause) { port1.postMessage({ id, error: String(cause) }); }
   };
+  sdk.port1.onmessage = async ({ data }) => {
+    const { id, method, payload } = data ?? {};
+    try {
+      if (!invoke || typeof method !== 'string' || !payload || typeof payload !== 'object') throw new Error('Unsupported SDK method');
+      sdk.port1.postMessage({ id, result: await invoke(method, payload) });
+    } catch (error) { sdk.port1.postMessage({ id, error: String(error) }); }
+  };
   const ready = new Promise<void>((resolve, reject) => {
     const timeout = setTimeout(() => reject(new Error('OpenReel startup timeout')), 30000);
     pending.set(0, {
@@ -68,6 +80,7 @@ export function isolatedEditor(entry: string, options: ClipStudioRuntimeOptions)
         ui: ui.filter(name => methods.has(`ui.${name}`)), nativeExport: Boolean(host.nativeExport),
         presentation: options.presentation, layout: options.layout, active: options.active,
       } }, [port2]);
+      if (invoke) postCreativeFrame(frame, { type: 'shotloom:connect', api: 1, surface: 'node' }, [sdk.port2]);
     };
     frame.src = entry;
     root.append(frame);
@@ -114,6 +127,8 @@ export function isolatedEditor(entry: string, options: ClipStudioRuntimeOptions)
         for (const job of pending.values()) job.reject(new Error('Editor session closed'));
         pending.clear();
         port1.close();
+        sdk.port1.close();
+        sdk.port2.close();
         frame.remove();
       }
     },

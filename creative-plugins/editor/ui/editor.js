@@ -1,4 +1,5 @@
 import { createRuntime } from './embedded-runtime.js';
+import { connect as connectSdk } from './sdk.js';
 
 function connect(event) {
   if (event.source !== parent || event.data?.type !== 'shotloom:editor' || !event.ports[0]) return;
@@ -24,18 +25,17 @@ function connect(event) {
   const root = document.createElement('div');
   root.className = 'clip-studio-root';
   shadowRoot.append(root);
-  const host = {
+  const app = { ...options.app, onChange(listener) { listeners.add(listener); return () => listeners.delete(listener); } };
+  const project = {
+    changed: () => call('project.changed'),
+    bindFlush(flush) { flushers.add(flush); return () => flushers.delete(flush); },
+  };
+  const base = {
     ready: Promise.resolve(),
     persistenceKey: options.persistenceKey,
-    app: { ...options.app, onChange(listener) { listeners.add(listener); return () => listeners.delete(listener); } },
-    project: {
-      changed: () => call('project.changed'),
-      bindFlush(flush) { flushers.add(flush); return () => flushers.delete(flush); },
-    },
-    storage: group('storage', ['get', 'set', 'delete']),
-    media: group('media', ['fetchAgentMedia', 'listIncoming', 'read', 'removeOwned']),
+    app,
+    project,
     ui: group('ui', options.ui),
-    nativeExport: options.nativeExport ? group('nativeExport', ['start', 'write', 'finish', 'cancel']) : undefined,
   };
   const events = group('events', ['onState', 'onError', 'onStatus', 'onExportProgress']);
   let runtime;
@@ -57,7 +57,33 @@ function connect(event) {
       port.postMessage({ id, result: value });
     } catch (cause) { port.postMessage({ id, error: String(cause) }); }
   };
+  // Hosts before the generic SDK capability channel exposed storage and media on the legacy port.
+  function legacyHost() {
+    return {
+      ...base,
+      storage: group('storage', ['get', 'set', 'delete']),
+      media: group('media', ['fetchAgentMedia', 'listIncoming', 'read', 'removeOwned']),
+      nativeExport: options.nativeExport ? group('nativeExport', ['start', 'write', 'finish', 'cancel']) : undefined,
+    };
+  }
+  function sdkHost(sdk) {
+    return {
+      ...base,
+      storage: sdk.storage,
+      media: {
+        fetchAgentMedia: sdk.media.fetch,
+        listIncoming: sdk.media.listIncoming,
+        read: sdk.media.read,
+        removeOwned: sdk.media.removeOwned,
+      },
+      nativeExport: options.nativeExport ? sdk.nativeExport : undefined,
+    };
+  }
   Promise.resolve().then(async () => {
+    const host = await Promise.race([
+      connectSdk().then(sdkHost),
+      new Promise(resolve => setTimeout(() => resolve(legacyHost()), 500)),
+    ]);
     runtime = createRuntime({ ...options, host, root, shadowRoot, events });
     await runtime.ready;
     port.postMessage({ id: 0, result: runtime.getActionCatalog() });
