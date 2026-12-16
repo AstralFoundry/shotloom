@@ -984,6 +984,20 @@ body.annotation-editor-open .screenshots-textarea {
   cursor: grab;
 }
 .clip-studio-drag-overlay:active { cursor: grabbing; }
+/* The unselected clip node is an iframe; cover its visible timeline tracks so
+   selecting and dragging it never depends on the embedded editor's focus or
+   activation state. The mount clip-path keeps this surface below the label,
+   and the top offset leaves the toolbar and ruler directly clickable. */
+.clip-studio-select-overlay {
+  position: absolute;
+  top: var(--clip-node-select-top, 0);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  cursor: grab;
+}
+.clip-studio-select-overlay:active { cursor: grabbing; }
 .work-node-kicker > svg {
   width: var(--canvas-node-icon-size);
   height: var(--canvas-node-icon-size);

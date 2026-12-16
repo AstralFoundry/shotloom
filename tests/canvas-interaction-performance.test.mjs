@@ -437,11 +437,13 @@ test('3D 导演台默认整块可移动，双击后进入场景交互', () => {
   assert.match(directorRaw, /previs-card-preview\.title[\s\S]*?ui\.previsWorld\.open/);
   assert.match(directorStyles, /\.previs-node-drag-handle[\s\S]*?cursor: grab/);
 });
-test('剪辑节点提供可见拖动把手、预览拖动层与选中态删除按钮', () => {
+test('剪辑节点提供可见拖动把手、未选中选择层、预览拖动层与选中态删除按钮', () => {
   assert.match(clipNode, /className="work-node-kicker clip-studio-node-kicker"/);
   assert.match(clipNode, /className="clip-studio-drag-handle"/);
   assert.match(clipNode, /className="clip-studio-delete nodrag"[\s\S]*?actions\.delete\(node\.id\)/);
   assert.match(styles, /\.clip-studio-node-kicker \{[\s\S]*?pointer-events: auto/);
+  assert.match(clipWorkspace, /canvasNode && !expanded && !selected[\s\S]*?className="clip-studio-select-overlay"/);
+  assert.match(styles, /\.clip-studio-select-overlay \{[\s\S]*?cursor: grab/);
   assert.match(clipWorkspace, /className="clip-studio-drag-overlay"/);
   assert.match(styles, /\.clip-studio-drag-overlay \{[\s\S]*?cursor: grab/);
 });

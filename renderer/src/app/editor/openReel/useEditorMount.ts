@@ -105,6 +105,12 @@ export function useEditorMount(surface: HTMLElement | null, nodeId?: string, exp
               : `inset(${floating}px 0 0 0)`,
             zIndex: "2",
           });
+          // The unselected selection surface stays below the canvas toolbar and
+          // ruler so their buttons remain directly clickable in the iframe.
+          mount.style.setProperty(
+            "--clip-node-select-top",
+            `${floating + CLIP_NODE_LAYOUT.toolbar + CLIP_NODE_LAYOUT.ruler}px`,
+          );
         }
         setActive(selected);
       }

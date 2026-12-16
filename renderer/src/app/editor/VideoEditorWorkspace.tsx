@@ -234,8 +234,16 @@ function WorkspaceSession({
       "div.content2": (
         <>
           {/* The plugin runtime is an iframe, so the host cannot receive
-              pointer events from the preview. Keep a drag surface over it so
-              moving a selected clip node does not depend on the tiny label. */}
+              pointer events from the preview. Keep host select/drag surfaces
+              over it so selecting and moving a clip node does not depend on
+              the embedded editor's activation state or the tiny label. */}
+          {canvasNode && !expanded && !selected && (
+            <div
+              className="clip-studio-select-overlay"
+              title={t("ui.ClipStudioNode.dragTitle")}
+              aria-hidden="true"
+            />
+          )}
           {canvasNode && !expanded && selected && (
             <div
               className="clip-studio-drag-overlay"
