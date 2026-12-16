@@ -8,6 +8,7 @@ import { store } from "../../../store/projectStore";
 import { desktopApi } from "../../../services/desktopApi";
 import { creativeBindingEntry, creativeBindingPlugin } from '../../../store/creativePluginStore';
 import { createCreativeHostSession } from '../../../services/creativePluginHost';
+import { registerCreativeSessionFrame } from '../../../services/creativeInvocation';
 import { isolatedEditor } from './isolatedEditor';
 import type { ClipStudioHost, ClipStudioLayout, ClipStudioRuntimeController, ClipStudioRuntimeEvents, ClipStudioRuntimeModule } from "./runtimeTypes";
 
@@ -70,8 +71,10 @@ export function ClipStudioRuntimeHost(props: Props) {
     void (async () => {
       const url = new URL("/openreel/embedded-runtime.js", window.location.href).href;
       const entry = creativeBindingEntry('clipStudio', 'node');
+      const pluginId = creativeBindingPlugin('clipStudio')?.manifest.id;
       const module: ClipStudioRuntimeModule = entry
-        ? { createRuntime: options => isolatedEditor(entry, options, session.invoke) }
+        ? { createRuntime: options => isolatedEditor(entry, options, session.invoke, frame =>
+            pluginId ? registerCreativeSessionFrame(pluginId, props.nodeId, frame) : () => {}) }
         : await import(/* @vite-ignore */ url);
       if (cancelled) return;
       runtime = module.createRuntime({ root, shadowRoot, host, presentation: latest.current.presentation,

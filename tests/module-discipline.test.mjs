@@ -52,7 +52,11 @@ test('vendored 世界引擎的契约只属于宿主适配层', () => {
     stdio: 'pipe',
   });
   const bridge = read('renderer/src/app/adapters/previsBridge.ts');
-  assert.ok(bridge.includes('const PREFIX = "shotloom:previs"'));
+  // The protocol is declared by the plugin manifest; the host keeps only the legacy default.
+  assert.match(bridge, /creativeBindingPlugin\('threeDDirector'\)/);
+  assert.match(bridge, /const legacyWorkspaceProtocol: WorkspaceBridgeProtocol/);
+  assert.match(bridge, /prefix: "shotloom:previs"/);
+  assert.match(bridge, /from ['"]\.\/creativeWorkspaceBridge['"]/);
   assert.match(read('renderer/src/app/canvas/PrevisWorldNode.tsx'), /from "\.\.\/adapters\/previsBridge"/);
 });
 

@@ -1,6 +1,7 @@
 import { desktopApi } from '../services/desktopApi';
 import { reactive } from './domainReactivity';
 import type { WorkspaceBridgeProtocol } from '../../../shared/workspaceCapabilities';
+import { isCreativeAgentToolCatalog, type CreativeAgentToolCatalog } from '../../../shared/creativeAgentTools';
 
 interface NodeContribution { id: string; title: string; entry: string; width?: number; height?: number; agentTools?: string[] }
 export interface CreativePlugin {
@@ -17,6 +18,8 @@ export interface CreativePlugin {
     contributes?: Partial<Record<'toolbar' | 'contextMenu', Array<{ target: string; title: string; entry: string; icon?: string; shortcut?: string; surface?: 'modal' | 'left' | 'right' | 'workspace' }>>> & { nodes?: NodeContribution[] };
     agent?: { skill: string; tools: Record<string, string> };
   };
+  /** Agent tool catalog shipped by the plugin, loaded when the plugin list refreshes. */
+  agentTools?: CreativeAgentToolCatalog;
   digest: string;
   enabled: boolean;
   bytes: number;
@@ -31,6 +34,24 @@ export const creativePlugins = reactive({
 let subscribed = false;
 let revision = 0;
 
+async function withAgentTools(records: CreativePlugin[]): Promise<CreativePlugin[]> {
+  return Promise.all(records.map(async record => {
+    const path = record.manifest?.entries?.agentTools;
+    if (!record.enabled || !path || !record.manifest.permissions?.includes('agent.tools') || !record.digest
+      || !/^[a-z][a-z0-9_-]*(?:\/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)*\.json$/.test(path)) return record;
+    try {
+      const response = await fetch(`shotloom-plugin://${record.digest}/${path}`);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const catalog: unknown = await response.json();
+      if (!isCreativeAgentToolCatalog(catalog)) throw new Error('Invalid Agent tool catalog');
+      return { ...record, agentTools: catalog };
+    } catch {
+      const { agentTools: _invalid, ...rest } = record;
+      return rest;
+    }
+  }));
+}
+
 export async function loadCreativePlugins() {
   const api = desktopApi.creativePlugins;
   if (!api.supported) return;
@@ -41,7 +62,10 @@ export async function loadCreativePlugins() {
       subscribed = true;
     }
     const records = await api.manage('list');
-    if (request === revision && Array.isArray(records)) creativePlugins.records = records;
+    if (request === revision && Array.isArray(records)) {
+      const loaded = await withAgentTools(records);
+      if (request === revision) creativePlugins.records = loaded;
+    }
   } catch (error) {
     if (request === revision) creativePlugins.error = String(error);
   } finally {
@@ -62,7 +86,7 @@ export async function manageCreativePlugin(operation: Operation, id?: string) {
     }
     if (Array.isArray(result)) {
       revision++;
-      creativePlugins.records = result;
+      creativePlugins.records = await withAgentTools(result);
       creativePlugins.ready = true;
     }
   } catch (error) {

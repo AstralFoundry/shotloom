@@ -2,7 +2,7 @@
   "id": "shotloom.director",
   "name": "3D Director",
   "buildAssets": "previs-world-app",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "icon": "icon.svg",
   "api": 1,
   "schema": 1,
@@ -20,7 +20,8 @@
     "styles": "layout.css",
     "node": "card.html",
     "workspace": "index.html",
-    "agent": "agent.html"
+    "agent": "agent.html",
+    "agentTools": "agent-tools.json"
   },
   "workspaceBridge": {
     "prefix": "shotloom:previs",

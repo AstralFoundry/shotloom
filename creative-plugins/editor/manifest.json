@@ -2,7 +2,7 @@
   "id": "shotloom.editor",
   "name": "OpenReel",
   "buildAssets": "openreel",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "icon": "icon.svg",
   "api": 1,
   "schema": 1,
@@ -13,6 +13,7 @@
     "layout": "layout.json",
     "styles": "layout.css",
     "node": "editor.html",
-    "workspace": "editor.html"
+    "workspace": "editor.html",
+    "agentTools": "agent-tools.json"
   }
 }

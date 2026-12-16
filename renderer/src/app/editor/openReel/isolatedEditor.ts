@@ -5,6 +5,7 @@ export function isolatedEditor(
   entry: string,
   options: ClipStudioRuntimeOptions,
   invoke?: (method: string, payload: Record<string, unknown>) => Promise<unknown>,
+  onFrame?: (frame: HTMLIFrameElement) => () => void,
 ): ClipStudioRuntimeController {
   const { host, events, root } = options;
   const frame = document.createElement('iframe');
@@ -12,6 +13,7 @@ export function isolatedEditor(
   frame.sandbox.add('allow-scripts', 'allow-same-origin');
   frame.style.cssText = 'display:block;width:100%;height:100%;border:0';
   root.style.cssText = 'width:100%;height:100%';
+  const unregisterFrame = onFrame?.(frame);
   const { port1, port2 } = new MessageChannel();
   const sdk = new MessageChannel();
   const pending = new Map<number, { resolve(value: unknown): void; reject(error: Error): void }>();
@@ -129,6 +131,7 @@ export function isolatedEditor(
         port1.close();
         sdk.port1.close();
         sdk.port2.close();
+        unregisterFrame?.();
         frame.remove();
       }
     },

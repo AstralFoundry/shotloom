@@ -114,6 +114,9 @@ export type ClipStudioRuntimeEvents = {
   onError: (error: Error) => void;
   onExportProgress: (progress: { phase: string; progress: number }) => void;
 };
+export type EditorAgentHostCall = (method: string, payload: Record<string, unknown>) => Promise<unknown>;
+export type EditorAgentInvocation = { callHost?: EditorAgentHostCall };
+export type EditorAgentToolCatalog = { tools?: Array<Record<string, unknown>> };
 export type ClipStudioRuntimeController = {
   executeNativeTool: (name: string, input: Record<string, unknown>) => Promise<OpenReelNativeToolResult>;
   ready: Promise<void>;
@@ -129,11 +132,13 @@ export type ClipStudioRuntimeController = {
   export: (options?: { format?: "video" | "srt"; settings?: { width?: number; height?: number; fps?: number } }) => Promise<ClipStudioExportResult>;
   cancelExport: () => void;
   getActionCatalog: () => OpenReelActionCatalog;
+  invokeAgentTool: (method: string, args: unknown[], invocation?: EditorAgentInvocation) => Promise<unknown>;
   dispose: () => Promise<void>;
 };
 export type ClipStudioRuntimeOptions = {
   root: HTMLElement; shadowRoot: ShadowRoot; host: ClipStudioHost;
   presentation: ClipStudioPresentation; active: boolean; layout?: ClipStudioLayout;
   events: ClipStudioRuntimeEvents;
+  agentTools?: EditorAgentToolCatalog;
 };
 export type ClipStudioRuntimeModule = { createRuntime: (options: ClipStudioRuntimeOptions) => ClipStudioRuntimeController };

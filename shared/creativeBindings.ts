@@ -1,6 +1,6 @@
 export const creativeBindings = {
-  clipStudio: { web: 'openreel', label: 'ui.videoEditorActions.text.801f1d23' },
-  threeDDirector: { web: 'previs-world-app', label: 'ui.navigation.label.1386e28f' },
+  clipStudio: { web: 'openreel', label: 'ui.videoEditorActions.text.801f1d23', agent: 'editor-primary' },
+  threeDDirector: { web: 'previs-world-app', label: 'ui.navigation.label.1386e28f', agent: 'director-primary' },
 } as const;
 
 export type CreativeBinding = keyof typeof creativeBindings;

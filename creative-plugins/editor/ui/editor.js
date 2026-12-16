@@ -1,10 +1,59 @@
 import { createRuntime } from './embedded-runtime.js';
 import { connect as connectSdk } from './sdk.js';
 
+let runtime = null;
+let runtimeReady = Promise.resolve();
+let hostSequence = 0;
+
+function allowedOrigin(origin) {
+  return origin === 'shotloom://app' || /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
+}
+
+async function loadAgentCatalog() {
+  try {
+    const response = await fetch(new URL('./agent-tools.json', import.meta.url));
+    return response.ok ? await response.json() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+// Agent tools run in this same live workspace frame so they share the user's
+// document, undo stack and export session. Each invocation has its own port.
+window.addEventListener('message', (event) => {
+  if (event.source !== parent || event.data?.type !== 'creative:invoke' || !event.ports[0]) return;
+  if (!allowedOrigin(event.origin)) return;
+  const port = event.ports[0];
+  const { method, args } = event.data;
+  const pending = new Map();
+  const callHost = (name, payload) => new Promise((resolve, reject) => {
+    const id = ++hostSequence;
+    pending.set(id, { resolve, reject });
+    port.postMessage({ type: 'host-call', id, method: name, args: payload });
+  });
+  port.onmessage = ({ data }) => {
+    if (data?.type !== 'host-result') return;
+    const request = pending.get(data.id);
+    pending.delete(data.id);
+    if (data.ok) request?.resolve(data.result);
+    else request?.reject(new Error(String(data.error || 'Host capability failed')));
+  };
+  Promise.resolve().then(async () => {
+    await runtimeReady;
+    if (!runtime || typeof runtime.invokeAgentTool !== 'function') throw new Error('Editor runtime is not ready');
+    return runtime.invokeAgentTool(method, Array.isArray(args) ? args : [], { callHost });
+  }).then(
+    result => port.postMessage({ ok: true, result }),
+    error => port.postMessage({ ok: false, error: error instanceof Error ? error.message : String(error) }),
+  ).finally(() => port.close());
+});
+
 function connect(event) {
   if (event.source !== parent || event.data?.type !== 'shotloom:editor' || !event.ports[0]) return;
-  if (event.origin !== 'shotloom://app' && !/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(event.origin)) return;
+  if (!allowedOrigin(event.origin)) return;
   window.removeEventListener('message', connect);
+  let settleReady;
+  runtimeReady = new Promise(resolve => { settleReady = resolve; });
   const port = event.ports[0];
   const { options } = event.data;
   const listeners = new Set();
@@ -38,7 +87,6 @@ function connect(event) {
     ui: group('ui', options.ui),
   };
   const events = group('events', ['onState', 'onError', 'onStatus', 'onExportProgress']);
-  let runtime;
   port.onmessage = async ({ data }) => {
     const { id, method, args, error, result } = data;
     if (!method) {
@@ -80,13 +128,21 @@ function connect(event) {
     };
   }
   Promise.resolve().then(async () => {
-    const host = await Promise.race([
-      connectSdk().then(sdkHost),
-      new Promise(resolve => setTimeout(() => resolve(legacyHost()), 500)),
+    const [host, agentTools] = await Promise.all([
+      Promise.race([
+        connectSdk().then(sdkHost),
+        new Promise(resolve => setTimeout(() => resolve(legacyHost()), 500)),
+      ]),
+      loadAgentCatalog(),
     ]);
-    runtime = createRuntime({ ...options, host, root, shadowRoot, events });
+    runtime = createRuntime({ ...options, host, root, shadowRoot, events, agentTools });
     await runtime.ready;
+    settleReady();
     port.postMessage({ id: 0, result: runtime.getActionCatalog() });
-  }).catch(error => port.postMessage({ id: 0, error: String(error) }));
+  }).catch(error => {
+    runtime = null;
+    settleReady();
+    port.postMessage({ id: 0, error: String(error) });
+  });
 }
 window.addEventListener('message', connect);

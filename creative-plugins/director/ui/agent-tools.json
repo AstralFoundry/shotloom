@@ -1,0 +1,130 @@
+{
+  "tools": [
+    {
+      "id": "previs_scene_read",
+      "agent": "director-primary",
+      "method": "previs_scene_read",
+      "transport": "page",
+      "title": "读取世界场景",
+      "titleKey": "tool.title.previs_scene_read",
+      "description": "读取当前世界引擎节点的真实场景、revision、对象和镜头 ID。includeCatalog=true 时同时读取引擎可用布景、道具、动作、运镜、天气和镜头目录。",
+      "icon": "search",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "includeCatalog": { "type": "boolean" } },
+        "additionalProperties": false
+      },
+      "effect": "read",
+      "nodeType": "threeDDirector",
+      "stripBinaryPayloads": true,
+      "state": {
+        "path": "directorData.scene",
+        "historyLabel": "agent.role.director",
+        "conflictCode": "PREVIS_REVISION_CONFLICT",
+        "conflictError": "Scene changed. Read it with previs_scene_read and retry against its new revision."
+      }
+    },
+    {
+      "id": "previs_scene_create",
+      "agent": "director-primary",
+      "method": "previs_scene_create",
+      "transport": "page",
+      "title": "创建世界场景",
+      "titleKey": "tool.title.previs_scene_create",
+      "description": "在绑定节点初始化真实场景，模板 empty、monologue、dialogue、blocking、product。revision 来自 previs_scene_read。只有用户明确要求替换已有场景时才设置 replace=true。",
+      "icon": "box",
+      "inputSchema": {
+        "type": "object",
+        "required": ["revision", "title"],
+        "properties": {
+          "revision": { "type": "string" },
+          "title": { "type": "string" },
+          "template": { "type": "string", "enum": ["empty", "monologue", "dialogue", "blocking", "product"] },
+          "replace": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      },
+      "effect": "canvas_write",
+      "nodeType": "threeDDirector",
+      "state": {
+        "path": "directorData.scene",
+        "historyLabel": "agent.role.director",
+        "conflictCode": "PREVIS_REVISION_CONFLICT",
+        "conflictError": "Scene changed. Read it with previs_scene_read and retry against its new revision."
+      }
+    },
+    {
+      "id": "previs_preview",
+      "agent": "director-primary",
+      "method": "previs_preview",
+      "transport": "page",
+      "title": "查看世界场景预览",
+      "titleKey": "tool.title.previs_preview",
+      "description": "从当前世界引擎的活动镜头渲染真实构图帧，返回给当前会话。mode 可选 clay 白模或 beauty 构图。先用 shot_activate 切换镜头。",
+      "icon": "film",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "mode": { "type": "string", "enum": ["clay", "beauty"] } },
+        "additionalProperties": false
+      },
+      "effect": "read",
+      "nodeType": "threeDDirector",
+      "capabilities": ["node.capture"],
+      "state": {
+        "path": "directorData.scene",
+        "historyLabel": "agent.role.director",
+        "conflictCode": "PREVIS_REVISION_CONFLICT",
+        "conflictError": "Scene changed. Read it with previs_scene_read and retry against its new revision."
+      }
+    },
+    {
+      "id": "previs_apply_patch",
+      "agent": "director-primary",
+      "method": "previs_apply_patch",
+      "transport": "page",
+      "title": "编辑世界场景",
+      "titleKey": "tool.title.previs_apply_patch",
+      "description": "原子编辑当前场景。每项 type、已有对象 id（新增可省略）、fields。变换使用 position、rotation(弧度)、scale 三元组。object_add 的 kind 支持 actor(archetype)、prop(propId,params)、layout(template,size,density,seed,crowd)、primitive(primitive)。actor_travel 接收 to、style、start、duration；actor_motion_add 接收 motion、start、duration；object_motion_path_set 接收 points 或 pathId、speed、duration；camera_move 接收 technique 或 recipe、subjectId、start、duration、params。时间操作可传 shotId，缺省为当前镜头。keyframe_upsert 接收 time 和变换；移除段落使用 motionId、moveId 或 keyframeId。camera、light、shot 支持 name 与相应场景字段。world_update 使用 timeOfDay、weather、ground、groundSize、horizon。revision 取自最近的读取或写入回执。",
+      "icon": "spark",
+      "inputSchema": {
+        "type": "object",
+        "required": ["revision", "operations"],
+        "properties": {
+          "revision": { "type": "string" },
+          "operations": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["type"],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "scene_update", "world_update", "object_add", "object_update", "object_remove",
+                    "camera_add", "camera_update", "camera_remove", "light_add", "light_update", "light_remove",
+                    "shot_add", "shot_update", "shot_activate", "shot_remove", "actor_travel",
+                    "actor_motion_add", "actor_motion_remove", "object_motion_path_set",
+                    "object_motion_path_clear", "keyframe_upsert", "keyframe_remove", "camera_move", "camera_move_remove"
+                  ]
+                },
+                "id": { "type": "string" },
+                "fields": { "type": "object", "additionalProperties": true }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "effect": "canvas_write",
+      "nodeType": "threeDDirector",
+      "state": {
+        "path": "directorData.scene",
+        "historyLabel": "agent.role.director",
+        "conflictCode": "PREVIS_REVISION_CONFLICT",
+        "conflictError": "Scene changed. Read it with previs_scene_read and retry against its new revision."
+      }
+    }
+  ]
+}

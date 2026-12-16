@@ -22,6 +22,8 @@ export interface AgentDefinition {
   role: 'primary';
   title: string;
   description: string;
+  /** The conversation field that binds this agent to its workspace node. */
+  boundNodeField?: 'editorNodeId' | 'textNodeId' | 'directorNodeId';
   /** 该 agent 允许的副作用类别上限。与 tools 白名单是两层独立校验： */
   /** 即使工具被误加进白名单，超出 effects 上限依然不可见、不可执行。 */
   effects: AgentToolEffect[];
@@ -74,6 +76,7 @@ export const AGENT_DEFINITIONS: AgentDefinition[] = [
     role: 'primary',
     title: t('agent.role.editor'),
     description: 'Video editing workspace agent bound to one timeline session',
+    boundNodeField: 'editorNodeId',
     // 剪辑工具只授予绑定时间线的读取与写入。
     effects: ['read', 'agent_state_write', 'project_write'],
     tools: [
@@ -91,6 +94,7 @@ export const AGENT_DEFINITIONS: AgentDefinition[] = [
     role: 'primary',
     title: t('agent.role.text'),
     description: 'Text editor workspace agent bound to one open document draft',
+    boundNodeField: 'textNodeId',
     // 文本工具只读写绑定编辑器的草稿。
     effects: ['read', 'agent_state_write'],
     tools: [...textDraftTools],
@@ -101,6 +105,7 @@ export const AGENT_DEFINITIONS: AgentDefinition[] = [
     role: 'primary',
     title: t('agent.role.director'),
     description: 'World engine agent bound to a single scene node',
+    boundNodeField: 'directorNodeId',
     effects: ['read', 'canvas_write'],
     tools: ['previs_scene_read', 'previs_scene_create', 'previs_apply_patch', 'previs_preview'],
     skills: [],
@@ -108,6 +113,27 @@ export const AGENT_DEFINITIONS: AgentDefinition[] = [
 ];
 
 const definitions = new Map(AGENT_DEFINITIONS.map((agent) => [agent.id, agent]));
+const baseTools = new Map(AGENT_DEFINITIONS.map((agent) => [agent.id, [...agent.tools]]));
+/** Agent tools granted by enabled plugin catalogs, keyed by catalog source. */
+const toolGrants = new Map<string, Map<string, string[]>>();
+
+function refreshTools() {
+  for (const definition of AGENT_DEFINITIONS) {
+    const tools = [...(baseTools.get(definition.id) ?? [])];
+    for (const grants of toolGrants.values()) tools.push(...(grants.get(definition.id) ?? []));
+    definition.tools = [...new Set(tools)];
+  }
+}
+
+/** Adds plugin-declared tools to the explicit Agent whitelist. */
+export function setAgentToolGrants(source: string, grants: Record<string, string[]>) {
+  toolGrants.set(source, new Map(Object.entries(grants).map(([agentId, tools]) => [agentId, [...tools]])));
+  refreshTools();
+}
+
+export function clearAgentToolGrants(source: string) {
+  if (toolGrants.delete(source)) refreshTools();
+}
 
 export function agentDefinition(agentId: string): AgentDefinition {
   const definition = definitions.get(String(agentId || ''));

@@ -8,12 +8,9 @@
  * transport-level checks both bridges need.
  */
 
-export function pluginFrameOrigin(frame: HTMLIFrameElement | null) {
-  const source = frame?.src;
-  if (!source?.startsWith('shotloom-plugin://')) return window.location.origin;
-  const url = new URL(source);
-  return `${url.protocol}//${url.host}`;
-}
+import { pluginFrameOrigin } from '../../utils/creativeFrameOrigin';
+
+export { pluginFrameOrigin };
 
 /** Only plain data may cross into an iframe: project reads hand back Proxies that structured clone rejects. */
 export function plainCreativeMessage<T>(message: T): T {

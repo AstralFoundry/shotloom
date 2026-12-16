@@ -318,10 +318,11 @@ async function run() {
       if (method === 'media.listIncoming') return host.media.listIncoming();
       throw new Error('Unsupported SDK method');
     };
+    let editorFrame = null;
     const runtime = editorHost.isolatedEditor('shotloom-plugin://${editorIndex.digest}/editor.html', {
       root, presentation: 'editor', active: true, host,
       events:{onState:noop,onStatus:noop,onExportProgress:noop,onError:console.error}
-    }, invoke);
+    }, invoke, frame => { editorFrame = frame; });
     await runtime.ready;
     const projects = await runtime.executeNativeTool('list_projects', {});
     if (!projects.ok) throw new Error('Editor list_projects failed');
@@ -346,6 +347,27 @@ async function run() {
     workspace.remove();
     const state = await runtime.getState();
     if (!state || !runtime.getActionCatalog()) throw new Error('Editor state unavailable');
+    const invokeAgent = (method, context, input = {}) => new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error('Editor Agent tool timeout')), 8000);
+      const channel = new MessageChannel();
+      channel.port1.onmessage = ({data}) => {
+        clearTimeout(timeout);
+        if (!data.ok) reject(new Error(data.error || 'Editor Agent tool failed'));
+        else resolve(data.result);
+      };
+      if (!editorFrame) { clearTimeout(timeout); reject(new Error('Missing editor frame')); return; }
+      editorFrame.contentWindow.postMessage({type:'creative:invoke',method,args:[input,context]},
+        'shotloom-plugin://${editorIndex.digest}', [channel.port2]);
+    });
+    const snapshot = await invokeAgent('video_project_get',
+      {toolId:'video_project_get',nodeId:'smoke',agentId:'editor-primary',requestId:'smoke'});
+    if (!snapshot || snapshot.nodeId !== 'smoke' || snapshot.media?.length !== 1 || !snapshot.tracks?.length)
+      throw new Error('Editor Agent project snapshot failed');
+    const found = await invokeAgent('editor_find_tools', {
+      toolId:'editor_find_tools',nodeId:'smoke',agentId:'editor-primary',requestId:'smoke',
+    }, {query:'get_editor_state',limit:5});
+    if (!found?.success || !found.unlockedTools?.includes('openreel_get_editor_state'))
+      throw new Error('Editor Agent tool catalog was not loaded by the workspace');
     const result = await runtime.export({format:'video',settings:{width:640,height:360,fps:24}});
     if (!result.buffer?.byteLength) throw new Error('Empty video export');
     const player = document.createElement('video');

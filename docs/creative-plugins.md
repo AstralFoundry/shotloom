@@ -142,6 +142,34 @@ try {
 
 消息类型为 `<prefix>-<messages 中的后缀>`，所有消息必须来自当前插件窗口，操作回执通过 `result` 返回。`state` / `stateChanged` 携带节点保存的场景文档，`captures` 与 `addCanvas` 携带真实导出的媒体，`addPrompt` 创建提示词节点。清单校验要求 16 个消息名齐全、前缀带命名空间分隔符且后缀不重复。桥接层在 [creativeWorkspaceBridge.ts](/renderer/src/app/adapters/creativeWorkspaceBridge.ts) 中统一负责来源校验与投递。
 
+### Agent 工具目录
+
+需要向对话提供专属工具的插件，在 `manifest.json` 声明 `entries.agentTools: "agent-tools.json"` 并申请 `agent.tools` 权限。宿主只负责对话与节点的绑定、节点状态冲突检查、画布历史和工具可见性；工具的行为、参数和描述由插件实现。内置剪辑与导演台也使用这份目录，因此工具实现随插件包发布，不留在宿主代码里。
+
+```json
+{
+  "tools": [{
+    "id": "previs_scene_read",
+    "agent": "director-primary",
+    "method": "previs_scene_read",
+    "transport": "page",
+    "title": "读取世界场景",
+    "description": "读取当前世界引擎节点的真实场景、revision、对象和镜头 ID。",
+    "inputSchema": { "type": "object", "properties": {} },
+    "effect": "read",
+    "nodeType": "threeDDirector",
+    "stripBinaryPayloads": true,
+    "state": { "path": "directorData.scene", "historyLabel": "agent.role.director" }
+  }]
+}
+```
+
+`agent` 对应绑定的 Agent，`transport` 为 `page`（独立工具页）或 `session`（当前打开的工作区窗口）。`session` 工具只在绑定的工作区已挂载时可用，执行时由插件页面通过 MessagePort 回复结果。宿主只向插件暴露该工具 `capabilities` 列表内的通用能力，例如 `node.capture`、`node.export`、`media.candidates`、`media.payload` 和 `media.frame`；插件通过 `{ type: "host-call", id, method, args }` 调用，宿主以 `{ type: "host-result", id, ok, result | error }` 返回。插件调用结束后回复 `{ ok: true, result, state? }`。
+
+`page` 工具可以声明 `state.path`，宿主在调用前读取该节点路径并交给插件，返回顶层 `state` 时再检查路径是否仍为同一版本，然后写回、记录一次画布历史。路径已被其他操作修改时返回 `state.conflictCode`（默认 `AGENT_STATE_CONFLICT`）。`readOnlyWhen: { input, equals }` 让 `project_write` 工具在特定输入下按只读执行；`locked` 工具在通过 `unlocksTools` 工具拿到解锁列表后对本会话开放，`unlockedTools` 字段不会返回给模型。清单打包与加载都会校验目录结构。
+
+参考 `creative-plugins/director/ui/agent-tools.json`（页面工具）和 `creative-plugins/editor/ui/agent-tools.json`（工作区工具，由 `scripts/prepare-openreel-agent.mjs` 从 OpenReel 工具注册表生成）。
+
 ## 剪辑与导演台布局
 
 这两个原生适配器使用插件包的 `entries.layout` 和 `entries.styles`。`layout.json` 中的 `$states` 定义各组件实例独立的临时状态：`initial` 为初值，`events` 将事件映射到目标状态或按当前状态查找目标。修改默认视图、切换规则、模板排列和样式后重新打包插件即可，不会改变工程数据格式。

@@ -6,6 +6,7 @@ import { pipeline } from 'node:stream/promises';
 import { Transform } from 'node:stream';
 import { createGunzip, gzipSync } from 'node:zlib';
 import { isValidWorkspaceBridgeProtocol, type WorkspaceBridgeProtocol } from '../../shared/workspaceCapabilities.ts';
+import { isCreativeAgentToolCatalog } from '../../shared/creativeAgentTools.ts';
 
 export interface CreativeManifest {
   shotloom?: string;
@@ -74,6 +75,8 @@ function validate(index: Index) {
   const menu = manifest.contributes?.contextMenu ?? [];
   if (!Array.isArray(menu) || menu.some(tool => !tool || tool.target === 'canvas')) throw new Error('Invalid contextMenu contribution');
   if (manifest.entries?.task !== undefined && !manifest.entries.task.endsWith('.html')) throw new Error('Invalid task entry');
+  if (manifest.entries?.agentTools !== undefined && (!manifest.entries.agentTools.endsWith('.json')
+    || !manifest.permissions.includes('agent.tools'))) throw new Error('Invalid Agent tool catalog');
   const hasAsset = (path: string) => files.some(file => file.path === path);
   const nodes = manifest.contributes?.nodes ?? [];
   if (!Array.isArray(nodes) || nodes.some(node => !node || typeof node.id !== 'string' ||
@@ -95,6 +98,10 @@ function validate(index: Index) {
 }
 
 export async function packCreative(root: string, manifest: CreativeManifest, target: string) {
+  if (manifest.entries?.agentTools !== undefined) {
+    const catalog = await readFile(join(root, manifest.entries.agentTools), 'utf8').catch(() => undefined);
+    if (catalog === undefined || !isCreativeAgentToolCatalog(JSON.parse(catalog))) throw new Error('Invalid Agent tool catalog');
+  }
   const files: Asset[] = [];
   const payload: Buffer[] = [];
   async function visit(prefix: string) {

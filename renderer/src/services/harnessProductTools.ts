@@ -12,6 +12,7 @@ import { registerVideoEditorTools } from '../agent/tools/videoEditorTools';
 import { allAgentTools, hasAgentTool, prepareAgentToolCall, registerAgentTool, unregisterAgentTool } from '../agent/core/toolRegistry';
 import { creativeBindingPlugin, creativePlugins } from '../store/creativePluginStore';
 import { registerCreativeTools } from '../agent/tools/creativeTools';
+import { creativeAgentToolsCoverBinding, isCreativeAgentTool, syncCreativeAgentTools } from './creativeAgentTools';
 import type { AgentToolContext, AgentRunFacts, JsonObject } from '../agent/core/types';
 import { getAgentProjectIdentity, assertAgentProject } from './agentProjectIdentity';
 import { store, touchProject, saveProject, exportProjectPackage } from '../store/projectStore';
@@ -39,22 +40,25 @@ export function registerEditorSessionBinder(binder: (nodeId: string) => Promise<
 }
 
 const creativeTools = new Map<string, string[]>();
-function syncTools(type: CreativeBinding, install: () => void) {
+let prepareEditorRegistered = false;
+function bindingActive(type: CreativeBinding) {
   const plugin = creativeBindingPlugin(type);
-  const active = !desktopApi.creativePlugins.supported || Boolean(plugin?.enabled && plugin.manifest.permissions.includes('agent.tools'));
+  return !desktopApi.creativePlugins.supported || Boolean(plugin?.enabled && plugin.manifest.permissions.includes('agent.tools'));
+}
+function syncLegacyTools(type: CreativeBinding, install: () => void, covered: boolean) {
+  const active = bindingActive(type);
   const registered = creativeTools.get(type);
-  if (!active && registered) {
+  if ((!active || covered) && registered) {
     registered.forEach(unregisterAgentTool);
     creativeTools.delete(type);
-  } else if (active && !registered) {
+  } else if (active && !covered && !registered) {
     const previous = new Set(allAgentTools().map(tool => tool.id));
     install();
     creativeTools.set(type, allAgentTools().map(tool => tool.id).filter(name => !previous.has(name)));
   }
 }
 
-function installEditorTools() {
-  registerVideoEditorTools();
+function registerCanvasPrepareEditor() {
   registerAgentTool({ id: 'canvas_prepare_editor', title: t('agent.role.editor'),
     description: '为剪辑委派打开并绑定真实剪辑工程。nodeId 指定现有剪辑节点；省略时打开独立剪辑工作台。不表示已完成剪辑；使用 delegate_editor 派发剪辑子 Agent。',
     effect: 'agent_state_write', inputSchema: { type: 'object', properties: { nodeId: { type: 'string' } }, additionalProperties: false },
@@ -71,6 +75,16 @@ function installEditorTools() {
       return { success: true, binding };
     },
   });
+  prepareEditorRegistered = true;
+}
+
+function syncEditorPreparation() {
+  const active = bindingActive('clipStudio');
+  if (active && !prepareEditorRegistered && !hasAgentTool('canvas_prepare_editor')) registerCanvasPrepareEditor();
+  if (!active && prepareEditorRegistered && !creativeTools.get('clipStudio')?.includes('canvas_prepare_editor')) {
+    unregisterAgentTool('canvas_prepare_editor');
+    prepareEditorRegistered = false;
+  }
 }
 
 function register() {
@@ -81,8 +95,16 @@ function register() {
     unregisterAgentTool('creative_inspect');
     unregisterAgentTool('creative_edit');
   }
-  syncTools('clipStudio', installEditorTools);
-  syncTools('threeDDirector', registerPrevisTools);
+  const editorCovered = creativeAgentToolsCoverBinding('clipStudio');
+  const directorCovered = creativeAgentToolsCoverBinding('threeDDirector');
+  if (editorCovered) syncLegacyTools('clipStudio', () => {}, true);
+  if (directorCovered) syncLegacyTools('threeDDirector', () => {}, true);
+  // A plugin catalog replaces legacy registrations for the same binding; remove the
+  // old tools first so the catalog owns the ids, then let uncovered bindings fall back.
+  syncCreativeAgentTools();
+  syncLegacyTools('clipStudio', registerVideoEditorTools, editorCovered);
+  syncLegacyTools('threeDDirector', registerPrevisTools, directorCovered);
+  syncEditorPreparation();
   if (hasAgentTool('canvas_list_nodes')) return;
   registerPluginActionTools(); registerCanvasTools(); registerCanvasSuiteTools(); registerCatalogTools(); registerProductionPlanTools();
   registerTextDraftTools();
@@ -114,11 +136,15 @@ export function productToolCatalog(binding: Omit<ProductBinding, 'sessionId'>) {
   register();
   const allowed = agentDefinition(binding.agentId);
   const context = contextFor(binding);
-  return allAgentTools().filter(tool => allowed.tools.includes(tool.id) && allowed.effects.includes(tool.effect)
-    && supportsEditorTool(tool.id, desktopApi.platform !== 'browser' && Boolean(store.projectDir))
-    // 原生工具 309 个，只下发核心集；其余等 editor_find_tools 在本会话解锁后重新绑定。
-    // 只作用于 openreel_ 前缀，其他工具的可见性判定保持原样。
-    && (!tool.id.startsWith('openreel_') || nativeToolUnlocked(tool.id.slice('openreel_'.length), binding.conversationId))).map(tool => ({
+  const desktopProject = desktopApi.platform !== 'browser' && Boolean(store.projectDir);
+  return allAgentTools().filter(tool => {
+    if (!allowed.tools.includes(tool.id) || !allowed.effects.includes(tool.effect)) return false;
+    if (isCreativeAgentTool(tool.id)) return tool.isAvailable?.(context) !== false;
+    return supportsEditorTool(tool.id, desktopProject)
+      // 原生工具 309 个，只下发核心集；其余等 editor_find_tools 在本会话解锁后重新绑定。
+      // 只作用于 openreel_ 前缀，其他工具的可见性判定保持原样。
+      && (!tool.id.startsWith('openreel_') || nativeToolUnlocked(tool.id.slice('openreel_'.length), binding.conversationId));
+  }).map(tool => ({
     name: tool.id, title: tool.title, description: tool.description, parameters: tool.resolveInputSchema?.(context) || tool.inputSchema,
     roles: [binding.agentId], effect: tool.effect === 'read' ? 'read' : tool.effect === 'media_generation' ? 'generation' : 'write',
     approvalRequired: tool.approvalRequired === true,
@@ -149,7 +175,8 @@ export async function executeProductRequest(request: {
   }
   context.capabilities.nodeExecution = settingsStore.agentCanRunNodes === true;
   register();
-  if (!supportsEditorTool(request.toolName, desktopApi.platform !== 'browser' && Boolean(store.projectDir))) {
+  if (!isCreativeAgentTool(request.toolName)
+      && !supportsEditorTool(request.toolName, desktopApi.platform !== 'browser' && Boolean(store.projectDir))) {
     throw new Error(t('agent.toolUnavailable', { name: request.toolName }));
   }
   const prepared = prepareAgentToolCall(request.toolName, JSON.stringify(request.input), callContext);

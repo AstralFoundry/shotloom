@@ -26,7 +26,7 @@ function binding(input: JsonObject, context: AgentToolContext) {
 
 export function registerCreativeTools() {
   registerAgentTool({
-    id: 'creative_inspect', title: t('plugins.creative'), effect: 'read',
+    id: 'creative_inspect', icon: 'search', title: t('plugins.creative'), effect: 'read',
     description: 'Inspect a creative node, its current revision, plugin skill and supported operations before editing.',
     inputSchema: { type: 'object', required: ['nodeId'], properties: { nodeId: { type: 'string' } }, additionalProperties: false },
     async execute(input, context) {
@@ -36,7 +36,7 @@ export function registerCreativeTools() {
     },
   });
   registerAgentTool({
-    id: 'creative_edit', title: t('plugins.creative'), effect: 'canvas_write', approvalRequired: true,
+    id: 'creative_edit', icon: 'pencil', title: t('plugins.creative'), effect: 'canvas_write', approvalRequired: true,
     description: 'Apply a declared operation from creative_inspect to one node at its inspected revision.',
     inputSchema: { type: 'object', required: ['nodeId', 'revision', 'method', 'args'], additionalProperties: false,
       properties: { nodeId: { type: 'string' }, revision: { type: 'number' }, method: { type: 'string' }, args: { type: 'object' } } },

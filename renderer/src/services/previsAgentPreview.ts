@@ -1,22 +1,27 @@
-export interface PrevisAgentFrameRequest {
+import {
+  captureCreativeNode,
+  registerCreativeNodeCapture,
+  type CreativeNodeCaptureRequest,
+} from './creativeNodeCapabilities';
+
+export type PrevisAgentFrameRequest = CreativeNodeCaptureRequest & {
   sceneId: string;
   updatedAt: string;
   shotId: string;
   mode: 'clay' | 'beauty';
-}
+};
 
-type CaptureFrame = (request: PrevisAgentFrameRequest) => Promise<string>;
-const targets = new Map<string, CaptureFrame>();
-
-export function registerPrevisAgentPreview(nodeId: string, capture: CaptureFrame) {
-  targets.set(nodeId, capture);
-  return () => { if (targets.get(nodeId) === capture) targets.delete(nodeId); };
+export function registerPrevisAgentPreview(nodeId: string, capture: (request: PrevisAgentFrameRequest) => Promise<string>) {
+  return registerCreativeNodeCapture(nodeId, (request) => capture(request as PrevisAgentFrameRequest));
 }
 
 export async function capturePrevisAgentFrame(nodeId: string, request: PrevisAgentFrameRequest) {
-  const capture = targets.get(nodeId);
-  if (!capture) throw new Error('Open the bound world engine workspace before requesting a preview.');
-  const image = await capture(request);
-  if (targets.get(nodeId) !== capture) throw new Error('The world engine workspace closed during capture.');
-  return image;
+  try {
+    return await captureCreativeNode(nodeId, request);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (message === 'Open the bound workspace before requesting a preview.') throw new Error('Open the bound world engine workspace before requesting a preview.');
+    if (message === 'The bound workspace closed during capture.') throw new Error('The world engine workspace closed during capture.');
+    throw error;
+  }
 }

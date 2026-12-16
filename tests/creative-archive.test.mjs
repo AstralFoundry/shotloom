@@ -99,6 +99,37 @@ test('工作区桥接协议由清单声明并校验', async context => {
   }
 });
 
+test('Agent 工具目录由清单声明并校验', async context => {
+  const { root } = await workspace(context);
+  const source = join(root, 'source');
+  await mkdir(source);
+  await writeFile(join(source, 'index.html'), 'node');
+  const catalog = { tools: [{
+    id: 'demo_read', agent: 'editor-primary', method: 'demoRead', transport: 'session',
+    title: '读取演示', description: '读取演示状态', inputSchema: { type: 'object' }, effect: 'read',
+  }] };
+  await writeFile(join(source, 'agent-tools.json'), JSON.stringify(catalog));
+  const entries = { node: 'index.html', agentTools: 'agent-tools.json' };
+  const output = join(root, 'agent-tools.slc');
+  await packCreative(source, { ...manifest, permissions: ['agent.tools'], entries }, output);
+  assert.deepEqual((await inspectCreative(output)).manifest.entries, entries);
+  await assert.rejects(packCreative(source, { ...manifest, entries }, join(root, 'missing-permission.slc')),
+    /Invalid Agent tool catalog/);
+  await assert.rejects(packCreative(source, {
+    ...manifest, permissions: ['agent.tools'], entries: { node: 'index.html', agentTools: 'agent-tools.txt' },
+  }, join(root, 'wrong-entry.slc')), /Invalid Agent tool catalog/);
+  for (const [index, invalid] of [
+    { tools: [] },
+    { tools: [{ ...catalog.tools[0], state: { path: 'directorData.scene' } }] },
+    { tools: [{ ...catalog.tools[0], transport: 'frame' }] },
+    { tools: [{ ...catalog.tools[0], id: 'Demo.Read' }] },
+  ].entries()) {
+    await writeFile(join(source, 'agent-tools.json'), JSON.stringify(invalid));
+    await assert.rejects(packCreative(source, { ...manifest, permissions: ['agent.tools'], entries },
+      join(root, `invalid-agent-tools-${index}.slc`)), /Invalid Agent tool catalog/);
+  }
+});
+
 async function workspace(context) {
   const root = await mkdtemp(join(tmpdir(), 'creative-'));
   context.after(() => rm(root, { recursive: true, force: true }));

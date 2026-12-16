@@ -38,6 +38,7 @@ import {
 } from "./shotloom-mode";
 import { SHOTLOOM_ACTION_CATALOG } from "./shotloom-action-catalog";
 import { createEmbeddedAgent } from './embedded/agent';
+import { invokeEditorAgentTool } from './embedded/agent-tools';
 import type {
   ClipStudioAction,
   ClipStudioHost,
@@ -781,7 +782,8 @@ export function createEmbeddedRuntime(options: ClipStudioRuntimeOptions): ClipSt
       return { success: false, validateOnly: Boolean(options2.validateOnly), results, error: error instanceof Error ? error.message : String(error), state: await state() };
     }
   };
-  return {
+  let controller: ClipStudioRuntimeController;
+  controller = {
     ready,
     executeNativeTool: (name, input) => enqueue(async () => {
       await ready;
@@ -834,6 +836,15 @@ export function createEmbeddedRuntime(options: ClipStudioRuntimeOptions): ClipSt
     export: (options2 = {}) => enqueue(async () => { await ready; if (options2.format === "srt") { const text = await useProjectStore.getState().exportSRT(); if (!text.trim()) throw new Error(shotloomMessage('editor.runtime.noSubtitles')); const buffer = new TextEncoder().encode(text).buffer; return { buffer, mime: "application/x-subrip", size: buffer.byteLength }; } return new Promise<ClipStudioExportResult>((resolve, reject) => { embeddedExportResolver = resolve; void exportProject(options2.settings || {}).catch(reject); }); }),
     cancelExport: () => { try { getExportEngine().cancel(); } catch {} },
     getActionCatalog: () => SHOTLOOM_ACTION_CATALOG,
+    // Plugin-owned Agent tools drive the same public controller operations the
+    // UI uses. Do not wrap this whole call in enqueue: export re-enters the
+    // controller through the host's node.export capability.
+    invokeAgentTool: (method, args, invocation) => invokeEditorAgentTool(controller, method, args, {
+      agentTools: options.agentTools,
+      desktopProject: Boolean(options.host.nativeExport),
+      callHost: invocation?.callHost,
+    }),
     dispose: async () => { if (disposed) return; disposed = true; embeddedRuntimeEvents = null; embeddedExportResolver = null; documentDisposed = true; if (publishingTimer) clearTimeout(publishingTimer); for (const disposeFn of [disposePlaybackBridge, disposeAudioBridge, disposeEffectsBridge, disposeTransitionBridge, useEngineStore.getState().dispose]) { try { disposeFn(); } catch {} } },
   };
+  return controller;
 }

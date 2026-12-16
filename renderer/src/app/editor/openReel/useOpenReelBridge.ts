@@ -11,7 +11,9 @@ import { showToast } from "../../../store/notificationStore";
 import { store, touchProject, flushProjectCheckpoint } from "../../../store/projectStore";
 import {
   editorCanvasCandidate,
+  editorMediaUsage,
   findEditorMediaCandidate,
+  listEditorMediaCandidates,
   resolveEditorMediaAsset,
 } from "../../../services/editorMediaCatalog";
 import { desktopApi } from "../../../services/desktopApi";
@@ -20,6 +22,7 @@ import { normalizeVideoEditorProject, planEditorMediaPlacement } from "../../../
 import { workspaceVideoEditorNode, saveWorkspaceVideoEditorNode } from "../../adapters/canvas/videoEditorActions";
 import { getAgentProjectKey } from "../../../services/agentProjectIdentity";
 import { registerActiveVideoEditor } from "../../../agent/tools/videoEditorTools";
+import { registerCreativeNodeCapability, registerCreativeNodeExport } from "../../../services/creativeNodeCapabilities";
 import type { VideoEditorAsset, VideoEditorProject } from "../videoEditorTypes";
 import {
   type ClipStudioRuntimeController,
@@ -850,7 +853,7 @@ export function useOpenReelBridge({
 
   useEffect(() => {
     if (!active || !loaded) return;
-    return registerActiveVideoEditor({
+    const unregisterEditor = registerActiveVideoEditor({
       projectKey: getAgentProjectKey(),
       nodeId,
       read: () => summaryRef.current,
@@ -884,6 +887,26 @@ export function useOpenReelBridge({
         return imported || null;
       },
     });
+    const unregisterExport = registerCreativeNodeExport(nodeId, (request) => handleExport(
+      typeof request.requestKey === 'string' && request.requestKey ? { requestKey: request.requestKey } : {},
+    ));
+    const unregisterCandidates = registerCreativeNodeCapability(nodeId, 'media.candidates', async () => {
+      const usage = editorMediaUsage(summaryRef.current);
+      return {
+        assets: listEditorMediaCandidates().map((candidate) => ({
+          id: candidate.key,
+          name: candidate.name,
+          type: candidate.type,
+          duration: candidate.durationSec,
+          hasLocalFile: candidate.hasLocalFile,
+          alreadyAdded: usage.has(candidate),
+          ...(candidate.origin === 'canvas'
+            ? { nodeId: candidate.nodeId, alias: candidate.alias, nodeType: candidate.nodeType }
+            : {}),
+        })),
+      };
+    });
+    return () => { unregisterEditor(); unregisterExport(); unregisterCandidates(); };
   }, [active, loaded, applyState, executeActions, handleExport, importSpecificAssets, nodeId, redo, reloadFromSummary, requestState, seek, undo]);
 
   useEffect(() => {
