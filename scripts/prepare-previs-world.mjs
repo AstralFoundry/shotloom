@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = path.join(root, 'creative-plugins/director/src');
-const output = path.join(root, 'renderer/public/previs-world-app');
+const output = path.join(root, 'creative-plugins/director/build/previs-world-app');
 
 function runNpm(args) {
   // npm_execpath points to npm's JS entrypoint when launched by npm run.

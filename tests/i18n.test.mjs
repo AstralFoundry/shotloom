@@ -485,35 +485,35 @@ test('全部产品工具标题切换语言，工具协议与草稿正文保持�
     try {
       for (const [module, register] of [
         ['canvasTools', 'registerCanvasTools'], ['canvasSuiteTools', 'registerCanvasSuiteTools'], ['catalogTools', 'registerCatalogTools'],
-        ['productionPlanTools', 'registerProductionPlanTools'], ['videoEditorTools', 'registerVideoEditorTools'],
-        ['textTools', 'registerTextDraftTools'], ['previsTools', 'registerPrevisTools'],
+        ['productionPlanTools', 'registerProductionPlanTools'], ['textTools', 'registerTextDraftTools'],
       ]) (await instance.load(`agent/tools/${module}`))[register]();
       const registry = await instance.load('agent/core/toolRegistry');
       const tools = registry.allAgentTools();
       const { default: dictionary } = await instance.load(`i18n/locales/${locale}.json`);
-      const keys = Object.keys(dictionary).filter(key => key.startsWith('tool.title.') && !key.startsWith('tool.title.project_'));
-      const productTools = tools.filter(tool => !tool.id.startsWith('openreel_'));
-      const nativeTools = tools.filter(tool => tool.id.startsWith('openreel_'));
-      const { default: upstream } = await instance.load('config/openreel-agent-tools.json');
-      const { default: policy } = await instance.load('config/openreel-agent-policy.json');
-      const supported = upstream.filter(tool => !Object.hasOwn(policy.excludedTools, tool.name));
-      assert.equal(nativeTools.length, supported.length);
-      assert.equal(Object.keys(dictionary).filter(key => key.startsWith('tool.openreel.')).length, supported.length);
-      for (const tool of supported) {
-        const registered = nativeTools.find(item => item.id === `openreel_${tool.name}`);
-        assert.equal(registered.title, dictionary[`tool.openreel.${tool.name}`]);
-        if (locale === 'en-US') assert.equal(registered.title, tool.title);
-        assert.deepEqual(registered.inputSchema, tool.inputSchema);
-      }
-      for (const excluded of Object.keys(policy.excludedTools)) {
-        assert.equal(nativeTools.some(tool => tool.id === `openreel_${excluded}`), false);
-        assert.equal(Object.hasOwn(dictionary, `tool.openreel.${excluded}`), false);
-      }
-      assert.equal(productTools.length, keys.length);
-      for (const tool of productTools) {
+      const { catalogLabel } = await instance.load('i18n/index');
+      const pluginCatalog = ['editor', 'director'].flatMap((name) => JSON.parse(
+        readSource(`creative-plugins/${name}/ui/agent-tools.json`),
+      ).tools);
+      const nativeTools = pluginCatalog.filter(tool => tool.id.startsWith('openreel_'));
+      const productPluginTools = pluginCatalog.filter(tool => !tool.id.startsWith('openreel_'));
+      const productPluginTitleKeys = productPluginTools.map(tool => tool.titleKey);
+      const productTitleKeys = Object.keys(dictionary).filter(key => key.startsWith('tool.title.')
+        && !key.startsWith('tool.title.project_') && !productPluginTitleKeys.includes(key));
+      assert.equal(tools.length, productTitleKeys.length);
+      for (const tool of tools) {
         assert.equal(registry.agentToolTitle(tool.id), dictionary[`tool.title.${tool.id}`], tool.id);
       }
-      protocols.push(tools.map(({ id, description, inputSchema, effect, approvalRequired }) => ({ id, description, inputSchema, effect, approvalRequired })));
+      for (const tool of pluginCatalog) {
+        assert.ok(dictionary[tool.titleKey], `${tool.id} 缺少标题`);
+        assert.equal(catalogLabel(tool.title, tool.titleKey), dictionary[tool.titleKey], tool.id);
+      }
+      assert.equal(nativeTools.length, Object.keys(dictionary).filter(key => key.startsWith('tool.openreel.')).length);
+      for (const tool of nativeTools) {
+        assert.equal(tool.titleKey, `tool.openreel.${tool.id.slice('openreel_'.length)}`);
+        if (locale === 'en-US') assert.equal(catalogLabel(tool.title, tool.titleKey), tool.title);
+        assert.equal(tool.inputSchema.type, 'object');
+      }
+      protocols.push([...tools, ...pluginCatalog].map(({ id, description, inputSchema, effect, approvalRequired }) => ({ id, description, inputSchema, effect, approvalRequired })));
       const write = tools.find(tool => tool.id === 'text_draft_write');
       assert.equal(write.summarizeInput({ mode: 'append' }), locale === 'en-US' ? 'Append to draft' : '追加草稿');
       const { store } = await instance.load('store/projectStore');

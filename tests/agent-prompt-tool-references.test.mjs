@@ -70,10 +70,11 @@ test('提示词、契约与 Skill 引用的工具名都真实存在', async () =
     for (const type of Object.keys(JSON.parse(readFileSync(join(root, 'renderer/src/config/agent-action-contract.json'), 'utf8')).actions)) {
       productTools.add(type);
     }
-    // 原生工具注册的是全部 309 个，与是否在核心集常驻无关：提示词可以引用它们，
-    // 可见性由 core/openReelTools.ts 的解锁机制决定。
-    const { openReelAgentTools } = await instance.load('agent/core/openReelTools');
-    for (const tool of openReelAgentTools) productTools.add(`openreel_${tool.name}`);
+    // 编辑器与导演台工具目录由插件提供；提示词引用插件工具时以已发布目录为准。
+    for (const catalog of ['editor', 'director']) {
+      const tools = JSON.parse(readFileSync(join(root, `creative-plugins/${catalog}/ui/agent-tools.json`), 'utf8')).tools;
+      for (const tool of tools) productTools.add(tool.id);
+    }
 
     const known = new Set([...productTools, ...HARNESS_TOOLS, ...NON_TOOL_IDENTIFIERS]);
     const missing = [];

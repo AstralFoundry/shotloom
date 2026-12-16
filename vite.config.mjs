@@ -7,22 +7,16 @@ import { readShotloomConfig } from './scripts/shotloom-config.mjs';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const { development } = readShotloomConfig();
-const creativeAssets = new Set(['openreel', 'previs-world-app', 'director-desk-app', 'creative-plugins']);
-let desktopBuild = false;
 
 export default defineConfig({
   root: path.join(rootDir, 'renderer'),
   plugins: [react(), {
     name: 'shotloom-release-assets',
     apply: 'build',
-    configResolved(config) {
-      desktopBuild = config.mode === 'desktop';
-    },
     writeBundle(options) {
       cpSync(path.join(rootDir, 'renderer/public'), options.dir, {
         recursive: true,
         filter: source => !['provider-plugins', 'plugin-packages'].includes(path.basename(source))
-          && !(desktopBuild && creativeAssets.has(path.basename(source)))
           && !source.endsWith('.shotloom-plugin') && !source.endsWith('.slc'),
       });
     },

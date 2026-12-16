@@ -75,18 +75,23 @@ test('failed skill storage does not publish an unsaved skill', async () => {
   } finally { api.skills.setGlobal = original; }
 });
 
-test('named product catalog covers workbenches and excludes generic forwarding and legacy loop tools', () => {
+test('named product catalog covers workbenches and excludes generic forwarding and legacy loop tools', async () => {
   const { catalog } = fixture();
   for (const name of ['canvas_list_nodes', 'canvas_create_node', 'canvas_start_generation', 'inspect_assets', 'inspect_tasks', 'plan_write', 'project_save', 'project_export_package']) assert.ok(catalog.some(tool => tool.name === name), name);
   for (const name of ['shotloom_tool', 'request_clarification', 'todo_write', 'create_goal', 'exit_plan_mode']) assert.ok(!catalog.some(tool => tool.name === name), name);
   const text = fixture('text-primary', 'text-a').catalog;
   assert.deepEqual(text.map(tool => tool.name).sort(), ['text_draft_read', 'text_draft_write']);
   const clip = fixture('editor-primary', 'clip-a').catalog;
-  assert.ok(clip.some(tool => tool.name === 'video_project_actions'));
+  assert.ok(clip.some(tool => tool.name === 'canvas_list_nodes'));
+  assert.equal(clip.some(tool => tool.name === 'video_project_actions' || tool.name.startsWith('openreel_')), false);
   assert.ok(!clip.some(tool => tool.name === 'canvas_create_node'));
+  const registry = await env.load('agent/core/toolRegistry');
+  for (const name of ['video_project_get', 'video_project_actions', 'openreel_list_tracks', 'previs_scene_read', 'canvas_prepare_editor']) {
+    assert.equal(registry.hasAgentTool(name), false, `${name} must not exist without an enabled creative plugin`);
+  }
 });
 
-test('world engine state and history are scoped to each world node', async () => {
+test('director harness sessions stay scoped to each world node and canvas snapshots hide director data', async () => {
   const { binding: canvas, catalog } = fixture();
   assert.ok(!catalog.some(tool => tool.name.startsWith('previs_')));
   const project = projects.store.project;
@@ -111,22 +116,13 @@ test('world engine state and history are scoped to each world node', async () =>
   assert.notEqual(a.conversation.id, b.conversation.id);
   assert.equal(sessions.directorHarnessSession(project, 'world-a').id, a.conversation.id);
   assert.equal(sessions.scopedHarnessSessions(project, 'canvas').some(session => session.agentId === 'director-primary'), false);
-  const readA = await tools.executeProductRequest(request(a.binding, 'previs_scene_read'));
-  assert.deepEqual(readA.result.scene.cameras, [camera]);
-  const readB = await tools.executeProductRequest(request(b.binding, 'previs_scene_read'));
-  assert.equal(readB.result.scene.id, 'b');
   await assert.rejects(tools.executeProductRequest(request(a.binding, 'canvas_get_node', { nodeId: 'world-b' })));
+  await assert.rejects(tools.executeProductRequest(request(b.binding, 'canvas_get_node', { nodeId: 'world-a' })));
   await assert.rejects(tools.executeProductRequest(request(canvas, 'previs_scene_read')));
-  const edit = request(a.binding, 'previs_apply_patch', { revision: readA.result.revision, operations: [{ type: 'scene_update', fields: { title: 'Stale' } }] });
-  assert.equal((await tools.executeProductRequest(edit)).code, 'APPROVAL_REQUIRED');
-  project.nodes[0].directorData.scene.title = 'Changed by hand';
-  assert.equal((await tools.executeProductRequest({ ...edit, approvedByHarness: true })).result.code, 'PREVIS_REVISION_CONFLICT');
 
   const graph = await env.load('store/canvasGraphStore');
   assert.equal(graph.deleteCanvasNodeData('world-a'), true);
   assert.deepEqual(project.pendingDirectorSessionDeletes, [{ nodeId: 'world-a', conversationId: a.conversation.id }]);
-  await assert.rejects(tools.executeProductRequest(request(a.binding, 'previs_scene_read')));
-  assert.equal((await tools.executeProductRequest(request(b.binding, 'previs_scene_read'))).result.scene.id, 'b');
   project.nodes.push({ id: 'world-a', type: 'threeDDirector' });
   sessions.reconcileBoundHarnessSessions(project);
   assert.notEqual(sessions.directorHarnessSession(project, 'world-a').id, a.conversation.id);
@@ -208,116 +204,6 @@ test('canvas and editor all receive video frame tool with file path and contact 
     assert.equal(frame.parameters.properties.timesSec.maxItems, 24);
   }
   assert.equal(fixture('text-primary').catalog.some(tool => tool.name === 'canvas_media_frame'), false);
-});
-
-test('editor receives supported OpenReel schemas and retains approval and node boundaries', async () => {
-  const api = (await env.load('services/desktopApi')).desktopApi;
-  const platform = api.platform;
-  api.platform = process.platform;
-  const native = (await env.load('agent/core/openReelTools')).openReelAgentTools;
-  const { binding, catalog } = fixture('editor-primary', 'native-clip');
-  projects.store.project.nodes.push({ id: 'native-clip', type: 'videoEditor', title: 'Native editor' });
-  const calls = [];
-  const { registerActiveVideoEditor } = await env.load('agent/tools/videoEditorTools');
-  const release = registerActiveVideoEditor({ projectKey: binding.projectKey, nodeId: binding.nodeId,
-    executeNativeTool: async (name, input) => { calls.push({ name, input }); return { ok: true, summary: 'Actual adapter receipt', data: {
-      id: 'track-real', coreWorkflow: ['add_track', 'rig_humanoid_model'],
-      recoveryWorkflow: ['probe_rigging_backend', 'list_tracks'], suggestedNextTools: ['openreel_rig_humanoid_model', 'inspect_3d_model'],
-    } }; },
-    refreshState: async () => {},
-  });
-  try {
-    const registered = catalog.filter(tool => tool.name.startsWith('openreel_'));
-    const core = (await env.load('agent/core/openReelTools')).EDITOR_CORE_TOOL_NAMES;
-    // 默认只下发核心集，其余等 editor_find_tools 解锁，避免 309 个 schema 淹没提示词。
-    assert.equal(registered.length, core.length);
-    for (const tool of native) {
-      const exposed = registered.find(item => item.name === `openreel_${tool.name}`);
-      if (core.includes(tool.name)) {
-        assert.deepEqual(exposed.parameters, tool.inputSchema, tool.name);
-        assert.equal(exposed.approvalRequired, tool.destructive || tool.expensive, tool.name);
-      } else {
-        assert.equal(exposed, undefined, `${tool.name} must stay hidden until unlocked`);
-      }
-    }
-    const read = await tools.executeProductRequest(request(binding, 'openreel_list_tracks'));
-    assert.equal(read.result.data.id, 'track-real');
-    assert.equal(read.result.applied, false);
-    assert.deepEqual(read.result.data.coreWorkflow, ['add_track']);
-    assert.deepEqual(read.result.data.recoveryWorkflow, ['list_tracks']);
-    assert.deepEqual(read.result.data.suggestedNextTools, ['inspect_3d_model']);
-    const input = { trackId: 'track-real' };
-    const denied = await tools.executeProductRequest(request(binding, 'openreel_remove_track', input));
-    assert.equal(denied.code, 'APPROVAL_REQUIRED');
-    assert.equal(calls.length, 1);
-    const applied = await tools.executeProductRequest(request(binding, 'openreel_remove_track', input, { approvedByHarness: true }));
-    assert.equal(applied.result.applied, true);
-    assert.deepEqual(calls.at(-1), { name: 'remove_track', input });
-    const stats = await tools.executeProductRequest(request(binding, 'openreel_export_creation_scene_gltf', { includeGltf: false }, { phase: 'authorize' }));
-    assert.equal(stats.approvalRequired, false);
-    const exportFile = request(binding, 'openreel_export_creation_scene_gltf', {});
-    assert.equal((await tools.executeProductRequest({ ...exportFile, phase: 'authorize' })).approvalRequired, true);
-    assert.equal((await tools.executeProductRequest(exportFile)).code, 'APPROVAL_REQUIRED');
-    assert.equal(calls.length, 2, 'model export must not reach the runtime before approval');
-    projects.store.project.harnessSessions.find(item => item.id === binding.conversationId).editorNodeId = 'other-node';
-    const { t } = await env.load('i18n/index');
-    await assert.rejects(tools.executeProductRequest(request(binding, 'openreel_list_tracks')), { message: t('agent.bindingNodeMissing') });
-  } finally { release(); api.platform = platform; }
-  assert.equal(fixture().catalog.some(tool => tool.name.startsWith('openreel_')), false);
-});
-
-test('unsupported backends stay hidden and stale desktop calls cannot run after storage becomes unavailable', async () => {
-  const api = (await env.load('services/desktopApi')).desktopApi;
-  const platform = api.platform;
-  const policy = JSON.parse(readSource('renderer/src/config/openreel-agent-policy.json'));
-  const upstream = JSON.parse(readSource('renderer/src/config/openreel-agent-tools.json'));
-  const registry = await env.load('agent/core/toolRegistry');
-  const { registerActiveVideoEditor } = await env.load('agent/tools/videoEditorTools');
-  let dispatched = 0;
-  let release;
-  try {
-    api.platform = process.platform;
-    const { binding, catalog } = fixture('editor-primary', 'supported-tools');
-    projects.store.project.nodes.push({ id: binding.nodeId, type: 'videoEditor' });
-    release = registerActiveVideoEditor({ projectKey: binding.projectKey, nodeId: binding.nodeId,
-      executeNativeTool: async () => { dispatched++; return { ok: true }; }, refreshState: async () => {},
-    });
-    const names = catalog.map(tool => tool.name);
-    const openReel = await env.load('agent/core/openReelTools');
-    const core = openReel.EDITOR_CORE_TOOL_NAMES;
-    assert.equal(names.filter(name => name.startsWith('openreel_')).length, core.length);
-    for (const name of Object.keys(policy.excludedTools)) {
-      assert.equal(names.includes(`openreel_${name}`), false, name);
-      assert.equal(registry.hasAgentTool(`openreel_${name}`), false, name);
-      await assert.rejects(tools.executeProductRequest(request(binding, `openreel_${name}`, {}, { approvedByHarness: true })), { message: translate('agent.toolUnavailable', { name: `openreel_${name}` }) });
-    }
-    for (const name of policy.desktopProjectTools) assert.ok(names.includes(`openreel_${name}`), name);
-    // bake_creation_asset 不在核心集里：解锁前不下发。这条断言只能跑一次，
-    // 因为解锁是会话级状态，会在后续重复检查里残留。
-    assert.equal(catalog.some(tool => tool.name === 'openreel_bake_creation_asset'), false);
-    const rejectDesktopCalls = async () => {
-      const current = tools.productToolCatalog(binding);
-      for (const name of [...policy.desktopProjectTools.map(name => `openreel_${name}`), 'video_project_export', 'video_project_frame']) {
-        assert.equal(current.some(tool => tool.name === name), false, name);
-        await assert.rejects(tools.executeProductRequest(request(binding, name, {}, { approvedByHarness: true })), { message: translate('agent.toolUnavailable', { name }) }, name);
-      }
-      assert.ok(current.some(tool => tool.name === 'openreel_add_track'));
-      assert.ok(current.some(tool => tool.name === 'openreel_inspect_3d_model'));
-    };
-    projects.store.projectDir = '';
-    await rejectDesktopCalls();
-    projects.store.projectDir = '/harness-project';
-    api.platform = 'browser';
-    await rejectDesktopCalls();
-    assert.equal(dispatched, 0);
-    // 解锁后进入目录；非桌面运行时把 includeGltf 降级为只能传 false。
-    openReel.unlockNativeTools(['bake_creation_asset'], binding.conversationId);
-    const unlocked = tools.productToolCatalog(binding);
-    assert.deepEqual(unlocked.find(tool => tool.name === 'openreel_bake_creation_asset').parameters.properties.includeGltf.enum, [false]);
-    await assert.rejects(tools.executeProductRequest(request(binding, 'openreel_bake_creation_asset', { assetId: 'asset', includeGltf: true }, { approvedByHarness: true })), /includeGltf/);
-    api.platform = process.platform;
-    assert.ok(tools.productToolCatalog(binding).some(tool => tool.name === 'openreel_export_video'));
-  } finally { release?.(); api.platform = platform; }
 });
 
 test('project snapshot excludes persisted chats and media bytes while retaining real node facts', async () => {
@@ -461,7 +347,7 @@ test('reference media revision changes with selected output even when filenames 
   assert.ok(before.mediaRevision.length < 32, "reference index carries a compact fingerprint, never inline media bytes");
 });
 
-test('editor reads canvas subtitle sources, imports the matching video and stays confined to its timeline', async () => {
+test('editor reads canvas subtitle sources and stays confined to canvas reads', async () => {
   const { binding, catalog } = fixture('editor-primary', 'clip-subtitles');
   projects.store.project.nodes.push(
     { id: binding.nodeId, type: 'clipStudio', title: '字幕剪辑' },
@@ -470,46 +356,30 @@ test('editor reads canvas subtitle sources, imports the matching video and stays
       { id: 'real-output', name: 'real.mp4', filePath: '/harness-project/assets/real.mp4', resourceType: 'video', duration: 3 },
     ] },
   );
-  for (const name of ['canvas_list_nodes', 'canvas_get_node', 'canvas_media_frame', 'video_project_media', 'video_project_import_media']) assert.ok(catalog.some(tool => tool.name === name), name);
-  for (const name of ['canvas_create_node', 'canvas_update_node', 'canvas_start_generation', 'canvas_prepare_editor']) assert.ok(!catalog.some(tool => tool.name === name), name);
-  const editor = await env.load('services/videoEditorSession');
-  const api = (await env.load('services/desktopApi')).desktopApi;
-  const probe = api.file.probeMedia;
-  api.file.probeMedia = async () => ({ duration: 3, width: 1280, height: 720 });
-  const imported = [];
-  const release = editor.registerActiveVideoEditor({ projectKey: binding.projectKey, nodeId: binding.nodeId,
-    read: () => ({ assets: [], tracks: [] }),
-    importAsset: async asset => { imported.push(asset); return { mediaId: 'native-real-media' }; },
-  });
-  try {
-    const text = await tools.executeProductRequest(request(binding, 'canvas_get_node', { nodeId: 'subtitle-source' }));
-    assert.match(JSON.stringify(text.result), /你好，世界/);
-    const reference = await tools.readHarnessCanvasReference(binding.sessionId, 'subtitle-source');
-    assert.match(JSON.stringify(reference.snapshot), /你好，世界/);
-    const sources = await tools.executeProductRequest(request(binding, 'video_project_media'));
-    const source = sources.result.assets.find(asset => asset.nodeId === 'source-video');
-    assert.ok(source);
-    const denied = await tools.executeProductRequest(request(binding, 'video_project_import_media', { assetId: source.id }));
-    assert.equal(denied.code, 'APPROVAL_REQUIRED');
-    assert.equal(imported.length, 0);
-    const receipt = await tools.executeProductRequest(request(binding, 'video_project_import_media', { assetId: source.id }, { approvedByHarness: true }));
-    assert.equal(receipt.result.mediaId, 'native-real-media');
-    assert.equal(imported[0].sourceFile, '/harness-project/assets/real.mp4');
-    assert.equal(imported[0].duration, 3);
-    await assert.rejects(tools.executeProductRequest(request(binding, 'canvas_create_node', {})));
-    // Another active editor must not silently replace this conversation's target.
-    const other = editor.registerActiveVideoEditor({ projectKey: binding.projectKey, nodeId: 'other-clip', importAsset: async () => { throw new Error('wrong editor'); } });
-    try {
-      const again = await tools.executeProductRequest(request(binding, 'video_project_import_media', { assetId: source.id }, { approvedByHarness: true }));
-      assert.equal(again.result.mediaId, 'native-real-media');
-    } finally { other(); }
-    release();
-    await assert.rejects(tools.executeProductRequest(request(binding, 'video_project_import_media', { assetId: source.id }, { approvedByHarness: true })));
-  } finally { release(); api.file.probeMedia = probe; }
+  for (const name of ['canvas_list_nodes', 'canvas_get_node', 'canvas_media_frame']) assert.ok(catalog.some(tool => tool.name === name), name);
+  for (const name of ['canvas_create_node', 'canvas_update_node', 'canvas_start_generation', 'canvas_prepare_editor', 'video_project_media', 'video_project_import_media']) {
+    assert.ok(!catalog.some(tool => tool.name === name), name);
+  }
+  const text = await tools.executeProductRequest(request(binding, 'canvas_get_node', { nodeId: 'subtitle-source' }));
+  assert.match(JSON.stringify(text.result), /你好，世界/);
+  const reference = await tools.readHarnessCanvasReference(binding.sessionId, 'subtitle-source');
+  assert.match(JSON.stringify(reference.snapshot), /你好，世界/);
+  await assert.rejects(tools.executeProductRequest(request(binding, 'canvas_create_node', {})));
+  await assert.rejects(tools.executeProductRequest(request(binding, 'video_project_import_media', { assetId: 'source-video' }, { approvedByHarness: true })));
 });
 
-test('canvas preparation waits for its actual editor and rejects missing targets and stale project bindings', async () => {
-  const { binding } = fixture();
+test('canvas preparation waits for its actual editor and rejects missing targets and stale project bindings', async (context) => {
+  const { creativePlugins } = await env.load('store/creativePluginStore');
+  creativePlugins.records = [{
+    enabled: true, digest: 'clip-plugin', bytes: 0,
+    manifest: {
+      id: 'shotloom.editor', version: '1.0.0', name: 'Editor', schema: 1,
+      permissions: ['agent.tools'], canvasNodeTypes: ['clipStudio'], entries: { node: 'index.html' },
+    },
+  }];
+  context.after(() => { creativePlugins.records = []; tools.productToolCount(); });
+  const { binding, catalog } = fixture();
+  assert.ok(catalog.some(tool => tool.name === 'canvas_prepare_editor'));
   projects.store.project.nodes.push({ id: 'delegated-clip', type: 'clipStudio', title: '剪辑' });
   const editor = await env.load('services/videoEditorSession');
   let opened, releaseRuntime, bound = 0;

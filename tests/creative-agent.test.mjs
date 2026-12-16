@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { createRendererEnv } from './helpers/rendererSsr.mjs';
 
-test('剪辑和导演台仅在完整启用时开放旧节点入口，不重复注册', async context => {
+test('剪辑和导演台仅在插件完整提供节点入口时开放，不重复注册', async context => {
   const env = await createRendererEnv({ storage: new Map(), withWindow: true });
   context.after(() => env.dispose());
   const { desktopApi } = await env.load('services/desktopApi');
@@ -64,19 +64,23 @@ test('桌面 Agent 工具随官方插件和授权启停，恢复不重复注册'
   const { creativePlugins } = await env.load('store/creativePluginStore');
   const { productToolCount } = await env.load('services/harnessProductTools');
   const { hasAgentTool } = await env.load('agent/core/toolRegistry');
+  const manifest = async (folder) => JSON.parse(await readFile(new URL(`../creative-plugins/${folder}/manifest.json`, import.meta.url), 'utf8'));
+  const catalog = async (folder) => JSON.parse(await readFile(new URL(`../creative-plugins/${folder}/ui/agent-tools.json`, import.meta.url), 'utf8'));
+  const [editorManifest, directorManifest, editorCatalog, directorCatalog] = await Promise.all([
+    manifest('editor'), manifest('director'), catalog('editor'), catalog('director'),
+  ]);
   const base = productToolCount();
   assert.equal(hasAgentTool('canvas_prepare_editor'), false);
   assert.equal(hasAgentTool('previs_scene_read'), false);
   creativePlugins.records = [
-    { id: 'shotloom.editor', canvasNodeTypes: ['clipStudio'] },
-    { id: 'shotloom.director', canvasNodeTypes: ['threeDDirector'] },
-  ].map(({ id, canvasNodeTypes }) => ({
-    enabled: true, manifest: { id, canvasNodeTypes, permissions: ['agent.tools'] },
-  }));
+    { enabled: true, digest: 'editor-digest', bytes: 0, manifest: editorManifest, agentTools: editorCatalog },
+    { enabled: true, digest: 'director-digest', bytes: 0, manifest: directorManifest, agentTools: directorCatalog },
+  ];
   const active = productToolCount();
-  assert.ok(active > base);
+  assert.ok(active > base + 300);
   assert.equal(hasAgentTool('canvas_prepare_editor'), true);
   assert.equal(hasAgentTool('previs_scene_read'), true);
+  assert.equal(hasAgentTool('video_project_export'), true);
   creativePlugins.records[0].enabled = false;
   creativePlugins.records[1].manifest.permissions = [];
   assert.equal(productToolCount(), base);
@@ -84,7 +88,7 @@ test('桌面 Agent 工具随官方插件和授权启停，恢复不重复注册'
   creativePlugins.records[1].manifest.permissions = ['agent.tools'];
   assert.equal(productToolCount(), active);
   assert.equal(productToolCount(), active);
-  creativePlugins.records.push({ enabled: true, manifest: { id: 'shotloom.layers',
+  creativePlugins.records.push({ enabled: true, digest: 'layers-digest', bytes: 0, manifest: { id: 'shotloom.layers', schema: 1,
     permissions: ['agent.tools', 'project.storage'], agent: { skill: 'Edit layers', tools: { transform: 'Move' } } } });
   assert.equal(productToolCount(), active + 2);
   assert.equal(hasAgentTool('creative_inspect'), true);

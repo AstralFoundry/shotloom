@@ -14,9 +14,6 @@ files:
   - "!**/plugin-packages/**"
   - "!**/*.shotloom-plugin"
   - "!**/*.slc"
-  - "!dist/renderer/openreel/**"
-  - "!dist/renderer/previs-world-app/**"
-  - "!dist/renderer/director-desk-app/**"
   - "!**/creative-plugins/**"
   - package.json
 # agent-host 由 scripts/electron-after-pack.mjs 完整拷贝（含 node_modules 与 node 运行时）。

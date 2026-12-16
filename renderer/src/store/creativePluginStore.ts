@@ -117,7 +117,6 @@ export function creativeBindingEntry(type: CreativeBinding, entry: string) {
 
 export function nativeNodeAvailable(type: string) {
   if (!isCreativeBinding(type)) return true;
-  if (!desktopApi.creativePlugins.supported) return true;
   const plugin = creativeBindingPlugin(type);
   return Boolean(plugin?.enabled && hasNativeEntries(plugin.manifest.entries));
 }

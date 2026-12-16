@@ -128,12 +128,12 @@ test('official statistics and token usage projections are available to the embed
 });
 
 test('editor model receives supported OpenReel tools and guidance without absent backends', { timeout: 15000 }, async t => {
-  const upstream = JSON.parse(await readFile(join(root, 'renderer/src/config/openreel-agent-tools.json'), 'utf8'));
-  const policy = JSON.parse(await readFile(join(root, 'renderer/src/config/openreel-agent-policy.json'), 'utf8'));
-  const native = upstream.filter(tool => !Object.hasOwn(policy.excludedTools, tool.name));
-  const catalog = native.map(tool => ({ name: `openreel_${tool.name}`, description: tool.description,
-    parameters: tool.inputSchema, roles: ['editor-primary'], effect: tool.readOnly ? 'read' : 'write',
-    approvalRequired: tool.destructive || tool.expensive }));
+  const upstream = JSON.parse(await readFile(join(root, 'creative-plugins/editor/ui/agent-tools.json'), 'utf8'));
+  const policy = JSON.parse(await readFile(join(root, 'creative-plugins/editor/agent-policy.json'), 'utf8'));
+  const native = upstream.tools.filter(tool => tool.id.startsWith('openreel_'));
+  const catalog = native.map(tool => ({ name: tool.id, description: tool.description,
+    parameters: tool.inputSchema, roles: ['editor-primary'], effect: tool.effect === 'read' ? 'read' : 'write',
+    approvalRequired: tool.approvalRequired === true }));
   const { host } = await fixture(t, { registerTools(scope, bound) {
     registerProductTools(scope, bound, catalog, { url: 'http://127.0.0.1:1', token: 'isolated-no-dispatch' });
   } });
@@ -462,12 +462,13 @@ test('native composition validates bindings, caches configuration, scopes Skills
   response = await bind({ ...payload, sessionId: created.sessionId, tools: [retired, { ...retired, name: 'openreel_rig_humanoid_model' }] });
   assert.equal(response.status, 200, await response.clone().text());
   assert.equal(desktop.host.ctx.tools.schemas(agent).some(tool => tool.name === retired.name), true);
-  assert.equal(desktop.host.ctx.tools.schemas(agent).some(tool => tool.name === 'openreel_rig_humanoid_model'), false);
+  assert.equal(desktop.host.ctx.tools.schemas(agent).some(tool => tool.name === 'openreel_rig_humanoid_model'), true);
   response = await bind({ ...payload, sessionId: created.sessionId });
   assert.equal(response.status, 200, await response.clone().text());
   assert.equal((await response.json()).sessionId, created.sessionId);
   assert.equal(desktop.host.ctx.agents.get(created.sessionId), agent);
   assert.equal(desktop.host.ctx.tools.schemas(agent).some(tool => tool.name === retired.name), false);
+  assert.equal(desktop.host.ctx.tools.schemas(agent).some(tool => tool.name === 'openreel_rig_humanoid_model'), false);
   assert.equal(desktop.host.ctx.tools.schemas(agent).some(tool => tool.name === 'read_uploaded_file'), true);
   // Product authoring refreshes the same official scope synchronously.
   const customSkill = { id: 'authored-prop-method', description: 'Reusable product prop method', instructions: 'Read actual assets and create a prop node.' };
@@ -497,9 +498,9 @@ test('native composition validates bindings, caches configuration, scopes Skills
   crud.saveCatalog(storedKey, legacyCatalogs[0]);
   database.close();
   desktop = await startDesktopHost(config);
-  // A legacy archive is filtered even before the product rebinds its catalog.
+  // A legacy archive keeps the tools delivered by its catalog until the product rebinds.
   const legacyOwner = await desktop.host.resume(created.sessionId, route);
-  assert.equal(desktop.host.ctx.tools.schemas(legacyOwner.agent).some(tool => tool.name === 'openreel_rig_humanoid_model'), false);
+  assert.equal(desktop.host.ctx.tools.schemas(legacyOwner.agent).some(tool => tool.name === 'openreel_rig_humanoid_model'), true);
   await legacyOwner.dispose();
   const resumedAdapter = new ScriptedAdapter([text('restored native session')]);
   desktop.host.ctx.llm.registerAdapter(['test'], resumedAdapter);
@@ -508,6 +509,7 @@ test('native composition validates bindings, caches configuration, scopes Skills
   assert.equal((await response.json()).sessionId, created.sessionId);
   const restored = desktop.host.ctx.agents.get(created.sessionId);
   assert.equal((await desktop.host.ctx.skills.list({ scope: restored })).some(item => item.name === customSkill.id), true);
+  assert.equal(desktop.host.ctx.tools.schemas(restored).some(tool => tool.name === 'openreel_rig_humanoid_model'), false);
   await send(restored, 'second turn after native restart');
   assert.match(JSON.stringify(resumedAdapter.requests[0].messages), /native scoped response/);
 });

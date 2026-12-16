@@ -7,7 +7,6 @@ export const AGENT_IDS = [CANVAS_AGENT_ID, EDITOR_AGENT_ID, TEXT_AGENT_ID, DIREC
 export type AgentId = typeof AGENT_IDS[number];
 
 import type { AgentToolEffect } from '../core/types';
-import { openReelAgentTools as openReelTools } from '../core/openReelTools.ts';
 
 /**
  * Agent 定义是"某个 agent 能看见什么"的唯一来源。
@@ -49,11 +48,6 @@ const catalogTools = ['inspect_plugin_capabilities', 'prepare_plugin_action', 'i
 const productionPlanWriteTools = ['plan_write', 'plan_patch_stage', 'plan_update_stage_state'];
 const productionPlanReadTools = ['plan_get_stage_status', 'plan_get_stage_detail'];
 // Goal、Plan、待办、审批与提问由官方 Host 组合，产品目录只声明领域工具。
-const videoEditorTools = [
-  'video_project_get', 'video_project_media', 'video_project_action_catalog',
-  'video_project_actions', 'video_project_import_media', 'video_project_view',
-  'video_project_diagnostics', 'video_project_frame', 'video_project_export', 'video_project_history',
-];
 const textDraftTools = ['text_draft_read', 'text_draft_write'];
 
 export const AGENT_DEFINITIONS: AgentDefinition[] = [
@@ -80,12 +74,8 @@ export const AGENT_DEFINITIONS: AgentDefinition[] = [
     // 剪辑工具只授予绑定时间线的读取与写入。
     effects: ['read', 'agent_state_write', 'project_write'],
     tools: [
-      ...videoEditorTools,
       ...canvasReadTools, 'project_snapshot', 'inspect_assets',
-      ...openReelTools.map(tool => `openreel_${tool.name}`),
       'inspect_runtime_capabilities', 'inspect_model_catalog',
-      // 原生工具 309 个，只常驻核心集；该工具按需解锁其余（见 core/openReelTools.ts）。
-      'editor_find_tools',
     ],
     skills: ['video-editing', 'openreel-native-editing'],
   },
@@ -107,7 +97,7 @@ export const AGENT_DEFINITIONS: AgentDefinition[] = [
     description: 'World engine agent bound to a single scene node',
     boundNodeField: 'directorNodeId',
     effects: ['read', 'canvas_write'],
-    tools: ['previs_scene_read', 'previs_scene_create', 'previs_apply_patch', 'previs_preview'],
+    tools: [],
     skills: [],
   },
 ];

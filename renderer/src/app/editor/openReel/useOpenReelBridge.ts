@@ -21,7 +21,7 @@ import { registerProjectOperationGuard } from "../../../services/projectOperatio
 import { normalizeVideoEditorProject, planEditorMediaPlacement } from "../../../utils/videoEditorProject";
 import { workspaceVideoEditorNode, saveWorkspaceVideoEditorNode } from "../../adapters/canvas/videoEditorActions";
 import { getAgentProjectKey } from "../../../services/agentProjectIdentity";
-import { registerActiveVideoEditor } from "../../../agent/tools/videoEditorTools";
+import { registerActiveVideoEditor } from "../../../services/videoEditorSession";
 import { registerCreativeNodeCapability, registerCreativeNodeExport } from "../../../services/creativeNodeCapabilities";
 import type { VideoEditorAsset, VideoEditorProject } from "../videoEditorTypes";
 import {

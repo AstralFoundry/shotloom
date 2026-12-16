@@ -19,12 +19,12 @@ async function run() {
   await registry.restore();
   const manifest = JSON.parse(await readFile('creative-plugins/director/manifest.json', 'utf8'));
   const archive = join(__dirname, 'director.slc');
-  await packCreative(await stageCreativeAssets(__dirname, join('renderer/public', manifest.buildAssets), 'creative-plugins/director/ui', manifest.sdk === 1), manifest, archive);
+  await packCreative(await stageCreativeAssets(__dirname, join('creative-plugins/director/build', manifest.buildAssets), 'creative-plugins/director/ui', manifest.sdk === 1), manifest, archive);
   const { digest } = await inspectCreative(archive);
   await registry.install(archive, digest);
   const editor = JSON.parse(await readFile('creative-plugins/editor/manifest.json', 'utf8'));
   const editorArchive = join(__dirname, 'editor.slc');
-  await packCreative(await stageCreativeAssets(__dirname, join('renderer/public', editor.buildAssets), 'creative-plugins/editor/ui', editor.sdk === 1), editor, editorArchive);
+  await packCreative(await stageCreativeAssets(__dirname, join('creative-plugins/editor/build', editor.buildAssets), 'creative-plugins/editor/ui', editor.sdk === 1), editor, editorArchive);
   const editorIndex = await inspectCreative(editorArchive);
   await registry.install(editorArchive, editorIndex.digest);
   const layers = JSON.parse(await readFile('creative-plugins/layers/manifest.json', 'utf8'));

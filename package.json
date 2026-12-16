@@ -12,7 +12,7 @@
     "build:desktop-renderer": "npm run config:generate && npm run prepare:harness && npm run prepare:screenshots && vite build --mode desktop",
     "creative:smoke": "node scripts/creative-smoke.mjs",
     "creative:test": "node --test creative-plugins/*/*.test.mjs",
-    "build:web": "npm run prepare:previs-world && npm run prepare:openreel && npm run build",
+    "build:web": "npm run build",
     "creative:dev": "npm run prepare:previs-world && npm run prepare:openreel && node scripts/creative-dev.mjs",
     "dev": "node scripts/electron-dev.mjs",
     "dev:electron": "node scripts/electron-dev.mjs",

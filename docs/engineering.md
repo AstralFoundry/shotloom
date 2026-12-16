@@ -43,7 +43,7 @@ Agent 模型请求由官方 `dsh-llm-pi-ai` 适配器序列化。连接级 `prov
 3. 工具自身的 `isAvailable`（用户设置、工作区状态）。
 4. Skill 命名空间工具需对应 SKILL.md 已加载。
 
-剪辑 Agent 的原生工具共 309 个，全量 schema 约 4.8 万 token。因此 `core/openReelTools.ts` 维护一个核心集常驻上下文，其余由 `editor_find_tools` 按关键词在会话内解锁。新增原生工具时默认不进入核心集；只有基础剪辑轮次真正需要的能力才加进 `EDITOR_CORE_TOOL_NAMES`。
+剪辑 Agent 的原生工具共 309 个，全量 schema 约 4.8 万 token。核心集在 `creative-plugins/editor/agent-core.json` 中声明，构建时生成插件工具目录 `creative-plugins/editor/ui/agent-tools.json` 随插件发布；其余工具由 `editor_find_tools` 按关键词在会话内解锁。新增原生工具时默认不进入核心集；只有基础剪辑轮次真正需要的能力才加进核心集声明。
 
 `tests/agent-prompt-tool-references.test.mjs` 会校验提示词、契约与 Skill 里引用的工具名是否真实存在。改动提示词时先跑它。
 

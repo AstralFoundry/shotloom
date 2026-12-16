@@ -52,7 +52,7 @@
 ```bash
 npm install --ignore-scripts
 npm run typecheck
-npm run build      # 产物在 dist/，由宿主脚本复制到 renderer/public/previs-world-app/
+npm run build      # 产物在 dist/，由宿主脚本复制到 creative-plugins/director/build/previs-world-app/
 ```
 
 ## 许可

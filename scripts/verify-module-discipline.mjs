@@ -53,11 +53,12 @@ const ZUSTAND_STORE_EXCEPTIONS = new Set(['store/notificationStore.ts']);
 const TRANSPORT_BOUNDARY = new Set(['desktopApi', 'electronApi']);
 const TRANSPORT_ALLOWED_FROM = new Set(['domain']);
 
-// vendored 世界引擎保留上游源码，只能通过自己的 HTML 入口以 iframe 运行，产品侧唯一的
-// 通道是那份私有 postMessage 协议。协议名或入口地址散落到界面代码里，等于每个消费者
-// 各自维护一份上游契约，上游更新时不会有任何地方提醒；所以两者只允许出现在宿主适配层。
+// vendored 世界引擎保留上游源码，只能通过插件声明的 HTML 入口以 iframe 运行，产品侧唯一的
+// 通道是那份私有 postMessage 协议。协议名散落到界面代码里，等于每个消费者各自维护一份
+// 上游契约，上游更新时不会有任何地方提醒；所以它只允许出现在宿主适配层。入口 URL 由
+// 插件清单提供，不再保留内置默认路径。
 const PREVIS_WORLD_HOST = 'app/adapters/previsBridge.ts';
-const PREVIS_WORLD_CONTRACT = ['shotloom:previs-', 'previs-world-app/index.html'];
+const PREVIS_WORLD_CONTRACT = ['shotloom:previs-'];
 
 function isTransportBoundary(source, targetPath) {
   if (!TRANSPORT_ALLOWED_FROM.has(source)) return false;

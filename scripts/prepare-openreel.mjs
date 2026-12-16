@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * 构建 vendored OpenReel 并同步到 renderer/public/openreel。
+ * 构建 vendored OpenReel 并同步到 creative-plugins/editor/build/openreel。
  *
  * OpenReel 是独立的 pnpm workspace，不能用根项目的 npm 依赖构建：
  * - 使用 vendor packageManager 声明的 pnpm 版本；
  * - 先生成 core 的 wasm（音频 FFT/WAV/节拍）；
  * - OPENREEL_DESKTOP=1 让 Vite 使用相对 base、本地字体，并去掉外部 ffmpeg 回退；
- * - OPENREEL_EMBEDDED=1 单独构建 ShadowRoot runtime，inlineDynamicImports 让每个
- *   工厂闭包为每个节点创建独立模块图和 store，不依赖 iframe 或 eval。
+ * - OPENREEL_EMBEDDED=1 单独构建插件 iframe 运行时，inlineDynamicImports 让每个
+ *   工厂闭包为每个节点创建独立模块图和 store，不依赖 eval。
  *
  * 用内容 hash 做 stamp：第二次 npm run dev 不会重复安装/构建。
  */
@@ -21,7 +21,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const vendor = path.join(root, "creative-plugins", "editor", "src");
 const webDir = path.join(vendor, "apps", "web");
 const embeddedDist = path.join(webDir, "dist-embedded");
-const target = path.join(root, "renderer", "public", "openreel");
+const target = path.join(root, "creative-plugins", "editor", "build", "openreel");
 const stampFile = path.join(target, ".shotloom-build.json");
 await prepareOpenReelAgent();
 
@@ -122,10 +122,10 @@ function main() {
 
   console.log("[openreel] 构建 wasm…");
   runOpenReelPnpm(["--filter", "@openreel/core", "build:wasm"]);
-  console.log("[openreel] 构建 ShadowRoot runtime…");
+  console.log("[openreel] 构建插件 iframe 运行时…");
   runOpenReelPnpm(["--filter", "@openreel/web", "build:embedded"], { OPENREEL_EMBEDDED: "1" });
   if (!fs.existsSync(path.join(embeddedDist, "embedded-runtime.js"))) {
-    throw new Error("ShadowRoot runtime 构建没有产出 embedded-runtime.js");
+    throw new Error("插件运行时构建没有产出 embedded-runtime.js");
   }
   copyDir(embeddedDist, target);
   fs.writeFileSync(

@@ -191,8 +191,8 @@ try {
 ```sh
 npm run prepare:openreel
 npm run prepare:previs-world
-npm run creative:pack -- creative-plugins/editor/manifest.json renderer/public/openreel
-npm run creative:pack -- creative-plugins/director/manifest.json renderer/public/previs-world-app
+npm run creative:pack -- creative-plugins/editor/manifest.json --auto
+npm run creative:pack -- creative-plugins/director/manifest.json --auto
 npm run creative:pack -- creative-plugins/layers/manifest.json creative-plugins/layers/ui
 npm run creative:pack -- creative-plugins/color/manifest.json creative-plugins/color/ui
 npm run creative:catalog

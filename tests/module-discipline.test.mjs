@@ -45,17 +45,18 @@ test('vendored 世界引擎的契约只属于宿主适配层', () => {
   // 私有协议名与入口地址只允许出现在一个产品文件里，否则上游改协议时不会有地方提醒。
   assert.match(script, /PREVIS_WORLD_HOST = 'app\/adapters\/previsBridge\.ts'/);
   assert.match(script, /'shotloom:previs-'/);
-  assert.match(script, /'previs-world-app\/index\.html'/);
+  assert.doesNotMatch(script, /'previs-world-app\/index\.html'/);
   assert.match(script, /vendored 世界引擎契约只允许写在/);
   execFileSync(process.execPath, ['scripts/verify-module-discipline.mjs'], {
     cwd: repoRoot,
     stdio: 'pipe',
   });
   const bridge = read('renderer/src/app/adapters/previsBridge.ts');
-  // The protocol is declared by the plugin manifest; the host keeps only the legacy default.
+  // The protocol is declared by the plugin manifest; the host must not keep a legacy default.
   assert.match(bridge, /creativeBindingPlugin\('threeDDirector'\)/);
-  assert.match(bridge, /const legacyWorkspaceProtocol: WorkspaceBridgeProtocol/);
-  assert.match(bridge, /prefix: "shotloom:previs"/);
+  assert.match(bridge, /manifest\.workspaceBridge/);
+  assert.doesNotMatch(bridge, /legacyWorkspaceProtocol/);
+  assert.doesNotMatch(bridge, /previs-world-app/);
   assert.match(bridge, /from ['"]\.\/creativeWorkspaceBridge['"]/);
   assert.match(read('renderer/src/app/canvas/PrevisWorldNode.tsx'), /from "\.\.\/adapters\/previsBridge"/);
 });

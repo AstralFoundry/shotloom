@@ -5,6 +5,6 @@
     "build": "node ../../scripts/prepare-previs-world.mjs",
     "dev": "npm --prefix src run dev",
     "test": "cd ../.. && node --test creative-plugins/director/*.test.mjs",
-    "bundle": "npm run build && cd ../.. && node scripts/creative-pack.mjs creative-plugins/director/manifest.json renderer/public/previs-world-app"
+    "bundle": "npm run build && cd ../.. && node scripts/creative-pack.mjs creative-plugins/director/manifest.json --auto"
   }
 }

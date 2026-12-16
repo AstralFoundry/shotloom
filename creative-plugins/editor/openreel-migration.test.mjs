@@ -45,15 +45,16 @@ test('旧 OpenVideo 运行时、依赖与旧剪辑台源码已移除', () => {
   assert.doesNotMatch(packageJson, /@openvideo/);
 });
 
-test('剪辑台通过 ShadowRoot 本地运行时直接调用，不再依赖 iframe 协议', () => {
+test('剪辑台通过插件 iframe 隔离运行时调用，不保留内置运行时兜底', () => {
   const workspace = read('renderer/src/app/editor/VideoEditorWorkspace.tsx');
   const host = read('renderer/src/app/editor/openReel/ClipStudioRuntimeHost.tsx');
   const bridge = read('renderer/src/app/editor/openReel/useOpenReelBridge.ts');
   assert.match(workspace, /<ClipStudioRuntimeHost/);
   assert.doesNotMatch(workspace, /<iframe|iframeRef|frameLoaded/);
-  assert.match(host, /attachShadow/);
-  assert.match(host, /module\.createRuntime/);
+  assert.match(host, /isolatedEditor\(entry/);
+  assert.match(host, /registerCreativeSessionFrame/);
   assert.match(host, /runtime\?\.dispose\(\)/);
+  assert.doesNotMatch(host, /embedded-runtime|module\.createRuntime/);
   assert.doesNotMatch(bridge, /postMessage|MessageEvent|iframeRef/);
 });
 
@@ -66,8 +67,8 @@ test('宿主会话把原生动作、媒体导入与导出接到桥接层', () =>
   assert.match(hook, /stateRef\.current\?\.native/);
 });
 
-test('Agent 剪辑工具通过动作目录执行，不再保留批量模型编辑入口', () => {
-  const tools = read('renderer/src/agent/tools/videoEditorTools.ts');
+test('Agent 剪辑工具由插件动作目录实现，不再保留批量模型编辑入口', () => {
+  const tools = read('creative-plugins/editor/src/apps/web/src/embedded/agent-tools.ts');
   assert.match(tools, /video_project_actions/);
   assert.match(tools, /video_project_action_catalog/);
   assert.match(tools, /video_project_import_media/);

@@ -1,5 +1,5 @@
 import type { PrevisAgentFrameRequest } from '../../services/previsAgentPreview';
-import { isValidWorkspaceBridgeProtocol, type WorkspaceBridgeProtocol } from '../../../../shared/workspaceCapabilities';
+import { isValidWorkspaceBridgeProtocol } from '../../../../shared/workspaceCapabilities';
 import { postWorkspaceMessage, receiveWorkspaceMessage } from './creativeWorkspaceBridge';
 import { creativeBindingPlugin } from '../../store/creativePluginStore';
 
@@ -64,41 +64,30 @@ export type PrevisWorldHandlers = {
   onError?(message: string): void;
 };
 
-/**
- * Director plugins declare their workspace bridge in `manifest.json`. Older installed
- * plugins predate that declaration, so this legacy protocol stays as a compatibility default.
- */
-const legacyWorkspaceProtocol: WorkspaceBridgeProtocol = {
-  prefix: "shotloom:previs",
-  messages: {
-    session: "init", state: "scene", images: "images", ready: "ready", stateChanged: "scene-changed",
-    captures: "captures", addCanvas: "add-canvas", addPrompt: "add-prompt", flush: "flush", close: "close",
-    error: "error", result: "result", agentFrame: "agent-frame", agentFrameResult: "agent-frame-result",
-    card: "card", cardReady: "card-ready",
-  },
-};
-
 function workspaceProtocol() {
   const declared = creativeBindingPlugin('threeDDirector')?.manifest.workspaceBridge;
-  return isValidWorkspaceBridgeProtocol(declared) ? declared : legacyWorkspaceProtocol;
+  return isValidWorkspaceBridgeProtocol(declared) ? declared : undefined;
 }
 
-export function previsWorldFrameSrc(instanceId: string, theme: PrevisWorldTheme, entry = './previs-world-app/index.html') {
+export function previsWorldFrameSrc(instanceId: string, theme: PrevisWorldTheme, entry: string) {
   return `${entry}?instanceId=${encodeURIComponent(instanceId)}&theme=${theme}`;
 }
 
 /** Canvas card preview: only the top-down mini viewport, never the workbench chrome. */
-export function previsCardSrc(instanceId: string, locale: string, entry = './previs-world-app/card.html') {
+export function previsCardSrc(instanceId: string, locale: string, entry: string) {
   return `${entry}?instanceId=${encodeURIComponent(instanceId)}&locale=${encodeURIComponent(locale)}`;
 }
 
 export function sendPrevisCardScene(frame: HTMLIFrameElement | null, scene: PrevisSceneDocument | null, locale?: string) {
-  postWorkspaceMessage(frame, workspaceProtocol(), 'card', { scene, ...(locale ? { locale } : {}) });
+  const protocol = workspaceProtocol();
+  if (!protocol) return;
+  postWorkspaceMessage(frame, protocol, 'card', { scene, ...(locale ? { locale } : {}) });
 }
 
 /** The card page posts this once its listener is installed; only then can it receive a scene. */
 export function subscribePrevisCardReady(getFrame: () => HTMLIFrameElement | null, onReady: () => void) {
   const protocol = workspaceProtocol();
+  if (!protocol) return () => {};
   const receive = (event: MessageEvent) => {
     if (receiveWorkspaceMessage(protocol, event, getFrame())?.key === 'cardReady') onReady();
   };
@@ -113,13 +102,16 @@ export function subscribePrevisCardReady(getFrame: () => HTMLIFrameElement | nul
  * needs an explicit hand-off; there is no shared store to sync.
  */
 export function sendPrevisScene(frame: HTMLIFrameElement | null, scene: PrevisSceneDocument | null) {
-  postWorkspaceMessage(frame, workspaceProtocol(), 'state', { scene });
+  const protocol = workspaceProtocol();
+  if (!protocol) return;
+  postWorkspaceMessage(frame, protocol, 'state', { scene });
 }
 
 export function requestPrevisAgentFrame(frame: HTMLIFrameElement | null, request: PrevisAgentFrameRequest): Promise<string> {
   const source = frame?.contentWindow;
   if (!source || !frame) return Promise.reject(new Error('World engine is not ready'));
   const protocol = workspaceProtocol();
+  if (!protocol) return Promise.reject(new Error('World engine workspace bridge is not declared'));
   const requestId = crypto.randomUUID();
   return new Promise((resolve, reject) => {
     const finish = (error?: Error, dataUrl?: string) => {
@@ -143,19 +135,24 @@ export function requestPrevisAgentFrame(frame: HTMLIFrameElement | null, request
 }
 
 export function sendPrevisImages(frame: HTMLIFrameElement | null, imageNodes: PrevisWorldImageNode[]) {
-  postWorkspaceMessage(frame, workspaceProtocol(), 'images', { imageNodes });
+  const protocol = workspaceProtocol();
+  if (!protocol) return;
+  postWorkspaceMessage(frame, protocol, 'images', { imageNodes });
 }
 
 export function sendPrevisSession(
   frame: HTMLIFrameElement | null,
   session: { instanceId: string; scene: PrevisSceneDocument | null; imageNodes?: PrevisWorldImageNode[]; brandName?: string; locale?: string },
 ) {
-  postWorkspaceMessage(frame, workspaceProtocol(), 'session', session);
+  const protocol = workspaceProtocol();
+  if (!protocol) return;
+  postWorkspaceMessage(frame, protocol, 'session', session);
 }
 
 // 详情窗口会随开合挂载和卸载，所以按取值器读取当前 frame，注册期间换窗口也不会漏消息。
 export function subscribePrevisWorld(getFrame: () => HTMLIFrameElement | null, handlers: PrevisWorldHandlers) {
   const protocol = workspaceProtocol();
+  if (!protocol) return () => {};
   const respond = (payload: Record<string, unknown>, operation: () => void | Promise<void>) => {
     const frame = getFrame();
     void Promise.resolve().then(operation).then(

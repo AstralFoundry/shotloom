@@ -14,7 +14,7 @@
 
 ### 0. 建立基线，验证最难的依赖（1–2 人日）
 
-- 在相同平台、架构、打包配置下记录安装包、解包目录、ASAR、冷启动和首次打开耗时。当前 `renderer/public/openreel` 约 60 MB、`previs-world-app` 约 34 MB，不能据此承诺下载量减少 94 MB。
+- 在相同平台、架构、打包配置下记录安装包、解包目录、ASAR、冷启动和首次打开耗时。当前构建产物 `creative-plugins/editor/build/openreel` 约 60 MB、`creative-plugins/director/build/previs-world-app` 约 34 MB，不能据此承诺下载量减少 94 MB。
 - 记录两个真实插件包的压缩字节、展开字节、文件数、最大文件、许可证及依赖。梳理 `package.json`、`vite.config.mjs`、`electron-builder.yml`、预构建脚本和静态导入。
 - 留存脱敏旧工程：多机位场景、多轨含字幕剪辑、独立剪辑工作台、两类节点混合并连线。记录素材引用、预览和导出结果。
 - 用外置目录试载真实应用，验证 WebGL、Worker、WASM、媒体拖动定位与短片导出。隔离环境无法运行时先解决资源加载，不以开放 Node 权限绕过。
@@ -41,7 +41,7 @@
 
 ### 3. 迁移 3D 导演台（3–5 人日）
 
-- 从 `previsBridge.ts` 和 `previsTools.ts` 拆出场景操作、拍摄及 Agent 说明，随插件发布。将 `threeDDirector` 映射到稳定插件节点，保留旧 ID、尺寸和连线。
+- 场景操作、拍摄及 Agent 说明随导演插件发布，宿主不再保留旧 `previsTools` 或内置世界引擎兜底。将 `threeDDirector` 映射到稳定插件节点，保留旧 ID、尺寸和连线。
 - 验证人物与机位恢复、模型和贴图离线加载、画布与全屏切换、截图回传、Agent 拍摄、多实例释放 GPU 资源。
 
 验收：旧场景重开后机位和对象一致，能产出真实图片。先发布兼容插件并验证安装，再按阶段 5 的规则单独移除主包内的 3D 实现。

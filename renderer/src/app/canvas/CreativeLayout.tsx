@@ -31,17 +31,8 @@ type Resource = { templates: Layout; styles: string };
 const resources = new Map<string, Promise<Resource>>();
 const sheets = new Map<string, { element: HTMLStyleElement; users: number }>();
 
-async function loadWebLayout(source: string, web: string): Promise<Resource> {
-  const [layout, css] = await Promise.all([fetch(source), fetch(`./${web}/layout.css`)]);
-  for (const response of [layout, css]) {
-    if (!response.ok) throw new Error(`${response.url}: HTTP ${response.status}`);
-  }
-  return { templates: await layout.json(), styles: await css.text() };
-}
-
-export function CreativeLayout({ id, web, children }: { id: string; web: string; children: ReactNode }) {
-  const desktop = desktopApi.creativePlugins.supported;
-  const source = desktop ? creativeEntry(id, "layout") : `./${web}/layout.json`;
+export function CreativeLayout({ id, children }: { id: string; children: ReactNode }) {
+  const source = creativeEntry(id, "layout");
   const [layout, setLayout] = useState<Resource>();
   const [error, setError] = useState("");
   useEffect(() => {
@@ -49,9 +40,7 @@ export function CreativeLayout({ id, web, children }: { id: string; web: string;
     let active = true;
     const request =
       resources.get(source) ??
-      (desktop
-        ? (desktopApi.creativePlugins.manage("layout", id) as Promise<Resource>)
-        : loadWebLayout(source, web));
+      (desktopApi.creativePlugins.manage("layout", id) as Promise<Resource>);
     resources.set(source, request);
     void request.then(
       (value) => {
@@ -65,7 +54,7 @@ export function CreativeLayout({ id, web, children }: { id: string; web: string;
     return () => {
       active = false;
     };
-  }, [desktop, id, source, web]);
+  }, [id, source]);
   useInsertionEffect(() => {
     if (!source || !layout) return;
     let sheet = sheets.get(source);

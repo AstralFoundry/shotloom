@@ -1,6 +1,5 @@
 import type { CreativeAgentToolCatalog, CreativeAgentToolDescriptor } from '../../../shared/creativeAgentTools';
 import { isCreativeAgentToolCatalog, isCreativeAgentToolDescriptor } from '../../../shared/creativeAgentTools';
-import { creativeBindings, type CreativeBinding } from '../../../shared/creativeBindings';
 import { agentDefinition, clearAgentToolGrants, setAgentToolGrants } from '../agent/agents/definitions';
 import { hasAgentTool, registerAgentTool, unregisterAgentTool } from '../agent/core/toolRegistry';
 import type { AgentToolActivity, AgentToolContext, AgentToolEffect, JsonObject, JsonSchema } from '../agent/core/types';
@@ -345,21 +344,4 @@ export function syncCreativeAgentTools() {
 
 export function isCreativeAgentTool(toolId: string) {
   return owners.has(toolId);
-}
-
-/** True when an enabled plugin supplies a catalog for this binding's Agent and canvas type. */
-export function creativeAgentToolsCoverBinding(binding: CreativeBinding) {
-  const agent = creativeBindings[binding].agent;
-  return creativePlugins.records.some(record => (
-    record.enabled
-    && record.manifest.permissions.includes('agent.tools')
-    && (record.manifest.canvasNodeTypes || []).includes(binding)
-    && Boolean(record.agentTools)
-    && isCreativeAgentToolCatalog(record.agentTools)
-    && record.agentTools!.tools.some(tool => tool.agent === agent)
-  ));
-}
-
-export function creativeAgentToolUnlocked(toolId: string, conversationId: string) {
-  return unlocked.get(conversationId)?.has(toolId) === true;
 }

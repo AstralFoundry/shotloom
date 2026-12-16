@@ -19,9 +19,12 @@ export function CreativeBoundary(props: Props) {
   const binding = props.type ? creativeBindings[props.type] : undefined;
   const plugin = props.type ? creativeBindingPlugin(props.type) : creativePlugins.records.find(record => record.manifest.id === props.id);
   const content = binding
-    ? <CreativeLayout id={plugin?.manifest.id ?? String(props.type)} web={binding.web}>{children}</CreativeLayout>
+    ? <CreativeLayout id={plugin?.manifest.id ?? String(props.type)}>{children}</CreativeLayout>
     : children;
-  if (!desktopApi.creativePlugins.supported) return content;
+  if (!desktopApi.creativePlugins.supported) return <div className="creative-placeholder">
+    <strong>{plugin?.manifest.name ?? t(binding?.label ?? 'plugins.creative')}</strong>
+    <span>{t('plugins.creativeRequired')}</span>
+  </div>;
   const { ready, busy, error } = creativePlugins;
   const upgrade = Boolean(plugin) && !hasNativeEntries(plugin?.manifest.entries);
   if (plugin?.enabled && !upgrade) return <Fragment key={plugin.digest}>{content}</Fragment>;

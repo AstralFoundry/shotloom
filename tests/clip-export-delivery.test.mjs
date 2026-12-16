@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRendererEnv } from './helpers/rendererSsr.mjs';
+import { readSource } from './helpers/sourceContract.mjs';
 
 async function fixture() {
   const env = await createRendererEnv({ withWindow: true, storage: new Map() });
@@ -126,49 +127,29 @@ test('用户删除已完成结果后，工具重放不会悄悄重建该节点',
   } finally { f.desktopApi.file.checksum = original; await f.env.dispose(); }
 });
 
-test('导出工具传递精确调用身份，重放回传原交付标识，新调用生成独立结果', async () => {
+test('导出工具把调用身份交给宿主，宿主按同一身份重放原交付', async () => {
   const f = await fixture();
-  const original = f.desktopApi.file.checksum;
-  let unregister;
+  const { registerCreativeNodeExport, exportCreativeNode } = await f.env.load('services/creativeNodeCapabilities');
   try {
-    const tools = await f.env.load('agent/tools/videoEditorTools');
-    const registry = await f.env.load('agent/core/toolRegistry');
-    const identity = (await f.env.load('services/agentProjectIdentity')).getAgentProjectIdentity();
-    f.store.project.harnessSessions = [{ id: 'editor-conv', editorNodeId: 'clip' }];
-    const keys = [];
-    let encoded = 0;
-    f.desktopApi.file.checksum = async () => ({ size: receipt.size, checksum: 'digest' });
-    unregister = tools.registerActiveVideoEditor({
-      projectKey: identity.projectKey, nodeId: 'clip', read: () => ({}),
-      exportProject: async (_project, requestKey) => {
-        keys.push(requestKey);
-        const replay = await f.replayClipExportDelivery('clip', requestKey);
-        if (replay) return replay;
-        const delivery = { ...receipt, id: `export-${++encoded}`, filePath: `/delivery/assets/export-${encoded}.mp4`, requestKey, checksum: 'digest', revision: 'revision-1' };
-        f.stageClipExportDelivery('clip', delivery);
-        const node = f.completeClipExportDelivery('clip', delivery.id);
-        return { filePath: delivery.filePath, name: delivery.name, duration: delivery.duration, nodeId: node.id, materialId: node.materialId, deliveryId: delivery.id, revision: delivery.revision };
-      },
-    });
-    tools.registerVideoEditorTools();
-    const tool = registry.allAgentTools().find(tool => tool.id === 'video_project_export');
-    const context = { conversationId: 'editor-conv', projectKey: identity.projectKey, projectInstanceId: identity.instanceId, projectGeneration: identity.generation, turnId: 'request:tool:call-1' };
-    const first = await tool.execute({}, context);
-    const replay = await tool.execute({}, context);
-    const next = await tool.execute({}, { ...context, turnId: 'request:tool:call-2' });
-    assert.deepEqual(keys, ['request:tool:call-1', 'request:tool:call-1', 'request:tool:call-2']);
-    assert.equal(encoded, 2);
-    assert.equal(replay.nodeId, first.nodeId);
-    assert.equal(replay.materialId, first.materialId);
-    assert.equal(replay.deliveryId, first.deliveryId);
-    assert.equal(replay.applied, false);
-    assert.equal(replay.replayed, true);
-    assert.notEqual(next.nodeId, first.nodeId);
-    assert.equal(f.store.project.nodes.length, 3);
-    // Identical file digests reuse one library material, even for a new export.
-    assert.equal(f.store.project.materials.length, 1);
-    assert.equal(next.materialId, first.materialId);
-  } finally { unregister?.(); f.desktopApi.file.checksum = original; await f.env.dispose(); }
+    const unregister = registerCreativeNodeExport('clip', async (request) => ({
+      ...receipt, requestKey: request.requestKey, deliveryId: 'delivery-1', applied: false, replayed: true,
+    }));
+    const replayed = await exportCreativeNode('clip', { requestKey: 'request:tool:call-1' });
+    assert.equal(replayed.requestKey, 'request:tool:call-1');
+    assert.equal(replayed.replayed, true);
+    assert.equal(replayed.deliveryId, 'delivery-1');
+    unregister();
+    await assert.rejects(exportCreativeNode('clip', { requestKey: 'request:tool:call-1' }), /not ready to export/);
+
+    const plugin = readSource('creative-plugins/editor/src/apps/web/src/embedded/agent-tools.ts');
+    const host = readSource('renderer/src/services/creativeAgentTools.ts');
+    const bridge = readSource('renderer/src/app/editor/openReel/useOpenReelBridge.ts');
+    assert.match(plugin, /case "video_project_export"[\s\S]*?callHost\("node\.export", \{ requestKey: String\(context\.turnId \|\| ""\) \}\)/);
+    assert.match(plugin, /result\.replayed \? \{ replayed: true \}/);
+    assert.match(host, /method === 'node\.export'[\s\S]*?exportCreativeNode\(nodeId, \{[\s\S]*?requestKey/);
+    assert.match(bridge, /registerCreativeNodeExport\(nodeId, \(request\) => handleExport\([\s\S]*?requestKey/);
+    assert.match(bridge, /if \(options\.requestKey\)[\s\S]*?clipExportDeliveries\(nodeId\)\.some\(entry => entry\.requestKey === options\.requestKey\)[\s\S]*?replayClipExportDelivery/);
+  } finally { await f.env.dispose(); }
 });
 
 test('导出文件交付记录可持久化，重复登记只产生一个素材、节点和派生边', async () => {

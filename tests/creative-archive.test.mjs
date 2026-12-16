@@ -194,10 +194,12 @@ test('任务持有版本，重启保留启停和回退信息，资源逐次校�
   assert.deepEqual(await readdir(staging), []);
 });
 
-for (const [folder, node] of [['openreel', 'embedded-runtime.js'], ['previs-world-app', 'card.html']]) {
+for (const [folder, node] of [['editor', 'embedded-runtime.js'], ['director', 'card.html']]) {
   test(`真实资源往返 ${folder}`, { skip: !process.env.CREATIVE_INTEGRATION }, async context => {
     const { path, staging } = await workspace(context);
-    const source = join('renderer/public', folder);
+    const source = folder === 'editor'
+      ? join('creative-plugins/editor/build/openreel')
+      : join('creative-plugins/director/build/previs-world-app');
     context.diagnostic(JSON.stringify(await packCreative(source, { ...manifest, entries: { node } }, path)));
     const { digest } = await inspectCreative(path);
     const { stage, index } = await stageCreative(path, staging, digest);

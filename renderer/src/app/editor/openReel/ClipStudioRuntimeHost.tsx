@@ -10,7 +10,7 @@ import { creativeBindingEntry, creativeBindingPlugin } from '../../../store/crea
 import { createCreativeHostSession } from '../../../services/creativePluginHost';
 import { registerCreativeSessionFrame } from '../../../services/creativeInvocation';
 import { isolatedEditor } from './isolatedEditor';
-import type { ClipStudioHost, ClipStudioLayout, ClipStudioRuntimeController, ClipStudioRuntimeEvents, ClipStudioRuntimeModule } from "./runtimeTypes";
+import type { ClipStudioHost, ClipStudioLayout, ClipStudioRuntimeController, ClipStudioRuntimeEvents } from "./runtimeTypes";
 
 type RuntimeUI = Omit<ClipStudioHost["ui"], "notify" | "saveAgentFile">;
 type Props = {
@@ -38,12 +38,13 @@ export function ClipStudioRuntimeHost(props: Props) {
     const persistenceKey = `${getAgentProjectKey()}:${props.nodeId}`;
     const owner = getAgentProjectIdentity();
     const projectDirectory = store.projectDir;
+    const plugin = creativeBindingPlugin('clipStudio');
     const flushers = new Set<() => Promise<void>>();
     let runtime: ClipStudioRuntimeController | undefined;
     let cancelled = false;
     const session = createCreativeHostSession({
       nodeId: props.nodeId,
-      permissions: creativeBindingPlugin('clipStudio')?.manifest.permissions ?? ['assets.read', 'assets.create', 'project.storage', 'native.export'],
+      permissions: plugin?.manifest.permissions ?? [],
       nativeExport: desktopApi.platform !== 'browser' && Boolean(projectDirectory),
       projectDirectory: () => projectDirectory ?? '',
       assertActive: () => {
@@ -69,16 +70,12 @@ export function ClipStudioRuntimeHost(props: Props) {
       ui: { ...props.callbacks, notify: (message) => { showToast(message); }, saveAgentFile: session.media.saveFile },
     };
     void (async () => {
-      const url = new URL("/openreel/embedded-runtime.js", window.location.href).href;
       const entry = creativeBindingEntry('clipStudio', 'node');
-      const pluginId = creativeBindingPlugin('clipStudio')?.manifest.id;
-      const module: ClipStudioRuntimeModule = entry
-        ? { createRuntime: options => isolatedEditor(entry, options, session.invoke, frame =>
-            pluginId ? registerCreativeSessionFrame(pluginId, props.nodeId, frame) : () => {}) }
-        : await import(/* @vite-ignore */ url);
+      if (!entry || !plugin) throw new Error(t('plugins.creativeRequired'));
       if (cancelled) return;
-      runtime = module.createRuntime({ root, shadowRoot, host, presentation: latest.current.presentation,
-        active: latest.current.active, ...(latest.current.layout ? { layout: latest.current.layout } : {}), events: props.callbacks });
+      runtime = isolatedEditor(entry, { host, root, shadowRoot, presentation: latest.current.presentation,
+        active: latest.current.active, ...(latest.current.layout ? { layout: latest.current.layout } : {}), events: props.callbacks },
+        session.invoke, frame => registerCreativeSessionFrame(plugin.manifest.id, props.nodeId, frame));
       await runtime.ready;
       if (cancelled) return;
       props.bindRuntime(runtime);

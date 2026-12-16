@@ -44,7 +44,7 @@ test('挂载点为空时浮层不渲染，取到挂载点后重新渲染', () =>
   assert.match(store, /useSyncExternalStore\(/);
   assert.match(editorSource, /if \(!surface\) return null;\n  return createPortal\(/);
   assert.match(viewerSource, /if \(!media\.open \|\| !surface\) return null;/);
-  assert.match(directorSource, /\{detailOpen &&\s+surface &&\s+createPortal\(/);
+  assert.match(directorSource, /\{detailOpen &&\s+surface &&\s+workspaceEntry &&\s+createPortal\(/);
 });
 
 test('三个大工作区都挂进内容区挂载点而不是 document.body', () => {

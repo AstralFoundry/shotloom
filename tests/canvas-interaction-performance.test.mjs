@@ -458,20 +458,24 @@ test('3D 导演台从真实上游连线同步当前图片输出', () => {
   assert.match(adapter, /edgeId: String\(edge\.id/);
   assert.match(director, /toImageNodes\(incomingImages\)/);
   assert.match(director, /sendPrevisImages\(detailIframeRef\.current, toImageNodes\(incomingImages\)\)/);
-  assert.match(directorHost, /postWorkspaceMessage\(frame, workspaceProtocol\(\), 'images'/);
+  assert.match(directorHost, /postWorkspaceMessage\(frame, protocol, 'images'/);
 });
 
 test('导演台通过清单声明的桥接协议通信', () => {
-  // 桥接协议由插件清单声明；宿主只保留旧插件的兼容默认值。
+  // 桥接协议与入口完全由插件清单提供，宿主不保留旧入口或兼容协议。
   const manifest = JSON.parse(readRawSource('creative-plugins/director/manifest.json'));
   assert.equal(manifest.workspaceBridge.prefix, 'shotloom:previs');
   assert.equal(manifest.workspaceBridge.messages.stateChanged, 'scene-changed');
   assert.equal(manifest.workspaceBridge.messages.addCanvas, 'add-canvas');
   assert.equal(manifest.workspaceBridge.messages.addPrompt, 'add-prompt');
   assert.match(directorHost, /manifest\.workspaceBridge/);
-  assert.match(directorHost, /postWorkspaceMessage\(frame, workspaceProtocol\(\), 'state'/);
+  assert.match(directorHost, /postWorkspaceMessage\(frame, protocol, 'state'/);
   assert.match(directorHost, /receiveWorkspaceMessage\(protocol, event, getFrame\(\)\)/);
-  assert.match(directorHost, /entry = '\.\/previs-world-app\/index\.html'/);
+  assert.match(directorHost, /export function previsWorldFrameSrc\(instanceId: string, theme: PrevisWorldTheme, entry: string\)/);
+  assert.match(directorHost, /export function previsCardSrc\(instanceId: string, locale: string, entry: string\)/);
+  assert.doesNotMatch(directorHost, /previs-world-app|legacyWorkspaceProtocol/);
+  assert.match(director, /creativeBindingEntry\("threeDDirector", "node"\)/);
+  assert.match(director, /creativeBindingEntry\("threeDDirector", "workspace"\)/);
   // 来源校验属于协议：别的窗口发来的同名消息不能被当成导演台回执。
   const transport = readRawSource('renderer/src/app/adapters/creativeWorkspaceBridge.ts');
   assert.match(transport, /isCreativeFrameMessage\(event, frame\)/);
@@ -481,7 +485,7 @@ test('导演台通过清单声明的桥接协议通信', () => {
   assert.doesNotMatch(director, /shotloom:previs/);
   assert.doesNotMatch(director, /previs-world-app/);
   assert.match(director, /subscribePrevisWorld\(getFrame, \{/);
-  assert.match(director, /src=\{previsWorldFrameSrc\([\s\S]*?creativeBindingEntry\("threeDDirector", "workspace"\)/);
+  assert.match(director, /src=\{previsWorldFrameSrc\([\s\S]*?workspaceEntry/);
 });
 test('并发任务轮询只在状态变化时触发合并持久化', () => {
   const update =

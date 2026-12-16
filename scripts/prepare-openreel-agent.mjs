@@ -233,14 +233,12 @@ export async function prepareOpenReelAgent() {
     const writeChanged = async (file, text) => {
       if (await readFile(file, 'utf8').catch(() => '') !== text) await writeFile(file, text);
     };
-    await writeChanged(join(root, 'renderer/src/config/openreel-agent-tools.json'), JSON.stringify(tools, null, 2) + '\n');
-    const policy = JSON.parse(await readFile(join(root, 'renderer/src/config/openreel-agent-policy.json'), 'utf8'));
-    await writeChanged(join(root, 'renderer/src/agent/content/openreel-agent-policy.json'), JSON.stringify(policy, null, 2) + '\n');
+    const policy = JSON.parse(await readFile(join(root, 'creative-plugins/editor/agent-policy.json'), 'utf8'));
     const excluded = Object.keys(policy.excludedTools);
     for (const name of [...excluded, ...policy.desktopProjectTools]) {
       if (!tools.some(tool => tool.name === name)) throw new Error(`Unknown OpenReel policy tool: ${name}`);
     }
-    const coreNames = JSON.parse(await readFile(join(root, 'renderer/src/config/openreel-agent-core.json'), 'utf8'));
+    const coreNames = JSON.parse(await readFile(join(root, 'creative-plugins/editor/agent-core.json'), 'utf8'));
     if (new Set(coreNames).size !== coreNames.length) throw new Error('Duplicate OpenReel core tool');
     for (const name of coreNames) {
       if (!tools.some(tool => tool.name === name)) throw new Error(`Unknown OpenReel core tool: ${name}`);

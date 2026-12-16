@@ -67,6 +67,8 @@ const DirectorRuntime: WorkflowNodeRenderer = memo(({ node, selected, resizing, 
     onToggle: toggleAgent,
     inset: agentOpen ? 380 : 0,
   });
+  const cardEntry = creativeBindingEntry("threeDDirector", "node");
+  const workspaceEntry = creativeBindingEntry("threeDDirector", "workspace");
   const scene = readNodeScene(node);
   const summary = previsWorldSummary(scene);
   const miniScene = scene && scene.objects.length > 0 ? scene : null;
@@ -251,12 +253,12 @@ const DirectorRuntime: WorkflowNodeRenderer = memo(({ node, selected, resizing, 
               "strong.content0": t("ui.previsWorld.emptyTitle"),
               "span2.content0": t("ui.previsWorld.emptyHint"),
             }),
-        "previs-card-preview-shell.content1": miniScene ? (
+        "previs-card-preview-shell.content1": miniScene && cardEntry ? (
           <iframe
             ref={miniFrameRef}
             className="previs-card-mini"
             title={t("ui.previsWorld.previewLabel")}
-            src={previsCardSrc(node.id, getLocale(), creativeBindingEntry("threeDDirector", "node") ?? undefined)}
+            src={previsCardSrc(node.id, getLocale(), cardEntry)}
             onLoad={() => {
               const frame = miniFrameRef.current;
               if (frame) sendPrevisCardScene(frame, miniScene, getLocale());
@@ -278,17 +280,14 @@ const DirectorRuntime: WorkflowNodeRenderer = memo(({ node, selected, resizing, 
       })}
       {detailOpen &&
         surface &&
+        workspaceEntry &&
         createPortal(
           layout("PrevisWorldNode.previs-detail-backdrop", {
             "previs-detail-backdrop.aria-label": t("ui.previsWorld.detailLabel"),
             "previs-detail-window.content0": (
               <iframe
                 ref={detailIframeRef}
-                src={previsWorldFrameSrc(
-                  node.id,
-                  "light",
-                  creativeBindingEntry("threeDDirector", "workspace") ?? undefined,
-                )}
+                src={previsWorldFrameSrc(node.id, "light", workspaceEntry)}
                 title={t("ui.previsWorld.detailLabel")}
                 className="previs-detail-frame"
                 onLoad={() => sendSession()}

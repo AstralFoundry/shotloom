@@ -1,6 +1,6 @@
 import { openDatabase } from './db/connection.js';
 import { HostCrud } from './crud/hostCrud.js';
-import { readFile, writeFile, mkdir, cp, rm } from 'node:fs/promises';
+import { writeFile, mkdir, cp, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { createHost, type SessionBinding } from './createHost.js';
@@ -27,13 +27,10 @@ export async function startDesktopHost(options: {
 }) {
   const database = openDatabase(join(options.dataRoot, 'agent.sqlite'));
   const hostCrud = new HostCrud(database);
-  const supportPolicy = JSON.parse(await readFile(join(options.contentRoot, 'openreel-agent-policy.json'), 'utf8')) as { excludedTools: Record<string, string> };
-  const excludedTools = new Set(Object.keys(supportPolicy.excludedTools).map(name => `openreel_${name}`));
-  const supportedTools = (tools: ProductTool[]) => tools.filter(tool => !excludedTools.has(tool.name));
   const catalogs = new Map<string, Catalog>();
   const skillProviders = new Map<string, { scope: Context; plugin: Awaited<ReturnType<Context['plugin']>> }>();
   const toolRegistrations = new Map<string, { scope: Context; dispose: () => void }>();
-  for (const row of hostCrud.catalogs() as unknown as Catalog[]) catalogs.set(key(row.binding), { ...row, tools: supportedTools(row.tools) });
+  for (const row of hostCrud.catalogs() as unknown as Catalog[]) catalogs.set(key(row.binding), row);
   const skillPath = (binding: BindingInput) => join(options.dataRoot, 'product-skills', createHash('sha256').update(key(binding)).digest('hex'));
   const host = await createHost({ ...options, scopedSkills: true, isolateDirectorSessions: true, async registerTools(scope, binding) {
     const canonical = binding.toolSessionId ? host.binding(binding.toolSessionId) : binding;
@@ -77,7 +74,7 @@ export async function startDesktopHost(options: {
         const work = composition.then(async () => {
           const { binding } = request;
           if (!binding || !Array.isArray(request.tools)) throw new Error('Binding and named product tools are required');
-          const tools = supportedTools(request.tools);
+          const tools = request.tools;
           if (request.sessionId) {
             const saved = host.binding(request.sessionId);
             if (!saved || key(saved) !== key(binding)) throw new Error('Session binding mismatch');

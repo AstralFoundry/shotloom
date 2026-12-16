@@ -280,13 +280,16 @@ test('单条素材读不到只回 warning，不再抛掉整批导入', async () 
   }
 });
 
-test('宿主选择器与 Agent 共用同一份目录，添加媒体不再默认弹原生文件框', () => {
-  const tool = readSource('renderer/src/agent/tools/videoEditorTools.ts');
+test('宿主选择器与插件 Agent 共用同一份媒体目录，添加媒体不再默认弹原生文件框', () => {
+  const plugin = readSource('creative-plugins/editor/src/apps/web/src/embedded/agent-tools.ts');
+  const host = readSource('renderer/src/services/creativeAgentTools.ts');
   const bridge = readSource('renderer/src/app/editor/openReel/useOpenReelBridge.ts');
   const workspace = readSource('renderer/src/app/editor/VideoEditorWorkspace.tsx');
 
-  assert.match(tool, /from '@\/services\/editorMediaCatalog\.ts'/, 'Agent 读的是共享目录');
-  assert.doesNotMatch(tool, /generatedOutputs/, 'Agent 不得再自己枚举节点产物');
+  assert.match(plugin, /callHost\("media\.candidates"/, '插件 Agent 通过宿主能力读取共享目录');
+  assert.doesNotMatch(plugin, /generatedOutputs/, '插件 Agent 不得自己枚举节点产物');
+  assert.match(host, /from '\.\/editorMediaCatalog'/, '宿主媒体目录由共享服务提供');
+  assert.match(host, /method === 'media\.candidates'/);
   assert.match(bridge, /requestImport: async \(\) => \{ callbacksRef\.current\.openMediaPicker\(\)/);
   assert.doesNotMatch(bridge, /controller\.importAssets\??\.\(/, '默认路径不再直接开原生文件框');
   assert.match(workspace, /<AssetPickerDialog/, '添加媒体由宿主资源选择器承接');

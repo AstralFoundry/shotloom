@@ -4,6 +4,6 @@
   "scripts": {
     "build": "node ../../scripts/prepare-openreel.mjs",
     "test": "cd ../.. && node --test creative-plugins/editor/*.test.mjs",
-    "bundle": "npm run build && cd ../.. && node scripts/creative-pack.mjs creative-plugins/editor/manifest.json renderer/public/openreel"
+    "bundle": "npm run build && cd ../.. && node scripts/creative-pack.mjs creative-plugins/editor/manifest.json --auto"
   }
 }

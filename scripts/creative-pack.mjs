@@ -12,7 +12,7 @@ const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
 const assets = manifest.buildAssets;
 if (assets !== undefined && (typeof assets !== 'string' || !/^[a-z][a-z0-9-]+$/.test(assets))) throw new Error('Invalid buildAssets');
 const ui = join(dirname(manifestPath), 'ui');
-const root = await realpath(source === '--auto' ? (assets ? join('renderer/public', assets) : ui) : source);
+const root = await realpath(source === '--auto' ? (assets ? join(dirname(manifestPath), 'build', assets) : ui) : source);
 if (manifest.icon) {
   if (!/^icon\.(svg|png)$/.test(manifest.icon)) throw new Error('Expected icon.svg or icon.png');
   const bytes = await readFile(join(dirname(manifestPath), manifest.icon));
