@@ -4,28 +4,6 @@
     "agent": { "initial": "open", "events": { "toggle": { "open": "closed", "closed": "open" }, "close": "closed" } },
     "picker": { "initial": "grid", "events": { "grid": "grid", "list": "list" } }
   },
-  "ClipStudioNode.work-node-kicker": {
-    "tag": "div",
-    "props": {
-      "className": "work-node-kicker",
-      "style": "$work-node-kicker.style"
-    },
-    "children": [
-      {
-        "tag": "icon",
-        "props": {
-          "name": "work-node-type-icon"
-        }
-      },
-      {
-        "tag": "span",
-        "props": {},
-        "children": [
-          "$span.content0"
-        ]
-      }
-    ]
-  },
   "ClipStudioNode.div": {
     "tag": "div",
     "props": {

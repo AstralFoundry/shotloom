@@ -550,6 +550,8 @@
   "ui.CanvasToolbarCustomizeDialog.text.14dba8a9": "该类型的所有工具都已显示。",
   "ui.CanvasToolbarCustomizeDialog.text.430f2fcf": "显示工具名称",
   "ui.ClipStudioNode.text.f46bb8e2": "正在加载时间线…",
+  "ui.ClipStudioNode.dragTitle": "拖动剪辑节点",
+  "ui.ClipStudioNode.deleteTitle": "删除剪辑节点",
   "ui.GenerationAudioPreview.text.91bfd3bc": "当前音频没有可导出的本地文件",
   "ui.GenerationAudioPreview.text.28850169": "音频已另存",
   "ui.GenerationAudioPreview.text.47c1898e": "音频另存失败",

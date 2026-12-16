@@ -939,6 +939,51 @@ body.annotation-editor-open .screenshots-textarea {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The editor iframe fills the clip node body, so its label band is the
+   reliable canvas drag target. Keep that affordance visible. */
+.clip-studio-node-kicker {
+  pointer-events: auto;
+  cursor: grab;
+}
+.clip-studio-node-kicker > .clip-studio-drag-handle {
+  width: var(--canvas-node-action-size);
+  height: var(--canvas-node-action-size);
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  color: var(--faint);
+  cursor: grab;
+  touch-action: none;
+  font-style: normal;
+}
+.clip-studio-node-kicker > .clip-studio-drag-handle::before {
+  content: "";
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow:
+    0 5px currentColor,
+    5px 0 currentColor,
+    5px 5px currentColor;
+}
+.clip-studio-node-kicker > .clip-studio-drag-handle:hover { color: var(--muted); }
+.clip-studio-node-kicker > .clip-studio-drag-handle:active { cursor: grabbing; }
+.clip-studio-node-kicker > .clip-studio-delete:hover {
+  color: var(--bad);
+  background: var(--bad-wash);
+}
+/* Selected clip nodes show their preview above the node. The editor lives in
+   an iframe, so cover that preview with a host-owned drag surface: mousedown
+   forwards to the label handle (see useEditorMount) and moves the node. */
+.clip-studio-drag-overlay {
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 16 / 9;
+  z-index: 5;
+  cursor: grab;
+}
+.clip-studio-drag-overlay:active { cursor: grabbing; }
 .work-node-kicker > svg {
   width: var(--canvas-node-icon-size);
   height: var(--canvas-node-icon-size);

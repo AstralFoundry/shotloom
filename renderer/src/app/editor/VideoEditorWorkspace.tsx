@@ -231,14 +231,28 @@ function WorkspaceSession({
           "ov-openreel-agent-divider.onPointerDown": startAgentResize,
           "ov-openreel-agent-divider.onKeyDown": resizeAgentWithKeyboard,
         }),
-      "div.content2": hasAgent && (
-        <OpenReelAgentPanel
-          nodeId={nodeId}
-          width={agentWidth}
-          hidden={!agentOpen}
-          onActivityChange={setPetPhase}
-          onClose={() => sendAgent("close")}
-        />
+      "div.content2": (
+        <>
+          {/* The plugin runtime is an iframe, so the host cannot receive
+              pointer events from the preview. Keep a drag surface over it so
+              moving a selected clip node does not depend on the tiny label. */}
+          {canvasNode && !expanded && selected && (
+            <div
+              className="clip-studio-drag-overlay"
+              title={t("ui.ClipStudioNode.dragTitle")}
+              aria-hidden="true"
+            />
+          )}
+          {hasAgent && (
+            <OpenReelAgentPanel
+              nodeId={nodeId}
+              width={agentWidth}
+              hidden={!agentOpen}
+              onActivityChange={setPetPhase}
+              onClose={() => sendAgent("close")}
+            />
+          )}
+        </>
       ),
       "section.content2": bridge.exportAnchor && (
         <ClipExportMenu

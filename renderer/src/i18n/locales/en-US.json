@@ -441,6 +441,8 @@
   "ui.CanvasToolbarCustomizeDialog.text.14dba8a9": "All tools for this type are visible.",
   "ui.CanvasToolbarCustomizeDialog.text.430f2fcf": "Show tool names",
   "ui.ClipStudioNode.text.f46bb8e2": "Loading timeline…",
+  "ui.ClipStudioNode.dragTitle": "Drag clip node",
+  "ui.ClipStudioNode.deleteTitle": "Delete clip node",
   "ui.GenerationAudioPreview.text.91bfd3bc": "This audio has no local file to export.",
   "ui.GenerationAudioPreview.text.28850169": "Audio saved",
   "ui.GenerationAudioPreview.text.47c1898e": "Failed to save audio",

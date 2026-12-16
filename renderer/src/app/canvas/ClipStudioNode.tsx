@@ -8,6 +8,7 @@ import { store, touchProject } from "../../store/projectStore";
 import { getAgentProjectFenceKey } from "../../services/agentProjectIdentity";
 import { VideoEditorWorkspace } from "../editor/VideoEditorWorkspace";
 import { CreativeBoundary } from "./CreativeBoundary";
+import { IconSymbol } from "../components/IconSymbol";
 import { CanvasNodeLabelRootContext, type WorkflowNodeRenderer } from "./WorkflowCanvas";
 
 /** One stable native timeline per node; selection only toggles the floating preview. */
@@ -53,13 +54,31 @@ const ClipSession: WorkflowNodeRenderer = memo(({ node, selected, actions }) => 
     "div.content0":
       labelRoot &&
       createPortal(
-        layout("ClipStudioNode.work-node-kicker", {
-          "work-node-kicker.style": {
-            pointerEvents: "auto",
-            cursor: "grab",
-          },
-          "span.content0": String(node.title || t("ui.videoEditorActions.text.801f1d23")),
-        }),
+        <div className="work-node-kicker clip-studio-node-kicker">
+          <i
+            className="clip-studio-drag-handle"
+            title={t("ui.ClipStudioNode.dragTitle")}
+            aria-hidden="true"
+          />
+          <IconSymbol className="work-node-type-icon" name="scissors" aria-hidden="true" />
+          <span>{String(node.title || t("ui.videoEditorActions.text.801f1d23"))}</span>
+          {selected && (
+            <button
+              type="button"
+              className="clip-studio-delete nodrag"
+              title={t("ui.ClipStudioNode.deleteTitle")}
+              aria-label={t("ui.ClipStudioNode.deleteTitle")}
+              onPointerDown={(event) => event.stopPropagation()}
+              onMouseDown={(event) => event.stopPropagation()}
+              onClick={(event) => {
+                event.stopPropagation();
+                actions.delete(node.id);
+              }}
+            >
+              <IconSymbol name="trash" aria-hidden="true" />
+            </button>
+          )}
+        </div>,
         labelRoot,
       ),
     "clip-studio-placeholder.content0": t("ui.ClipStudioNode.text.f46bb8e2"),

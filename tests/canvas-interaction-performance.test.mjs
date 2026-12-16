@@ -16,6 +16,8 @@ const mediaCacheHook = readSource('renderer/src/app/canvas/useMediaPreviewCache.
 const mediaCache = readSource('renderer/src/services/mediaPreviewCache.ts');
 const mediaCommands = readSource('electron/ipc/commands/media.ts') + readSource('electron/core/media.ts');
 const director = readSource('renderer/src/app/canvas/PrevisWorldNode.tsx');
+const clipNode = readRawSource('renderer/src/app/canvas/ClipStudioNode.tsx');
+const clipWorkspace = readRawSource('renderer/src/app/editor/VideoEditorWorkspace.tsx');
 const directorRaw = readRawSource('renderer/src/app/canvas/PrevisWorldNode.tsx');
 const directorStyles = readSource('creative-plugins/director/ui/layout.css');
 const directorHost = readSource('renderer/src/app/adapters/previsBridge.ts');
@@ -434,6 +436,14 @@ test('3D 导演台默认整块可移动，双击后进入场景交互', () => {
   assert.match(director, /onClose: \(\) => \{[\s\S]*?sendWorkspace\("close"\)/);
   assert.match(directorRaw, /previs-card-preview\.title[\s\S]*?ui\.previsWorld\.open/);
   assert.match(directorStyles, /\.previs-node-drag-handle[\s\S]*?cursor: grab/);
+});
+test('剪辑节点提供可见拖动把手、预览拖动层与选中态删除按钮', () => {
+  assert.match(clipNode, /className="work-node-kicker clip-studio-node-kicker"/);
+  assert.match(clipNode, /className="clip-studio-drag-handle"/);
+  assert.match(clipNode, /className="clip-studio-delete nodrag"[\s\S]*?actions\.delete\(node\.id\)/);
+  assert.match(styles, /\.clip-studio-node-kicker \{[\s\S]*?pointer-events: auto/);
+  assert.match(clipWorkspace, /className="clip-studio-drag-overlay"/);
+  assert.match(styles, /\.clip-studio-drag-overlay \{[\s\S]*?cursor: grab/);
 });
 test('3D 导演台从真实上游连线同步当前图片输出', () => {
   assert.match(readSource('renderer/src/app/canvas/canvasInputIndex.ts'), /edge\.id[\s\S]*?source\?\.updatedAt/);
