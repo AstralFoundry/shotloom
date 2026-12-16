@@ -21,7 +21,7 @@ import { isImeKeyEvent } from "./imeComposition";
 import { generationMediaKind, useGenerationLocalPreview } from "./generationNodeMedia";
 import { editorCaretOffset, editorPrompt, referenceLabels, renderPromptEditor, setEditorCaret } from "./promptReferenceEditor";
 import { findSmartReferences } from "@/utils/smartPromptReference";
-import { Modal, Segmented, Input as AntInput } from "antd";
+import { Button, Modal, Segmented, Input as AntInput } from "antd";
 import { OPTIMIZER_MODES, type OptimizerMode, type OptimizerResult } from "@/domain/prompt/optimizer";
 import { optimizePrompt } from "@/services/promptOptimizerService";
 import { recordCanvasHistory } from "@/store/canvasHistoryStore";
@@ -704,31 +704,17 @@ export function GenerationNodeComposer({
       open={optimizer.open}
       onCancel={closeOptimizer}
       width={640}
-      footer={[
-        <button key="cancel" type="button" className="button ghost" onClick={closeOptimizer}>
-          {t("canvas.optimizer.cancel")}
-        </button>,
-        ...(optimizer.result
-          ? [
-              <button key="retry" type="button" className="button ghost" disabled={optimizer.busy} onClick={() => void runOptimizer(optimizer.mode)}>
-                {t("canvas.optimizer.retry")}
-              </button>,
-              <button key="adopt" type="button" className="button primary" disabled={optimizer.busy || !optimizer.draft.trim()} onClick={adoptOptimizerResult}>
-                {t("canvas.optimizer.adopt")}
-              </button>,
-            ]
-          : [
-              <button
-                key="start"
-                type="button"
-                className="button primary"
-                disabled={optimizer.busy || !optimizer.draft.trim()}
-                onClick={() => void runOptimizer(optimizer.mode)}
-              >
-                {t("canvas.optimizer.start")}
-              </button>,
-            ]),
-      ]}
+      footer={optimizer.result ? <>
+        <Button type="text" disabled={optimizer.busy} onClick={() => void runOptimizer(optimizer.mode)}>
+          {t("canvas.optimizer.retry")}
+        </Button>
+        <Button type="primary" disabled={optimizer.busy || !optimizer.draft.trim()} onClick={adoptOptimizerResult}>
+          {t("canvas.optimizer.adopt")}
+        </Button>
+      </> : <Button type="primary" loading={optimizer.busy} disabled={!optimizer.draft.trim()}
+        title={t("canvas.optimizer.requestHint")} onClick={() => void runOptimizer(optimizer.mode)}>
+        {t("canvas.optimizer.start")}
+      </Button>}
     >
       <Segmented
         value={optimizer.mode}
@@ -742,8 +728,6 @@ export function GenerationNodeComposer({
         autoSize={{ minRows: 4, maxRows: 10 }}
         aria-label={t("canvas.optimizer.title")}
       />
-      {!optimizer.result && !optimizer.busy && <p className="optimizer-hint">{t("canvas.optimizer.requestHint")}</p>}
-      {optimizer.busy && <p className="optimizer-hint">{t("canvas.optimizer.running")}</p>}
       {optimizer.error && <p className="optimizer-hint">{t("canvas.optimizer.failed")}</p>}
       {optimizer.result && (
         <>

@@ -5,7 +5,7 @@ import { readSource } from './helpers/sourceContract.mjs';
 const source = readGenerationNodeSource();
 const styles = readSource('renderer/styles/canvas.css');
 const adapter = readSource('renderer/src/app/adapters/canvasAdapter.ts');
-const editorStyles = readSource('renderer/src/app/editor/OpenReelWorkspace.css');
+const editorStyles = readSource('creative-plugins/editor/ui/layout.css');
 test('发送按钮仅在节点运行时禁用并提供反馈', () => {
   assert.match(source, /disabled=\{busy\}/); assert.doesNotMatch(source, /modelStatus\.available/); assert.match(source, /actions\.run\(node\.id\)/);
 });
