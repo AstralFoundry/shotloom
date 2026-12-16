@@ -41,6 +41,7 @@ try {
         export function creativeTask() {}
         export function publishCreativeMedia() {}
         export function publishCreativeGroup() {}
+        export function publishCreativeLayers() {}
         export function createCreativeHostSession() { return { storage: {}, media: {}, invoke: async () => { throw new Error('Unavailable') }, dispose: async () => {} }; }
       ` }));
     }}],

@@ -72,7 +72,8 @@ export function actionKey(entry: RegisteredCapability) {
 
 export function capabilitiesForNode(node: Record<string, any>, project?: any, surface: 'toolbar' | 'contextMenu' = 'toolbar') {
   const media = nodeCapabilityMedia(node, project);
-  return media ? registeredCapabilities().filter(entry => entry.capability.surfaces.includes(surface)
+  return media ? registeredCapabilities().filter(entry => entry.capability.capability !== 'image.layerDecomposition'
+    && entry.capability.surfaces.includes(surface)
     && entry.capability.inputs.some(slot => acceptsProcessingInput(entry.capability, slot.type, media))) : [];
 }
 

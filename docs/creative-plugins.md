@@ -20,7 +20,7 @@ npm run dev
 
 名称以小写字母开头，只能包含小写字母、数字和连字符，最多 64 个字符。已有目录不会被覆盖。`task` 从调色示例复制独立源码；替换 `ui/panel.js` 和 `ui/task.js` 即可更换交互与算法。
 
-编辑 `manifest.json` 声明入口和最小权限，页面、脚本及资源放进 `ui/`。可用权限为 `assets.read`、`assets.create`、`project.storage`、`agent.tools`、`native.export`。入口路径以 `ui/` 为根。不要手工创建 `ui/sdk.js`，不要放入密钥。发布更新时递增清单 `version`。自定义插件不自动加入内置示例构建或主程序安装包。
+编辑 `manifest.json` 声明入口和最小权限，页面、脚本及资源放进 `ui/`。可用权限为 `assets.read`、`assets.create`、`project.storage`、`agent.tools`、`native.export`、`models.read`、`models.invoke`。入口路径以 `ui/` 为根。不要手工创建 `ui/sdk.js`，不要放入密钥。发布更新时递增清单 `version`。自定义插件不自动加入内置示例构建或主程序安装包。
 
 ## 隔离开发与调试
 
@@ -80,6 +80,21 @@ const nextRevision = await sdk.project.save({ ...state, selected: inputs[0]?.id 
 
 节点或面板可以调用 `await sdk.assets.publishGroup('结果', [imageBlob, audioBlob])`，回执包含 `sectionId` 和 `nodeIds`。后台任务使用 `await task.completeGroup('结果', items)`，通过 `sdk.tasks.list()` 的 `group` 获取回执。整组数据 URL 合计上限 128 MiB。全部文件保存后才创建画布分组；写入失败时，已经写入磁盘的文件可能仍保留。
 
+图层结果使用 `await sdk.assets.publishLayers('拆层结果', layers)`：每项为 `{ dataUrl, name, zIndex, description? }` 的整图 PNG，按 `zIndex` 从低到高归档为一个画布分组，并保留图层名称、坐标等 `imageLayer` 元数据。任务页对应 `await task.completeLayers('拆层结果', layers)`。整组数据 URL 同样受 128 MiB 上限约束，写入失败时保留已落盘文件。
+
+### 模型调用
+
+申请 `models.read` 可读取当前可用的拆分规划与生图/拆层模型；申请 `models.invoke` 才能发起调用。模型能力由已启用的厂商插件和连接提供，密钥只在宿主使用。调用把当前节点图片作为参考图，不自动创建画布节点，也不修改工程；成功返回 data URL，可能产生模型费用。
+
+| 能力 | 所需权限 | 接口 |
+|---|---|---|
+| 读取模型目录 | `models.read` | `sdk.models.list()`，返回 `planners`、`images` 和 `layers` |
+| 规划或生图 | `models.invoke` | `sdk.models.text({ model, prompt })`、`sdk.models.image({ model, prompt })`；可传 `parameters` 和 `requestId` |
+| 原生拆层模型 | `models.invoke` | `sdk.models.layerDecompose({ key, connectionId, prompt? })`，来自 `list().layers` |
+| 取消调用 | `models.invoke` | `sdk.models.cancel(requestId)` |
+
+`models.text` 返回 `{ text }`；`models.image` 与 `models.layerDecompose` 返回 `{ files: [{ dataUrl, mime, name, metadata? }] }`。原生拆层结果的 `metadata.layer` 保留模型返回的名称、层级和坐标；缺失的字段不会推测。调用取消或页面/工程失效时，宿主中止进行中的请求。
+
 参考 `creative-plugins/color`。在 `contributes.contextMenu` 声明右键入口，字段与工具条相同，目标为 `image`、`video` 或 `audio`。可仅注册右键菜单，或与工具条共用同一 HTML。
 
 `assets.create` 允许 `await sdk.assets.publish(blobOrDataUrl)` 创建新素材并返回 `{ nodeId }`。支持 PNG、JPEG、WebP、WAV、MP3、Ogg 音频、WebM 音视频和 MP4 视频。编码后的完整 data URL 上限 128 MiB；宿主校验格式标识，不做转码。
@@ -110,14 +125,16 @@ preview(form.read());
 
 ```js
 import { connect } from './sdk.js';
-const { task } = await connect();
+const { task, models, assets, storage } = await connect();
 try {
   task.progress(0.1);
   await task.complete(await render(task.input));
 } catch (error) { task.fail(error); }
 ```
 
-`render` 由插件实现，返回单个 Blob 或 data URL。`sdk.tasks.list()` 查询当前工程、插件版本、节点的任务，返回 `id`、`status`、`progress` 和可选的 `output`（节点 ID）或 `error`。`sdk.tasks.cancel(id)` 仅能取消 `running`，进入 `saving` 后不可撤回。
+任务页同样可以使用 `models` 调用模型，使用 `assets.inputs()` 读取任务来源图片，或用 `storage.get/set/delete` 按 `task.id` 保存规划等可重放的中间状态；长耗时拆层结果通过 `task.completeLayers(title, layers)` 一次归档。模型调用需要清单声明 `models.read`/`models.invoke`，`assets.inputs` 需要 `assets.read`，`storage` 需要 `project.storage`。宿主同时处理旧版进度/完成消息和页面发起的请求，取消任务时中止进行中的模型调用。
+
+`render` 由插件实现，返回单个 Blob 或 data URL。长耗时任务可以用 `task.completeGroup` 或 `task.completeLayers` 一次发布多个结果。`sdk.tasks.list()` 查询当前工程、插件版本、节点的任务，返回 `id`、`status`、`progress` 和可选的 `output`（节点 ID）或 `error`。`sdk.tasks.cancel(id)` 仅能取消 `running`，进入 `saving` 后不可撤回。
 
 关闭面板不影响运行。切换工程、移除源节点、停用或更换插件会终止运行中的任务。每个窗口最多同时处理 8 个任务，运行超时 30 分钟，结束记录留存 5 分钟。
 

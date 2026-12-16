@@ -275,6 +275,224 @@ async function run() {
     document.body.append(frame);
   })`);
   console.log('Color: declarative controls and detached task output passed');
+  await contents.executeJavaScript(`new Promise((resolve, reject) => {
+    const panel = document.createElement('iframe');
+    panel.id = 'layers-ai-panel';
+    panel.sandbox.add('allow-scripts','allow-same-origin');
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => reject(new Error('Layers AI panel timeout')), 8000);
+    channel.port1.onmessage = async ({ data }) => {
+      const { id, method, payload } = data;
+      if (method === 'assets.inputs') {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 32;
+        const brush = canvas.getContext('2d');
+        brush.fillStyle = '#58a6ff';
+        brush.fillRect(0, 0, 32, 32);
+        const blob = await new Promise(accept => canvas.toBlob(accept, 'image/png'));
+        const source = { id: 'layers-smoke', name: 'smoke.png', mime: blob.type, bytes: await blob.arrayBuffer() };
+        window.layersSmokeSource = source;
+        channel.port1.postMessage({ id, result: [source] });
+      } else if (method === 'models.list') {
+        channel.port1.postMessage({ id, result: {
+          planners: [{ id: 'planner-smoke', name: 'Planner Smoke' }],
+          images: [{ id: 'image-smoke', name: 'Image Smoke' }],
+          layers: [{ key: 'plugin:smoke:layers', connectionId: 'conn-smoke', modelId: 'model-smoke',
+            modelName: 'Native Smoke', pluginName: 'Smoke', title: 'AI 拆图层' }],
+        } });
+        clearTimeout(timer);
+        resolve(true);
+      } else if (method === 'tasks.start') {
+        window.layersSmokeInput = payload.input;
+        channel.port1.postMessage({ id, result: 'layers-task-smoke' });
+      }
+    };
+    panel.onload = () => panel.contentWindow.postMessage({ type: 'shotloom:connect', api: 1 },
+      '${layerOrigin}', [channel.port2]);
+    panel.src = '${layerOrigin}/panel.html';
+    document.body.append(panel);
+  })`);
+  const layersPanel = contents.mainFrame.frames.find(child => child.url.startsWith(layerOrigin) && child.url.endsWith('/panel.html'));
+  if (!layersPanel) throw new Error('Missing Layers AI panel');
+  await layersPanel.executeJavaScript(`(async () => {
+    for (let attempt = 0; attempt < 150 && document.querySelector('#start').disabled; attempt++)
+      await new Promise(resolve => setTimeout(resolve, 20));
+    if (document.querySelector('#start').disabled) throw new Error('Layers AI panel did not become ready');
+    await document.querySelector('#start').onclick();
+  })()`);
+  await contents.executeJavaScript(`(async () => {
+    for (let attempt = 0; attempt < 100 && !window.layersSmokeInput; attempt++) await new Promise(r => setTimeout(r, 20));
+    const input = window.layersSmokeInput;
+    if (!input) throw new Error('Layers AI panel did not start a task');
+    if (input.layer?.key !== 'plugin:smoke:layers' || input.layer?.connectionId !== 'conn-smoke' ||
+        !input.source?.bytes || input.plannerModel !== undefined) throw new Error('Layers AI panel sent unexpected input');
+    document.querySelector('#layers-ai-panel')?.remove();
+  })()`);
+  await contents.executeJavaScript(`new Promise((resolve, reject) => {
+    const frame = document.createElement('iframe');
+    frame.id = 'layers-ai-task';
+    frame.hidden = true;
+    frame.sandbox.add('allow-scripts','allow-same-origin');
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => reject(new Error('Layers AI task timeout')), 12000);
+    channel.port1.onmessage = ({ data }) => {
+      const { id, method } = data;
+      if (method === 'storage.get') {
+        channel.port1.postMessage({ id, result: window.layersSmokePlan || null });
+      } else if (method === 'storage.set') {
+        if (data.payload?.key === 'layer-plan') window.layersSmokePlan = data.payload.value;
+        channel.port1.postMessage({ id, result: null });
+      } else if (method === 'models.text') {
+        window.layersSmokeTextCalls = (window.layersSmokeTextCalls || 0) + 1;
+        channel.port1.postMessage({ id, result: { text: JSON.stringify({ layout: 'continuous', layers: [
+          { name: '背景', description: '原图背景', kind: 'background', extraction: { method: 'source' }, generation: { prompt: '完整背景' } },
+          { name: '前景', description: '红色方块', kind: 'object',
+            extraction: { method: 'generate', region: { bbox: [200, 200, 800, 800], shape: 'rect' } },
+            generation: { prompt: '红色方块' } },
+        ] }) } });
+      } else if (method === 'models.image') {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 32;
+        const brush = canvas.getContext('2d');
+        brush.clearRect(0, 0, 32, 32);
+        const backgroundLayer = String(data.payload?.prompt || '').includes('背景层');
+        brush.fillStyle = backgroundLayer ? '#00f' : '#f00';
+        if (backgroundLayer) brush.fillRect(0, 0, 32, 32);
+        else brush.fillRect(8, 8, 16, 16);
+        channel.port1.postMessage({ id, result: { files: [{ dataUrl: canvas.toDataURL('image/png'), mime: 'image/png', name: backgroundLayer ? 'background.png' : 'foreground.png' }] } });
+      } else if (method === 'completeLayers') {
+        window.layersSmokeOutput = { title: data.title, layers: data.layers };
+        frame.remove();
+        clearTimeout(timer);
+        resolve(true);
+      } else if (method === 'fail') {
+        clearTimeout(timer);
+        reject(new Error(data.error));
+      }
+    };
+    frame.onload = () => frame.contentWindow.postMessage({ type: 'shotloom:connect', api: 1,
+      task: { id: 'layers-task-smoke', input: { source: window.layersSmokeSource, plannerModel: 'planner-smoke',
+        imageModel: 'image-smoke', prompt: '拆出前景' } } }, '${layerOrigin}', [channel.port2]);
+    frame.src = '${layerOrigin}/task.html';
+    document.body.append(frame);
+  })`);
+  const aiLayers = await contents.executeJavaScript(`(() => {
+    const output = window.layersSmokeOutput;
+    if (!output || !Array.isArray(output.layers) || output.layers.length !== 2) return false;
+    const [background, foreground] = output.layers;
+    return output.title.startsWith('AI 拆图层') &&
+      window.layersSmokeTextCalls === 1 &&
+      window.layersSmokePlan?.taskId === 'layers-task-smoke' &&
+      window.layersSmokePlan?.text?.includes('"layout"') &&
+      background.metadata?.extraction === 'generate' &&
+      background.name === '背景' &&
+      foreground.metadata?.extraction === 'generate' &&
+      Array.isArray(foreground.metadata?.bbox) &&
+      foreground.dataUrl.startsWith('data:image/png;base64,');
+  })()`);
+  if (!aiLayers) throw new Error('Layers AI fallback task output failed');
+  await contents.executeJavaScript(`new Promise((resolve, reject) => {
+    const frame = document.createElement('iframe');
+    frame.hidden = true;
+    frame.sandbox.add('allow-scripts','allow-same-origin');
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => reject(new Error('Layers AI plan reuse timeout')), 12000);
+    channel.port1.onmessage = ({ data }) => {
+      const { id, method } = data;
+      if (method === 'storage.get') {
+        channel.port1.postMessage({ id, result: window.layersSmokePlan || null });
+      } else if (method === 'models.text') {
+        window.layersSmokeTextCalls += 1;
+        channel.port1.postMessage({ id, error: 'Planner should not be called again' });
+      } else if (method === 'models.image') {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 32;
+        const brush = canvas.getContext('2d');
+        const backgroundLayer = String(data.payload?.prompt || '').includes('背景层');
+        brush.clearRect(0, 0, 32, 32);
+        brush.fillStyle = backgroundLayer ? '#00f' : '#f00';
+        if (backgroundLayer) brush.fillRect(0, 0, 32, 32);
+        else brush.fillRect(8, 8, 16, 16);
+        channel.port1.postMessage({ id, result: { files: [{ dataUrl: canvas.toDataURL('image/png'), mime: 'image/png' }] } });
+      } else if (method === 'completeLayers') {
+        window.layersReuseOutput = { layers: data.layers };
+        frame.remove();
+        clearTimeout(timer);
+        resolve(true);
+      } else if (method === 'fail') {
+        clearTimeout(timer);
+        reject(new Error(data.error));
+      }
+    };
+    frame.onload = () => frame.contentWindow.postMessage({ type: 'shotloom:connect', api: 1,
+      task: { id: 'layers-task-smoke', input: { source: window.layersSmokeSource, plannerModel: 'planner-smoke',
+        imageModel: 'image-smoke', prompt: '拆出前景' } } }, '${layerOrigin}', [channel.port2]);
+    frame.src = '${layerOrigin}/task.html';
+    document.body.append(frame);
+  })`);
+  const reused = await contents.executeJavaScript(`(() => {
+    const output = window.layersReuseOutput;
+    return window.layersSmokeTextCalls === 1 && Array.isArray(output?.layers) && output.layers.length === 2 &&
+      output.layers[0]?.metadata?.extraction === 'generate';
+  })()`);
+  if (!reused) throw new Error('Layers AI plan reuse failed');
+  console.log('Layers: AI split panel and fallback task passed');
+  await contents.executeJavaScript(`new Promise((resolve, reject) => {
+    const frame = document.createElement('iframe');
+    frame.id = 'layers-ai-native-task';
+    frame.hidden = true;
+    frame.sandbox.add('allow-scripts','allow-same-origin');
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => reject(new Error('Layers AI native task timeout')), 12000);
+    const layerImage = opaque => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 32;
+      const brush = canvas.getContext('2d');
+      brush.clearRect(0, 0, 32, 32);
+      brush.fillStyle = opaque ? '#00f' : '#f00';
+      if (opaque) brush.fillRect(0, 0, 32, 32);
+      else brush.fillRect(8, 8, 16, 16);
+      return canvas.toDataURL('image/png');
+    };
+    channel.port1.onmessage = ({ data }) => {
+      const { id, method } = data;
+      if (method === 'models.layerDecompose') {
+        channel.port1.postMessage({ id, result: { files: [
+          { dataUrl: layerImage(true), mime: 'image/png', name: 'background.png',
+            metadata: { layer: { name: '背景', zIndex: 0 } } },
+          { dataUrl: layerImage(false), mime: 'image/png', name: 'foreground.png',
+            metadata: { layer: { name: '前景', zIndex: 1, bounds: [0, 0, 32, 32], width: 32, height: 32 } } },
+        ] } });
+      } else if (method === 'completeLayers') {
+        window.layersNativeOutput = { title: data.title, layers: data.layers };
+        frame.remove();
+        clearTimeout(timer);
+        resolve(true);
+      } else if (method === 'fail') {
+        clearTimeout(timer);
+        reject(new Error(data.error));
+      }
+    };
+    frame.onload = () => frame.contentWindow.postMessage({ type: 'shotloom:connect', api: 1,
+      task: { id: 'layers-native-smoke', input: { source: window.layersSmokeSource, prompt: '拆出前景',
+        layer: { key: 'plugin:smoke:layers', connectionId: 'conn-smoke', modelId: 'model-smoke',
+          modelName: 'Native Smoke', title: 'AI 拆图层' } } } }, '${layerOrigin}', [channel.port2]);
+    frame.src = '${layerOrigin}/task.html';
+    document.body.append(frame);
+  })`);
+  const nativeLayers = await contents.executeJavaScript(`(() => {
+    const output = window.layersNativeOutput;
+    if (!output || !Array.isArray(output.layers) || output.layers.length !== 2) return false;
+    const [background, foreground] = output.layers;
+    return output.title.startsWith('AI 拆图层') &&
+      background.name === '背景' && background.metadata?.zIndex === 0 &&
+      background.metadata?.modelId === 'model-smoke' &&
+      foreground.name === '前景' && foreground.metadata?.zIndex === 1 &&
+      Array.isArray(foreground.metadata?.bounds) &&
+      foreground.dataUrl.startsWith('data:image/png;base64,');
+  })()`);
+  if (!nativeLayers) throw new Error('Layers AI native task output failed');
+  console.log('Layers: AI native task passed');
   const transformed = await contents.executeJavaScript(`new Promise((resolve,reject) => {
     const frame = document.createElement('iframe');
     frame.sandbox.add('allow-scripts','allow-same-origin');

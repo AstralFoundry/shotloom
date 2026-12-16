@@ -26,6 +26,28 @@ async function mediaUrl(media) {
   });
 }
 
+function modelsApi(call) {
+  return {
+    list: () => call('models.list'),
+    text: input => call('models.text', input),
+    image: input => call('models.image', input),
+    layerDecompose: input => call('models.layerDecompose', input),
+    cancel: requestId => call('models.cancel', { requestId }),
+  };
+}
+
+async function layerMedia(layer) {
+  if (!layer || typeof layer !== 'object') throw new Error('Invalid layer media');
+  const value = layer.dataUrl ?? layer.data;
+  return {
+    dataUrl: await mediaUrl(value),
+    name: layer.name ?? '',
+    description: layer.description ?? '',
+    zIndex: Number.isFinite(Number(layer.zIndex)) ? Number(layer.zIndex) : 0,
+    ...(layer.metadata && typeof layer.metadata === 'object' ? { metadata: layer.metadata } : {}),
+  };
+}
+
 export function renderForm(root, fields, change = () => {}) {
   const controls = new Map();
   const read = () => Object.fromEntries([...controls].map(([name, input]) => [
@@ -68,21 +90,8 @@ export function connect() {
       const port = event.ports[0];
       if (!port) return;
       window.removeEventListener('message', receive);
-      if (event.data.task) {
-        return resolve({ task: {
-          ...event.data.task,
-          progress: value => port.postMessage({ method: 'progress', value }),
-          complete: async media => port.postMessage({ method: 'complete', dataUrl: await mediaUrl(media) }),
-          completeGroup: async (title, media) => port.postMessage({
-            method: 'completeGroup', title, items: await Promise.all(media.map(mediaUrl)),
-          }),
-          fail: error => port.postMessage({ method: 'fail', error: String(error) }),
-        } });
-      }
       const pending = new Map();
-      const changes = new Set();
       port.onmessage = ({ data }) => {
-        if (data.event === 'inputs') return changes.forEach(listener => listener());
         const request = pending.get(data.id);
         if (!request) return;
         pending.delete(data.id);
@@ -96,6 +105,40 @@ export function connect() {
           pending.set(id, { resolve: accept, reject });
         });
       }
+      if (event.data.task) {
+        return resolve({
+          task: {
+            ...event.data.task,
+            progress: value => port.postMessage({ method: 'progress', value }),
+            complete: async media => port.postMessage({ method: 'complete', dataUrl: await mediaUrl(media) }),
+            completeGroup: async (title, media) => port.postMessage({
+              method: 'completeGroup', title, items: await Promise.all(media.map(mediaUrl)),
+            }),
+            completeLayers: async (title, layers) => port.postMessage({
+              method: 'completeLayers', title, layers: await Promise.all(layers.map(layerMedia)),
+            }),
+            fail: error => port.postMessage({ method: 'fail', error: String(error) }),
+          },
+          models: modelsApi(call),
+          storage: {
+            get: key => call('storage.get', { key }),
+            set: (key, value) => call('storage.set', { key, value }),
+            delete: key => call('storage.delete', { key }),
+          },
+          assets: { inputs: () => call('assets.inputs'), publishLayers: async (title, layers) => call('assets.publishLayers', {
+            title, layers: await Promise.all(layers.map(layerMedia)),
+          }) },
+        });
+      }
+      const changes = new Set();
+      port.onmessage = ({ data }) => {
+        if (data.event === 'inputs') return changes.forEach(listener => listener());
+        const request = pending.get(data.id);
+        if (!request) return;
+        pending.delete(data.id);
+        if (data.error) request.reject(new Error(data.error));
+        else request.resolve(data.result);
+      };
       resolve({
         ui: {
           theme: event.data.theme ?? {}, form: renderForm, surface: event.data.surface ?? 'panel',
@@ -135,8 +178,12 @@ export function connect() {
           publishGroup: async (title, media) => call('assets.publishGroup', {
             title, items: await Promise.all(media.map(mediaUrl)),
           }),
+          publishLayers: async (title, layers) => call('assets.publishLayers', {
+            title, layers: await Promise.all(layers.map(layerMedia)),
+          }),
           onChange(listener) { changes.add(listener); return () => changes.delete(listener); },
         },
+        models: modelsApi(call),
       });
     }
     window.addEventListener('message', receive);

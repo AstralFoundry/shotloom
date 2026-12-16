@@ -7,7 +7,7 @@ import { createCreativeHostSession } from '../../services/creativePluginHost';
 import { recordCanvasHistory } from '../../store/canvasHistoryStore';
 import { CreativeBoundary } from './CreativeBoundary';
 import { creativeTask } from './creativeTasks';
-import { publishCreativeMedia, publishCreativeGroup } from './creativeMedia';
+import { publishCreativeMedia, publishCreativeGroup, publishCreativeLayers } from './creativeMedia';
 import type { WorkflowNodeRenderer } from './WorkflowCanvas';
 
 interface DocumentState {
@@ -101,7 +101,7 @@ function CreativeFrame({ node, actions, inputRevision, pluginId, workspace, setE
     });
     session.current = capabilities;
     async function handle(method: string, payload: Record<string, unknown>) {
-      if (method.startsWith('storage.') || method.startsWith('media.') || method.startsWith('nativeExport.')) {
+      if (method.startsWith('storage.') || method.startsWith('media.') || method.startsWith('nativeExport.') || method.startsWith('models.')) {
         return capabilities.invoke(method, payload);
       }
       if (method === 'ui.expand' || method === 'ui.close') {
@@ -136,6 +136,10 @@ function CreativeFrame({ node, actions, inputRevision, pluginId, workspace, setE
       if (method === 'assets.publishGroup') {
         current('assets.create');
         return publishCreativeGroup(actions, node.id, payload, () => current('assets.create'));
+      }
+      if (method === 'assets.publishLayers') {
+        current('assets.create');
+        return publishCreativeLayers(actions, node.id, payload, () => current('assets.create'));
       }
       if (method === 'assets.publish') {
         current('assets.create');

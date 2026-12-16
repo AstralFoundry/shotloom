@@ -74,7 +74,7 @@ test('拆层要求明确的模型标识、单图输入、命名多图输出', ()
   assert.equal(pluginCapabilityErrors(invalid).length, 3);
 });
 
-test('模型开关按连接控制拆层，不把仅拆层模型注册为普通生图模型', async context => {
+test('模型开关按连接控制拆层，拆层入口由创作工具而非模型插件提供', async context => {
   const env = await createRendererEnv({ storage: new Map(), withWindow: true, includeStarrouter: true });
   context.after(() => env.dispose());
   const registry = await env.load('domain/provider/plugins/ProviderPlugins');
@@ -82,10 +82,21 @@ test('模型开关按连接控制拆层，不把仅拆层模型注册为普通�
   const state = structuredClone(registry.providerPluginSnapshot());
   const layers = () => actions.registeredCapabilities().filter(entry => entry.capability.capability === 'image.layerDecomposition');
   assert.equal(layers().length, 4);
+  assert.equal(starRouter.processingViews?.image?.layerDecomposition, undefined);
+  assert.equal(manifest.processingViews?.image?.layerDecomposition, undefined);
+  for (const plugin of [starRouter, manifest]) {
+    for (const connection of plugin.defaultConnections) {
+      for (const model of connection.models) {
+        for (const mode of model.processingModes || []) {
+          if (mode.capability === 'image.layerDecomposition') assert.deepEqual(mode.surfaces, []);
+        }
+      }
+    }
+  }
   const toolbar = await env.load('utils/canvasNodeToolbar');
-  const group = actions.actionKey(layers()[0]);
-  assert.equal(new Set(layers().map(actions.actionKey)).size, 1);
-  assert.equal(toolbar.nodeToolbarTools('image').filter(tool => tool.id === group).length, 1);
+  const keys = new Set(layers().map(actions.actionKey));
+  assert.equal(keys.size, 4);
+  for (const key of keys) assert.equal(toolbar.nodeToolbarTools('image').some(tool => tool.id === key), false);
   const models = registry.registeredModels();
   assert.ok(!models.some(model => model.upstreamModel === 'fal-ai/qwen-image-layered'));
   const pro = 'doubao-seedream-5-0-pro-260628';
@@ -107,7 +118,8 @@ test('模型开关按连接控制拆层，不把仅拆层模型注册为普通�
   assert.ok(!layers().some(entry => entry.modelId === pro));
   for (const plugin of state.plugins) plugin.enabled = false;
   registry.setProviderPluginSnapshot(state);
-  assert.equal(toolbar.nodeToolbarTools('image').some(tool => tool.id === group), false);
+  assert.equal(layers().length, 0);
+  for (const key of keys) assert.equal(toolbar.nodeToolbarTools('image').some(tool => tool.id === key), false);
 });
 
 for (const capability of modelProcessingCapabilities(manifest).filter(item => item.capability === 'image.layerDecomposition')) test(`${capability.name} 按提交模型轮询并独立归档`, async context => {

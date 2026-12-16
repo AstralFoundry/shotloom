@@ -1,5 +1,5 @@
 import { Drawer, Modal } from 'antd';
-import { publishCreativeMedia, publishCreativeGroup } from './creativeMedia';
+import { publishCreativeMedia, publishCreativeGroup, publishCreativeLayers } from './creativeMedia';
 import { creativeTask, restoreCreativeTasks } from './creativeTasks';
 import { registerCreativeShortcuts } from './creativeShortcuts';
 import { nodeToolbarScope } from '../../utils/canvasNodeToolbar';
@@ -85,7 +85,7 @@ export function CreativeToolbar({ nodeId, scope, path, actions, showLabels, menu
     session.current = capabilities;
     port1.onmessage = async ({ data }) => {
       try {
-        if (data.method.startsWith('storage.') || data.method.startsWith('media.') || data.method.startsWith('nativeExport.')) {
+        if (data.method.startsWith('storage.') || data.method.startsWith('media.') || data.method.startsWith('nativeExport.') || data.method.startsWith('models.')) {
           port1.postMessage({ id: data.id, result: await capabilities.invoke(data.method, data.payload ?? {}) });
         } else if (data.method.startsWith('tasks.')) {
           current('assets.create');
@@ -106,6 +106,10 @@ export function CreativeToolbar({ nodeId, scope, path, actions, showLabels, menu
         } else if (data.method === 'assets.publishGroup') {
           current('assets.create');
           const result = await publishCreativeGroup(actions, nodeId, data.payload, () => current('assets.create'));
+          port1.postMessage({ id: data.id, result });
+        } else if (data.method === 'assets.publishLayers') {
+          current('assets.create');
+          const result = await publishCreativeLayers(actions, nodeId, data.payload, () => current('assets.create'));
           port1.postMessage({ id: data.id, result });
         } else if (data.method === 'assets.publish') {
           current('assets.create');

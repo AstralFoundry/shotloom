@@ -135,6 +135,8 @@ export function setProviderPluginSnapshot(next: ProviderPluginSnapshot) {
     ...plugin.manifest.capabilities || [], ...modelProcessingCapabilities(plugin.manifest),
   ]) {
     if (!capability.surfaces.includes('toolbar')) continue;
+    // 图层拆分由创作工具统一提供入口；旧版厂商插件即使仍声明了 toolbar/contextMenu，也不再占用画布工具。
+    if (capability.capability === 'image.layerDecomposition') continue;
     const scopes = new Set(capability.inputs.map(slot => slot.type));
     if (capability.view?.extractAudio) scopes.add('video');
     const id = capability.view ? `plugin:view:${capability.capability!.toLowerCase()}` : `plugin:${plugin.manifest.id}:${capability.id}`;

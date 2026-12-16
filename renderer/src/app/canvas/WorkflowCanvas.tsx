@@ -127,10 +127,21 @@ export type WorkflowReferenceCandidate = {
   group: "current" | "asset";
   media: Record<string, unknown>;
 };
+export type CreativeLayerMedia = {
+  data: string;
+  kind: 'image';
+  name: string;
+  mime: string;
+  zIndex: number;
+  description?: string;
+  metadata?: Record<string, unknown>;
+};
+
 export interface WorkflowNodeActions {
   publishCreativeGroup?: (id: string, title: string, items: Array<{
     data: string; kind: 'audio' | 'video' | 'image'; name: string; mime: string;
   }>, check: () => void) => Promise<{ sectionId: string; nodeIds: string[] }>;
+  publishCreativeLayers?: (id: string, title: string, layers: CreativeLayerMedia[], check: () => void) => Promise<{ sectionId: string; nodeIds: string[] }>;
   selectSectionContents?: (id: string) => void;
   arrangeSection?: (id: string) => void;
   createClipNode: (id: string) => void | Promise<void>;

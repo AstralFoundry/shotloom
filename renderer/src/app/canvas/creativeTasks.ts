@@ -3,7 +3,10 @@ import { forgetTask, lockTask, pendingIds, readTask, saveTask, type PendingTask 
 import { subscribeDomain } from '../../store/domainReactivity';
 import { store } from '../../store/projectStore';
 import { desktopApi } from '../../services/desktopApi';
-import { publishCreativeMedia, publishCreativeGroup } from './creativeMedia';
+import { createCreativeHostSession } from '../../services/creativePluginHost';
+import { publishCreativeMedia, publishCreativeGroup, publishCreativeLayers } from './creativeMedia';
+import { nodeToolbarScope } from '../../utils/canvasNodeToolbar';
+import { localMediaPath, selectedNodeMedia } from '../../utils/nodeMedia';
 import type { WorkflowNodeActions } from './WorkflowCanvas';
 
 type Job = {
@@ -86,6 +89,7 @@ export async function creativeTask(plugin: CreativePlugin, actions: WorkflowNode
   jobs.set(id, job);
   const unsubscribe = subscribeDomain(() => { if (!valid()) job.cancel(); });
   const timeout = setTimeout(() => finish('failed', '任务超时'), 30 * 60_000);
+  let session: ReturnType<typeof createCreativeHostSession> | null = null;
   let cleanup: Promise<void> = Promise.resolve();
   function finish(status: string, reason?: string) {
     if (job.status !== 'running') return;
@@ -95,6 +99,8 @@ export async function creativeTask(plugin: CreativePlugin, actions: WorkflowNode
     frame.remove();
     port1.close();
     port2.close();
+    void session?.dispose();
+    session = null;
     cleanup = forgetTask(id).then(() => {}).finally(unlock);
     void cleanup.catch(error => actions.notify(`任务记录清理失败：${String(error)}`));
     if (reason) {
@@ -110,22 +116,66 @@ export async function creativeTask(plugin: CreativePlugin, actions: WorkflowNode
   frame.onload = () => {
     if (!valid() || !frame.contentWindow) return job.cancel();
     try {
+      session = createCreativeHostSession({
+        nodeId,
+        permissions: manifest.permissions,
+        projectDirectory: () => store.projectDir ?? '',
+        assertActive: () => { if (!valid()) throw new Error('Task source unavailable'); },
+      });
       frame.contentWindow.postMessage({ type: 'shotloom:connect', api: 1, task: { id, input: payload.input, attempt: task.attempts } },
         `shotloom-plugin://${digest}`, [port2]);
     } catch (error) { finish('failed', String(error)); }
   };
+  async function handleRequest(method: string, request: Record<string, any>) {
+    if (!valid()) throw new Error('Task source unavailable');
+    if (method.startsWith('models.') || method.startsWith('storage.')) {
+      if (!session) throw new Error('Task session unavailable');
+      return session.invoke(method, request);
+    }
+    if (method === 'assets.inputs') {
+      if (!manifest.permissions.includes('assets.read')) throw new Error('Missing plugin permission: assets.read');
+      const node = project.nodes.find((item: { id: string }) => item.id === nodeId);
+      const media = selectedNodeMedia(node);
+      const mediaPath = localMediaPath(media);
+      if (!mediaPath) return [];
+      const bytes = await desktopApi.file.readArrayBuffer(mediaPath);
+      const mime = String(media?.mimeType || media?.type || '');
+      const type = nodeToolbarScope(node?.type) ?? 'image';
+      return [{ id: nodeId, type, bytes, mime: mime.startsWith(`${type}/`) ? mime : '', name: String(node?.title || type) }];
+    }
+    if (method === 'assets.publishLayers') {
+      if (!manifest.permissions.includes('assets.create')) throw new Error('Missing plugin permission: assets.create');
+      return publishCreativeLayers(actions, nodeId, request, () => {
+        if (!valid()) throw new Error('Task source unavailable');
+      });
+    }
+    throw new Error('Unsupported task operation');
+  }
   port1.onmessage = async ({ data }) => {
+    if (data?.id && data?.method) {
+      try {
+        const result = await handleRequest(data.method, data.payload ?? {});
+        port1.postMessage({ id: data.id, result });
+      } catch (error) {
+        port1.postMessage({ id: data.id, error: String(error) });
+      }
+      return;
+    }
     if (job.status !== 'running') return;
     if (!valid()) return job.cancel();
     if (data?.method === 'progress' && Number.isFinite(data.value)) {
       job.progress = Math.max(0, Math.min(1, data.value));
-    } else if (data?.method === 'complete' || data?.method === 'completeGroup') {
+    } else if (data?.method === 'complete' || data?.method === 'completeGroup' || data?.method === 'completeLayers') {
       finish('saving');
       try {
         await cleanup;
         if (!valid()) throw new Error('Task source unavailable');
         if (data.method === 'completeGroup') {
           job.group = await publishCreativeGroup(actions, nodeId, data, () => {
+            if (!valid()) throw new Error('Task source unavailable');
+          });
+        } else if (data.method === 'completeLayers') {
+          job.group = await publishCreativeLayers(actions, nodeId, data, () => {
             if (!valid()) throw new Error('Task source unavailable');
           });
         } else {

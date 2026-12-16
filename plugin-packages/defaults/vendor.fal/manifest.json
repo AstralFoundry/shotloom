@@ -3,12 +3,8 @@
   "kind": "vendor",
   "id": "vendor.fal",
   "name": "fal.ai",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "processingViews": {
-    "image.layerDecomposition": {
-      "title": "AI 拆图层", "modelLabel": "拆分模型", "submit": "开始拆分", "pending": "正在拆分图层…",
-      "icon": "layers", "preview": "image", "width": 520, "rows": 2, "result": "grid"
-    },
     "audio.stemSeparation": {
       "title": "AI 音频分轨", "modelLabel": "分轨模型", "submit": "开始分轨", "pending": "正在分离音轨…",
       "icon": "waveform", "preview": "audio", "width": 600, "rows": 3, "extractAudio": true, "result": "tracks",
@@ -292,7 +288,7 @@
               { "id": "num_layers", "label": "图层数量", "labelKey": "layers.count", "type": "number", "enum": [1,2,3,4,5,6,7,8,9,10], "default": 4, "required": true },
               { "id": "prompt", "label": "图片描述", "labelKey": "layers.caption", "type": "string" }
             ],
-            "surfaces": ["toolbar", "contextMenu"]
+            "surfaces": []
           }]
         },
         {
@@ -308,7 +304,7 @@
               { "id": "prompt", "label": "要拆出的元素", "labelKey": "layers.target", "type": "string" },
               { "id": "image_size", "label": "输出尺寸", "labelKey": "layers.size", "type": "string", "enum": ["auto","auto_1K","auto_1.5K","auto_2K"], "default": "auto" }
             ],
-            "surfaces": ["toolbar", "contextMenu"]
+            "surfaces": []
           }]
         },
         {

@@ -4,6 +4,7 @@ import { desktopApi } from './desktopApi';
 import { listEditorMediaCandidates, resolveEditorMediaAsset, type EditorMediaCandidate } from './editorMediaCatalog';
 import { buildAssetPayload } from './editorMediaPayload';
 import { createNativeEditorExport } from './openReelNativeExport';
+import { createCreativeModelGateway } from './creativeModelGateway';
 
 /**
  * Host-side implementation of the generic creative plugin capabilities.
@@ -55,6 +56,11 @@ const permissionsByMethod = new Map<string, string>([
   ['nativeExport.write', 'native.export'],
   ['nativeExport.finish', 'native.export'],
   ['nativeExport.cancel', 'native.export'],
+  ['models.list', 'models.read'],
+  ['models.text', 'models.invoke'],
+  ['models.image', 'models.invoke'],
+  ['models.layerDecompose', 'models.invoke'],
+  ['models.cancel', 'models.invoke'],
 ]);
 
 function requireString(value: unknown, name: string) {
@@ -75,6 +81,7 @@ function requireBytes(value: unknown, name: string) {
 export function createCreativeHostSession(options: CreativeHostSessionOptions): CreativeHostSession {
   const { nodeId, permissions, assertActive, projectDirectory } = options;
   let nativeEncoder: ReturnType<typeof createNativeEditorExport> | undefined;
+  const models = createCreativeModelGateway(nodeId, assertActive);
 
   const directory = () => {
     const value = projectDirectory();
@@ -176,6 +183,11 @@ export function createCreativeHostSession(options: CreativeHostSessionOptions): 
       }
       case 'nativeExport.finish': return native().finish(requireString(payload.jobId, 'export job'));
       case 'nativeExport.cancel': return native().cancel(requireString(payload.jobId, 'export job'));
+      case 'models.list': return models.list();
+      case 'models.text': return models.text(payload as Parameters<typeof models.text>[0]);
+      case 'models.image': return models.image(payload as Parameters<typeof models.image>[0]);
+      case 'models.layerDecompose': return models.layerDecompose(payload as Parameters<typeof models.layerDecompose>[0]);
+      case 'models.cancel': return models.cancel(requireString(payload.requestId, 'request id'));
     }
     throw new Error('Unsupported SDK method');
   }
@@ -189,6 +201,7 @@ export function createCreativeHostSession(options: CreativeHostSessionOptions): 
     },
     invoke,
     async dispose() {
+      models.dispose();
       const encoder = nativeEncoder;
       nativeEncoder = undefined;
       await encoder?.dispose();

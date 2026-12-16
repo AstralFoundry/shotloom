@@ -40,6 +40,43 @@ test('插件批量输出全部落盘后才归组，失败和切换工程不会�
   assert.equal(owner.edges.filter(edge => edge.source === 'source').length, 2);
 });
 
+test('图层组按层级落盘并保留 imageLayer 元数据，失败不创建节点', async context => {
+  const { desktopApi } = await env.load('services/desktopApi');
+  const { nodeActions } = await env.load('app/adapters/canvasAdapter');
+  const { publishCreativeLayers } = await env.load('app/canvas/creativeMedia');
+  const { store } = await env.load('store/projectStore');
+  const { createProject } = await env.load('store/projectNormalization');
+  store.project = createProject('Layer group');
+  const owner = store.project;
+  owner.nodes.push({ id: 'source', type: 'imageGeneration', x: 0, y: 0 });
+  const image = 'data:image/png;base64,iVBORw0KGgo=';
+  const payload = () => ({ title: 'Split', layers: [
+    { dataUrl: image, name: 'top', zIndex: 2, description: 'upper', metadata: { bounds: [10, 20, 100, 120] } },
+    { dataUrl: image, name: 'bottom', zIndex: 1, metadata: { bounds: [0, 0, 100, 100] } },
+  ] });
+  let writes = 0;
+  let fail = true;
+  context.mock.method(desktopApi.file, 'saveDataUrlToProject', async (_, name) => {
+    writes++;
+    if (fail && writes === 2) throw new Error('disk full');
+    return { filePath: `/tmp/${name}`, name };
+  });
+  await assert.rejects(publishCreativeLayers(nodeActions, 'source', payload(), () => {}), /disk full/);
+  assert.equal(owner.nodes.length, 1);
+  assert.equal(owner.materials.length, 0);
+  fail = false;
+  const result = await publishCreativeLayers(nodeActions, 'source', payload(), () => {});
+  const members = result.nodeIds.map(id => owner.nodes.find(node => node.id === id));
+  assert.deepEqual(members.map(node => node.title), ['bottom', 'top']);
+  assert.deepEqual(members.map(node => node.imageLayer.index), [0, 1]);
+  assert.ok(members.every(node => node.imageLayer.group === result.sectionId));
+  assert.equal(members[1].imageLayer.description, 'upper');
+  assert.deepEqual(members[1].imageLayer.bounds, [10, 20, 100, 120]);
+  assert.equal(members[0].imageLayer.width, undefined);
+  assert.equal(owner.materials.length, 2);
+  assert.equal(owner.edges.filter(edge => edge.source === 'source' && edge.data?.derivation === 'image-layer').length, 2);
+});
+
 test('第三方插件多节点独立注册，停用后不允许继续创建', async () => {
   const { creativePlugins, creativeNodePlugins } = await env.load('store/creativePluginStore');
   const { canvasController } = await env.load('app/adapters/canvasAdapter');

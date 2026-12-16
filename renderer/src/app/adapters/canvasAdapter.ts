@@ -670,6 +670,53 @@ export const nodeActions: WorkflowNodeActions = {
     touchProject();
     return { sectionId: section.id, nodeIds: members.map(member => member.id) };
   },
+  async publishCreativeLayers(id, title, layers, check) {
+    const project = store.project;
+    const directory = store.projectDir;
+    const source = project.nodes.find((item: WorkflowNodeData) => item.id === id);
+    const verify = () => {
+      check();
+      if (project !== store.project || directory !== store.projectDir ||
+        (id && (!source || source.archived || !project.nodes.includes(source)))) throw new Error('Plugin source unavailable');
+    };
+    const saved = [];
+    for (const layer of [...layers].sort((first, second) => first.zIndex - second.zIndex)) {
+      verify();
+      const file = await desktopApi.file.saveDataUrlToProject(layer.data, layer.name);
+      const path = file?.filePath || file?.path;
+      if (!path) throw new Error('Unable to save plugin media');
+      const { name: _name, data: _data, ...layerMetadata } = layer;
+      saved.push({ ...file, name: layer.name, path, type: layer.mime, mimeType: layer.mime, resourceType: 'image',
+        layer: { ...layerMetadata, name: layer.name } });
+    }
+    verify();
+    recordCanvasHistory(title);
+    const section = addNode('canvasSection', { select: false });
+    Object.assign(section, { title, canvasSectionAutoLayout: true,
+      x: source ? Number(source.x) + Number(source.canvasWidth || 360) + 96 : 120,
+      y: Number(source?.y || 0), canvasWidth: 900, canvasHeight: 420 });
+    const members = saved.map((file, index) => {
+      const nodeType = 'imageGeneration';
+      const output = addNode(nodeType, { select: false });
+      const { material } = registerImportedMaterial(file, {
+        resourceType: 'image', sourceType: 'creative', nodeType, reuseExisting: false,
+      });
+      material.metadata = { ...(material.metadata || {}), layer: file.layer };
+      material.nodeId = output.id;
+      const layer = { ...file.layer, group: section.id, index };
+      Object.assign(output, { title: file.name, prompt: '', canvasSectionId: section.id, materialId: material.id,
+        filePath: file.path, resourceType: 'image', sourceType: 'creative',
+        uploadedFile: { ...file, layer, materialId: material.id, source: 'creative' },
+        ...(source ? { generatedFrom: { nodeId: id, type: 'creative' } } : {}),
+        imageLayer: layer });
+      if (source) addCanvasEdge(project, id, output.id, { touch: false, kind: 'derived-output',
+        edge: { data: { skipTaskInput: true, derivation: 'image-layer' } } });
+      return output;
+    });
+    arrangeCanvasSection(section, members);
+    touchProject();
+    return { sectionId: section.id, nodeIds: members.map(member => member.id) };
+  },
   createClipNode,
   updateDirectorScene(id, scene, base) {
     const node = store.project.nodes.find((item: WorkflowNodeData) => item.id === id && item.type === 'threeDDirector' && !item.archived);

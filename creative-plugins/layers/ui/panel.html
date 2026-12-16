@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>AI 拆图层</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);gap:18px;padding:16px;font:13px system-ui;color:#252629;background:var(--surface,#fff)}
+@media (max-width:680px){body{grid-template-columns:1fr}}
+.preview{display:grid;place-items:center;align-content:center;gap:8px;min-height:280px;padding:12px;border:1px solid #ddd;border-radius:10px;background:#e9eaec;overflow:hidden}
+.preview img,.preview canvas{display:block;max-width:100%;max-height:46vh;object-fit:contain;background:repeating-conic-gradient(#eee 0 25%,white 0 50%) 0/16px 16px;border-radius:4px}
+.preview span{color:#61636a;font-size:12px;text-align:center;overflow-wrap:anywhere}
+form{display:grid;align-content:start;gap:12px;min-width:0}
+label{display:grid;gap:6px;font-weight:600}
+label small{font-weight:400;color:#61636a}
+select,textarea{padding:8px 10px;border:1px solid #ccc;border-radius:8px;font:inherit;color:inherit;background:white;min-width:0}
+textarea{resize:vertical;min-height:104px;line-height:1.5}
+button{padding:9px 16px;border:1px solid #8886;border-radius:8px;font:inherit;color:inherit;background:white;cursor:pointer}
+button:hover{background:#f1f2f4}
+button:disabled{opacity:.5;cursor:default}
+footer{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+footer span{flex:1;min-width:180px;color:#61636a;font-size:12px;overflow-wrap:anywhere}
+#start{background:#222;color:white;min-width:120px}
+#start:disabled{background:#888}
+</style>
+</head>
+<body>
+<section class="preview" aria-label="源图">
+  <img id="preview" alt="" hidden>
+  <span id="meta" role="status">正在读取图片…</span>
+</section>
+<form>
+  <label>规划模型<small>使用具备视觉能力的文本模型识别原图并输出图层计划。</small><select id="planner"></select></label>
+  <label>拆层方式<small>原生拆层模型一次生成全部图层；回退图像模型按图层逐个生成。</small><select id="engine"></select></label>
+  <label>拆分要求<small>留空自动拆分；也可以描述必须保留或拆出的内容。</small><textarea id="prompt" placeholder="例如：保留完整背景，把画面中的人物和文字分别拆成独立图层；不要移动或缩放内容。"></textarea></label>
+</form>
+<footer>
+  <span id="hint">正在检查可用模型…</span>
+  <button id="start" disabled>开始拆分</button>
+</footer>
+<script type="module" src="./panel.js"></script>
+</body>
+</html>

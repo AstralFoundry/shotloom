@@ -1,15 +1,46 @@
 {
   "id": "shotloom.layers",
   "name": "图层工作台",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "icon": "icon.svg",
   "api": 1,
   "sdk": 1,
   "schema": 1,
-  "permissions": ["project.storage", "assets.read", "assets.create", "agent.tools"],
+  "permissions": [
+    "project.storage",
+    "assets.read",
+    "assets.create",
+    "agent.tools",
+    "models.read",
+    "models.invoke"
+  ],
   "agent": {
     "skill": "先读取图层状态，用 id 指定图层。位置是相对于画布左上角的像素坐标，透明度范围 0 到 1。",
-    "tools": { "transform": "传入 id，以及需要修改的 left、top、alpha。保留其他图层和属性。" }
+    "tools": {
+      "transform": "传入 id，以及需要修改的 left、top、alpha。保留其他图层和属性。"
+    }
   },
-  "entries": { "node": "index.html", "workspace": "index.html", "agent": "agent.html" }
+  "entries": {
+    "node": "index.html",
+    "workspace": "index.html",
+    "agent": "agent.html",
+    "task": "task.html"
+  },
+  "contributes": {
+    "contextMenu": [
+      {
+        "target": "image",
+        "title": "AI 拆图层",
+        "entry": "panel.html"
+      }
+    ],
+    "toolbar": [
+      {
+        "target": "image",
+        "title": "AI 拆图层",
+        "icon": "layers.svg",
+        "entry": "panel.html"
+      }
+    ]
+  }
 }

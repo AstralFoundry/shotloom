@@ -3,12 +3,8 @@
   "kind": "vendor",
   "id": "vendor.starrouter",
   "name": "StarRouter",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "processingViews": {
-    "image.layerDecomposition": {
-      "title": "AI 拆图层", "modelLabel": "拆分模型", "submit": "开始拆分", "pending": "正在拆分图层…",
-      "icon": "layers", "preview": "image", "width": 520, "rows": 2, "result": "grid"
-    },
     "audio.stemSeparation": {
       "title": "AI 音频分轨", "modelLabel": "分轨模型", "submit": "开始分轨", "pending": "正在分离音轨…",
       "icon": "waveform", "preview": "audio", "width": 600, "rows": 3, "extractAudio": true, "result": "tracks",
@@ -3946,7 +3942,7 @@
               { "id": "prompt", "type": "string", "label": "拆分要求", "labelKey": "tool.layers.prompt" },
               { "id": "size", "type": "string", "label": "分辨率", "labelKey": "tool.layers.size", "enum": ["auto", "1K", "1.5K", "2K"], "default": "auto" }
             ],
-            "surfaces": ["toolbar", "contextMenu"]
+            "surfaces": []
           }]
         },
         {
@@ -3969,7 +3965,7 @@
               { "id": "prompt", "type": "string", "label": "拆分要求", "labelKey": "tool.layers.prompt" },
               { "id": "size", "type": "string", "label": "分辨率", "labelKey": "tool.layers.size", "enum": ["auto", "1K", "1.5K", "2K"], "default": "auto" }
             ],
-            "surfaces": ["toolbar", "contextMenu"]
+            "surfaces": []
           }]
         },
         {
