@@ -38,6 +38,7 @@ import {
   registerClipSnapshotReader,
   readNativeSnapshot,
   snapshotRelativePath,
+  requiresNativeSnapshot,
   type SnapshotSaveStatus,
 } from "../../../services/clipSnapshotStore";
 import { clipExportPresets } from "../editorMediaPresentation";
@@ -165,7 +166,14 @@ export function useOpenReelBridge({
     }, (next) => {
       if (!alive) return;
       setSaveStatus(next);
-      if (next === "saved") setSaveError("");
+      if (next === "saved") {
+        setSaveError("");
+        const path = snapshotRelativePath(nodeId);
+        if (summaryRef.current.openReelSnapshot !== path) {
+          summaryRef.current = { ...summaryRef.current, openReelSnapshot: path };
+          callbacksRef.current.persistNow();
+        }
+      }
     });
     writerRef.current = writer;
     return () => {
@@ -183,10 +191,7 @@ export function useOpenReelBridge({
         persistTimerRef.current = null;
       }
       try {
-        controller.persist({
-          ...summary,
-          openReelSnapshot: snapshotRelativePath(nodeId),
-        });
+        controller.persist({ ...summary });
       } catch (cause) {
         showToast(cause instanceof Error ? cause.message : t("ui.useOpenReelBridge.text.b42f057a"));
       }
@@ -200,10 +205,7 @@ export function useOpenReelBridge({
       persistTimerRef.current = window.setTimeout(() => {
         persistTimerRef.current = null;
         try {
-          controller.persist({
-            ...summary,
-            openReelSnapshot: snapshotRelativePath(nodeId),
-          });
+          controller.persist({ ...summary });
         } catch (cause) {
           showToast(cause instanceof Error ? cause.message : t("ui.useOpenReelBridge.text.b42f057a"));
         }
@@ -311,7 +313,7 @@ export function useOpenReelBridge({
     setLoadError("");
     setError("");
     try {
-      const stored = stateRef.current?.native ? null : await readNativeSnapshot(projectDir, nodeId, Boolean(summaryRef.current.openReelSnapshot));
+      const stored = stateRef.current?.native ? null : await readNativeSnapshot(projectDir, nodeId, requiresNativeSnapshot(summaryRef.current));
       // 已加载过的会话优先恢复内存原生状态；空工程也可能是用户删除后的真实结果。
       const native = stateRef.current?.native ?? stored;
       const { payload, warnings } = await buildLoadPayload(
@@ -322,6 +324,9 @@ export function useOpenReelBridge({
       if (!isCurrent()) return;
       await runtime.load({ ...payload, session: stateRef.current?.session });
       if (!isCurrent()) return;
+      if (!native && summaryRef.current.openReelSnapshot) {
+        delete summaryRef.current.openReelSnapshot;
+      }
       loadedRef.current = true;
       setLoaded(true);
       setStatus(t("ui.useOpenReelBridge.text.296a21f6"));
@@ -731,6 +736,7 @@ export function useOpenReelBridge({
   }, [controller, importSpecificAssets, mediaBusy]);
 
   const flushSnapshot = useCallback(async () => {
+    if (!loadedRef.current) return;
     const state = await requestState(true);
     if (loadedRef.current && !state?.native) throw new Error(t("ui.useOpenReelBridge.text.37e0b92f"));
     if (state?.native) {

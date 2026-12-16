@@ -213,6 +213,14 @@ async function run() {
     await runtime.load({name:'Smoke',width:640,height:360,fps:24,duration:1,
       assets:[{key:'fixture',name:'red.png',type:'image',mime:'image/png',bytes,duration:1}],
       tracks:[{id:'v1',name:'Video',type:'video',clips:[{id:'red',mediaKey:'fixture',start:0,duration:1,inPoint:0,outPoint:1}],transitions:[]}]});
+    const workspace = document.createElement('div');
+    document.body.append(workspace);
+    for (const destination of [workspace, document.body]) {
+      destination.moveBefore(root, null);
+      await Promise.race([runtime.getState(), new Promise((_, reject) =>
+        setTimeout(() => reject(Error('Editor session lost after reparenting')), 3000))]);
+    }
+    workspace.remove();
     const state = await runtime.getState();
     if (!state || !runtime.getActionCatalog()) throw new Error('Editor state unavailable');
     const result = await runtime.export({format:'video',settings:{width:640,height:360,fps:24}});

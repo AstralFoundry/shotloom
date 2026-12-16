@@ -11,6 +11,11 @@ test('原生文件接口拒绝读取不存在的快照时，仅新工程可以�
     const { readNativeSnapshot } = await env.load('services/clipSnapshotStore');
     desktopApi.project.getEditorSnapshot = async () => null;
     assert.equal(await readNativeSnapshot('/native', 'new'), null);
+    const { requiresNativeSnapshot } = await env.load('services/clipSnapshotStore');
+    const empty = { openReelSnapshot: 'project.sqlite#editor/new', assets: [], tracks: [{ clips: [] }] };
+    assert.equal(requiresNativeSnapshot(empty), false);
+    assert.equal(requiresNativeSnapshot({ ...empty, assets: [{ id: 'media' }] }), true);
+    assert.equal(requiresNativeSnapshot({ ...empty, tracks: [{ clips: [{}] }] }), true);
     await assert.rejects(readNativeSnapshot('/native', 'existing', true), /快照不存在/);
     desktopApi.project.getEditorSnapshot = async () => { throw new Error('Permission denied'); };
     await assert.rejects(readNativeSnapshot('/native', 'unreadable'), /Permission denied/);

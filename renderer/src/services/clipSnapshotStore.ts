@@ -39,6 +39,11 @@ export function snapshotAbsolutePath(projectDir: string, nodeId: string) {
   return `${dir}/${snapshotRelativePath(nodeId)}`;
 }
 
+export function requiresNativeSnapshot(summary: { openReelSnapshot?: unknown; assets: unknown[]; tracks: { clips: unknown[] }[] }) {
+  return Boolean(summary.openReelSnapshot) &&
+    (summary.assets.length > 0 || summary.tracks.some(track => track.clips.length > 0));
+}
+
 export async function readNativeSnapshot(
   projectDir: string,
   nodeId: string,

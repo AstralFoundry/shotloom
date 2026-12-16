@@ -67,7 +67,12 @@ export function useEditorMount(surface: HTMLElement | null, nodeId?: string, exp
       const nodeRoot = anchor?.closest<HTMLElement>(".react-flow__node");
       const parent = expanded ? surface : nodeRoot;
       if (parent && mount.parentElement !== parent) {
-        parent.appendChild(mount);
+        const destination = parent as HTMLElement & { moveBefore?: (node: Node, before: Node | null) => void };
+        if (mount.isConnected && destination.isConnected && destination.moveBefore) {
+          destination.moveBefore(mount, null);
+        } else {
+          parent.appendChild(mount);
+        }
       }
       // Timeline gestures stay inside the editor; draggable chrome explicitly
       // forwards its gesture to the node label in the listener above.
