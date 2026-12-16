@@ -446,6 +446,10 @@ test('剪辑节点提供可见拖动把手、未选中选择层、预览拖动�
   assert.match(styles, /\.clip-studio-select-overlay \{[\s\S]*?cursor: grab/);
   assert.match(clipWorkspace, /className="clip-studio-drag-overlay"/);
   assert.match(styles, /\.clip-studio-drag-overlay \{[\s\S]*?cursor: grab/);
+  assert.match(canvas, /onConnectStart=\{\(\) => setConnectDragging\(true\)\}/);
+  assert.match(canvas, /onConnectEnd=\{\(\) => setConnectDragging\(false\)\}/);
+  assert.match(canvas, /data-connecting=\{connectDragging \? "true" : undefined\}/);
+  assert.match(styles, /\.react-workflow-canvas\[data-connecting="true"\] \.clip-studio-runtime-host[\s\S]*?pointer-events: none/);
 });
 test('3D 导演台从真实上游连线同步当前图片输出', () => {
   assert.match(readSource('renderer/src/app/canvas/canvasInputIndex.ts'), /edge\.id[\s\S]*?source\?\.updatedAt/);

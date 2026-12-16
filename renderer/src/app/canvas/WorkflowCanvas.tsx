@@ -867,6 +867,7 @@ export function WorkflowCanvas({
     return () => observer.disconnect();
   }, []);
   const [panMode, setPanMode] = useState(false);
+  const [connectDragging, setConnectDragging] = useState(false);
   const [canvasOverlayRoot, setCanvasOverlayRoot] = useState<HTMLElement | null>(null);
   const menuLayer = useRef<CanvasMenuLayerHandle>(null);
   const [pluginContext, setPluginContext] = useState<{ nodeId: string; x: number; y: number } | null>(null);
@@ -1422,6 +1423,7 @@ export function WorkflowCanvas({
           data-pattern={appearance.pattern}
           data-pointer-tool={panMode ? "pan" : "select"}
           data-color={appearance.color}
+          data-connecting={connectDragging ? "true" : undefined}
           className="react-workflow-canvas"
           tabIndex={0}
           onPointerDownCapture={(event) => {
@@ -1575,6 +1577,8 @@ export function WorkflowCanvas({
             onNodeDragStop={onNodeDragStop}
             elevateNodesOnSelect={false}
             onConnect={(connection) => void controller.connect(connection)}
+            onConnectStart={() => setConnectDragging(true)}
+            onConnectEnd={() => setConnectDragging(false)}
             onEdgeClick={(_event, edge) => controller.selectEdge(edge.id)}
             onPaneClick={() => {
               menuLayer.current?.close();

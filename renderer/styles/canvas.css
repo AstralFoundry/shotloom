@@ -998,6 +998,13 @@ body.annotation-editor-open .screenshots-textarea {
   cursor: grab;
 }
 .clip-studio-select-overlay:active { cursor: grabbing; }
+/* React Flow tracks connection drags on the parent document. While the pointer
+   crosses a node, embedded editor iframes would otherwise swallow mousemove
+   and mouseup, so connections could not be dropped on the node body. */
+.react-workflow-canvas[data-connecting="true"] .clip-studio-runtime-host,
+.react-workflow-canvas[data-connecting="true"] .react-flow__node iframe {
+  pointer-events: none;
+}
 .work-node-kicker > svg {
   width: var(--canvas-node-icon-size);
   height: var(--canvas-node-icon-size);
