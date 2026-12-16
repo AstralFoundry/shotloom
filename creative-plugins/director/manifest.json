@@ -1,7 +1,8 @@
 {
   "id": "shotloom.director",
   "name": "3D Director",
-  "version": "1.1.0",
+  "version": "1.1.1",
+  "icon": "icon.svg",
   "api": 1,
   "schema": 1,
   "permissions": ["assets.read", "assets.create", "project.storage", "agent.tools"],

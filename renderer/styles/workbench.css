@@ -492,7 +492,8 @@
   line-height: 1.2;
 }
 .canvas-insert-tiles button i { display: grid; width: 36px; height: 36px; place-items: center; background: var(--popup-item-hover); border-radius: var(--radius-md); }
-.canvas-insert-tiles button:hover i { background: var(--popup-item-active); }
+.canvas-insert-tiles button:enabled:hover i { background: var(--popup-item-active); }
+.canvas-insert-tiles button:disabled, .canvas-context-menu-section button:disabled { opacity: .4; cursor: not-allowed; }
 .canvas-insert-tiles button svg { width: 18px; height: 18px; }
 .canvas-insert-tiles button span, .canvas-insert-footer button span { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .canvas-insert-footer { display: flex; gap: 4px; padding: 4px; background: var(--popup-item-hover); border-radius: var(--radius-md); }

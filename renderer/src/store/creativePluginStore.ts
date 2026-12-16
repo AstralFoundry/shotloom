@@ -3,6 +3,7 @@ import { reactive } from './domainReactivity';
 
 export interface CreativePlugin {
   manifest: {
+    icon?: string;
     id: string;
     version: string;
     name: string;
@@ -21,7 +22,7 @@ export interface CreativePlugin {
 type Operation = 'install' | 'uninstall' | 'rollback' | 'enable' | 'disable' | 'cancel' | 'catalog' | 'download';
 export const creativePlugins = reactive({
   records: [] as CreativePlugin[], ready: false, busy: '', error: '',
-  releases: [] as Array<{ id: string; version: string; digest: string; bytes: number; name: string }>,
+  releases: [] as Array<{ id: string; version: string; digest: string; bytes: number; name: string; icon?: string }>,
 });
 let subscribed = false;
 let revision = 0;
@@ -47,6 +48,7 @@ export async function loadCreativePlugins() {
 export async function manageCreativePlugin(operation: Operation, id?: string) {
   if (creativePlugins.busy && operation !== 'cancel') return;
   if (operation !== 'cancel') creativePlugins.busy = operation;
+  if (operation === 'catalog') creativePlugins.releases = [];
   creativePlugins.error = '';
   try {
     const result = await desktopApi.creativePlugins.manage(operation, id);

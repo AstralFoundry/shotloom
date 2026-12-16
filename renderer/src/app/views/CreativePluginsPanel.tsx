@@ -1,32 +1,61 @@
-import { Button, Empty, Popconfirm, Switch } from 'antd';
-import { useSyncExternalStore } from 'react';
+import { Button, Empty, Popconfirm, Select, Spin, Switch } from 'antd';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { SearchInput } from '../components/SearchInput';
 import { t } from '@/i18n';
 import { creativePlugins, manageCreativePlugin } from '../../store/creativePluginStore';
 import { subscribeDomain, getDomainRevision } from '../../store/domainReactivity';
 import { IconSymbol } from '../components/IconSymbol';
 
-export function CreativePluginsPanel() {
+function CreativeIcon({ icon }: { icon: string | undefined }) {
+  const [failed, setFailed] = useState(false);
+  return <div className="provider-plugin-card-icon">
+    {!failed && typeof icon === 'string' && icon.length < 44000 && /^data:image\/(svg\+xml|png);base64,[\w+/]+=*$/.test(icon)
+      ? <img src={icon} alt="" style={{ width: '100%', height: '100%', borderRadius: 'inherit' }} onError={() => setFailed(true)} />
+      : <IconSymbol name="blocks" />}
+  </div>;
+}
+
+function formatSize(bytes: number) {
+  return bytes < 1024 ** 2 ? `${Math.ceil(bytes / 1024)} KiB` : `${(bytes / 1024 ** 2).toFixed(1)} MiB`;
+}
+
+export function CreativePluginsPanel({ registry, onRegistryChange }: {
+  registry: string; onRegistryChange: (value: string) => void;
+}) {
   useSyncExternalStore(subscribeDomain, getDomainRevision, getDomainRevision);
+  const [query, setQuery] = useState('');
   const { records, busy, error, ready } = creativePlugins;
-  const available = creativePlugins.releases.filter(release => !records.some(record => record.digest === release.digest));
-  return <>
-    <div className="provider-plugin-toolbar">
-      <Button type="primary" disabled={Boolean(busy)} loading={busy === 'install'}
+  useEffect(() => { void manageCreativePlugin('catalog', registry); }, [registry]);
+  const keyword = query.trim().toLowerCase();
+  const matches = ({ id, name }: { id: string; name: string }) =>
+    `${name} ${id} @shotloom/shotloom-creative-${id.slice(9)}`.toLowerCase().includes(keyword);
+  const installed = records.filter(record => matches(record.manifest));
+  const available = creativePlugins.releases.filter(release => matches(release) && !records.some(record => record.digest === release.digest));
+  return <div className="provider-plugin-marketplace">
+    <form className="provider-plugin-toolbar provider-plugin-marketplace-toolbar" onSubmit={event => {
+      event.preventDefault();
+      void manageCreativePlugin('catalog', registry);
+    }}>
+      <div className="provider-plugin-search"><SearchInput value={query} onChange={setQuery} placeholder={t('plugins.creativeSearch')} /></div>
+      <Button htmlType="submit" disabled={Boolean(busy)}><IconSymbol name="search" />{t('plugins.searchNpm')}</Button>
+      <Button disabled={Boolean(busy)} loading={busy === 'install'}
         onClick={() => void manageCreativePlugin('install')}>
         <IconSymbol name="folder" />{t('plugins.creativeImport')}
       </Button>
-      <Button disabled={Boolean(busy)} loading={busy === 'catalog'} onClick={() => void manageCreativePlugin('catalog')}>
-        {t('plugins.creativeOnline')}
-      </Button>
       {(busy === 'install' || busy === 'download') && <Button onClick={() => void manageCreativePlugin('cancel')}>{t('plugins.cancel')}</Button>}
-    </div>
+      <label className="provider-plugin-marketplace-source">{t('plugins.downloadSource')}<Select disabled={Boolean(busy)} value={registry} onChange={onRegistryChange} aria-label={t('plugins.downloadSource')} options={[
+        { value: 'npmmirror', label: t('plugins.npmMirror') }, { value: 'npm', label: t('plugins.npmOfficial') },
+      ]} /></label>
+    </form>
+    <p className="provider-plugin-marketplace-hint">{t('plugins.creativeHint')}</p>
     {error && <p role="alert" className="provider-plugin-error">{error}</p>}
-    {ready && !records.length && !available.length && <Empty description={t('plugins.creativeEmpty')} />}
+    {busy === 'catalog' && <div className="provider-plugin-marketplace-loading"><Spin /></div>}
+    {ready && !busy && !error && !installed.length && !available.length && <Empty description={keyword ? t('plugins.creativeNoMatch') : t('plugins.creativeEmpty')} />}
     <div className="provider-plugin-grid">
       {available.map(release => <article key={release.digest} className="provider-plugin-card">
         <div className="provider-plugin-card-heading">
-          <div className="provider-plugin-card-icon"><IconSymbol name="blocks" /></div>
-          <div><h2>{release.name}</h2><span className="provider-plugin-version">v{release.version} · {(release.bytes / 1024 ** 2).toFixed(1)} MiB</span></div>
+          <CreativeIcon icon={release.icon} />
+          <div><h2>{release.name}</h2><span className="provider-plugin-version">v{release.version} · {formatSize(release.bytes)}</span></div>
         </div>
         <p className="provider-plugin-card-description">{release.id}</p>
         <footer className="provider-plugin-card-footer">
@@ -35,12 +64,12 @@ export function CreativePluginsPanel() {
           </Button>
         </footer>
       </article>)}
-      {records.map(({ manifest, enabled, previousVersion, bytes }) => (
+      {installed.map(({ manifest, enabled, previousVersion, bytes }) => (
         <article key={manifest.id} className="provider-plugin-card">
           <div className="provider-plugin-card-heading">
-            <div className="provider-plugin-card-icon"><IconSymbol name="blocks" /></div>
+            <CreativeIcon key={manifest.version} icon={manifest.icon} />
             <div><h2 title={manifest.name}>{manifest.name}</h2>
-              <span className="provider-plugin-version">v{manifest.version} · {(bytes / 1024 ** 2).toFixed(1)} MiB</span>
+              <span className="provider-plugin-version">v{manifest.version} · {formatSize(bytes)}</span>
             </div>
           </div>
           <p className="provider-plugin-card-description">{manifest.id}</p>
@@ -59,5 +88,5 @@ export function CreativePluginsPanel() {
         </article>
       ))}
     </div>
-  </>;
+  </div>;
 }

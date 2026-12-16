@@ -1,7 +1,8 @@
 {
   "id": "shotloom.layers",
   "name": "图层工作台",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "icon": "icon.svg",
   "api": 1,
   "sdk": 1,
   "schema": 1,

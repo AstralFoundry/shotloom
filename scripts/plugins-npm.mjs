@@ -24,13 +24,13 @@ for (const archive of archives) {
   try {
     const target = join(staging, 'plugin.slc');
     await copyFile(join(source, archive.name), target);
-    const { manifest: { id, version, name }, digest } = await inspectCreative(target);
+    const { manifest: { id, version, name, icon }, digest } = await inspectCreative(target);
     if (seen.has(id) || archive.name !== `${id}-${version}.slc`) throw new Error(`Invalid release: ${archive.name}`);
     seen.add(id);
     await writeFile(join(staging, 'package.json'), JSON.stringify({
       name: `@shotloom/shotloom-creative-${id.slice('shotloom.'.length)}`, version,
       description: name, files: ['plugin.slc'], keywords: ['shotloom-creative'],
-      shotloomCreative: { id, entry: 'plugin.slc', digest }, publishConfig: { access: 'public' },
+      shotloomCreative: { id, entry: 'plugin.slc', digest, icon }, publishConfig: { access: 'public' },
     }, null, 2));
     pack(staging);
   } finally {

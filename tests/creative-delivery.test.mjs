@@ -5,6 +5,22 @@ import { readFile } from 'node:fs/promises';
 import { downloadCreative, fetchCreativeCatalog } from '../electron/core/creativeDelivery.ts';
 
 const source = 'https://plugins.example.invalid/releases/catalog.bin';
+
+test('未配置目录时读取 npm，跳过占位包并拒绝损坏的下载', async context => {
+  context.mock.method(globalThis, 'fetch', async url => {
+    if (url.pathname.endsWith('.tgz')) return new Response('bad');
+    if (!url.pathname.includes('creative-color')) return Response.json({ version: '0.0.0-stage' });
+    return Response.json({
+      name: '@shotloom/shotloom-creative-color', version: '1.1.0', description: 'Color',
+      shotloomCreative: { id: 'shotloom.color', entry: 'plugin.slc', digest: 'a'.repeat(64) },
+      dist: { integrity: `sha512-${'A'.repeat(86)}==`, unpackedSize: 100 },
+    });
+  });
+  const signal = AbortSignal.timeout(2000);
+  const releases = await fetchCreativeCatalog('', signal);
+  assert.deepEqual(releases.map(item => item.id), ['shotloom.color']);
+  await assert.rejects(downloadCreative('', releases[0], signal), /integrity/);
+});
 const entry = { id: 'shotloom.layers', version: '1.0.0', name: 'Layers', bytes: 3, digest: 'a'.repeat(64) };
 
 test('在线目录校验完整性且禁止明文来源', async context => {

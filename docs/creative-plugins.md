@@ -30,6 +30,8 @@ npm run dev
 
 ## 开发节点
 
+在 `manifest.json` 声明 `"icon": "icon.svg"` 或 `"icon": "icon.png"`，图标放在清单同级目录，不超过 32 KiB。打包时自动嵌入插件、npm 元数据和在线目录。缺少图标时显示通用图标。
+
 参考 `creative-plugins/layers`。清单的 `id` 是稳定标识，`version` 是包版本，`api` 是宿主协议版本，`schema` 是项目数据结构版本。不要因为修复布局而修改 `schema`。当前不支持跨结构版本自动转换，编辑前应先恢复兼容版本。
 
 `sdk: 1` 会在打包时将 `creative-plugins/sdk/index.js` 复制为入口旁的 `sdk.js`。节点入口使用外部模块脚本，不能依赖内联脚本或远程 CDN。

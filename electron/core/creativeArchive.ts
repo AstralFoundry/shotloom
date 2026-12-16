@@ -7,6 +7,7 @@ import { Transform } from 'node:stream';
 import { createGunzip, gzipSync } from 'node:zlib';
 
 export interface CreativeManifest {
+  icon?: string;
   id: string;
   name: string;
   version: string;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ChevronRight, Clapperboard, Clipboard, CloudUpload, FileText, FolderOpen, Image, Layers3,
   Music, PersonStanding, Plus, Redo2, Scissors, Table2, Type, Undo2, Upload, Video,
@@ -6,7 +6,16 @@ import {
 import { t } from '@/i18n';
 import { IconSymbol } from '../components/IconSymbol';
 import { nodeTypes } from '../constants/navigation';
-import { creativeNodePlugins } from '../../store/creativePluginStore';
+import { creativeEntry, creativeNodePlugins } from '../../store/creativePluginStore';
+import { getDomainRevision, subscribeDomain } from '../../store/domainReactivity';
+import { desktopApi } from '../../services/desktopApi';
+
+function nodeButtonProps(type: string, label: string) {
+  const plugin = type === 'clipStudio' ? 'shotloom.editor' : type === 'threeDDirector' ? 'shotloom.director' : null;
+  const disabled = Boolean(plugin && desktopApi.creativePlugins.supported &&
+    (!creativeEntry(plugin, 'node') || !creativeEntry(plugin, 'layout')));
+  return { disabled, title: disabled ? `${label} · ${t('plugins.creativeRequired')}` : label };
+}
 
 const tileIcons = {
   canvasSection: Layers3,
@@ -41,6 +50,7 @@ export function CanvasContextMenu({ x, y, port, compact, commands, onCreate, onC
   onCreate: (type: string) => void | Promise<void>;
   onOpenPoseLibrary?: (() => void) | undefined;
 }) {
+  useSyncExternalStore(subscribeDomain, getDomainRevision, getDomainRevision);
   const menuRef = useRef<HTMLDivElement>(null);
   const paletteRef = useRef<HTMLDivElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
@@ -106,7 +116,7 @@ export function CanvasContextMenu({ x, y, port, compact, commands, onCreate, onC
     }}>
     {port ? <div className="canvas-context-menu-section" role="menu" aria-label={title}>
       <span className="canvas-context-menu-label">{title}</span>
-      {nodeTypes.filter(item => port.allowedTypes.includes(item.id)).map(item => <button type="button" role="menuitem" key={item.id}
+      {nodeTypes.filter(item => port.allowedTypes.includes(item.id)).map(item => <button type="button" role="menuitem" key={item.id} {...nodeButtonProps(item.id, item.label)}
         onClick={() => void onCreate(item.id)}><i><IconSymbol name={item.icon} /></i><span>{item.label}</span></button>)}
     </div> : <>
       <div className="canvas-insert-commands" role="menu" aria-label={t('canvas.insert.menu')}>
@@ -139,7 +149,7 @@ export function CanvasContextMenu({ x, y, port, compact, commands, onCreate, onC
             { id: '__markdown__' as const, label: t('canvas.assetView.markdown') },
           ].map(item => {
             const Icon = tileIcons[item.id as keyof typeof tileIcons];
-            return <button type="button" role="menuitem" key={item.id} title={item.label} onClick={() => void onCreate(item.id)}>
+            return <button type="button" role="menuitem" key={item.id} {...nodeButtonProps(item.id, item.label)} onClick={() => void onCreate(item.id)}>
               <i>{Icon ? <Icon /> : 'icon' in item && <IconSymbol name={item.icon} />}</i><span>{item.label}</span>
             </button>;
           })}

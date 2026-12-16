@@ -102,7 +102,7 @@ export function ProviderPluginsPanel({ standalone = false }: { standalone?: bool
       <Button type="text" className={category === 'market' ? 'is-active' : ''} aria-pressed={category === 'market'} onClick={() => setCategory('market')}><IconSymbol name="blocks" /><span>{t('plugins.marketplace')}</span></Button>
       {desktopApi.creativePlugins.supported && <Button type="text" className={category === 'creative' ? 'is-active' : ''} aria-pressed={category === 'creative'} onClick={() => setCategory('creative')}><IconSymbol name="package" /><span>{t('plugins.creative')}</span></Button>}
     </nav>
-    {category === 'creative' ? <CreativePluginsPanel /> : category === 'market' ? <PluginMarketplace registry={npmRegistry} onRegistryChange={setNpmRegistry} onInstall={nextSource => {
+    {category === 'creative' ? <CreativePluginsPanel registry={npmRegistry} onRegistryChange={setNpmRegistry} /> : category === 'market' ? <PluginMarketplace registry={npmRegistry} onRegistryChange={setNpmRegistry} onInstall={nextSource => {
       setInstallMethod('npm'); setSource(nextSource.replace(/^npm:/, '')); setInspection(null); setInstallOpen(true); setError('');
       void run(() => inspect(nextSource));
     }} /> : <>

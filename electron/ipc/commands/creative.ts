@@ -27,8 +27,7 @@ export async function registerCreativePlugins(mimeType: (path: string) => string
       return { templates: JSON.parse(data.toString('utf8')), styles: styles.toString('utf8') };
     }
     if (operation === 'catalog') {
-      if (!catalog) throw new Error('Creative plugin catalog not configured');
-      releases = await fetchCreativeCatalog(catalog, AbortSignal.timeout(15000));
+      releases = await fetchCreativeCatalog(catalog, AbortSignal.timeout(15000), id === 'npmmirror');
       return releases;
     }
     if (operation === 'cancel') {

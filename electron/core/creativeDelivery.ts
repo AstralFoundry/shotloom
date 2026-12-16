@@ -1,11 +1,50 @@
 import { createHash } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { gunzip } from 'node:zlib';
+import { promisify } from 'node:util';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pipeline } from 'node:stream/promises';
 
-type Release = { id: string; version: string; name: string; digest: string; bytes: number };
+type Release = { id: string; version: string; name: string; icon?: string; digest: string; bytes: number; integrity?: string; mirror?: boolean };
+function registryUrl(mirror?: boolean) {
+  return mirror ? 'https://registry.npmmirror.com' : 'https://registry.npmjs.org';
+}
+const maxBytes = 98 * 1024 ** 2;
+
+async function npmRelease(slug: string, signal: AbortSignal, mirror: boolean): Promise<Release> {
+  const registry = registryUrl(mirror);
+  const name = `@shotloom/shotloom-creative-${slug}`;
+  const chunks: Uint8Array[] = [];
+  for await (const chunk of download(new URL(`${registry}/${name.replace('/', '%2f')}/latest`), 1024 ** 2, signal)) chunks.push(chunk);
+  const metadata = JSON.parse(Buffer.concat(chunks).toString());
+  const { version, description, shotloomCreative: plugin, dist } = metadata;
+  if (metadata.name !== name || plugin?.id !== `shotloom.${slug}` || plugin.entry !== 'plugin.slc'
+    || !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(version) || !/^[a-f0-9]{64}$/.test(plugin.digest)
+    || !/^sha512-[A-Za-z0-9+/]{86}==$/.test(dist?.integrity) || typeof description !== 'string'
+    || !Number.isSafeInteger(dist.unpackedSize) || dist.unpackedSize <= 0 || dist.unpackedSize > maxBytes)
+    throw new Error(`Invalid npm release: ${name}`);
+  return { id: plugin.id, version, name: description, icon: plugin.icon, bytes: dist.unpackedSize, digest: plugin.digest, integrity: dist.integrity, mirror };
+}
+
+async function npmArchive(url: URL, entry: Release, signal: AbortSignal) {
+  const chunks: Uint8Array[] = [];
+  for await (const chunk of download(url, maxBytes, signal)) chunks.push(chunk);
+  const archive = Buffer.concat(chunks);
+  if (`sha512-${createHash('sha512').update(archive).digest('base64')}` !== entry.integrity)
+    throw new Error('Invalid npm package integrity');
+  const tar = await promisify(gunzip)(archive, { maxOutputLength: entry.bytes + 65536 });
+  for (let offset = 0; offset + 512 <= tar.length;) {
+    const name = tar.toString('utf8', offset, offset + 100).split('\0')[0];
+    const size = Number.parseInt(tar.toString('ascii', offset + 124, offset + 136), 8);
+    if (!Number.isSafeInteger(size) || size < 0 || offset + 512 + size > tar.length) break;
+    if (name === 'package/plugin.slc' && tar[offset + 156] === 48 && size <= entry.bytes)
+      return tar.subarray(offset + 512, offset + 512 + size);
+    offset += 512 + Math.ceil(size / 512) * 512;
+  }
+  throw new Error('Missing plugin.slc in npm package');
+}
 
 async function* download(url: URL, limit: number, signal: AbortSignal) {
   if (url.protocol !== 'https:' || url.username || url.password) throw new Error('HTTPS required');
@@ -19,7 +58,13 @@ async function* download(url: URL, limit: number, signal: AbortSignal) {
   }
 }
 
-export async function fetchCreativeCatalog(source: string, signal: AbortSignal): Promise<Release[]> {
+export async function fetchCreativeCatalog(source: string, signal: AbortSignal, mirror = false): Promise<Release[]> {
+  if (!source) {
+    const results = await Promise.allSettled(['editor', 'director', 'color', 'layers'].map(slug => npmRelease(slug, signal, mirror)));
+    const releases = results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
+    if (!releases.length) throw results.find(result => result.status === 'rejected')?.reason;
+    return releases;
+  }
   const chunks: Uint8Array[] = [];
   for await (const chunk of download(new URL(source), 1024 * 1024, signal)) chunks.push(chunk);
   const raw = Buffer.concat(chunks);
@@ -35,11 +80,17 @@ export async function fetchCreativeCatalog(source: string, signal: AbortSignal):
 }
 
 export async function downloadCreative(source: string, entry: Release, signal: AbortSignal) {
-  const url = new URL(`${entry.id}-${entry.version}.slc`, source);
+  const name = `shotloom-creative-${entry.id.slice('shotloom.'.length)}`;
+  const url = source ? new URL(`${entry.id}-${entry.version}.slc`, source)
+    : new URL(`${registryUrl(entry.mirror)}/@shotloom/${name}/-/${name}-${entry.version}.tgz`);
   const root = await mkdtemp(join(tmpdir(), 'shotloom-download-'));
   const path = join(root, 'package.slc');
   const cleanup = () => rm(root, { recursive: true, force: true });
   try {
+    if (!source) {
+      await writeFile(path, await npmArchive(url, entry, signal), { flag: 'wx', mode: 0o600, signal });
+      return { path, cleanup, source: url.href };
+    }
     const output = createWriteStream(path, { flags: 'wx', mode: 0o600 });
     await pipeline(download(url, entry.bytes, signal), output, { signal });
     if (output.bytesWritten !== entry.bytes) throw new Error('Incomplete plugin download');
