@@ -1,6 +1,6 @@
 import { mkdir, readFile, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { stageEditor, stageSdkPlugin } from './prepare-creative-editor.mjs';
+import { stageCreativeAssets, stageSdkPlugin } from './prepare-creative-assets.mjs';
 import { dirname, join, sep } from 'node:path';
 import { inspectCreative, packCreative } from '../electron/core/creativeArchive.ts';
 
@@ -8,22 +8,25 @@ const [manifestPath, source, destination = 'dist/creative'] = process.argv.slice
 if (!manifestPath || !source) {
   throw new Error('Usage: npm run creative:pack -- manifest.json source-directory [output-directory]');
 }
-const root = await realpath(source);
 const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+const assets = manifest.buildAssets;
+if (assets !== undefined && (typeof assets !== 'string' || !/^[a-z][a-z0-9-]+$/.test(assets))) throw new Error('Invalid buildAssets');
+const ui = join(dirname(manifestPath), 'ui');
+const root = await realpath(source === '--auto' ? (assets ? join('renderer/public', assets) : ui) : source);
 if (manifest.icon) {
   if (!/^icon\.(svg|png)$/.test(manifest.icon)) throw new Error('Expected icon.svg or icon.png');
   const bytes = await readFile(join(dirname(manifestPath), manifest.icon));
   if (bytes.length > 32768) throw new Error('Plugin icon exceeds 32 KiB');
   manifest.icon = `data:image/${manifest.icon === 'icon.svg' ? 'svg+xml' : 'png'};base64,${bytes.toString('base64')}`;
 }
-if (!/^shotloom\.[a-z][a-z0-9-]{0,63}$/.test(manifest.id) || !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(manifest.version)) {
+if (!/^[a-z][a-z0-9-]{0,63}\.[a-z][a-z0-9-]{0,63}$/.test(manifest.id) || !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(manifest.version)) {
   throw new Error('Invalid plugin identity');
 }
 await mkdir(destination, { recursive: true });
 const output = await realpath(destination);
 if (output === root || output.startsWith(root + sep)) throw new Error('Output must be outside plugin sources');
 const target = join(output, `${manifest.id}-${manifest.version}.slc`);
-const staged = manifest.id === 'shotloom.editor' ? await stageEditor(tmpdir(), root)
+const staged = assets ? await stageCreativeAssets(tmpdir(), root, ui)
   : manifest.sdk === 1 ? await stageSdkPlugin(tmpdir(), root) : undefined;
 const sizes = await packCreative(staged ?? root, manifest, target).finally(async () => {
   if (staged) await rm(staged, { recursive: true, force: true });

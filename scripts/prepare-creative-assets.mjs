@@ -13,12 +13,12 @@ export async function stageSdkPlugin(parent, source) {
   }
 }
 
-export async function stageEditor(parent, source = 'renderer/public/openreel') {
+export async function stageCreativeAssets(parent, source, ui) {
   await mkdir(parent, { recursive: true });
-  const root = await mkdtemp(join(parent, 'editor-'));
+  const root = await mkdtemp(join(parent, 'creative-assets-'));
   try {
     await cp(source, root, { recursive: true });
-    await cp('creative-plugins/editor/ui', root, { recursive: true });
+    await cp(ui, root, { recursive: true });
     return root;
   } catch (error) {
     await rm(root, { recursive: true, force: true });

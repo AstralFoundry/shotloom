@@ -10,6 +10,27 @@ const bundle = await build({ entryPoints: ['electron/core/creativeRegistry.ts'],
 const { CreativeRegistry } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].contents).toString('base64')}`);
 const manifest = { id: 'shotloom.demo', name: 'Demo', version: '1.0.0', api: 1, schema: 1, permissions: [], entries: { node: 'index.html' } };
 
+test('宿主版本不匹配时保留可用插件，降级恢复兼容版本', async context => {
+  const { root, staging } = await workspace(context);
+  const source = join(root, 'source');
+  await mkdir(source);
+  await writeFile(join(source, 'index.html'), 'demo');
+  const install = async (registry, version, shotloom) => {
+    const path = join(root, `${version}.slc`);
+    await packCreative(source, { ...manifest, version, shotloom }, path);
+    await registry.install(path, (await inspectCreative(path)).digest);
+  };
+  const registry = new CreativeRegistry(staging, '1.2.0');
+  await registry.restore();
+  await install(registry, '1.0.0', '>=1.0.0, <2.0.0');
+  await assert.rejects(install(registry, '2.0.0', '>=2.0.0'), /requires Shotloom/);
+  assert.equal(registry.list()[0].manifest.version, '1.0.0');
+  await install(registry, '1.1.0', '>=1.2.0');
+  const older = new CreativeRegistry(staging, '1.0.0');
+  await older.restore();
+  assert.equal(older.list()[0].manifest.version, '1.0.0');
+});
+
 test('画布工具支持左右侧栏和全屏入口，拒绝未知容器', async context => {
   const { root } = await workspace(context);
   const source = join(root, 'source');
@@ -30,6 +51,22 @@ test('画布工具支持左右侧栏和全屏入口，拒绝未知容器', async
   await assert.rejects(packCreative(source, menu, join(root, 'bad-menu.slc')), /contextMenu/);
   toolbar[0].surface = 'unknown';
   await assert.rejects(packCreative(source, panel, join(root, 'invalid.slc')), /toolbar/);
+});
+
+test('画布节点绑定由清单声明并校验', async context => {
+  const { root } = await workspace(context);
+  const source = join(root, 'source');
+  await mkdir(source);
+  await writeFile(join(source, 'index.html'), 'node');
+  for (const [index, canvasNodeTypes] of [['clipStudio'], ['threeDDirector', 'clipStudio']].entries()) {
+    const output = join(root, `binding-${index}.slc`);
+    await packCreative(source, { ...manifest, canvasNodeTypes }, output);
+    assert.deepEqual((await inspectCreative(output)).manifest.canvasNodeTypes, canvasNodeTypes);
+  }
+  for (const canvasNodeTypes of [[], ['Clip Studio'], ['clipStudio', 'clipStudio'], ['clipStudio', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p']]) {
+    await assert.rejects(packCreative(source, { ...manifest, canvasNodeTypes }, join(root, 'bad.slc')), /canvas node binding/);
+  }
+  await assert.rejects(packCreative(source, { ...manifest, canvasNodeTypes: 'clipStudio' }, join(root, 'bad.slc')), /canvas node binding/);
 });
 
 async function workspace(context) {

@@ -12,7 +12,7 @@ import { CanvasNodeLabelRootContext, type WorkflowNodeRenderer } from "./Workflo
 
 /** One stable native timeline per node; selection only toggles the floating preview. */
 export const ClipStudioNode: WorkflowNodeRenderer = (props) => (
-  <CreativeBoundary id="shotloom.editor">
+  <CreativeBoundary type="clipStudio">
     <ClipSession {...props} />
   </CreativeBoundary>
 );

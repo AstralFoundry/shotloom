@@ -13,14 +13,34 @@ function registryUrl(mirror?: boolean) {
 }
 const maxBytes = 98 * 1024 ** 2;
 
-async function npmRelease(slug: string, signal: AbortSignal, mirror: boolean): Promise<Release> {
+const npmPattern = /^@([a-z][a-z0-9-]{0,63})\/shotloom-creative-([a-z][a-z0-9-]{0,63})$/;
+
+async function discover(signal: AbortSignal) {
+  const names = new Set<string>();
+  for (let offset = 0; ; ) {
+    const url = new URL('/-/v1/search', registryUrl());
+    url.search = new URLSearchParams({ text: 'keywords:shotloom-creative', size: '50', from: String(offset) }).toString();
+    const chunks: Uint8Array[] = [];
+    for await (const chunk of download(url, 2 * 1024 ** 2, signal)) chunks.push(chunk);
+    const page = JSON.parse(Buffer.concat(chunks).toString());
+    if (!Array.isArray(page.objects) || !Number.isSafeInteger(page.total)) throw new Error('Invalid npm search response');
+    for (const result of page.objects) {
+      const name = result?.package?.name;
+      if (typeof name === 'string' && npmPattern.test(name)) names.add(name);
+    }
+    offset += page.objects.length;
+    if (!page.objects.length || offset >= page.total) return [...names];
+  }
+}
+
+async function npmRelease(name: string, signal: AbortSignal, mirror: boolean): Promise<Release> {
   const registry = registryUrl(mirror);
-  const name = `@shotloom/shotloom-creative-${slug}`;
+  const [, scope, slug] = npmPattern.exec(name)!;
   const chunks: Uint8Array[] = [];
   for await (const chunk of download(new URL(`${registry}/${name.replace('/', '%2f')}/latest`), 1024 ** 2, signal)) chunks.push(chunk);
   const metadata = JSON.parse(Buffer.concat(chunks).toString());
   const { version, description, shotloomCreative: plugin, dist } = metadata;
-  if (metadata.name !== name || plugin?.id !== `shotloom.${slug}` || plugin.entry !== 'plugin.slc'
+  if (metadata.name !== name || plugin?.id !== `${scope}.${slug}` || plugin.entry !== 'plugin.slc'
     || !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(version) || !/^[a-f0-9]{64}$/.test(plugin.digest)
     || !/^sha512-[A-Za-z0-9+/]{86}==$/.test(dist?.integrity) || typeof description !== 'string'
     || !Number.isSafeInteger(dist.unpackedSize) || dist.unpackedSize <= 0 || dist.unpackedSize > maxBytes)
@@ -60,7 +80,9 @@ async function* download(url: URL, limit: number, signal: AbortSignal) {
 
 export async function fetchCreativeCatalog(source: string, signal: AbortSignal, mirror = false): Promise<Release[]> {
   if (!source) {
-    const results = await Promise.allSettled(['editor', 'director', 'color', 'layers'].map(slug => npmRelease(slug, signal, mirror)));
+    const names = await discover(signal);
+    if (!names.length) return [];
+    const results = await Promise.allSettled(names.map(name => npmRelease(name, signal, mirror)));
     const releases = results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
     if (!releases.length) throw results.find(result => result.status === 'rejected')?.reason;
     return releases;
@@ -72,7 +94,7 @@ export async function fetchCreativeCatalog(source: string, signal: AbortSignal, 
   if (!createHash('sha512').update(payload).digest().equals(raw.subarray(0, 64))) throw new Error('Invalid plugin catalog checksum');
   const entries: Release[] = JSON.parse(payload.toString());
   if (!Array.isArray(entries) || entries.some(entry =>
-    !/^shotloom\.[a-z][a-z0-9-]{0,63}$/.test(entry.id) || !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(entry.version)
+    !/^[a-z][a-z0-9-]{0,63}\.[a-z][a-z0-9-]{0,63}$/.test(entry.id) || !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(entry.version)
     || typeof entry.name !== 'string' || !/^[a-f0-9]{64}$/.test(entry.digest)
     || !Number.isSafeInteger(entry.bytes) || entry.bytes <= 0 || entry.bytes > 98 * 1024 ** 2)
     || new Set(entries.map(entry => entry.id)).size !== entries.length) throw new Error('Invalid creative catalog');
@@ -80,9 +102,10 @@ export async function fetchCreativeCatalog(source: string, signal: AbortSignal, 
 }
 
 export async function downloadCreative(source: string, entry: Release, signal: AbortSignal) {
-  const name = `shotloom-creative-${entry.id.slice('shotloom.'.length)}`;
+  const [scope, slug] = entry.id.split('.');
+  const name = `shotloom-creative-${slug}`;
   const url = source ? new URL(`${entry.id}-${entry.version}.slc`, source)
-    : new URL(`${registryUrl(entry.mirror)}/@shotloom/${name}/-/${name}-${entry.version}.tgz`);
+    : new URL(`${registryUrl(entry.mirror)}/@${scope}/${name}/-/${name}-${entry.version}.tgz`);
   const root = await mkdtemp(join(tmpdir(), 'shotloom-download-'));
   const path = join(root, 'package.slc');
   const cleanup = () => rm(root, { recursive: true, force: true });

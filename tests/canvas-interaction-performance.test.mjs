@@ -451,15 +451,14 @@ test('vendored 导演台只通过宿主适配层通信', () => {
   assert.match(directorHost, /\$\{PREFIX\}-scene-changed/);
   assert.match(directorHost, /entry = '\.\/previs-world-app\/index\.html'/);
   // 来源校验属于协议：别的窗口发来的同名消息不能被当成导演台回执。
-  assert.match(
-    directorHost,
-    /event\.origin !== frameOrigin\(getFrame\(\)\) \|\| event\.source !== getFrame\(\)\?\.contentWindow/,
-  );
+  assert.match(directorHost, /if \(!isCreativeFrameMessage\(event, getFrame\(\)\)\) return;/);
+  const frameChannel = readRawSource('renderer/src/app/canvas/creativeFrameChannel.ts');
+  assert.match(frameChannel, /event\.origin === pluginFrameOrigin\(frame\) && event\.source === frame\?\.contentWindow/);
   // 画布组件只消费类型化回调，不再自己比较协议字符串。
   assert.doesNotMatch(director, /shotloom:previs/);
   assert.doesNotMatch(director, /previs-world-app/);
   assert.match(director, /subscribePrevisWorld\(getFrame, \{/);
-  assert.match(director, /src=\{previsWorldFrameSrc\([\s\S]*?creativeEntry\("shotloom.director", "workspace"\)/);
+  assert.match(director, /src=\{previsWorldFrameSrc\([\s\S]*?creativeBindingEntry\("threeDDirector", "workspace"\)/);
 });
 test('并发任务轮询只在状态变化时触发合并持久化', () => {
   const update =

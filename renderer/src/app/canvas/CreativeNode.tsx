@@ -1,13 +1,16 @@
-import { useEffect, useRef, type ComponentProps } from 'react';
-import { creativeEntry, creativePlugins } from '../../store/creativePluginStore';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { Modal } from 'antd';
+import { useWorkbenchSurfaceRoot } from '../layout/workbenchSurface';
+import { creativeNodePlugins, creativePlugins } from '../../store/creativePluginStore';
 import { store } from '../../store/projectStore';
 import { recordCanvasHistory } from '../../store/canvasHistoryStore';
 import { CreativeBoundary } from './CreativeBoundary';
 import { creativeTask } from './creativeTasks';
-import { publishCreativeMedia } from './creativeMedia';
+import { publishCreativeMedia, publishCreativeGroup } from './creativeMedia';
 import type { WorkflowNodeRenderer } from './WorkflowCanvas';
 
 interface DocumentState {
+  nodeType?: string;
   id: string;
   version: string;
   schema: number;
@@ -19,11 +22,30 @@ export const CreativeNode: WorkflowNodeRenderer = props => {
   const document = props.node.creative as DocumentState | undefined;
   if (!document) return null;
   return <CreativeBoundary id={document.id}>
-    <CreativeFrame {...props} pluginId={document.id} />
+    <CreativeSession {...props} pluginId={document.id} />
   </CreativeBoundary>;
 };
 
-function CreativeFrame({ node, actions, inputRevision, pluginId }: ComponentProps<WorkflowNodeRenderer> & { pluginId: string }) {
+type SessionProps = ComponentProps<WorkflowNodeRenderer> & { pluginId: string };
+
+function CreativeSession(props: SessionProps) {
+  const [expanded, setExpanded] = useState(false);
+  const surface = useWorkbenchSurfaceRoot();
+  const title = String(props.node.title || props.pluginId);
+  return <>
+    <CreativeFrame {...props} workspace={false} setExpanded={setExpanded} />
+    {expanded && <Modal open title={title} footer={null} width="100%" getContainer={surface || false}
+      style={{ top: 0, paddingBottom: 0, maxWidth: '100%' }} onCancel={() => setExpanded(false)}>
+      <div style={{ height: 'calc(100dvh - 86px)' }}>
+        <CreativeFrame {...props} workspace setExpanded={setExpanded} />
+      </div>
+    </Modal>}
+  </>;
+}
+
+function CreativeFrame({ node, actions, inputRevision, pluginId, workspace, setExpanded }: SessionProps & {
+  workspace: boolean; setExpanded: (expanded: boolean) => void;
+}) {
   const frame = useRef<HTMLIFrameElement>(null);
   const port = useRef<MessagePort | null>(null);
   const revision = (node.creative as DocumentState).revision;
@@ -33,11 +55,18 @@ function CreativeFrame({ node, actions, inputRevision, pluginId }: ComponentProp
     known.current = revision;
   }, [revision]);
   const project = store.project;
-  const entry = creativeEntry(pluginId, 'node');
+  const nodeType = (node.creative as DocumentState).nodeType ?? '';
+  const resolveEntry = () => {
+    const registration = creativeNodePlugins().find(item => item.manifest.id === pluginId && item.node.id === nodeType);
+    if (!registration || !workspace) return registration?.url;
+    const path = registration.manifest.entries.workspace;
+    return path ? new URL(path, registration.url.split('/').slice(0, 3).join('/') + '/').href : undefined;
+  };
+  const entry = resolveEntry();
   const plugin = creativePlugins.records.find(item => item.manifest.id === pluginId && item.enabled);
   useEffect(() => () => port.current?.close(), []);
   useEffect(() => { port.current?.postMessage({ event: 'inputs' }); }, [inputRevision]);
-  if (!entry || !plugin) return null;
+  if (!entry || !plugin) return <span role="alert">{pluginId}: {nodeType || 'node'} unavailable</span>;
   const { manifest, digest } = plugin;
   function connect() {
     const target = frame.current?.contentWindow;
@@ -45,17 +74,23 @@ function CreativeFrame({ node, actions, inputRevision, pluginId }: ComponentProp
     port.current?.close();
     const { port1, port2 } = new MessageChannel();
     port.current = port1;
-    function current(permission: string) {
+    function current(permission?: string) {
       const owner = project.nodes.find((item: { id: string }) => item.id === node.id);
       const data = owner?.creative as DocumentState | undefined;
       if (!frame.current?.isConnected || port.current !== port1 || store.project !== project || owner?.archived ||
-        data?.id !== pluginId || creativeEntry(pluginId, 'node') !== entry || !manifest.permissions.includes(permission)) {
+        data?.id !== pluginId || (data.nodeType ?? '') !== nodeType || resolveEntry() !== entry || (permission && !manifest.permissions.includes(permission))) {
         throw new Error('Plugin session unavailable');
       }
       if (data.schema !== manifest.schema) throw new Error('Incompatible project schema');
       return data;
     }
     async function handle(method: string, payload: Record<string, unknown>) {
+      if (method === 'ui.expand' || method === 'ui.close') {
+        current();
+        if (!manifest.entries.workspace || workspace !== (method === 'ui.close')) throw new Error('Workspace unavailable');
+        setExpanded(!workspace);
+        return;
+      }
       if (method.startsWith('tasks.')) {
         current('assets.create');
         return creativeTask(plugin!, actions, node.id, method, payload);
@@ -79,6 +114,10 @@ function CreativeFrame({ node, actions, inputRevision, pluginId }: ComponentProp
           id: image.edgeId, name: image.name, dataUrl: image.url,
         }));
       }
+      if (method === 'assets.publishGroup') {
+        current('assets.create');
+        return publishCreativeGroup(actions, node.id, payload, () => current('assets.create'));
+      }
       if (method === 'assets.publish') {
         current('assets.create');
         return publishCreativeMedia(actions, node.id, payload.dataUrl ?? payload.image);
@@ -89,7 +128,9 @@ function CreativeFrame({ node, actions, inputRevision, pluginId }: ComponentProp
       try { port1.postMessage({ id: data.id, result: await handle(data.method, data.payload) }); }
       catch (error) { port1.postMessage({ id: data?.id, error: String(error) }); }
     };
-    target.postMessage({ type: 'shotloom:connect', api: 1 }, `shotloom-plugin://${digest}`, [port2]);
+    target.postMessage({ type: 'shotloom:connect', api: 1, nodeType,
+      surface: workspace ? 'workspace' : 'node', canExpand: !workspace && Boolean(manifest.entries.workspace) },
+      `shotloom-plugin://${digest}`, [port2]);
   }
   return <iframe className="nodrag nowheel" ref={frame} title={manifest.name} sandbox="allow-scripts allow-same-origin"
     style={{ border: 0, width: '100%', height: '100%', borderRadius: 'var(--canvas-node-radius)' }}

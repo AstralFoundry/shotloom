@@ -28,9 +28,12 @@ export function CreativePluginsPanel({ registry, onRegistryChange }: {
   useEffect(() => { void manageCreativePlugin('catalog', registry); }, [registry]);
   const keyword = query.trim().toLowerCase();
   const matches = ({ id, name }: { id: string; name: string }) =>
-    `${name} ${id} @shotloom/shotloom-creative-${id.slice(9)}`.toLowerCase().includes(keyword);
+    `${name} ${id} @${id.replace('.', '/shotloom-creative-')}`.toLowerCase().includes(keyword);
   const installed = records.filter(record => matches(record.manifest));
-  const available = creativePlugins.releases.filter(release => matches(release) && !records.some(record => record.digest === release.digest));
+  const available = creativePlugins.releases.filter(release => {
+    const current = records.find(record => record.manifest.id === release.id);
+    return matches(release) && (!current || release.version.localeCompare(current.manifest.version, 'en', { numeric: true }) > 0);
+  });
   return <div className="provider-plugin-marketplace">
     <form className="provider-plugin-toolbar provider-plugin-marketplace-toolbar" onSubmit={event => {
       event.preventDefault();

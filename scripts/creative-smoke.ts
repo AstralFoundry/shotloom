@@ -1,12 +1,13 @@
 import { app, BrowserWindow, protocol } from 'electron';
 import { execFileSync } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join, extname } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { packCreative, inspectCreative } from '../electron/core/creativeArchive';
 import { CreativeRegistry } from '../electron/core/creativeRegistry';
 import { registerCreativePlugins } from '../electron/ipc/commands/creative';
-import { stageEditor, stageSdkPlugin } from './prepare-creative-editor.mjs';
+import { registerCommandChannel } from '../electron/ipc/registry';
+import { stageCreativeAssets, stageSdkPlugin } from './prepare-creative-assets.mjs';
 
 app.setPath('userData', __dirname);
 protocol.registerSchemesAsPrivileged(['shotloom', 'shotloom-plugin'].map(scheme => ({
@@ -18,12 +19,12 @@ async function run() {
   await registry.restore();
   const manifest = JSON.parse(await readFile('creative-plugins/director/manifest.json', 'utf8'));
   const archive = join(__dirname, 'director.slc');
-  await packCreative('renderer/public/previs-world-app', manifest, archive);
+  await packCreative(await stageCreativeAssets(__dirname, join('renderer/public', manifest.buildAssets), 'creative-plugins/director/ui'), manifest, archive);
   const { digest } = await inspectCreative(archive);
   await registry.install(archive, digest);
   const editor = JSON.parse(await readFile('creative-plugins/editor/manifest.json', 'utf8'));
   const editorArchive = join(__dirname, 'editor.slc');
-  await packCreative(await stageEditor(__dirname), editor, editorArchive);
+  await packCreative(await stageCreativeAssets(__dirname, join('renderer/public', editor.buildAssets), 'creative-plugins/editor/ui'), editor, editorArchive);
   const editorIndex = await inspectCreative(editorArchive);
   await registry.install(editorArchive, editorIndex.digest);
   const layers = JSON.parse(await readFile('creative-plugins/layers/manifest.json', 'utf8'));
@@ -36,6 +37,24 @@ async function run() {
   await packCreative(await stageSdkPlugin(__dirname, 'creative-plugins/color/ui'), color, colorArchive);
   const colorIndex = await inspectCreative(colorArchive);
   await registry.install(colorArchive, colorIndex.digest);
+  const previewSource = join(__dirname, 'preview-source');
+  await mkdir(previewSource);
+  const previewPath = join(__dirname, 'preview.slc');
+  const buildPreview = async (label: string) => {
+    const next = join(__dirname, 'next.slc');
+    await writeFile(join(previewSource, 'view.html'), `<body>${label}</body>`);
+    await packCreative(previewSource, {
+      id: 'studio.preview', version: '1.0.0', name: 'Preview', api: 1, schema: 1, permissions: [], entries: {},
+      contributes: { nodes: [{ id: 'view', entry: 'view.html', title: 'View' }] },
+    }, next);
+    const { digest } = await inspectCreative(next);
+    await rename(next, previewPath);
+    return digest;
+  };
+  const firstPreview = await buildPreview('before');
+  process.env.SHOTLOOM_USER_DATA = __dirname;
+  process.env.SHOTLOOM_APPDATA_DIR = __dirname;
+  process.env.SHOTLOOM_CREATIVE_PREVIEW = previewPath;
   const types: Record<string, string> = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
   await registerCreativePlugins(path => types[extname(path)] ?? 'application/octet-stream');
   const html = await readFile('renderer/index.html', 'utf8');
@@ -46,6 +65,60 @@ async function run() {
   const contents = window.webContents;
   contents.on('console-message', (_event, _level, message) => console.log(message.slice(0, 300)));
   await window.loadURL('shotloom://app/index.html');
+  registerCommandChannel();
+  const preload = join(__dirname, 'lease-preload.cjs');
+  await writeFile(preload, `
+    const { contextBridge, ipcRenderer } = require('electron');
+    contextBridge.exposeInMainWorld('pluginCommand', (operation, id) =>
+      ipcRenderer.invoke('shotloom:command', 'creative_plugins', { operation, id }));
+  `);
+  const openClient = async () => {
+    const client = new BrowserWindow({ show: false, webPreferences: { preload, sandbox: true, contextIsolation: true } });
+    await client.loadURL('shotloom://app/index.html');
+    return client;
+  };
+  const owner = await openClient();
+  const peer = await openClient();
+  const lease = `${colorIndex.digest}:smoke`;
+  const command = async (client: BrowserWindow, operation: string, id: string, blocked = false) => {
+    const result = await client.webContents.executeJavaScript(`window.pluginCommand(${JSON.stringify(operation)}, ${JSON.stringify(id)})`);
+    if (blocked ? result.ok || !String(result.error).includes('in use') : !result.ok)
+      throw new Error(`Unexpected lease result: ${operation}: ${result.error}`);
+  };
+  await command(owner, 'taskAcquire', lease);
+  await command(peer, 'taskRelease', lease);
+  await command(peer, 'disable', color.id, true);
+  await command(owner, 'taskRelease', lease);
+  await command(peer, 'disable', color.id);
+  await command(peer, 'enable', color.id);
+  await command(owner, 'taskAcquire', lease);
+  owner.destroy();
+  await command(peer, 'disable', color.id);
+  await command(peer, 'enable', color.id);
+  peer.destroy();
+  console.log('Task leases: window isolation, release and owner exit passed');
+  const readPreview = (digest: string) => contents.executeJavaScript(`new Promise(resolve => {
+    const frame = document.createElement('iframe');
+    frame.sandbox.add('allow-scripts', 'allow-same-origin');
+    frame.onload = () => resolve(true);
+    frame.src = 'shotloom-plugin://${digest}/view.html';
+    document.body.append(frame);
+  })`).then(async () => {
+    const child = contents.mainFrame.frames.find(item => item.url.includes(digest));
+    const label = await child?.executeJavaScript('document.body.textContent');
+    await contents.executeJavaScript("document.querySelector('iframe').remove()");
+    return label;
+  });
+  if (await readPreview(firstPreview) !== 'before') throw new Error('Preview startup failed');
+  const nextPreview = await buildPreview('after');
+  for (let attempt = 0; attempt < 50; attempt++) {
+    await delay(100);
+    const restored = new CreativeRegistry(join(__dirname, 'creative-plugins'));
+    await restored.restore();
+    if (restored.list().some(item => item.digest === nextPreview)) break;
+  }
+  if (await readPreview(nextPreview) !== 'after') throw new Error('Preview reload failed');
+  console.log('Preview: third-party node hot reload passed');
   const layerOrigin = `shotloom-plugin://${layersIndex.digest}`;
   await contents.executeJavaScript(`new Promise((resolve,reject) => {
     const frame = document.createElement('iframe');
@@ -101,6 +174,44 @@ async function run() {
   })()`);
   if (!composed) throw new Error('Layer ordering or composition failed');
   console.log('Layers: SDK connection, save and PNG compositing passed');
+  await contents.executeJavaScript(`
+    window.fixturePlugins = {records:[{
+      manifest:${JSON.stringify(layers)}, digest:'${layersIndex.digest}', enabled:true,
+      node:{id:''}, url:'${layerOrigin}/index.html'
+    }]};
+    window.fixtureStore = {project:{nodes:[{id:'test',creative:{
+      id:'shotloom.layers',schema:1,revision:0,state:null
+    }}]}};
+    ${await readFile(join(__dirname, 'workspace.js'), 'utf8')}
+    void 0;
+  `);
+  const layerFrames = () => contents.mainFrame.frames.filter(child => child.url.startsWith(layerOrigin));
+  async function waitForLayer(index: number, opacity: number) {
+    for (let attempt = 0; attempt < 150; attempt++) {
+      const child = layerFrames()[index];
+      if (child && await child.executeJavaScript(`Boolean(document.querySelector('#expand:not([hidden])') &&
+        document.querySelector('aside button') && Number(document.querySelector('input').value) === ${opacity})`)) return child;
+      await new Promise(resolve => setTimeout(resolve, 30));
+    }
+    throw new Error(`Layer frame ${index} did not sync opacity ${opacity}`);
+  }
+  const editAndToggle = (opacity: number) => `{
+    const input = document.querySelector('input');
+    input.value = ${opacity};
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('change'));
+    document.querySelector('#expand').click();
+  }`;
+  const embedded = await waitForLayer(0, 100);
+  await embedded.executeJavaScript(editAndToggle(70));
+  const expanded = await waitForLayer(1, 70);
+  await expanded.executeJavaScript(editAndToggle(35));
+  await waitForLayer(0, 35);
+  if (layerFrames().length !== 1) throw new Error('Workspace did not close');
+  await embedded.executeJavaScript(`document.querySelector('#expand').click()`);
+  await waitForLayer(1, 35);
+  await contents.executeJavaScript('workspaceTest.dispose()');
+  console.log('Layers: workspace expand, return and reopen passed');
   const colorOrigin = `shotloom-plugin://${colorIndex.digest}`;
   await contents.executeJavaScript(`new Promise((resolve, reject) => {
     const panel = document.createElement('iframe');

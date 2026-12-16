@@ -1,4 +1,5 @@
 import type { ClipStudioRuntimeController, ClipStudioRuntimeOptions, OpenReelActionCatalog, OpenReelBridgeState } from './runtimeTypes';
+import { postCreativeFrame } from '../../canvas/creativeFrameChannel';
 
 export function isolatedEditor(entry: string, options: ClipStudioRuntimeOptions): ClipStudioRuntimeController {
   const { host, events, root } = options;
@@ -62,11 +63,11 @@ export function isolatedEditor(entry: string, options: ClipStudioRuntimeOptions)
     });
     frame.onload = () => {
       frame.onload = null;
-      frame.contentWindow?.postMessage({ type: 'shotloom:editor', options: {
+      postCreativeFrame(frame, { type: 'shotloom:editor', options: {
         persistenceKey: host.persistenceKey, app: { locale: host.app.locale, theme: host.app.theme },
         ui: ui.filter(name => methods.has(`ui.${name}`)), nativeExport: Boolean(host.nativeExport),
         presentation: options.presentation, layout: options.layout, active: options.active,
-      } }, `shotloom-plugin://${new URL(entry).host}`, [port2]);
+      } }, [port2]);
     };
     frame.src = entry;
     root.append(frame);

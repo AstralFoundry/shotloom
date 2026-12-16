@@ -128,6 +128,9 @@ export type WorkflowReferenceCandidate = {
   media: Record<string, unknown>;
 };
 export interface WorkflowNodeActions {
+  publishCreativeGroup?: (id: string, title: string, items: Array<{
+    data: string; kind: 'audio' | 'video' | 'image'; name: string; mime: string;
+  }>, check: () => void) => Promise<{ sectionId: string; nodeIds: string[] }>;
   selectSectionContents?: (id: string) => void;
   arrangeSection?: (id: string) => void;
   createClipNode: (id: string) => void | Promise<void>;

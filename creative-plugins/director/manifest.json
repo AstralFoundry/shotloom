@@ -1,10 +1,12 @@
 {
   "id": "shotloom.director",
   "name": "3D Director",
+  "buildAssets": "previs-world-app",
   "version": "1.1.1",
   "icon": "icon.svg",
   "api": 1,
   "schema": 1,
+  "canvasNodeTypes": ["threeDDirector"],
   "permissions": ["assets.read", "assets.create", "project.storage", "agent.tools"],
   "entries": {
     "layout": "layout.json",

@@ -37,7 +37,7 @@ import { CreativeBoundary } from "../canvas/CreativeBoundary";
 export function VideoEditorWorkspace(props: VideoEditorWorkspaceProps) {
   if (props.canvasNode) return <WorkspaceSession {...props} />;
   return (
-    <CreativeBoundary id="shotloom.editor">
+    <CreativeBoundary type="clipStudio">
       <WorkspaceSession {...props} />
     </CreativeBoundary>
   );

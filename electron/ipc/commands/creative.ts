@@ -1,5 +1,7 @@
 import { app, BrowserWindow, dialog, protocol } from 'electron';
 import { join } from 'node:path';
+import { hasCanvasBindings } from '../../../shared/creativeBindings';
+import { watchFile, unwatchFile } from 'node:fs';
 import { inspectCreative } from '../../core/creativeArchive';
 import { CreativeRegistry } from '../../core/creativeRegistry';
 import { downloadCreative, fetchCreativeCatalog } from '../../core/creativeDelivery';
@@ -8,18 +10,56 @@ import { defineCommand, emitEvent } from '../registry';
 declare const CREATIVE_CATALOG: string;
 
 export async function registerCreativePlugins(mimeType: (path: string) => string) {
-  const registry = new CreativeRegistry(join(app.getPath('userData'), 'creative-plugins'));
+  const registry = new CreativeRegistry(join(app.getPath('userData'), 'creative-plugins'), app.getVersion());
   const failures = await registry.restore();
+  const preview = !app.isPackaged && process.env.SHOTLOOM_CREATIVE_PREVIEW;
+  if (preview && process.env.SHOTLOOM_USER_DATA && process.env.SHOTLOOM_APPDATA_DIR) {
+    const reload = async () => {
+      const { digest, manifest } = await inspectCreative(preview);
+      await registry.install(preview, digest);
+      console.log(`Creative preview loaded: ${manifest.id} ${digest}`);
+      for (const window of BrowserWindow.getAllWindows()) emitEvent(window.webContents, 'creative-plugins-changed', null);
+    };
+    watchFile(preview, { interval: 300 }, () => void reload().catch(error => console.error('Creative preview:', error)));
+    app.once('will-quit', () => unwatchFile(preview));
+    await reload();
+  }
   if (failures?.length) console.warn('Unavailable creative plugins:', failures);
   let installing: AbortController | undefined;
   const catalog = typeof CREATIVE_CATALOG === 'string' ? CREATIVE_CATALOG : '';
   let releases: Awaited<ReturnType<typeof fetchCreativeCatalog>> = [];
-  defineCommand('creative_plugins', async ({ operation, id }) => {
+  const leases = new Map<string, () => void>();
+  defineCommand('creative_plugins', async ({ operation, id }, sender) => {
+    if (operation === 'taskAcquire' || operation === 'taskRelease') {
+      if (typeof id !== 'string') throw new Error('Missing task identity');
+      const key = `${sender.id}:${id}`;
+      if (operation === 'taskRelease') {
+        leases.get(key)?.();
+        return;
+      }
+      const [digest, taskId] = id.split(':');
+      const record = registry.list().find(item => item.digest === digest);
+      if (!taskId || !record?.manifest.entries.task || !record.manifest.permissions.includes('assets.create') || leases.has(key))
+        throw new Error('Invalid plugin task');
+      const release = registry.acquire(record.manifest.id, record.digest);
+      const cleanup = () => {
+        leases.delete(key);
+        sender.off('destroyed', cleanup);
+        sender.off('render-process-gone', cleanup);
+        sender.off('did-navigate', cleanup);
+        release();
+      };
+      leases.set(key, cleanup);
+      sender.once('destroyed', cleanup);
+      sender.once('render-process-gone', cleanup);
+      sender.once('did-navigate', cleanup);
+      return;
+    }
     if (operation === 'list') return registry.list();
     if (operation === 'layout') {
       const record = registry.list().find(item => item.enabled && item.manifest.id === id);
       if (!record?.manifest.entries.layout) throw new Error('Missing plugin layout');
-      if (!record.manifest.entries.styles || !['shotloom.editor', 'shotloom.director'].includes(record.manifest.id)) {
+      if (!record.manifest.entries.styles || !hasCanvasBindings(record.manifest)) {
         throw new Error('Unsupported native layout');
       }
       const [data, styles] = await Promise.all([record.manifest.entries.layout, record.manifest.entries.styles]

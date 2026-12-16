@@ -13,6 +13,21 @@ let revision;
 let epoch = 0;
 let writes = Promise.resolve();
 const sdk = await connect();
+const workspace = sdk.ui.surface === 'workspace';
+if (sdk.ui.canExpand || workspace) {
+  const toggle = find('#expand');
+  toggle.hidden = false;
+  toggle.textContent = workspace ? '返回画布' : '展开';
+  toggle.onclick = async () => {
+    toggle.disabled = true;
+    try {
+      await writes;
+      if (workspace) sdk.ui.close();
+      else await sdk.ui.expand();
+    } catch (error) { fail(error); }
+    finally { toggle.disabled = false; }
+  };
+}
 
 function fail(error) { status.textContent = String(error); }
 function resize() {
@@ -52,7 +67,7 @@ function render() {
 function save() {
   const state = { layers: layers.map(({ id, alpha, left, top }) => ({ id, alpha, left, top })) };
   status.textContent = '保存中…';
-  writes = writes.then(async () => {
+  writes = writes.catch(() => {}).then(async () => {
     revision = await sdk.project.save(state, revision);
     status.textContent = '已保存';
   });
@@ -77,7 +92,7 @@ async function load() {
   canvas.width = assets.length ? incoming[0].image.width : 1;
   canvas.height = assets.length ? incoming[0].image.height : 1;
   layers.splice(0, layers.length, ...incoming.sort((first, second) => first.order - second.order));
-  selected = layers.at(-1);
+  selected = layers.find(layer => layer.id === selected?.id) ?? layers.at(-1);
   status.textContent = `${layers.length} 个图层`;
   render();
   if (layers.length && (saved.length !== layers.length || layers.some(layer => !saved.some(item => item.id === layer.id)))) save();

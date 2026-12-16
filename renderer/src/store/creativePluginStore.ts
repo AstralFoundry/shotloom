@@ -1,6 +1,7 @@
 import { desktopApi } from '../services/desktopApi';
 import { reactive } from './domainReactivity';
 
+interface NodeContribution { id: string; title: string; entry: string; width?: number; height?: number; agentTools?: string[] }
 export interface CreativePlugin {
   manifest: {
     icon?: string;
@@ -9,8 +10,9 @@ export interface CreativePlugin {
     name: string;
     schema: number;
     permissions: string[];
+    canvasNodeTypes?: string[];
     entries: Record<string, string>;
-    contributes?: Partial<Record<'toolbar' | 'contextMenu', Array<{ target: string; title: string; entry: string; icon?: string; surface?: 'modal' | 'left' | 'right' | 'workspace' }>>>;
+    contributes?: Partial<Record<'toolbar' | 'contextMenu', Array<{ target: string; title: string; entry: string; icon?: string; shortcut?: string; surface?: 'modal' | 'left' | 'right' | 'workspace' }>>> & { nodes?: NodeContribution[] };
     agent?: { skill: string; tools: Record<string, string> };
   };
   digest: string;
@@ -74,9 +76,39 @@ export function creativeEntry(id: string, entry: string) {
   return plugin && path ? `shotloom-plugin://${plugin.digest}/${path}` : null;
 }
 
+import { hasCanvasBindings, hasNativeEntries, isCreativeBinding, manifestProvidesBinding, type CreativeBinding } from '../../../shared/creativeBindings';
+
+/** The plugin record that declares it supplies a runtime for a built-in canvas node type. */
+export function creativeBindingPlugin(type: CreativeBinding) {
+  return creativePlugins.records.find(plugin => manifestProvidesBinding(plugin.manifest, type));
+}
+
+export function creativeBindingEntry(type: CreativeBinding, entry: string) {
+  const plugin = creativeBindingPlugin(type);
+  const path = plugin?.manifest.entries[entry];
+  return plugin?.enabled && path ? `shotloom-plugin://${plugin.digest}/${path}` : null;
+}
+
+export function nativeNodeAvailable(type: string) {
+  if (!isCreativeBinding(type)) return true;
+  if (!desktopApi.creativePlugins.supported) return true;
+  const plugin = creativeBindingPlugin(type);
+  return Boolean(plugin?.enabled && hasNativeEntries(plugin.manifest.entries));
+}
+
 export function creativeNodePlugins() {
-  return creativePlugins.records.filter(plugin => plugin.enabled && plugin.manifest.entries?.node &&
-    !['shotloom.editor', 'shotloom.director'].includes(plugin.manifest.id));
+  return creativePlugins.records.flatMap(plugin => {
+    if (!plugin.enabled) return [];
+    const { manifest } = plugin;
+    const nodes: NodeContribution[] = [...manifest.contributes?.nodes ?? []];
+    if (manifest.entries.node && !hasCanvasBindings(manifest)) {
+      nodes.unshift({ id: '', title: manifest.name, entry: manifest.entries.node });
+    }
+    return nodes.map(node => ({
+      manifest, node, key: `creative:${manifest.id}${node.id ? `:${node.id}` : ''}`,
+      url: `shotloom-plugin://${plugin.digest}/${node.entry}`,
+    }));
+  });
 }
 
 export function creativeToolbar(scope: string | null, location: 'toolbar' | 'contextMenu' = 'toolbar') {

@@ -9,7 +9,7 @@ import { desktopApi } from "../../../services/desktopApi";
 import { createNativeEditorExport } from "../../../services/openReelNativeExport";
 import { listEditorMediaCandidates, resolveEditorMediaAsset, type EditorMediaCandidate } from "../../../services/editorMediaCatalog";
 import { buildAssetPayload } from "./projectBridge";
-import { creativeEntry } from '../../../store/creativePluginStore';
+import { creativeBindingEntry } from '../../../store/creativePluginStore';
 import { isolatedEditor } from './isolatedEditor';
 import type { ClipStudioHost, ClipStudioLayout, ClipStudioRuntimeController, ClipStudioRuntimeEvents, ClipStudioRuntimeModule } from "./runtimeTypes";
 
@@ -109,7 +109,7 @@ export function ClipStudioRuntimeHost(props: Props) {
     };
     void (async () => {
       const url = new URL("/openreel/embedded-runtime.js", window.location.href).href;
-      const entry = creativeEntry('shotloom.editor', 'node');
+      const entry = creativeBindingEntry('clipStudio', 'node');
       const module: ClipStudioRuntimeModule = entry
         ? { createRuntime: options => isolatedEditor(entry, options) }
         : await import(/* @vite-ignore */ url);

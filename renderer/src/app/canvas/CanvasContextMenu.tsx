@@ -6,14 +6,11 @@ import {
 import { t } from '@/i18n';
 import { IconSymbol } from '../components/IconSymbol';
 import { nodeTypes } from '../constants/navigation';
-import { creativeEntry, creativeNodePlugins } from '../../store/creativePluginStore';
+import { nativeNodeAvailable, creativeNodePlugins } from '../../store/creativePluginStore';
 import { getDomainRevision, subscribeDomain } from '../../store/domainReactivity';
-import { desktopApi } from '../../services/desktopApi';
 
 function nodeButtonProps(type: string, label: string) {
-  const plugin = type === 'clipStudio' ? 'shotloom.editor' : type === 'threeDDirector' ? 'shotloom.director' : null;
-  const disabled = Boolean(plugin && desktopApi.creativePlugins.supported &&
-    (!creativeEntry(plugin, 'node') || !creativeEntry(plugin, 'layout')));
+  const disabled = !nativeNodeAvailable(type);
   return { disabled, title: disabled ? `${label} · ${t('plugins.creativeRequired')}` : label };
 }
 
@@ -143,8 +140,8 @@ export function CanvasContextMenu({ x, y, port, compact, commands, onCreate, onC
           {[
             { id: 'canvasSection' as const, label: t('canvas.section.create') },
             ...nodeTypes,
-            ...creativeNodePlugins().map(({ manifest }) => ({
-              id: `creative:${manifest.id}`, label: manifest.name, icon: 'blocks' as const,
+            ...creativeNodePlugins().map(({ node, key }) => ({
+              id: key, label: node.title, icon: 'blocks' as const,
             })),
             { id: '__markdown__' as const, label: t('canvas.assetView.markdown') },
           ].map(item => {

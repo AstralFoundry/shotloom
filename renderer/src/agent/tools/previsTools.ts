@@ -5,6 +5,7 @@ import { assertAgentProject } from '@/services/agentProjectIdentity';
 import { capturePrevisAgentFrame } from "@/services/previsAgentPreview";
 import { omitModelBinaryPayloads } from '@/services/agentCanvasContext';
 import { store, touchProject } from '@/store/projectStore';
+import { creativeBindingPlugin } from '@/store/creativePluginStore';
 import { recordCanvasHistory } from '@/store/canvasHistoryStore';
 import { DIRECTOR_AGENT_ID } from '../agents/definitions';
 import { registerAgentTool } from '../core/toolRegistry';
@@ -19,7 +20,11 @@ interface PrevisEngine {
 }
 let engine: Promise<PrevisEngine> | undefined;
 async function callEngine<Method extends keyof PrevisEngine>(method: Method, ...args: Parameters<PrevisEngine[Method]>): Promise<ReturnType<PrevisEngine[Method]>> {
-  if (desktopApi.creativePlugins.supported) return invokeCreativeTool('shotloom.director', method, args);
+  if (desktopApi.creativePlugins.supported) {
+    const plugin = creativeBindingPlugin('threeDDirector');
+    if (!plugin) throw new Error('Director plugin is not installed');
+    return invokeCreativeTool(plugin.manifest.id, method, args);
+  }
   engine ??= (import(/* @vite-ignore */ new URL('./previs-world-app/previs-agent.js', document.baseURI).href) as Promise<PrevisEngine>)
     .catch(error => { engine = undefined; throw error; });
   return Reflect.apply((await engine)[method], undefined, args);

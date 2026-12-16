@@ -6,7 +6,7 @@ import { errorMessage } from '../core/errors';
  * 渲染进程的 `command()` 映射表不需要改写。
  */
 export type CommandArgs = Record<string, unknown>;
-export type CommandHandler = (args: CommandArgs) => unknown | Promise<unknown>;
+export type CommandHandler = (args: CommandArgs, sender: WebContents) => unknown | Promise<unknown>;
 
 const handlers = new Map<string, CommandHandler>();
 
@@ -53,7 +53,7 @@ export function registerCommandChannel(): void {
     const handler = handlers.get(name);
     if (!handler) return { ok: false, error: `Unknown desktop command: ${name}` };
     try {
-      const value = await handler(args && typeof args === 'object' ? args as CommandArgs : {});
+      const value = await handler(args && typeof args === 'object' ? args as CommandArgs : {}, event.sender);
       return { ok: true, value };
     } catch (error) {
       return { ok: false, error: toError(error) };

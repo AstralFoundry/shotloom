@@ -7,6 +7,7 @@ import { Transform } from 'node:stream';
 import { createGunzip, gzipSync } from 'node:zlib';
 
 export interface CreativeManifest {
+  shotloom?: string;
   icon?: string;
   id: string;
   name: string;
@@ -14,8 +15,11 @@ export interface CreativeManifest {
   api: 1;
   schema: number;
   permissions: string[];
+  canvasNodeTypes?: string[];
   entries: Record<string, string>;
-  contributes?: Partial<Record<'toolbar' | 'contextMenu', Array<{ target: string; title: string; entry: string; icon?: string; surface?: string }>>>;
+  contributes?: Partial<Record<'toolbar' | 'contextMenu', Array<{ target: string; title: string; entry: string; icon?: string; surface?: string; shortcut?: string }>>> & {
+    nodes?: Array<{ id: string; title: string; entry: string; width?: number; height?: number; agentTools?: string[] }>;
+  };
   agent?: { skill: string; tools: Record<string, string> };
 }
 
@@ -29,7 +33,7 @@ function validate(index: Index) {
   const { manifest, files } = index;
   if (!manifest || manifest.api !== 1 || !Number.isSafeInteger(manifest.schema) || manifest.schema < 1
     || typeof manifest.name !== 'string' || !manifest.name.trim()
-    || typeof manifest.id !== 'string' || !/^shotloom\.[a-z][a-z0-9-]{0,63}$/.test(manifest.id)
+    || typeof manifest.id !== 'string' || !/^[a-z][a-z0-9-]{0,63}\.[a-z][a-z0-9-]{0,63}$/.test(manifest.id)
     || typeof manifest.version !== 'string' || !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(manifest.version)
     || !Array.isArray(manifest.permissions) || manifest.permissions.some(value => !permissions.has(value))
     || !Array.isArray(files) || !files.length || files.length > 2048) throw new Error('Invalid creative plugin metadata');
@@ -42,6 +46,10 @@ function validate(index: Index) {
       || Object.entries(agent.tools).some(([name, description]) =>
         !/^[a-z][a-z0-9_]*$/.test(name) || typeof description !== 'string')) throw new Error('Invalid Agent contribution');
   }
+  if (manifest.canvasNodeTypes !== undefined && (!Array.isArray(manifest.canvasNodeTypes)
+    || !manifest.canvasNodeTypes.length || manifest.canvasNodeTypes.length > 16
+    || manifest.canvasNodeTypes.some(type => typeof type !== 'string' || !/^[a-z][a-zA-Z0-9]{0,63}$/.test(type))
+    || new Set(manifest.canvasNodeTypes).size !== manifest.canvasNodeTypes.length)) throw new Error('Invalid canvas node binding');
   let expanded = 0;
   let packed = 0;
   for (const file of files) {
@@ -62,11 +70,20 @@ function validate(index: Index) {
   if (!Array.isArray(menu) || menu.some(tool => !tool || tool.target === 'canvas')) throw new Error('Invalid contextMenu contribution');
   if (manifest.entries?.task !== undefined && !manifest.entries.task.endsWith('.html')) throw new Error('Invalid task entry');
   const hasAsset = (path: string) => files.some(file => file.path === path);
+  const nodes = manifest.contributes?.nodes ?? [];
+  if (!Array.isArray(nodes) || nodes.some(node => !node || typeof node.id !== 'string' ||
+    !/^[a-z][a-z0-9-]{0,63}$/.test(node.id) || typeof node.title !== 'string' || !node.title.trim() ||
+    !hasAsset(node.entry) || !node.entry.endsWith('.html') ||
+    (node.agentTools !== undefined && (!Array.isArray(node.agentTools) || node.agentTools.some(method =>
+      typeof method !== 'string' || !Object.hasOwn(manifest.agent?.tools ?? {}, method)))) ||
+    [node.width, node.height].some(size => size !== undefined && (!Number.isSafeInteger(size) || size < 1 || size > 8192))) ||
+    new Set(nodes.map(node => node.id)).size !== nodes.length) throw new Error('Invalid creative node contribution');
   if (!Array.isArray(toolbar) || [...toolbar, ...menu].some(tool => !tool || !['image', 'video', 'audio', 'canvas'].includes(tool.target)
     || (tool.surface !== undefined && !['modal', 'left', 'right', 'workspace'].includes(tool.surface))
+    || (tool.shortcut !== undefined && (!toolbar.includes(tool) || typeof tool.shortcut !== 'string' || !/^Mod\+Alt\+[A-Z]$/.test(tool.shortcut)))
     || typeof tool.title !== 'string' || !tool.title.trim() || !hasAsset(tool.entry) || !tool.entry.endsWith('.html')
     || (tool.icon !== undefined && !hasAsset(tool.icon)))) throw new Error('Invalid toolbar contribution');
-  if (!manifest.entries || (!manifest.entries.node && !toolbar.length && !menu.length) || Object.values(manifest.entries).some(path => !hasAsset(path))) {
+  if (!manifest.entries || (!manifest.entries.node && !nodes.length && !toolbar.length && !menu.length) || Object.values(manifest.entries).some(path => !hasAsset(path))) {
     throw new Error('Missing creative plugin entry');
   }
   return { expanded, packed };

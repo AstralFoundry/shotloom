@@ -3,7 +3,7 @@ import { memo, useCallback, useContext, useEffect, useRef, useState } from "reac
 import { createPortal } from "react-dom";
 import { getLocale, t } from "@/i18n";
 import { CreativeBoundary } from "./CreativeBoundary";
-import { creativeEntry } from "../../store/creativePluginStore";
+import { creativeBindingEntry } from "../../store/creativePluginStore";
 import { showToast } from "../../store/notificationStore";
 import { registerPrevisAgentPreview } from "../../services/previsAgentPreview";
 import { DIRECTOR_AGENT_ID } from "../../agent/agents/definitions";
@@ -45,7 +45,7 @@ function toImageNodes(images: IncomingImage[]): PrevisWorldImageNode[] {
 }
 
 export const PrevisWorldNode: WorkflowNodeRenderer = (props) => (
-  <CreativeBoundary id="shotloom.director">
+  <CreativeBoundary type="threeDDirector">
     <DirectorRuntime {...props} />
   </CreativeBoundary>
 );
@@ -256,7 +256,7 @@ const DirectorRuntime: WorkflowNodeRenderer = memo(({ node, selected, resizing, 
             ref={miniFrameRef}
             className="previs-card-mini"
             title={t("ui.previsWorld.previewLabel")}
-            src={previsCardSrc(node.id, getLocale(), creativeEntry("shotloom.director", "node") ?? undefined)}
+            src={previsCardSrc(node.id, getLocale(), creativeBindingEntry("threeDDirector", "node") ?? undefined)}
             onLoad={() => {
               const frame = miniFrameRef.current;
               if (frame) sendPrevisCardScene(frame, miniScene, getLocale());
@@ -287,7 +287,7 @@ const DirectorRuntime: WorkflowNodeRenderer = memo(({ node, selected, resizing, 
                 src={previsWorldFrameSrc(
                   node.id,
                   "light",
-                  creativeEntry("shotloom.director", "workspace") ?? undefined,
+                  creativeBindingEntry("threeDDirector", "workspace") ?? undefined,
                 )}
                 title={t("ui.previsWorld.detailLabel")}
                 className="previs-detail-frame"

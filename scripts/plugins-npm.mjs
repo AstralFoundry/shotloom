@@ -27,8 +27,9 @@ for (const archive of archives) {
     const { manifest: { id, version, name, icon }, digest } = await inspectCreative(target);
     if (seen.has(id) || archive.name !== `${id}-${version}.slc`) throw new Error(`Invalid release: ${archive.name}`);
     seen.add(id);
+    const [scope, slug] = id.split('.');
     await writeFile(join(staging, 'package.json'), JSON.stringify({
-      name: `@shotloom/shotloom-creative-${id.slice('shotloom.'.length)}`, version,
+      name: `@${scope}/shotloom-creative-${slug}`, version,
       description: name, files: ['plugin.slc'], keywords: ['shotloom-creative'],
       shotloomCreative: { id, entry: 'plugin.slc', digest, icon }, publishConfig: { access: 'public' },
     }, null, 2));

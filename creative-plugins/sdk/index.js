@@ -73,6 +73,9 @@ export function connect() {
           ...event.data.task,
           progress: value => port.postMessage({ method: 'progress', value }),
           complete: async media => port.postMessage({ method: 'complete', dataUrl: await mediaUrl(media) }),
+          completeGroup: async (title, media) => port.postMessage({
+            method: 'completeGroup', title, items: await Promise.all(media.map(mediaUrl)),
+          }),
           fail: error => port.postMessage({ method: 'fail', error: String(error) }),
         } });
       }
@@ -94,7 +97,11 @@ export function connect() {
         });
       }
       resolve({
-        ui: { theme: event.data.theme ?? {}, form: renderForm, close: () => port.postMessage({ method: 'ui.close' }) },
+        ui: {
+          theme: event.data.theme ?? {}, form: renderForm, surface: event.data.surface ?? 'panel',
+          nodeType: event.data.nodeType, canExpand: event.data.canExpand === true,
+          expand: () => call('ui.expand'), close: () => port.postMessage({ method: 'ui.close' }),
+        },
         tasks: {
           start: input => call('tasks.start', { input }),
           list: () => call('tasks.list'),
@@ -107,6 +114,9 @@ export function connect() {
         assets: {
           inputs: () => call('assets.inputs'),
           publish: async media => call('assets.publish', { image: await mediaUrl(media) }),
+          publishGroup: async (title, media) => call('assets.publishGroup', {
+            title, items: await Promise.all(media.map(mediaUrl)),
+          }),
           onChange(listener) { changes.add(listener); return () => changes.delete(listener); },
         },
       });

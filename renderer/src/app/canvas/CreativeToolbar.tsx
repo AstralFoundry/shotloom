@@ -1,9 +1,10 @@
 import { Drawer, Modal } from 'antd';
-import { publishCreativeMedia } from './creativeMedia';
-import { creativeTask } from './creativeTasks';
+import { publishCreativeMedia, publishCreativeGroup } from './creativeMedia';
+import { creativeTask, restoreCreativeTasks } from './creativeTasks';
+import { registerCreativeShortcuts } from './creativeShortcuts';
 import { nodeToolbarScope } from '../../utils/canvasNodeToolbar';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { creativeToolbar } from '../../store/creativePluginStore';
+import { creativePlugins, creativeToolbar } from '../../store/creativePluginStore';
 import { subscribeDomain, getDomainRevision } from '../../store/domainReactivity';
 import { store } from '../../store/projectStore';
 import { desktopApi } from '../../services/desktopApi';
@@ -16,6 +17,11 @@ type Props = { nodeId: string; scope: string; path: string; actions: WorkflowNod
 
 export function CanvasCreativeToolbar({ actions }: Pick<Props, 'actions'>) {
   useSyncExternalStore(subscribeDomain, getDomainRevision, getDomainRevision);
+  useEffect(() => {
+    if (creativePlugins.ready && creativePlugins.records.some(plugin => plugin.enabled && plugin.manifest.entries.task)) {
+      void restoreCreativeTasks(actions).catch(error => actions.notify(`读取后台任务失败：${String(error)}`));
+    }
+  }, [store.project, store.projectDir, creativePlugins.ready, creativePlugins.records]);
   if (!creativeToolbar('canvas').length) return null;
   const selected = store.project.nodes.find((item: { id: string }) => item.id === store.selectedNodeId);
   const path = localMediaPath(selectedNodeMedia(selected));
@@ -40,6 +46,13 @@ export function CreativeToolbar({ nodeId, scope, path, actions, showLabels, menu
     return () => port.current?.close();
   }, [active, panel?.key, menuKey, path, project]);
 
+  useEffect(() => {
+    if (menuKey || active || !tools.some(tool => tool.shortcut)) return;
+    return registerCreativeShortcuts({
+      tools, eligible: () => scope === 'canvas' || nodeId === store.selectedNodeId, open: setActive,
+    });
+  }, [active, menuKey, nodeId, scope, tools]);
+
   function connect(frame: HTMLIFrameElement) {
     if (!panel || !frame.contentWindow) return;
     port.current?.close();
@@ -58,7 +71,7 @@ export function CreativeToolbar({ nodeId, scope, path, actions, showLabels, menu
       try {
         if (data.method.startsWith('tasks.')) {
           current('assets.create');
-          port1.postMessage({ id: data.id, result: creativeTask(plugin, actions, nodeId, data.method, data.payload) });
+          port1.postMessage({ id: data.id, result: await creativeTask(plugin, actions, nodeId, data.method, data.payload) });
         } else if (data.method === 'assets.inputs') {
           if (scope === 'canvas' && !path) {
             port1.postMessage({ id: data.id, result: [] });
@@ -72,6 +85,10 @@ export function CreativeToolbar({ nodeId, scope, path, actions, showLabels, menu
           const type = nodeToolbarScope(node.type) ?? scope;
           port1.postMessage({ id: data.id, result: [{ id: nodeId, type, bytes,
             mime: mime.startsWith(`${type}/`) ? mime : '', name: String(node.title || type) }] }, [bytes]);
+        } else if (data.method === 'assets.publishGroup') {
+          current('assets.create');
+          const result = await publishCreativeGroup(actions, nodeId, data.payload, () => current('assets.create'));
+          port1.postMessage({ id: data.id, result });
         } else if (data.method === 'assets.publish') {
           current('assets.create');
           const result = await publishCreativeMedia(actions, nodeId, data.payload?.dataUrl ?? data.payload?.image);
@@ -93,7 +110,7 @@ export function CreativeToolbar({ nodeId, scope, path, actions, showLabels, menu
     className="nodrag nowheel" style={{ display: 'block', border: 0, width: '100%', height: side ? '100%' : fullscreen ? 'calc(100dvh - 86px)' : 'min(60vh, 480px)' }}
     src={`shotloom-plugin://${panel.plugin.digest}/${panel.entry}`} onLoad={event => connect(event.currentTarget)} />;
   return <>
-    {!menuKey && tools.map(tool => <button key={tool.key} type="button" title={tool.title} aria-label={tool.title}
+    {!menuKey && tools.map(tool => <button key={tool.key} type="button" title={tool.shortcut ? `${tool.title} · ${tool.shortcut}` : tool.title} aria-label={tool.title}
       onPointerDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); setActive(tool.key); }}>
       {tool.icon ? <img alt="" width={16} height={16} src={`shotloom-plugin://${tool.plugin.digest}/${tool.icon}`} />
         : <IconSymbol name="blocks" />}

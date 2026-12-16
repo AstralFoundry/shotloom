@@ -1,3 +1,4 @@
+import type { CreativeBinding } from '../../../shared/creativeBindings';
 import { registerPluginActionTools } from '../agent/tools/pluginActionTools';
 import { t } from '../i18n/index.ts';
 import { registerCanvasTools } from '../agent/tools/canvasTools';
@@ -9,7 +10,7 @@ import { registerProductionPlanTools } from '../agent/tools/productionPlanTools'
 import { registerTextDraftTools } from '../agent/tools/textTools';
 import { registerVideoEditorTools } from '../agent/tools/videoEditorTools';
 import { allAgentTools, hasAgentTool, prepareAgentToolCall, registerAgentTool, unregisterAgentTool } from '../agent/core/toolRegistry';
-import { creativePlugins } from '../store/creativePluginStore';
+import { creativeBindingPlugin, creativePlugins } from '../store/creativePluginStore';
 import { registerCreativeTools } from '../agent/tools/creativeTools';
 import type { AgentToolContext, AgentRunFacts, JsonObject } from '../agent/core/types';
 import { getAgentProjectIdentity, assertAgentProject } from './agentProjectIdentity';
@@ -38,17 +39,17 @@ export function registerEditorSessionBinder(binder: (nodeId: string) => Promise<
 }
 
 const creativeTools = new Map<string, string[]>();
-function syncTools(id: string, install: () => void) {
-  const active = !desktopApi.creativePlugins.supported || creativePlugins.records.some(plugin =>
-    plugin.enabled && plugin.manifest.id === id && plugin.manifest.permissions.includes('agent.tools'));
-  const registered = creativeTools.get(id);
+function syncTools(type: CreativeBinding, install: () => void) {
+  const plugin = creativeBindingPlugin(type);
+  const active = !desktopApi.creativePlugins.supported || Boolean(plugin?.enabled && plugin.manifest.permissions.includes('agent.tools'));
+  const registered = creativeTools.get(type);
   if (!active && registered) {
     registered.forEach(unregisterAgentTool);
-    creativeTools.delete(id);
+    creativeTools.delete(type);
   } else if (active && !registered) {
     const previous = new Set(allAgentTools().map(tool => tool.id));
     install();
-    creativeTools.set(id, allAgentTools().map(tool => tool.id).filter(name => !previous.has(name)));
+    creativeTools.set(type, allAgentTools().map(tool => tool.id).filter(name => !previous.has(name)));
   }
 }
 
@@ -80,8 +81,8 @@ function register() {
     unregisterAgentTool('creative_inspect');
     unregisterAgentTool('creative_edit');
   }
-  syncTools('shotloom.editor', installEditorTools);
-  syncTools('shotloom.director', registerPrevisTools);
+  syncTools('clipStudio', installEditorTools);
+  syncTools('threeDDirector', registerPrevisTools);
   if (hasAgentTool('canvas_list_nodes')) return;
   registerPluginActionTools(); registerCanvasTools(); registerCanvasSuiteTools(); registerCatalogTools(); registerProductionPlanTools();
   registerTextDraftTools();

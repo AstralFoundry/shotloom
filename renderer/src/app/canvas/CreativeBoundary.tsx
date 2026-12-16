@@ -1,27 +1,36 @@
 import { Button, Spin } from 'antd';
+import { creativeBindings, hasNativeEntries, type CreativeBinding } from '../../../../shared/creativeBindings';
 import { CreativeLayout } from './CreativeLayout';
 import { Fragment, useSyncExternalStore, type ReactNode } from 'react';
 import { t } from '@/i18n';
 import { desktopApi } from '../../services/desktopApi';
-import { creativePlugins, manageCreativePlugin } from '../../store/creativePluginStore';
+import { creativeBindingPlugin, creativePlugins, manageCreativePlugin } from '../../store/creativePluginStore';
 import { getDomainRevision, subscribeDomain } from '../../store/domainReactivity';
 
-export function CreativeBoundary({ id, children }: { id: string; children: ReactNode }) {
+/**
+ * Either a built-in canvas node type resolved through manifest-declared bindings, or a plugin id
+ * for a generic plugin node. Generic nodes own their whole UI and do not receive host layout styles.
+ */
+type Props = { children: ReactNode } & ({ type: CreativeBinding; id?: never } | { id: string; type?: never });
+
+export function CreativeBoundary(props: Props) {
+  const { children } = props;
   useSyncExternalStore(subscribeDomain, getDomainRevision, getDomainRevision);
-  const web = id === 'shotloom.editor' ? 'openreel' : id === 'shotloom.director' ? 'previs-world-app' : '';
-  const content = web ? <CreativeLayout id={id} web={web}>{children}</CreativeLayout> : children;
+  const binding = props.type ? creativeBindings[props.type] : undefined;
+  const plugin = props.type ? creativeBindingPlugin(props.type) : creativePlugins.records.find(record => record.manifest.id === props.id);
+  const content = binding
+    ? <CreativeLayout id={plugin?.manifest.id ?? String(props.type)} web={binding.web}>{children}</CreativeLayout>
+    : children;
   if (!desktopApi.creativePlugins.supported) return content;
-  const { ready, records, busy, error } = creativePlugins;
-  const plugin = records.find(record => record.manifest.id === id);
-  const upgrade = web && plugin && !plugin.manifest.entries.layout;
+  const { ready, busy, error } = creativePlugins;
+  const upgrade = Boolean(plugin) && !hasNativeEntries(plugin?.manifest.entries);
   if (plugin?.enabled && !upgrade) return <Fragment key={plugin.digest}>{content}</Fragment>;
   return <div className="creative-placeholder">
     {!ready ? <Spin /> : <>
-      <strong>{id === 'shotloom.editor' ? t('ui.videoEditorActions.text.801f1d23')
-        : id === 'shotloom.director' ? t('ui.navigation.label.1386e28f') : plugin?.manifest.name ?? t('plugins.creative')}</strong>
+      <strong>{plugin?.manifest.name ?? t(binding?.label ?? 'plugins.creative')}</strong>
       <span>{t('plugins.creativeRetained')}</span>
       <Button className="nodrag" disabled={Boolean(busy)}
-        onClick={() => void manageCreativePlugin(plugin && !upgrade ? 'enable' : 'install', id)}>
+        onClick={() => void manageCreativePlugin(plugin && !upgrade ? 'enable' : 'install', plugin && !upgrade ? plugin.manifest.id : undefined)}>
         {t(plugin && !upgrade ? 'plugins.creativeEnable' : 'plugins.creativeImport')}
       </Button>
       {error && <span role="alert">{error}</span>}

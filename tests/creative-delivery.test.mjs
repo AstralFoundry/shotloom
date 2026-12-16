@@ -6,8 +6,34 @@ import { downloadCreative, fetchCreativeCatalog } from '../electron/core/creativ
 
 const source = 'https://plugins.example.invalid/releases/catalog.bin';
 
+test('分页发现第三方包，拒绝跨作用域声明并绑定下载源', async context => {
+  const signal = AbortSignal.timeout(2000);
+  const paths = [];
+  context.mock.method(globalThis, 'fetch', async url => {
+    paths.push(url.href);
+    if (url.pathname === '/-/v1/search') {
+      const scope = url.searchParams.get('from') === '0' ? 'studio' : 'other';
+      return Response.json({ total: 2, objects: [{ package: { name: `@${scope}/shotloom-creative-notes` } }] });
+    }
+    if (url.pathname.endsWith('.tgz')) return new Response('bad');
+    return Response.json({
+      name: decodeURIComponent(url.pathname.slice(1, -7)), version: '1.0.0', description: 'Notes',
+      shotloomCreative: { id: 'studio.notes', entry: 'plugin.slc', digest: 'b'.repeat(64) },
+      dist: { integrity: `sha512-${'A'.repeat(86)}==`, unpackedSize: 100 },
+    });
+  });
+  const releases = await fetchCreativeCatalog('', signal, true);
+  assert.deepEqual(releases.map(item => item.id), ['studio.notes']);
+  await assert.rejects(downloadCreative('', releases[0], signal), /integrity/);
+  assert.equal(paths.at(-1), 'https://registry.npmmirror.com/@studio/shotloom-creative-notes/-/shotloom-creative-notes-1.0.0.tgz');
+});
+
 test('未配置目录时读取 npm，跳过占位包并拒绝损坏的下载', async context => {
   context.mock.method(globalThis, 'fetch', async url => {
+    if (url.pathname === '/-/v1/search') return Response.json({ total: 2, objects: [
+      { package: { name: '@shotloom/shotloom-creative-color' } },
+      { package: { name: '@studio/shotloom-creative-preview' } },
+    ] });
     if (url.pathname.endsWith('.tgz')) return new Response('bad');
     if (!url.pathname.includes('creative-color')) return Response.json({ version: '0.0.0-stage' });
     return Response.json({

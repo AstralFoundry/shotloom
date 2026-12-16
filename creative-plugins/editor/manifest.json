@@ -1,10 +1,12 @@
 {
   "id": "shotloom.editor",
   "name": "OpenReel",
+  "buildAssets": "openreel",
   "version": "1.1.1",
   "icon": "icon.svg",
   "api": 1,
   "schema": 1,
+  "canvasNodeTypes": ["clipStudio"],
   "permissions": ["assets.read", "assets.create", "project.storage", "agent.tools"],
   "entries": {
     "layout": "layout.json",

@@ -8,6 +8,61 @@ import { join } from 'node:path';
 const env = await createRendererEnv({ storage: new Map(), withWindow: true });
 after(() => env.dispose());
 
+test('插件批量输出全部落盘后才归组，失败和切换工程不会写入节点', async context => {
+  const { desktopApi } = await env.load('services/desktopApi');
+  const { nodeActions } = await env.load('app/adapters/canvasAdapter');
+  const { publishCreativeGroup } = await env.load('app/canvas/creativeMedia');
+  const { store } = await env.load('store/projectStore');
+  const { createProject } = await env.load('store/projectNormalization');
+  store.project = createProject('Group');
+  const owner = store.project;
+  owner.nodes.push({ id: 'source', type: 'imageGeneration', x: 0, y: 0 });
+  const image = 'data:image/png;base64,iVBORw0KGgo=';
+  const publish = () => publishCreativeGroup(nodeActions, 'source', { title: 'Output', items: [image, image] }, () => {});
+  let writes = 0;
+  context.mock.method(desktopApi.file, 'saveDataUrlToProject', async (_, name) => {
+    writes++;
+    if (writes === 2) throw new Error('disk full');
+    if (writes === 3) store.project = createProject('Other');
+    return { filePath: `/tmp/${name}`, name };
+  });
+  await assert.rejects(publish(), /disk full/);
+  assert.equal(owner.nodes.length, 1);
+  assert.equal(owner.materials.length, 0);
+  await assert.rejects(publish(), /source unavailable/);
+  assert.equal(store.project.nodes.length, 0);
+  assert.equal(owner.nodes.length, 1);
+  store.project = owner;
+  const result = await publish();
+  assert.equal(result.nodeIds.length, 2);
+  assert.equal(owner.nodes.filter(node => node.canvasSectionId === result.sectionId).length, 2);
+  assert.equal(owner.materials.length, 2);
+  assert.equal(owner.edges.filter(edge => edge.source === 'source').length, 2);
+});
+
+test('第三方插件多节点独立注册，停用后不允许继续创建', async () => {
+  const { creativePlugins, creativeNodePlugins } = await env.load('store/creativePluginStore');
+  const { canvasController } = await env.load('app/adapters/canvasAdapter');
+  const { store } = await env.load('store/projectStore');
+  const { createProject } = await env.load('store/projectNormalization');
+  store.project = createProject('Multiple nodes');
+  creativePlugins.records = [{ enabled: true, digest: 'demo', manifest: {
+    id: 'studio.notes', version: '1.0.0', schema: 1, entries: {}, contributes: { nodes: [
+      { id: 'note', title: 'Note', entry: 'note.html', width: 480 },
+      { id: 'board', title: 'Board', entry: 'board.html', height: 320 },
+    ] },
+  } }];
+  const nodes = creativeNodePlugins();
+  assert.deepEqual(nodes.map(item => item.url), ['shotloom-plugin://demo/note.html', 'shotloom-plugin://demo/board.html']);
+  for (const item of nodes) await canvasController.createNodeAt(item.key, { x: 0, y: 0 });
+  assert.deepEqual(store.project.nodes.map(item => item.creative.nodeType).sort(), ['board', 'note']);
+  assert.equal(store.project.nodes.find(item => item.title === 'Note').canvasWidth, 480);
+  creativePlugins.records[0].enabled = false;
+  await canvasController.createNodeAt(nodes[0].key, { x: 0, y: 0 });
+  assert.equal(store.project.nodes.length, 2);
+  creativePlugins.records = [];
+});
+
 test('纯工具条插件按素材类型挂载，停用后移除且不生成节点入口', async () => {
   const { creativePlugins, creativeToolbar, creativeNodePlugins } = await env.load('store/creativePluginStore');
   creativePlugins.records = [{ enabled: true, digest: 'demo', manifest: {

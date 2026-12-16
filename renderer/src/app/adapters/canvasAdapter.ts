@@ -1,5 +1,5 @@
 import { readPrevisScene } from './previsBridge';
-import { creativeNodePlugins, creativePlugins, manageCreativePlugin } from '../../store/creativePluginStore';
+import { creativeNodePlugins, nativeNodeAvailable } from '../../store/creativePluginStore';
 import { getModelCredentialStatus } from '@/store/settingsStore';
 import { defaultCanvasNodeDimensions } from '@/domain/graph/CanvasNodeDimensions';
 import { t } from '@/i18n';
@@ -462,25 +462,18 @@ export const canvasController: WorkflowCanvasController = {
     persistCanvasViewport(viewport);
   },
   async createNodeAt(type, position) {
-    const required = type === 'clipStudio' ? 'shotloom.editor' : type === 'threeDDirector' ? 'shotloom.director' : null;
-    if (required && desktopApi.creativePlugins.supported) {
-      const project = store.project;
-      const installed = creativePlugins.records.find(item => item.manifest.id === required);
-      if (!installed?.enabled) {
-        await manageCreativePlugin(installed ? 'enable' : 'install', required);
-        if (creativePlugins.error) showToast(creativePlugins.error);
-        if (store.project !== project || !creativePlugins.records.some(item => item.manifest.id === required && item.enabled)) return;
-      }
-    }
+    if (!nativeNodeAvailable(type)) return;
     if (type.startsWith('creative:')) {
-      const plugin = creativeNodePlugins().find(item => `creative:${item.manifest.id}` === type);
+      const plugin = creativeNodePlugins().find(item => item.key === type);
       if (!plugin) return;
-      const { id, name, version, schema } = plugin.manifest;
+      const { id, version, schema } = plugin.manifest;
+      const { title: name, width, height } = plugin.node;
       recordCanvasHistory(name);
       const node = addNode('creative');
       Object.assign(node, {
         title: name, x: Math.round(position.x), y: Math.round(position.y),
-        creative: { id, version, schema, revision: 0, state: null },
+        ...(width && { canvasWidth: width }), ...(height && { canvasHeight: height }),
+        creative: { id, version, schema, revision: 0, state: null, ...(plugin.node.id && { nodeType: plugin.node.id }) },
       });
       touchProject();
       return;
@@ -634,6 +627,49 @@ export const canvasController: WorkflowCanvasController = {
 };
 
 export const nodeActions: WorkflowNodeActions = {
+  async publishCreativeGroup(id, title, items, check) {
+    const project = store.project;
+    const directory = store.projectDir;
+    const source = project.nodes.find((item: WorkflowNodeData) => item.id === id);
+    const verify = () => {
+      check();
+      if (project !== store.project || directory !== store.projectDir ||
+        (id && (!source || source.archived || !project.nodes.includes(source)))) throw new Error('Plugin source unavailable');
+    };
+    const saved = [];
+    for (const item of items) {
+      verify();
+      const file = await desktopApi.file.saveDataUrlToProject(item.data, item.name);
+      const path = file?.filePath || file?.path;
+      if (!path) throw new Error('Unable to save plugin media');
+      saved.push({ ...file, name: item.name, path, type: item.mime, mimeType: item.mime, resourceType: item.kind });
+    }
+    verify();
+    recordCanvasHistory(title);
+    const section = addNode('canvasSection', { select: false });
+    Object.assign(section, { title, canvasSectionAutoLayout: true,
+      x: source ? Number(source.x) + Number(source.canvasWidth || 360) + 96 : 120,
+      y: Number(source?.y || 0), canvasWidth: 900, canvasHeight: 420 });
+    const members = saved.map(file => {
+      const nodeType = `${file.resourceType}Generation`;
+      const output = addNode(nodeType, { select: false });
+      const { material } = registerImportedMaterial(file, {
+        resourceType: file.resourceType, sourceType: 'creative', nodeType, reuseExisting: false,
+      });
+      material.nodeId = output.id;
+      Object.assign(output, { title: file.name, prompt: '', canvasSectionId: section.id, materialId: material.id,
+        filePath: file.path, resourceType: file.resourceType, sourceType: 'creative',
+        uploadedFile: { ...file, materialId: material.id, source: 'creative' } });
+      if (source) {
+        output.generatedFrom = { nodeId: id, type: 'creative' };
+        addCanvasEdge(project, id, output.id, { touch: false });
+      }
+      return output;
+    });
+    arrangeCanvasSection(section, members);
+    touchProject();
+    return { sectionId: section.id, nodeIds: members.map(member => member.id) };
+  },
   createClipNode,
   updateDirectorScene(id, scene, base) {
     const node = store.project.nodes.find((item: WorkflowNodeData) => item.id === id && item.type === 'threeDDirector' && !item.archived);

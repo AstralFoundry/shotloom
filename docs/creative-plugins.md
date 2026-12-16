@@ -20,7 +20,11 @@ npm run dev
 
 名称以小写字母开头，只能包含小写字母、数字和连字符，最多 64 个字符。已有目录不会被覆盖。`task` 从调色示例复制独立源码；替换 `ui/panel.js` 和 `ui/task.js` 即可更换交互与算法。
 
-编辑 `manifest.json` 声明入口和最小权限，页面、脚本及资源放进 `ui/`。入口路径以 `ui/` 为根。不要手工创建 `ui/sdk.js`，不要放入密钥。每次修改后递增清单 `version`，重新执行 `creative:local` 并安装新包；没有热更新。自定义插件不自动加入内置示例构建或主程序安装包。
+编辑 `manifest.json` 声明入口和最小权限，页面、脚本及资源放进 `ui/`。入口路径以 `ui/` 为根。不要手工创建 `ui/sdk.js`，不要放入密钥。发布更新时递增清单 `version`。自定义插件不自动加入内置示例构建或主程序安装包。
+
+## 隔离开发与调试
+
+在已完成开发环境准备的仓库执行 `npm run creative:watch -- creative-plugins/my-tool`。该命令启动独立开发窗口，插件与工程数据位于 `tmp/creative-dev/watch-*`。仅对可信本地代码使用，开发预览自动加载插件，不弹安装确认。修改插件目录或 SDK 后自动重建并刷新注册表，无需升级版本。节点会重新挂载，工具面板需要重新打开。构建失败时保留上次成功的包。终端输出包摘要和错误；在开发者工具选择 `shotloom-plugin://` 对应的 frame 查看插件日志。
 
 若 `connect()` 一直等待，请确认页面通过宿主加载而不是直接打开 HTML。自测脚手架运行 `node --test tests/creative-scaffold.test.mjs`。
 
@@ -29,6 +33,24 @@ npm run dev
 开发环境运行 `npm run creative:dev`，再运行 `npm run dev`。命令在 `tmp/creative-dev` 生成独立的插件包目录。桌面端在“插件中心 → 创作工具 → 从文件安装”选择 `.slc`，确认名称、权限、版本和来源。已安装的插件可离线使用。厂商插件仍使用原来的入口。
 
 ## 开发节点
+
+`contributes.nodes` 中的节点默认不授权 Agent 操作。需要授权时声明 `agentTools: ["rename"]`，每个方法都必须已在 `agent.tools` 注册。旧版 `entries.node` 仍可使用插件声明的全部操作。
+
+清单可用 `canvasNodeTypes` 为内核已有画布节点类型提供运行界面，例如 `["clipStudio"]`。宿主按这个声明查找插件，不再维护插件 ID 名单；申请 `entries.layout` 和 `entries.styles` 的插件必须包含至少一个有效绑定。新的通用节点不需要该字段，直接在 `contributes.nodes` 中声明即可。
+
+单个插件可在 `contributes.nodes` 声明多个画布节点。`id` 在插件内部唯一，工程按插件 ID 和节点 ID 恢复，不要在更新时修改已有 ID。`entries.node` 是可选的旧版默认入口。
+
+```json
+{
+  "entries": {},
+  "contributes": {
+    "nodes": [
+      { "id": "note", "title": "便签", "entry": "note.html", "width": 360, "height": 240 },
+      { "id": "board", "title": "看板", "entry": "board.html", "width": 720, "height": 480 }
+    ]
+  }
+}
+```
 
 在 `manifest.json` 声明 `"icon": "icon.svg"` 或 `"icon": "icon.png"`，图标放在清单同级目录，不超过 32 KiB。打包时自动嵌入插件、npm 元数据和在线目录。缺少图标时显示通用图标。
 
@@ -48,11 +70,15 @@ const nextRevision = await sdk.project.save({ ...state, selected: inputs[0]?.id 
 
 ## 自定义工具条
 
+工具条入口可选 `shortcut: "Mod+Alt+K"`，最后一位为大写英文字母。Mod 为 Command 或 Ctrl，按物理键位匹配。仅已挂载的画布工具和当前选中节点的工具响应。输入文字、长按重复、弹窗或菜单可见时不触发。多个可用工具绑定同一快捷键时均不触发，仍可点击工具按钮。
+
 参考 `creative-plugins/color/manifest.json`，纯工具条插件可设置 `entries: {}`，在 `contributes.toolbar` 声明 `target`（image、video、audio）、`title`、`entry` 和可选 `icon`，资源路径相对插件包根目录。使用 `sdk: 1` 时入口可导入 `./sdk.js`。`sdk.assets.inputs()` 返回当前本地素材的 `bytes`、`mime` 和名称，不提供本地路径。`sdk.ui.theme` 提供主题，`sdk.assets.publish()` 可输出 PNG 到新节点，`sdk.ui.close()` 关闭面板。
 
 `target: "canvas"` 在画布顶部显示入口。`surface` 可选 `modal`（默认）、`left`、`right` 或 `workspace`，分别打开弹窗、左右抽屉或全屏面板。顶部工具读取当前选中的本地素材，无素材时返回空数组。切换所选节点或停用插件会关闭面板。
 
 ## 通用 SDK 扩展
+
+节点或面板可以调用 `await sdk.assets.publishGroup('结果', [imageBlob, audioBlob])`，回执包含 `sectionId` 和 `nodeIds`。后台任务使用 `await task.completeGroup('结果', items)`，通过 `sdk.tasks.list()` 的 `group` 获取回执。整组数据 URL 合计上限 128 MiB。全部文件保存后才创建画布分组；写入失败时，已经写入磁盘的文件可能仍保留。
 
 参考 `creative-plugins/color`。在 `contributes.contextMenu` 声明右键入口，字段与工具条相同，目标为 `image`、`video` 或 `audio`。可仅注册右键菜单，或与工具条共用同一 HTML。
 
@@ -80,7 +106,9 @@ try {
 
 `render` 由插件实现，返回单个 Blob 或 data URL。`sdk.tasks.list()` 查询当前工程、插件版本、节点的任务，返回 `id`、`status`、`progress` 和可选的 `output`（节点 ID）或 `error`。`sdk.tasks.cancel(id)` 仅能取消 `running`，进入 `saving` 后不可撤回。
 
-关闭面板不影响运行。切换工程、移除源节点、停用或更换插件会终止运行中的任务。每个窗口最多同时处理 8 个任务，运行超时 30 分钟，结束记录留存 5 分钟；关闭窗口后不恢复。
+关闭面板不影响运行。切换工程、移除源节点、停用或更换插件会终止运行中的任务。每个窗口最多同时处理 8 个任务，运行超时 30 分钟，结束记录留存 5 分钟。
+
+运行中的任务输入保存在本机 IndexedDB，不要传入密钥。关闭窗口或崩溃后，重新打开相同目录和 ID 的工程画布，且相同摘要的插件已启用时，宿主以原 `task.id` 和输入重新执行任务，进度从零开始。`task.attempt` 首次为 0，最多自动恢复 3 次。插件应按任务 ID 去重，不要重放付费等不可逆操作。记录超过 7 天后在下次扫描时清理。取消、失败或进入保存阶段会移除记录；保存中断不会自动重试，以免重复创建素材。
 
 ## 剪辑与导演台布局
 
@@ -89,6 +117,10 @@ try {
 模板通过 `$控件名.属性` 引用宿主绑定，不执行脚本。新增宿主操作仍需扩展适配器。普通新插件使用上述 SDK 和独立 HTML 入口，无需接入原生布局。
 
 ## 独立发布
+
+清单可通过 `"shotloom": ">=0.9.2 <1.0.0"` 声明宿主版本范围。安装、启动恢复与回退都会检查该范围。不兼容的更新不会覆盖当前版本；启动时如当前包不兼容，会尝试读取兼容的上一版。未声明范围的旧插件按原有 API 版本规则处理。
+
+第三方发布使用自己的 npm 作用域。例如 `studio.notes` 对应 `@studio/shotloom-creative-notes`。清单 ID 的两段均使用小写字母开头，后续允许小写字母、数字和连字符，每段最多 64 字符。npm 包需要包含关键词 `shotloom-creative`，市场按此关键词分页发现插件，核对作用域和 ID 后再展示。索引更新前可以从文件安装。
 
 官方插件统一使用 npm 分发。先按下方命令生成 `.slc`，然后运行 `npm run plugins:npm`。命令将 `dist/creative` 下的创作插件和仓库厂商包分别打成 `.tgz`，输出在新的 `dist/npm-plugins/release-*` 目录，不自动上传。检查文件清单和版本后，逐包执行 `npm publish <归档路径> --access public --registry=https://registry.npmjs.org/`。已发布的版本无需重复上传。
 

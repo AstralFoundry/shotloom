@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { installedCreative, stageCreative } from './creativeArchive';
+import { satisfies } from 'semver';
 
 type Index = Awaited<ReturnType<typeof installedCreative>>;
 type Version = { directory: string; index: Index };
@@ -24,8 +25,20 @@ export class CreativeRegistry {
   private changes = Promise.resolve();
   private root: string;
 
-  constructor(root: string) {
+  private readonly hostVersion: string | undefined;
+
+  constructor(root: string, hostVersion?: string) {
     this.root = root;
+    this.hostVersion = hostVersion;
+  }
+
+  private assertCompatible(index: Index) {
+    const range = index.manifest.shotloom;
+    if (range === undefined) return;
+    if (!this.hostVersion || typeof range !== 'string' || !range.trim() ||
+      !satisfies(this.hostVersion, range.replaceAll(',', ' '), { includePrerelease: true })) {
+      throw new Error(`${index.manifest.id} requires Shotloom ${range}; current: ${this.hostVersion ?? 'unknown'}`);
+    }
   }
 
   private serialize<Result>(operation: () => Promise<Result>) {
@@ -42,12 +55,13 @@ export class CreativeRegistry {
         await rm(join(this.root, name), { recursive: true, force: true });
         continue;
       }
-      if (!/^shotloom\.[a-z0-9-]+\.json$/.test(name)) continue;
+      if (!/^[a-z][a-z0-9-]{0,63}\.[a-z][a-z0-9-]{0,63}\.json$/.test(name)) continue;
       const id = name.slice(0, -5);
       const load = async (digest: string) => {
         if (!/^[a-f0-9]{64}$/.test(digest)) throw new Error('Invalid plugin pointer');
         const directory = join(this.root, digest);
         const index = await installedCreative(directory);
+        this.assertCompatible(index);
         if (index.digest !== digest || index.manifest.id !== id) throw new Error('Plugin identity mismatch');
         return { directory, index };
       };
@@ -126,6 +140,7 @@ export class CreativeRegistry {
       const current = this.records.get(id);
       let moved = false;
       try {
+        this.assertCompatible(index);
         if (current?.active.index.digest === digest) return this.list();
         if (current?.previous?.index.digest === digest) {
           return await this.swap(id, current);
@@ -149,6 +164,7 @@ export class CreativeRegistry {
 
   private async swap(id: string, current: RecordState) {
     if (!current.previous) throw new Error('No previous version');
+    this.assertCompatible(current.previous.index);
     for (const file of current.previous.index.files) await readAsset(current.previous, file.path);
     return this.commit(id, { ...current, active: current.previous, previous: current.active });
   }

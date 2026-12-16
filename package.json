@@ -27,6 +27,7 @@
     "plugins:npm": "node scripts/plugins-npm.mjs",
     "creative:new": "node scripts/creative-new.mjs",
     "creative:local": "node scripts/creative-dev.mjs --single",
+    "creative:watch": "node scripts/creative-watch.mjs",
     "creative:catalog": "node scripts/creative-catalog.mjs",
     "config:generate": "node scripts/generate-shotloom-defaults.mjs",
     "config:check": "node scripts/generate-shotloom-defaults.mjs --check",
