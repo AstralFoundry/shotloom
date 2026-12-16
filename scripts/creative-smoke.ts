@@ -404,10 +404,14 @@ async function run() {
       channel.port1.onmessage = ({data}) => {
         clearTimeout(timer);
         frame.remove();
-        if (data?.ok && Object.keys(data.result).length) resolve(true);
+        if (data?.ok && data.result?.success && data.result.revision && data.result.catalog) resolve(true);
         else reject(new Error(data.error || 'Empty catalog'));
       };
-      frame.contentWindow.postMessage({type:'creative:invoke',method:'previsAgentCatalog',args:[]},'${origin}',[channel.port2]);
+      frame.contentWindow.postMessage({
+        type: 'creative:invoke',
+        method: 'previs_scene_read',
+        args: [{ includeCatalog: true }, { toolId: 'previs_scene_read', nodeId: 'smoke', state: null }],
+      }, '${origin}', [channel.port2]);
     };
     frame.src = '${origin}/agent.html';
     document.body.append(frame);
