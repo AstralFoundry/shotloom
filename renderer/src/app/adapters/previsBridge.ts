@@ -1,10 +1,12 @@
 import type { PrevisAgentFrameRequest } from '../../services/previsAgentPreview';
-import { isCreativeFrameMessage, postCreativeFrame } from '../canvas/creativeFrameChannel';
+import { isValidWorkspaceBridgeProtocol, type WorkspaceBridgeProtocol } from '../../../../shared/workspaceCapabilities';
+import { postWorkspaceMessage, receiveWorkspaceMessage } from './creativeWorkspaceBridge';
+import { creativeBindingPlugin } from '../../store/creativePluginStore';
 
 // 世界引擎（open-ai-canvas 性能预演工作台）从 creative-plugins/director/src 独立构建，
-// 通过 iframe 运行，与产品之间唯一的通道就是 postMessage。这里拥有那份私有协议：
-// 消息名、消息构造、来源校验和回执整形都只写一次，画布与工作区只消费类型化的回调。
-// 对端见 creative-plugins/director/src/src/host/bridge.ts。
+// 通过 iframe 运行，与产品之间的消息通道由插件清单的 workspaceBridge 声明。这里保留
+// 导演台场景和截图的类型化整形；消息名、来源校验和投递由通用工作区桥接层负责，
+// 画布与工作区只消费类型化的回调。对端见 creative-plugins/director/src/src/host/bridge.ts。
 
 export type PrevisWorldTheme = "light" | "dark";
 
@@ -62,7 +64,24 @@ export type PrevisWorldHandlers = {
   onError?(message: string): void;
 };
 
-const PREFIX = "shotloom:previs";
+/**
+ * Director plugins declare their workspace bridge in `manifest.json`. Older installed
+ * plugins predate that declaration, so this legacy protocol stays as a compatibility default.
+ */
+const legacyWorkspaceProtocol: WorkspaceBridgeProtocol = {
+  prefix: "shotloom:previs",
+  messages: {
+    session: "init", state: "scene", images: "images", ready: "ready", stateChanged: "scene-changed",
+    captures: "captures", addCanvas: "add-canvas", addPrompt: "add-prompt", flush: "flush", close: "close",
+    error: "error", result: "result", agentFrame: "agent-frame", agentFrameResult: "agent-frame-result",
+    card: "card", cardReady: "card-ready",
+  },
+};
+
+function workspaceProtocol() {
+  const declared = creativeBindingPlugin('threeDDirector')?.manifest.workspaceBridge;
+  return isValidWorkspaceBridgeProtocol(declared) ? declared : legacyWorkspaceProtocol;
+}
 
 export function previsWorldFrameSrc(instanceId: string, theme: PrevisWorldTheme, entry = './previs-world-app/index.html') {
   return `${entry}?instanceId=${encodeURIComponent(instanceId)}&theme=${theme}`;
@@ -74,15 +93,14 @@ export function previsCardSrc(instanceId: string, locale: string, entry = './pre
 }
 
 export function sendPrevisCardScene(frame: HTMLIFrameElement | null, scene: PrevisSceneDocument | null, locale?: string) {
-  postCreativeFrame(frame, { type: "shotloom:previs-card", payload: { scene, ...(locale ? { locale } : {}) } });
+  postWorkspaceMessage(frame, workspaceProtocol(), 'card', { scene, ...(locale ? { locale } : {}) });
 }
 
 /** The card page posts this once its listener is installed; only then can it receive a scene. */
 export function subscribePrevisCardReady(getFrame: () => HTMLIFrameElement | null, onReady: () => void) {
+  const protocol = workspaceProtocol();
   const receive = (event: MessageEvent) => {
-    if (!isCreativeFrameMessage(event, getFrame())) return;
-    if ((event.data as { type?: unknown } | null)?.type !== "shotloom:previs-card-ready") return;
-    onReady();
+    if (receiveWorkspaceMessage(protocol, event, getFrame())?.key === 'cardReady') onReady();
   };
   window.addEventListener("message", receive);
   return () => window.removeEventListener("message", receive);
@@ -95,12 +113,13 @@ export function subscribePrevisCardReady(getFrame: () => HTMLIFrameElement | nul
  * needs an explicit hand-off; there is no shared store to sync.
  */
 export function sendPrevisScene(frame: HTMLIFrameElement | null, scene: PrevisSceneDocument | null) {
-  post(frame, { type: `${PREFIX}-scene`, payload: { scene } });
+  postWorkspaceMessage(frame, workspaceProtocol(), 'state', { scene });
 }
 
 export function requestPrevisAgentFrame(frame: HTMLIFrameElement | null, request: PrevisAgentFrameRequest): Promise<string> {
   const source = frame?.contentWindow;
   if (!source || !frame) return Promise.reject(new Error('World engine is not ready'));
+  const protocol = workspaceProtocol();
   const requestId = crypto.randomUUID();
   return new Promise((resolve, reject) => {
     const finish = (error?: Error, dataUrl?: string) => {
@@ -111,55 +130,51 @@ export function requestPrevisAgentFrame(frame: HTMLIFrameElement | null, request
       else reject(new Error('World engine returned no preview image'));
     };
     const receive = (event: MessageEvent) => {
-      if (!isCreativeFrameMessage(event, frame)) return;
-      const { type, payload } = event.data ?? {};
-      if (type !== `${PREFIX}-agent-frame-result` || payload?.requestId !== requestId) return;
+      const message = receiveWorkspaceMessage(protocol, event, frame);
+      if (!message || message.key !== 'agentFrameResult' || message.payload.requestId !== requestId) return;
+      const { payload } = message;
       if (payload.ok === true && typeof payload.dataUrl === 'string' && payload.dataUrl.startsWith('data:image/png;base64,')) finish(undefined, payload.dataUrl);
       else finish(new Error(String(payload.error || 'World engine returned no preview image')));
     };
     const timer = window.setTimeout(() => finish(new Error('World engine did not confirm capture')), 20_000);
     window.addEventListener('message', receive);
-    post(frame, { type: `${PREFIX}-agent-frame`, payload: { ...request, requestId } });
+    postWorkspaceMessage(frame, protocol, 'agentFrame', { ...request, requestId });
   });
 }
 
 export function sendPrevisImages(frame: HTMLIFrameElement | null, imageNodes: PrevisWorldImageNode[]) {
-  post(frame, { type: `${PREFIX}-images`, payload: { imageNodes } });
+  postWorkspaceMessage(frame, workspaceProtocol(), 'images', { imageNodes });
 }
 
 export function sendPrevisSession(
   frame: HTMLIFrameElement | null,
   session: { instanceId: string; scene: PrevisSceneDocument | null; imageNodes?: PrevisWorldImageNode[]; brandName?: string; locale?: string },
 ) {
-  post(frame, { type: `${PREFIX}-init`, payload: session });
-}
-
-function post(frame: HTMLIFrameElement | null, message: { type: string; payload?: unknown }) {
-  postCreativeFrame(frame, message);
+  postWorkspaceMessage(frame, workspaceProtocol(), 'session', session);
 }
 
 // 详情窗口会随开合挂载和卸载，所以按取值器读取当前 frame，注册期间换窗口也不会漏消息。
 export function subscribePrevisWorld(getFrame: () => HTMLIFrameElement | null, handlers: PrevisWorldHandlers) {
+  const protocol = workspaceProtocol();
   const respond = (payload: Record<string, unknown>, operation: () => void | Promise<void>) => {
     const frame = getFrame();
     void Promise.resolve().then(operation).then(
-      () => post(frame, { type: `${PREFIX}-result`, payload: { requestId: payload.requestId, ok: true } }),
+      () => postWorkspaceMessage(frame, protocol, 'result', { requestId: payload.requestId, ok: true }),
       (error) => {
         const message = error instanceof Error ? error.message : String(error);
-        post(frame, { type: `${PREFIX}-result`, payload: { requestId: payload.requestId, ok: false, error: message } });
+        postWorkspaceMessage(frame, protocol, 'result', { requestId: payload.requestId, ok: false, error: message });
         handlers.onError?.(message);
       },
     );
   };
   const handleMessage = (event: MessageEvent) => {
-    if (!isCreativeFrameMessage(event, getFrame())) return;
-    const message = event.data as { type?: unknown; payload?: Record<string, unknown> } | null;
-    if (!message || typeof message.type !== "string" || !message.type.startsWith(PREFIX)) return;
-    const payload = message.payload ?? {};
-    if (message.type === `${PREFIX}-ready`) return handlers.onReady();
-    if (message.type === `${PREFIX}-flush`) return respond(payload, () => handlers.onFlush());
-    if (message.type === `${PREFIX}-close`) return handlers.onClose?.();
-    if (message.type === `${PREFIX}-scene-changed`) {
+    const message = receiveWorkspaceMessage(protocol, event, getFrame());
+    if (!message) return;
+    const { key, payload } = message;
+    if (key === 'ready') return handlers.onReady();
+    if (key === 'flush') return respond(payload, () => handlers.onFlush());
+    if (key === 'close') return handlers.onClose?.();
+    if (key === 'stateChanged') {
       const scene = readPrevisScene(payload.scene);
       const base = payload.base;
       if (scene && (base === undefined || base === null || (isRecord(base) && typeof base.id === "string" && typeof base.updatedAt === "string"))) {
@@ -167,7 +182,7 @@ export function subscribePrevisWorld(getFrame: () => HTMLIFrameElement | null, h
       }
       return;
     }
-    if (message.type === `${PREFIX}-captures`) {
+    if (key === 'captures') {
       respond(payload, () => {
         const captures = readCaptures(payload.captures);
         if (!captures.length) throw new Error("缺少有效的导出文件");
@@ -175,7 +190,7 @@ export function subscribePrevisWorld(getFrame: () => HTMLIFrameElement | null, h
       });
       return;
     }
-    if (message.type === `${PREFIX}-add-canvas`) {
+    if (key === 'addCanvas') {
       respond(payload, () => {
         const [capture] = readCaptures([payload.capture]);
         if (!capture) throw new Error("缺少有效的截图");
@@ -183,16 +198,14 @@ export function subscribePrevisWorld(getFrame: () => HTMLIFrameElement | null, h
       });
       return;
     }
-    if (message.type === `${PREFIX}-add-prompt`) {
+    if (key === 'addPrompt') {
       respond(payload, () => {
         if (typeof payload.prompt !== "string" || !payload.prompt.trim()) throw new Error("提示词为空");
         return handlers.onAddPrompt(typeof payload.title === "string" ? payload.title : "", payload.prompt);
       });
       return;
     }
-    if (message.type === `${PREFIX}-error`) {
-      handlers.onError?.(String(payload.message ?? ""));
-    }
+    if (key === 'error') handlers.onError?.(String(payload.message ?? ""));
   };
   window.addEventListener("message", handleMessage);
   return () => window.removeEventListener("message", handleMessage);

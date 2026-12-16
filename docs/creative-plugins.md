@@ -123,6 +123,25 @@ try {
 
 运行中的任务输入保存在本机 IndexedDB，不要传入密钥。关闭窗口或崩溃后，重新打开相同目录和 ID 的工程画布，且相同摘要的插件已启用时，宿主以原 `task.id` 和输入重新执行任务，进度从零开始。`task.attempt` 首次为 0，最多自动恢复 3 次。插件应按任务 ID 去重，不要重放付费等不可逆操作。记录超过 7 天后在下次扫描时清理。取消、失败或进入保存阶段会移除记录；保存中断不会自动重试，以免重复创建素材。
 
+### 工作区桥接协议
+
+场景工作区类插件（如 3D 导演台）在 `manifest.json` 声明 `workspaceBridge`，宿主按清单中的前缀与消息后缀收发状态、截图和提示词回写。宿主不再写死插件消息名；没有声明的旧插件仍使用导演台的兼容默认协议。
+
+```json
+"workspaceBridge": {
+  "prefix": "shotloom:previs",
+  "messages": {
+    "session": "init", "state": "scene", "images": "images", "ready": "ready",
+    "stateChanged": "scene-changed", "captures": "captures", "addCanvas": "add-canvas",
+    "addPrompt": "add-prompt", "flush": "flush", "close": "close", "error": "error",
+    "result": "result", "agentFrame": "agent-frame", "agentFrameResult": "agent-frame-result",
+    "card": "card", "cardReady": "card-ready"
+  }
+}
+```
+
+消息类型为 `<prefix>-<messages 中的后缀>`，所有消息必须来自当前插件窗口，操作回执通过 `result` 返回。`state` / `stateChanged` 携带节点保存的场景文档，`captures` 与 `addCanvas` 携带真实导出的媒体，`addPrompt` 创建提示词节点。清单校验要求 16 个消息名齐全、前缀带命名空间分隔符且后缀不重复。桥接层在 [creativeWorkspaceBridge.ts](/renderer/src/app/adapters/creativeWorkspaceBridge.ts) 中统一负责来源校验与投递。
+
 ## 剪辑与导演台布局
 
 这两个原生适配器使用插件包的 `entries.layout` 和 `entries.styles`。`layout.json` 中的 `$states` 定义各组件实例独立的临时状态：`initial` 为初值，`events` 将事件映射到目标状态或按当前状态查找目标。修改默认视图、切换规则、模板排列和样式后重新打包插件即可，不会改变工程数据格式。

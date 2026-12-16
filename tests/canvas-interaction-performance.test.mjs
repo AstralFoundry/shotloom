@@ -442,16 +442,23 @@ test('3D 导演台从真实上游连线同步当前图片输出', () => {
   assert.match(adapter, /edgeId: String\(edge\.id/);
   assert.match(director, /toImageNodes\(incomingImages\)/);
   assert.match(director, /sendPrevisImages\(detailIframeRef\.current, toImageNodes\(incomingImages\)\)/);
-  assert.match(directorHost, /\$\{PREFIX\}-images/);
+  assert.match(directorHost, /postWorkspaceMessage\(frame, workspaceProtocol\(\), 'images'/);
 });
 
-test('vendored 导演台只通过宿主适配层通信', () => {
-  // 上游私有协议在产品侧只有一个拥有者：消息名与 iframe 入口都写在宿主适配层里。
-  assert.match(directorHost, /const PREFIX = "shotloom:previs"/);
-  assert.match(directorHost, /\$\{PREFIX\}-scene-changed/);
+test('导演台通过清单声明的桥接协议通信', () => {
+  // 桥接协议由插件清单声明；宿主只保留旧插件的兼容默认值。
+  const manifest = JSON.parse(readRawSource('creative-plugins/director/manifest.json'));
+  assert.equal(manifest.workspaceBridge.prefix, 'shotloom:previs');
+  assert.equal(manifest.workspaceBridge.messages.stateChanged, 'scene-changed');
+  assert.equal(manifest.workspaceBridge.messages.addCanvas, 'add-canvas');
+  assert.equal(manifest.workspaceBridge.messages.addPrompt, 'add-prompt');
+  assert.match(directorHost, /manifest\.workspaceBridge/);
+  assert.match(directorHost, /postWorkspaceMessage\(frame, workspaceProtocol\(\), 'state'/);
+  assert.match(directorHost, /receiveWorkspaceMessage\(protocol, event, getFrame\(\)\)/);
   assert.match(directorHost, /entry = '\.\/previs-world-app\/index\.html'/);
   // 来源校验属于协议：别的窗口发来的同名消息不能被当成导演台回执。
-  assert.match(directorHost, /if \(!isCreativeFrameMessage\(event, getFrame\(\)\)\) return;/);
+  const transport = readRawSource('renderer/src/app/adapters/creativeWorkspaceBridge.ts');
+  assert.match(transport, /isCreativeFrameMessage\(event, frame\)/);
   const frameChannel = readRawSource('renderer/src/app/canvas/creativeFrameChannel.ts');
   assert.match(frameChannel, /event\.origin === pluginFrameOrigin\(frame\) && event\.source === frame\?\.contentWindow/);
   // 画布组件只消费类型化回调，不再自己比较协议字符串。

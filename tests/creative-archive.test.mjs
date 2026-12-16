@@ -69,6 +69,36 @@ test('画布节点绑定由清单声明并校验', async context => {
   await assert.rejects(packCreative(source, { ...manifest, canvasNodeTypes: 'clipStudio' }, join(root, 'bad.slc')), /canvas node binding/);
 });
 
+test('工作区桥接协议由清单声明并校验', async context => {
+  const { root } = await workspace(context);
+  const source = join(root, 'source');
+  await mkdir(source);
+  await writeFile(join(source, 'index.html'), 'workspace');
+  const workspaceBridge = {
+    prefix: 'shotloom:previs',
+    messages: {
+      session: 'init', state: 'scene', images: 'images', ready: 'ready', stateChanged: 'scene-changed',
+      captures: 'captures', addCanvas: 'add-canvas', addPrompt: 'add-prompt', flush: 'flush', close: 'close',
+      error: 'error', result: 'result', agentFrame: 'agent-frame', agentFrameResult: 'agent-frame-result',
+      card: 'card', cardReady: 'card-ready',
+    },
+  };
+  const valid = join(root, 'bridge.slc');
+  await packCreative(source, { ...manifest, workspaceBridge }, valid);
+  assert.deepEqual((await inspectCreative(valid)).manifest.workspaceBridge, workspaceBridge);
+  const invalid = [
+    { ...workspaceBridge, prefix: 'previs' },
+    { ...workspaceBridge, messages: { ...workspaceBridge.messages, ready: '' } },
+    { ...workspaceBridge, messages: { ...workspaceBridge.messages, ready: 'scene' } },
+    { ...workspaceBridge, messages: { ...workspaceBridge.messages, extra: 'extra' } },
+    { ...workspaceBridge, messages: { ...workspaceBridge.messages, close: undefined } },
+  ];
+  for (const [index, bridge] of invalid.entries()) {
+    await assert.rejects(packCreative(source, { ...manifest, workspaceBridge: bridge },
+      join(root, `invalid-bridge-${index}.slc`)), /workspace bridge/);
+  }
+});
+
 async function workspace(context) {
   const root = await mkdtemp(join(tmpdir(), 'creative-'));
   context.after(() => rm(root, { recursive: true, force: true }));

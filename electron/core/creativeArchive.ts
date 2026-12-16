@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { Transform } from 'node:stream';
 import { createGunzip, gzipSync } from 'node:zlib';
+import { isValidWorkspaceBridgeProtocol, type WorkspaceBridgeProtocol } from '../../shared/workspaceCapabilities.ts';
 
 export interface CreativeManifest {
   shotloom?: string;
@@ -16,6 +17,7 @@ export interface CreativeManifest {
   schema: number;
   permissions: string[];
   canvasNodeTypes?: string[];
+  workspaceBridge?: WorkspaceBridgeProtocol;
   entries: Record<string, string>;
   contributes?: Partial<Record<'toolbar' | 'contextMenu', Array<{ target: string; title: string; entry: string; icon?: string; surface?: string; shortcut?: string }>>> & {
     nodes?: Array<{ id: string; title: string; entry: string; width?: number; height?: number; agentTools?: string[] }>;
@@ -50,6 +52,9 @@ function validate(index: Index) {
     || !manifest.canvasNodeTypes.length || manifest.canvasNodeTypes.length > 16
     || manifest.canvasNodeTypes.some(type => typeof type !== 'string' || !/^[a-z][a-zA-Z0-9]{0,63}$/.test(type))
     || new Set(manifest.canvasNodeTypes).size !== manifest.canvasNodeTypes.length)) throw new Error('Invalid canvas node binding');
+  if (manifest.workspaceBridge !== undefined && !isValidWorkspaceBridgeProtocol(manifest.workspaceBridge)) {
+    throw new Error('Invalid workspace bridge contribution');
+  }
   let expanded = 0;
   let packed = 0;
   for (const file of files) {

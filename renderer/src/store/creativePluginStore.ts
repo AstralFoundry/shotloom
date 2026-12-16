@@ -1,5 +1,6 @@
 import { desktopApi } from '../services/desktopApi';
 import { reactive } from './domainReactivity';
+import type { WorkspaceBridgeProtocol } from '../../../shared/workspaceCapabilities';
 
 interface NodeContribution { id: string; title: string; entry: string; width?: number; height?: number; agentTools?: string[] }
 export interface CreativePlugin {
@@ -11,6 +12,7 @@ export interface CreativePlugin {
     schema: number;
     permissions: string[];
     canvasNodeTypes?: string[];
+    workspaceBridge?: WorkspaceBridgeProtocol;
     entries: Record<string, string>;
     contributes?: Partial<Record<'toolbar' | 'contextMenu', Array<{ target: string; title: string; entry: string; icon?: string; shortcut?: string; surface?: 'modal' | 'left' | 'right' | 'workspace' }>>> & { nodes?: NodeContribution[] };
     agent?: { skill: string; tools: Record<string, string> };
