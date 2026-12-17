@@ -1,7 +1,7 @@
 {
   "id": "shotloom.layers",
   "name": "图层工作台",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "icon": "icon.svg",
   "api": 1,
   "sdk": 1,
@@ -31,7 +31,9 @@
       {
         "target": "image",
         "title": "AI 拆图层",
-        "entry": "panel.html"
+        "entry": "panel.html",
+        "width": 960,
+        "height": 600
       }
     ],
     "toolbar": [
@@ -39,7 +41,9 @@
         "target": "image",
         "title": "AI 拆图层",
         "icon": "layers.svg",
-        "entry": "panel.html"
+        "entry": "panel.html",
+        "width": 960,
+        "height": 600
       }
     ]
   }

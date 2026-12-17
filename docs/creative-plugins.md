@@ -76,7 +76,7 @@ const nextRevision = await sdk.project.save({ ...state, selected: inputs[0]?.id 
 
 节点的插件工具条入口默认显示，并与内置工具一样出现在「编辑工具栏」中，可收起、重新添加和调整顺序；收起后仍可从节点工具条的「更多」菜单打开。
 
-`target: "canvas"` 在画布顶部显示入口。`surface` 可选 `modal`（默认）、`left`、`right` 或 `workspace`，分别打开弹窗、左右抽屉或全屏面板。顶部工具读取当前选中的本地素材，无素材时返回空数组。切换所选节点或停用插件会关闭面板。
+`target: "canvas"` 在画布顶部显示入口。`surface` 可选 `modal`（默认）、`left`、`right` 或 `workspace`，分别打开弹窗、左右抽屉或全屏面板；弹窗可在贡献上声明可选 `width`、`height`（像素）调整尺寸。顶部工具读取当前选中的本地素材，无素材时返回空数组。切换所选节点或停用插件会关闭面板。
 
 ## 通用 SDK 扩展
 

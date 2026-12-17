@@ -14,7 +14,10 @@ let source;
 let engines = [];
 let planners = [];
 
-function setHint(value) { hint.textContent = value; }
+function setHint(value, error = false) {
+  hint.textContent = value;
+  hint.dataset.tone = error ? 'error' : '';
+}
 const currentEngine = () => engines[Number(engineSelect.value)];
 const needsPlanner = () => currentEngine()?.type !== 'layer';
 function updateReady() {
@@ -23,10 +26,10 @@ function updateReady() {
   plannerSelect.disabled = !needsPlanning;
   const usable = Boolean(source) && Boolean(engine) && (!needsPlanning || plannerSelect.value !== '');
   start.disabled = !usable;
-  if (!usable && !source) setHint('请选择一个图片节点');
-  else if (!engine) setHint('没有可用的拆层模型，请在插件中心启用支持 AI 拆图层的模型插件，或配置支持参考图的生图模型');
-  else if (needsPlanning && !plannerSelect.value) setHint('回退生图需要一个支持图片输入的规划模型，请在设置中配置');
-  else setHint('拆分在后台执行，关闭面板后仍会继续。运行会上传图片并可能产生模型费用。');
+  if (!usable && !source) setHint('请选择一个图片节点', true);
+  else if (!engine) setHint('没有可用的拆层模型，请在插件中心启用支持 AI 拆图层的模型插件，或配置支持参考图的生图模型', true);
+  else if (needsPlanning && !plannerSelect.value) setHint('回退生图需要一个支持图片输入的规划模型，请在设置中配置', true);
+  else setHint('');
 }
 
 function optionList(entries) {
@@ -35,7 +38,7 @@ function optionList(entries) {
 
 function loadEngines(models) {
   engines = [
-    ...(models.layers || []).map(layer => ({ type: 'layer', layer, label: `原生拆层 · ${layer.modelName}${layer.pluginName ? ` · ${layer.pluginName}` : ''}` })),
+    ...(models.layers || []).map(layer => ({ type: 'layer', layer, label: [layer.modelName, layer.pluginName].filter(Boolean).join(' · ') || layer.title })),
     ...(models.images || []).map(model => ({ type: 'image', model, label: `回退生图 · ${model.name}` })),
   ];
   engineSelect.replaceChildren(...optionList(engines));
@@ -57,7 +60,8 @@ try {
   if (width * height > 16_777_216) throw new Error('图片分辨率过大，无法拆层（最多 1677 万像素）');
   preview.src = URL.createObjectURL(blob);
   preview.hidden = false;
-  meta.textContent = `${input.name || '图片'} · ${width} × ${height}`;
+  meta.hidden = true;
+  meta.textContent = '';
   const models = await sdk.models.list();
   planners = models.planners || [];
   plannerSelect.replaceChildren(...planners.map((model, index) => new Option(model.name, String(index))));
@@ -66,8 +70,9 @@ try {
   updateReady();
 } catch (error) {
   preview.hidden = true;
-  meta.textContent = String(error);
-  setHint(String(error));
+  meta.hidden = false;
+  meta.textContent = '无法读取图片';
+  setHint(String(error), true);
   start.disabled = true;
 }
 
@@ -95,7 +100,7 @@ start.onclick = async () => {
     });
     sdk.ui.close();
   } catch (error) {
-    setHint(String(error));
+    setHint(String(error), true);
     start.disabled = false;
   }
 };

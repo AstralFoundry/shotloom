@@ -20,7 +20,7 @@ export interface CreativeManifest {
   canvasNodeTypes?: string[];
   workspaceBridge?: WorkspaceBridgeProtocol;
   entries: Record<string, string>;
-  contributes?: Partial<Record<'toolbar' | 'contextMenu', Array<{ target: string; title: string; entry: string; icon?: string; surface?: string; shortcut?: string }>>> & {
+  contributes?: Partial<Record<'toolbar' | 'contextMenu', Array<{ target: string; title: string; entry: string; icon?: string; surface?: string; shortcut?: string; width?: number; height?: number }>>> & {
     nodes?: Array<{ id: string; title: string; entry: string; width?: number; height?: number; agentTools?: string[] }>;
   };
   agent?: { skill: string; tools: Record<string, string> };
@@ -88,6 +88,7 @@ function validate(index: Index) {
     new Set(nodes.map(node => node.id)).size !== nodes.length) throw new Error('Invalid creative node contribution');
   if (!Array.isArray(toolbar) || [...toolbar, ...menu].some(tool => !tool || !['image', 'video', 'audio', 'canvas'].includes(tool.target)
     || (tool.surface !== undefined && !['modal', 'left', 'right', 'workspace'].includes(tool.surface))
+    || [tool.width, tool.height].some(size => size !== undefined && (!Number.isSafeInteger(size) || size < 1 || size > 8192))
     || (tool.shortcut !== undefined && (!toolbar.includes(tool) || typeof tool.shortcut !== 'string' || !/^Mod\+Alt\+[A-Z]$/.test(tool.shortcut)))
     || typeof tool.title !== 'string' || !tool.title.trim() || !hasAsset(tool.entry) || !tool.entry.endsWith('.html')
     || (tool.icon !== undefined && !hasAsset(tool.icon)))) throw new Error('Invalid toolbar contribution');

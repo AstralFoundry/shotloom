@@ -15,7 +15,7 @@ export interface CreativePlugin {
     canvasNodeTypes?: string[];
     workspaceBridge?: WorkspaceBridgeProtocol;
     entries: Record<string, string>;
-    contributes?: Partial<Record<'toolbar' | 'contextMenu', Array<{ target: string; title: string; entry: string; icon?: string; shortcut?: string; surface?: 'modal' | 'left' | 'right' | 'workspace' }>>> & { nodes?: NodeContribution[] };
+    contributes?: Partial<Record<'toolbar' | 'contextMenu', Array<{ target: string; title: string; entry: string; icon?: string; shortcut?: string; surface?: 'modal' | 'left' | 'right' | 'workspace'; width?: number; height?: number }>>> & { nodes?: NodeContribution[] };
     agent?: { skill: string; tools: Record<string, string> };
   };
   /** Agent tool catalog shipped by the plugin, loaded when the plugin list refreshes. */

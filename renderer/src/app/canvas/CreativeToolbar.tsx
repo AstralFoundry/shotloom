@@ -146,8 +146,12 @@ export function CreativeToolbar({ nodeId, scope, path, actions, showLabels, menu
 
   const side = panel?.surface === 'left' || panel?.surface === 'right' ? panel.surface : undefined;
   const fullscreen = panel?.surface === 'workspace';
+  const modalWidth = fullscreen ? '100%' : typeof panel?.width === 'number' ? Math.min(Math.max(panel.width, 480), 1200) : 680;
+  const modalHeight = typeof panel?.height === 'number' ? Math.min(Math.max(panel.height, 360), 900) : undefined;
+  const frameHeight = side ? '100%' : fullscreen ? 'calc(100dvh - 86px)'
+    : modalHeight ? `min(${modalHeight}px, calc(100dvh - 200px))` : 'min(60vh, 480px)';
   const content = panel && <iframe key={panel.key} title={panel.title} sandbox="allow-scripts allow-same-origin"
-    className="nodrag nowheel" style={{ display: 'block', border: 0, width: '100%', height: side ? '100%' : fullscreen ? 'calc(100dvh - 86px)' : 'min(60vh, 480px)' }}
+    className="nodrag nowheel" style={{ display: 'block', border: 0, width: '100%', height: frameHeight }}
     src={`shotloom-plugin://${panel.plugin.digest}/${panel.entry}`} onLoad={event => connect(event.currentTarget)} />;
   return <>
     {renderButtons && !menuKey && tools.map(tool => <button key={tool.key} type="button" title={tool.shortcut ? `${tool.title} · ${tool.shortcut}` : tool.title} aria-label={tool.title}
@@ -159,7 +163,7 @@ export function CreativeToolbar({ nodeId, scope, path, actions, showLabels, menu
     {panel && (side
       ? <Drawer open placement={side} title={panel.title} getContainer={surface || false}
           onClose={() => setActive('')}>{content}</Drawer>
-      : <Modal open centered={!fullscreen} footer={null} width={fullscreen ? '100%' : 680}
+      : <Modal open centered={!fullscreen} footer={null} width={modalWidth}
           style={fullscreen ? { top: 0, margin: 0, maxWidth: '100%', paddingBottom: 0 } : {}}
           title={panel.title} getContainer={surface || false} onCancel={() => setActive('')}>{content}</Modal>)}
   </>;

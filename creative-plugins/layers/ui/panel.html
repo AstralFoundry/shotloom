@@ -5,37 +5,48 @@
 <title>AI 拆图层</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);gap:18px;padding:16px;font:13px system-ui;color:#252629;background:var(--surface,#fff)}
-@media (max-width:680px){body{grid-template-columns:1fr}}
-.preview{display:grid;place-items:center;align-content:center;gap:8px;min-height:280px;padding:12px;border:1px solid #ddd;border-radius:10px;background:#e9eaec;overflow:hidden}
-.preview img,.preview canvas{display:block;max-width:100%;max-height:46vh;object-fit:contain;background:repeating-conic-gradient(#eee 0 25%,white 0 50%) 0/16px 16px;border-radius:4px}
-.preview span{color:#61636a;font-size:12px;text-align:center;overflow-wrap:anywhere}
-form{display:grid;align-content:start;gap:12px;min-width:0}
-label{display:grid;gap:6px;font-weight:600}
-label small{font-weight:400;color:#61636a}
-select,textarea{padding:8px 10px;border:1px solid #ccc;border-radius:8px;font:inherit;color:inherit;background:white;min-width:0}
-textarea{resize:vertical;min-height:104px;line-height:1.5}
-button{padding:9px 16px;border:1px solid #8886;border-radius:8px;font:inherit;color:inherit;background:white;cursor:pointer}
-button:hover{background:#f1f2f4}
-button:disabled{opacity:.5;cursor:default}
-footer{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-footer span{flex:1;min-width:180px;color:#61636a;font-size:12px;overflow-wrap:anywhere}
-#start{background:#222;color:white;min-width:120px}
-#start:disabled{background:#888}
+[hidden]{display:none!important}
+body{margin:0;height:100vh;display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:minmax(0,1fr) auto;gap:16px 24px;padding:20px 24px;font:14px/1.45 system-ui;color:#252629;background:var(--surface,#fff)}
+@media (max-width:620px){
+  body{height:auto;min-height:100vh;grid-template-columns:1fr;grid-template-rows:auto auto auto;padding:16px}
+  .preview{min-height:240px}
+  .preview img{max-height:46vh}
+}
+.preview{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-width:0;min-height:0;padding:16px;border:1px solid rgba(0,0,0,.08);border-radius:12px;background:#fff;overflow:hidden}
+.preview img{display:block;max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.preview span{color:#858991;font-size:12px;text-align:center;overflow-wrap:anywhere}
+form{display:grid;align-content:start;gap:16px;min-width:0}
+label{display:grid;gap:8px;font-size:13px;font-weight:600;color:#383b41}
+select,textarea{width:100%;border:1px solid #d9dbdf;border-radius:10px;font-family:inherit;font-size:14px;font-weight:400;line-height:1.45;color:#252629;background-color:#fff;min-width:0;transition:border-color .15s,box-shadow .15s}
+select{height:40px;padding:0 38px 0 12px;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' stroke='%23666a72' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:12px 12px}
+select:disabled{color:#9599a1;border-color:#e3e4e7;background-color:#fdfdfd;cursor:not-allowed}
+textarea{display:block;min-height:132px;padding:10px 12px;resize:vertical}
+textarea::placeholder{color:#a0a4ab}
+select:focus,textarea:focus{outline:none;border-color:#8d9199;box-shadow:0 0 0 3px rgba(28,31,36,.07)}
+button{height:40px;padding:0 18px;border:1px solid #d9dbdf;border-radius:10px;font:inherit;color:inherit;background:#fff;cursor:pointer}
+button:hover{background:#f8f8f9}
+button:disabled{opacity:.45;cursor:default}
+footer{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;gap:12px}
+#hint{flex:1;min-width:0;color:#858991;font-size:12px;overflow-wrap:anywhere}
+#hint:empty{display:none}
+#hint[data-tone="error"]{color:#b42318}
+#start{min-width:112px;border-color:#222;background:#222;color:#fff;font-weight:600}
+#start:hover:not(:disabled){background:#303135}
+#start:disabled{background:#222;color:#fff;border-color:#222}
 </style>
 </head>
 <body>
 <section class="preview" aria-label="源图">
   <img id="preview" alt="" hidden>
-  <span id="meta" role="status">正在读取图片…</span>
+  <span id="meta" role="status" hidden></span>
 </section>
 <form>
-  <label>规划模型<small>使用具备视觉能力的文本模型识别原图并输出图层计划。</small><select id="planner"></select></label>
-  <label>拆层方式<small>原生拆层模型一次生成全部图层；回退图像模型按图层逐个生成。</small><select id="engine"></select></label>
-  <label>拆分要求<small>留空自动拆分；也可以描述必须保留或拆出的内容。</small><textarea id="prompt" placeholder="例如：保留完整背景，把画面中的人物和文字分别拆成独立图层；不要移动或缩放内容。"></textarea></label>
+  <label>规划模型<select id="planner"></select></label>
+  <label>拆层方式<select id="engine"></select></label>
+  <label>拆分要求<textarea id="prompt" placeholder="例如：保留完整背景，拆出人物和文字"></textarea></label>
 </form>
 <footer>
-  <span id="hint">正在检查可用模型…</span>
+  <span id="hint" role="status" aria-live="polite">正在检查可用模型…</span>
   <button id="start" disabled>开始拆分</button>
 </footer>
 <script type="module" src="./panel.js"></script>

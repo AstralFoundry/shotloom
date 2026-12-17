@@ -31,7 +31,7 @@ test('宿主版本不匹配时保留可用插件，降级恢复兼容版本', as
   assert.equal(older.list()[0].manifest.version, '1.0.0');
 });
 
-test('画布工具支持左右侧栏和全屏入口，拒绝未知容器', async context => {
+test('画布工具支持左右侧栏、全屏入口和弹窗尺寸，拒绝未知容器', async context => {
   const { root } = await workspace(context);
   const source = join(root, 'source');
   await mkdir(source);
@@ -39,6 +39,8 @@ test('画布工具支持左右侧栏和全屏入口，拒绝未知容器', async
   const toolbar = ['left', 'right', 'workspace', 'modal'].map(surface => ({
     target: 'canvas', title: surface, entry: 'index.html', surface,
   }));
+  toolbar[3].width = 960;
+  toolbar[3].height = 600;
   const panel = { ...manifest, entries: {}, contributes: { toolbar } };
   const output = join(root, 'panels.slc');
   await packCreative(source, panel, output);
@@ -51,6 +53,12 @@ test('画布工具支持左右侧栏和全屏入口，拒绝未知容器', async
   await assert.rejects(packCreative(source, menu, join(root, 'bad-menu.slc')), /contextMenu/);
   toolbar[0].surface = 'unknown';
   await assert.rejects(packCreative(source, panel, join(root, 'invalid.slc')), /toolbar/);
+  toolbar[0].surface = 'modal';
+  toolbar[3].width = 0;
+  await assert.rejects(packCreative(source, panel, join(root, 'invalid-size.slc')), /toolbar/);
+  toolbar[3].width = 960;
+  toolbar[3].height = 9000;
+  await assert.rejects(packCreative(source, panel, join(root, 'invalid-height.slc')), /toolbar/);
 });
 
 test('画布节点绑定由清单声明并校验', async context => {
