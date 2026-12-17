@@ -176,7 +176,7 @@ Then search the marketplace using the official npm source, or install the exact 
 
 每个能力包含稳定 `id`、`name`、`description`、指向包内 protocol ID 的 `operation`，以及 `inputs`、`outputs`、`parameters`、`surfaces`。输入和输出槽都有 `id`、`label`、`type: image | video | audio`，可声明 `required`、`multiple`。参数支持 `string | number | boolean`、`default`、`enum`、数值 `minimum/maximum` 和 `visibleWhen: { parameter, equals }`；不执行表达式。入口支持 `toolbar`、`contextMenu`，工具条当前覆盖图片与视频，音频可通过右键和参数面板使用。远程取消由能力声明 `supportsCancel`，并由 runtime 实现 `cancel`。
 
-宿主在视频/图片工具条的“更多”和节点右键菜单合并能力，用户可自行固定按钮。通用面板按命名槽选择画布素材，例如一个视频槽和一个音频槽；输入绑定选定的媒体版本。未配置连接仍可查看面板，执行需要保存的桌面工程及可用连接。包的 `defaultConnections` 仍按原有方式在首次安装时填充，Key 仅从用户连接设置读取。
+宿主在视频/图片工具条的“更多”和节点右键菜单合并能力，用户可自行在「编辑工具栏」固定或收起按钮；创作工具的入口同样由这份排布管理。通用面板按命名槽选择画布素材，例如一个视频槽和一个音频槽；输入绑定选定的媒体版本。未配置连接仍可查看面板，执行需要保存的桌面工程及可用连接。包的 `defaultConnections` 仍按原有方式在首次安装时填充，Key 仅从用户连接设置读取。
 
 执行模块接收 `submit({ submissionId, processingContract }, context)`；查询和取消接收 `{ remoteTaskId, processingContract }`。`processingContract` 保存能力、操作、插件版本/摘要、连接 ID、命名输入（节点/素材 ID、媒体类型、本地路径或 URL）和参数，不含凭据。模块负责按已验证服务契约上传本地媒体、转换参数及返回宿主任务状态。不要把本地路径当成服务可访问的 URL。
 

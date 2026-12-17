@@ -28,9 +28,12 @@ import { settingsStore } from "../../store/settingsStore.ts";
 import { selectedTextOutput, textNodeContent } from "../../utils/textNodeContent.ts";
 import { canvasNodeToolbarOffset } from "../../utils/canvasNodeChrome.ts";
 import {
+  getPluginToolbarRevision,
+  nodeToolbarEffectivePinnedIds,
   nodeToolbarTools,
   nodeToolbarOverflowIds,
   nodeToolbarScope,
+  subscribePluginToolbarTools,
   type NodeToolDefinition,
 } from "../../utils/canvasNodeToolbar.ts";
 import { IconSymbol, type IconName } from "../components/IconSymbol";
@@ -76,6 +79,7 @@ type ToolbarMenuAction = {
   id: string;
   label: string;
   icon: IconName;
+  iconUrl?: string | undefined;
   disabled?: boolean | undefined;
   separator?: false;
   onSelect: () => void;
@@ -199,7 +203,9 @@ function ToolbarPortalMenu({
             item.onSelect();
           }}
         >
-          <IconSymbol name={item.icon} />
+          {item.iconUrl
+            ? <img className="canvas-plugin-tool-icon" alt="" src={item.iconUrl} />
+            : <IconSymbol name={item.icon} />}
           <span>{item.label}</span>
         </button>
       ))}
@@ -290,6 +296,7 @@ export function CanvasNodeToolbar({
   const [dragReleaseSettling, setDragReleaseSettling] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [layerSource, setLayerSource] = useState('');
+  const [creativePanel, setCreativePanel] = useState<{ owner: string; key: string } | null>(null);
   const assetTriggerRef = useRef<HTMLButtonElement>(null);
   const assetMenuRef = useRef<HTMLDivElement>(null);
   const frameTriggerRef = useRef<HTMLButtonElement>(null);
@@ -312,6 +319,11 @@ export function CanvasNodeToolbar({
     ].join(":");
   });
   const localMediaPath = mediaFilePath(selectedNodeMedia(node));
+  const creativePanelOwner = `${node.id}:${localMediaPath}`;
+  const creativePanelKey = creativePanel?.owner === creativePanelOwner ? creativePanel.key : '';
+  const setCreativePanelKey = (key: string) => {
+    setCreativePanel(key ? { owner: creativePanelOwner, key } : null);
+  };
   const canSaveToAssets = Boolean(localMediaPath || (node.type === "textGeneration" && textNodeContent(node)));
   const isLocalVideo = node.type === "videoGeneration" && Boolean(localMediaPath);
   const isLocalImage = node.type === "imageGeneration" && Boolean(localMediaPath);
@@ -348,12 +360,13 @@ export function CanvasNodeToolbar({
   const currentTextOutput = selectedTextOutput(node) as Record<string, unknown> | null;
   const textContent = textNodeContent(node);
 
+  useSyncExternalStore(subscribePluginToolbarTools, getPluginToolbarRevision, getPluginToolbarRevision);
   const customization = useSyncExternalStore(
     subscribeDomain,
     getToolbarCustomization,
     getToolbarCustomization,
   );
-  const pinnedIds = scope ? customization.pinned[scope] : [];
+  const pinnedIds = scope ? nodeToolbarEffectivePinnedIds(scope, customization) : [];
   const showLabels = customization.showLabels;
 
   const assetAnchorRef = scope && !pinnedIds.includes("collect-asset") ? moreTriggerRef : assetTriggerRef;
@@ -491,9 +504,21 @@ export function CanvasNodeToolbar({
 
   function resolveTool(tool: NodeToolDefinition): ResolvedTool | null {
     if (!scope) return null;
+    if (tool.panelKey) {
+      if (scope === 'text' || !localMediaPath) return null;
+      const panelKey = tool.panelKey;
+      return {
+        title: tool.shortcut ? `${tool.label} · ${tool.shortcut}` : tool.label,
+        onClick: () => {
+          setOpenMenu(null);
+          setPluginActionKey('');
+          setCreativePanelKey(panelKey);
+        },
+      };
+    }
     if (tool.id.startsWith('plugin:')) {
       const capability = capabilitiesForNode(node, store.project).find(entry => actionKey(entry) === tool.id);
-      return capability ? { title: tool.label, onClick: () => { setOpenMenu(null); setPluginActionKey(tool.id); } } : null;
+      return capability ? { title: tool.label, onClick: () => { setOpenMenu(null); setPluginActionKey(tool.id); setCreativePanelKey(''); } } : null;
     }
     switch (tool.id) {
       case "copy-text":
@@ -654,6 +679,7 @@ export function CanvasNodeToolbar({
     id: tool.id,
     label: resolved.label || tool.label,
     icon: tool.icon,
+    ...(tool.iconUrl ? { iconUrl: tool.iconUrl } : {}),
     disabled: resolved.disabled,
     onSelect: resolved.onClick,
   }));
@@ -690,6 +716,7 @@ export function CanvasNodeToolbar({
         ref={resolved.menuKey ? menuTriggerRefs[resolved.menuKey] : undefined}
         type="button"
         title={resolved.title}
+        aria-label={tool.iconUrl || tool.panelKey ? label : undefined}
         aria-haspopup={resolved.menuKey ? "menu" : undefined}
         aria-expanded={resolved.menuKey ? openMenu === resolved.menuKey : undefined}
         aria-pressed={tool.interaction === "opens_mode" ? Boolean(resolved.pressed) : undefined}
@@ -700,7 +727,9 @@ export function CanvasNodeToolbar({
           resolved.onClick();
         }}
       >
-        <IconSymbol name={tool.icon} />
+        {tool.iconUrl
+          ? <img className="canvas-plugin-tool-icon" alt="" src={tool.iconUrl} />
+          : <IconSymbol name={tool.icon} />}
         {showLabels && <span>{label}</span>}
         {resolved.menuKey && <IconSymbol className="canvas-node-asset-chevron" name="chevron-down" />}
       </button>
@@ -735,7 +764,8 @@ export function CanvasNodeToolbar({
           {pinnedTools.map(renderToolButton)}
           {selected && scope && scope !== 'text' && localMediaPath &&
             <CreativeToolbar key={`${node.id}:${localMediaPath}`} nodeId={node.id} scope={scope}
-              path={localMediaPath} actions={actions} showLabels={showLabels} />}
+              path={localMediaPath} actions={actions} showLabels={showLabels}
+              renderButtons={false} activeKey={creativePanelKey} onActiveChange={setCreativePanelKey} />}
           {showMoreButton && (
             <button
               ref={moreTriggerRef}

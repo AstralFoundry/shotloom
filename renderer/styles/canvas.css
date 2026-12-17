@@ -307,6 +307,12 @@
 .canvas-node-selection-toolbar button:hover { background: var(--canvas-controls-hover); }
 .canvas-node-selection-toolbar button:disabled { cursor: default; opacity: .5; }
 .canvas-node-selection-toolbar svg { width: var(--icon-md); height: var(--icon-md); }
+.canvas-node-selection-toolbar .canvas-plugin-tool-icon {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  object-fit: contain;
+  flex: none;
+}
 .canvas-node-selection-toolbar .canvas-node-toolbar-icon { width: var(--canvas-toolbar-action); padding: 0; justify-content: center; }
 .canvas-node-selection-toolbar .canvas-node-toolbar-editor {
   width: 44px;
@@ -372,6 +378,12 @@
   height: var(--action-icon-size);
   color: var(--muted);
 }
+.canvas-node-toolbar-menu > button .canvas-plugin-tool-icon {
+  width: var(--action-icon-size);
+  height: var(--action-icon-size);
+  object-fit: contain;
+  flex: none;
+}
 .canvas-node-toolbar-menu > button span {
   min-width: 0;
   overflow: hidden;
@@ -429,6 +441,12 @@
   width: var(--action-icon-size);
   height: var(--action-icon-size);
   color: var(--muted);
+}
+.canvas-toolbar-tile > .canvas-plugin-tool-icon {
+  width: var(--action-icon-size);
+  height: var(--action-icon-size);
+  object-fit: contain;
+  flex: none;
 }
 .canvas-toolbar-tile > span {
   min-width: 0;

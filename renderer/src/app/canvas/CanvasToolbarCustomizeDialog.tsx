@@ -23,6 +23,7 @@ import { saveAppSettings } from "../../store/settingsStore.ts";
 import {
   nodeToolbarTools,
   defaultCanvasToolbarCustomization,
+  nodeToolbarEffectivePinnedIds,
   nodeToolbarScopes,
   type CanvasToolbarCustomization,
   type NodeToolDefinition,
@@ -44,6 +45,12 @@ async function writeCustomization(next: CanvasToolbarCustomization) {
   await saveAppSettings({ canvasToolbarCustomization: next });
 }
 
+function ToolIcon({ tool }: { tool: NodeToolDefinition }) {
+  return tool.iconUrl
+    ? <img className="canvas-plugin-tool-icon" alt="" src={tool.iconUrl} />
+    : <IconSymbol name={tool.icon} />;
+}
+
 function PinnedToolTile({ tool, onToggle }: {
   tool: NodeToolDefinition;
   onToggle: () => void;
@@ -60,7 +67,7 @@ function PinnedToolTile({ tool, onToggle }: {
       {...attributes}
       {...listeners}
     >
-      <IconSymbol name={tool.icon} />
+      <ToolIcon tool={tool} />
       <span>{tool.label}</span>
       <IconSymbol className="canvas-toolbar-tile-mark" name="check" />
     </button>
@@ -73,7 +80,7 @@ function AvailableToolTile({ tool, onToggle }: {
 }) {
   return (
     <button type="button" className="canvas-toolbar-tile" onClick={onToggle} aria-label={t("ui.CanvasToolbarCustomizeDialog.text.c08eca90", { value0: tool.label })}>
-      <IconSymbol name={tool.icon} />
+      <ToolIcon tool={tool} />
       <span>{tool.label}</span>
       <IconSymbol className="canvas-toolbar-tile-mark" name="plus" />
     </button>
@@ -102,14 +109,16 @@ export function CanvasToolbarCustomizeDialog({ open, onClose, customization, ini
   if (!surface) return null;
 
   const tools = nodeToolbarTools(scope);
-  const pinned = customization.pinned[scope];
+  const pinned = nodeToolbarEffectivePinnedIds(scope, customization);
   const pinnedSet = new Set(pinned);
+  const hidden = customization.hidden[scope] || [];
   const pinnedTools = pinned
     .map((id) => tools.find((tool) => tool.id === id))
     .filter((tool): tool is NodeToolDefinition => Boolean(tool));
   const availableTools = tools.filter((tool) => !pinnedSet.has(tool.id));
 
   function toggle(toolId: string) {
+    const tool = tools.find((item) => item.id === toolId);
     const next: CanvasToolbarCustomization = {
       ...customization,
       pinned: {
@@ -117,6 +126,14 @@ export function CanvasToolbarCustomizeDialog({ open, onClose, customization, ini
         [scope]: pinnedSet.has(toolId)
           ? pinned.filter((id) => id !== toolId)
           : [...pinned, toolId],
+      },
+      hidden: {
+        ...customization.hidden,
+        [scope]: tool?.autoPin
+          ? pinnedSet.has(toolId)
+            ? (hidden.includes(toolId) ? hidden : [...hidden, toolId])
+            : hidden.filter((id) => id !== toolId)
+          : hidden,
       },
     };
     void writeCustomization(next);
@@ -154,6 +171,10 @@ export function CanvasToolbarCustomizeDialog({ open, onClose, customization, ini
             pinned: {
               ...customization.pinned,
               [scope]: defaultCanvasToolbarCustomization().pinned[scope],
+            },
+            hidden: {
+              ...customization.hidden,
+              [scope]: [],
             },
           })}
         >

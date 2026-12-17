@@ -119,6 +119,38 @@ test('纯工具条插件按素材类型挂载，停用后移除且不生成节�
   creativePlugins.records = [];
 });
 
+test('创作工具条入口注册到节点工具条，停用后移除', async () => {
+  const { creativePlugins, syncCreativeToolbarTools } = await env.load('store/creativePluginStore');
+  const { nodeToolbarTools } = await env.load('utils/canvasNodeToolbar');
+  const id = 'plugin:shotloom.layers:creative-toolbar-0';
+  creativePlugins.records = [{ enabled: true, digest: 'layers-digest', manifest: {
+    id: 'shotloom.layers', version: '2.0.0', schema: 1, entries: {}, contributes: {
+      toolbar: [
+        { target: 'image', title: 'AI 拆图层', entry: 'panel.html', icon: 'layers.svg', shortcut: 'Mod+Alt+L' },
+        { target: 'canvas', title: '顶栏工具', entry: 'top.html' },
+      ],
+    },
+  } }];
+  try {
+    syncCreativeToolbarTools();
+    const tool = nodeToolbarTools('image').find(item => item.id === id);
+    assert.ok(tool);
+    assert.equal(tool.label, 'AI 拆图层');
+    assert.equal(tool.interaction, 'opens_panel');
+    assert.equal(tool.panelKey, 'toolbar:layers-digest:0');
+    assert.equal(tool.iconUrl, 'shotloom-plugin://layers-digest/layers.svg');
+    assert.equal(tool.shortcut, 'Mod+Alt+L');
+    assert.equal(tool.autoPin, true);
+    assert.equal(nodeToolbarTools('image').some(item => item.id === 'plugin:shotloom.layers:creative-toolbar-1'), false);
+    creativePlugins.records[0].enabled = false;
+    syncCreativeToolbarTools();
+    assert.equal(nodeToolbarTools('image').some(item => item.id === id), false);
+  } finally {
+    creativePlugins.records = [];
+    syncCreativeToolbarTools();
+  }
+});
+
 test('创作节点接收多图并将合成图登记为关联素材', async context => {
   const { desktopApi } = await env.load('services/desktopApi');
   const directory = await mkdtemp(join(tmpdir(), 'shotloom-layers-'));

@@ -74,6 +74,8 @@ const nextRevision = await sdk.project.save({ ...state, selected: inputs[0]?.id 
 
 参考 `creative-plugins/color/manifest.json`，纯工具条插件可设置 `entries: {}`，在 `contributes.toolbar` 声明 `target`（image、video、audio）、`title`、`entry` 和可选 `icon`，资源路径相对插件包根目录。使用 `sdk: 1` 时入口可导入 `./sdk.js`。`sdk.assets.inputs()` 返回当前本地素材的 `bytes`、`mime` 和名称，不提供本地路径。`sdk.ui.theme` 提供主题，`sdk.assets.publish()` 可输出 PNG 到新节点，`sdk.ui.close()` 关闭面板。
 
+节点的插件工具条入口默认显示，并与内置工具一样出现在「编辑工具栏」中，可收起、重新添加和调整顺序；收起后仍可从节点工具条的「更多」菜单打开。
+
 `target: "canvas"` 在画布顶部显示入口。`surface` 可选 `modal`（默认）、`left`、`right` 或 `workspace`，分别打开弹窗、左右抽屉或全屏面板。顶部工具读取当前选中的本地素材，无素材时返回空数组。切换所选节点或停用插件会关闭面板。
 
 ## 通用 SDK 扩展

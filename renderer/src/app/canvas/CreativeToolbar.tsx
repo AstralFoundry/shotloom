@@ -14,7 +14,19 @@ import { useWorkbenchSurfaceRoot } from '../layout/workbenchSurface';
 import { IconSymbol } from '../components/IconSymbol';
 import type { WorkflowNodeActions } from './WorkflowCanvas';
 
-type Props = { nodeId: string; scope: string; path: string; actions: WorkflowNodeActions; showLabels: boolean; menuKey?: string; onClose?: () => void };
+type Props = {
+  nodeId: string;
+  scope: string;
+  path: string;
+  actions: WorkflowNodeActions;
+  showLabels: boolean;
+  menuKey?: string;
+  onClose?: () => void;
+  /** 面板宿主模式：按钮由节点工具条统一排序渲染。 */
+  renderButtons?: boolean;
+  activeKey?: string;
+  onActiveChange?: (key: string) => void;
+};
 
 export function CanvasCreativeToolbar({ actions }: Pick<Props, 'actions'>) {
   useSyncExternalStore(subscribeDomain, getDomainRevision, getDomainRevision);
@@ -32,11 +44,17 @@ export function CanvasCreativeToolbar({ actions }: Pick<Props, 'actions'>) {
   </div>;
 }
 
-export function CreativeToolbar({ nodeId, scope, path, actions, showLabels, menuKey, onClose }: Props) {
+export function CreativeToolbar({ nodeId, scope, path, actions, showLabels, menuKey, onClose, renderButtons = true, activeKey, onActiveChange }: Props) {
   useSyncExternalStore(subscribeDomain, getDomainRevision, getDomainRevision);
   const location = menuKey ? 'contextMenu' : 'toolbar';
   const tools = creativeToolbar(scope, location);
-  const [active, setActive] = useState(menuKey ?? '');
+  const [localActive, setLocalActive] = useState(menuKey ?? '');
+  const controlled = activeKey !== undefined && onActiveChange !== undefined;
+  const active = menuKey ?? (controlled ? activeKey : localActive);
+  const setActive = (key: string) => {
+    if (controlled) onActiveChange(key);
+    else setLocalActive(key);
+  };
   const panel = tools.find(tool => tool.key === active);
   const surface = useWorkbenchSurfaceRoot();
   const port = useRef<MessagePort | null>(null);
@@ -132,7 +150,7 @@ export function CreativeToolbar({ nodeId, scope, path, actions, showLabels, menu
     className="nodrag nowheel" style={{ display: 'block', border: 0, width: '100%', height: side ? '100%' : fullscreen ? 'calc(100dvh - 86px)' : 'min(60vh, 480px)' }}
     src={`shotloom-plugin://${panel.plugin.digest}/${panel.entry}`} onLoad={event => connect(event.currentTarget)} />;
   return <>
-    {!menuKey && tools.map(tool => <button key={tool.key} type="button" title={tool.shortcut ? `${tool.title} · ${tool.shortcut}` : tool.title} aria-label={tool.title}
+    {renderButtons && !menuKey && tools.map(tool => <button key={tool.key} type="button" title={tool.shortcut ? `${tool.title} · ${tool.shortcut}` : tool.title} aria-label={tool.title}
       onPointerDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); setActive(tool.key); }}>
       {tool.icon ? <img alt="" width={16} height={16} src={`shotloom-plugin://${tool.plugin.digest}/${tool.icon}`} />
         : <IconSymbol name="blocks" />}

@@ -33,6 +33,13 @@ export interface NodeToolDefinition {
   label: string;
   icon: IconName;
   interaction: NodeToolInteraction;
+  /** 创作工具的面板认领键；有它就由工具条宿主打开对应插件面板。 */
+  panelKey?: string;
+  /** 创作工具自带的插件图标；没有时退回 icon。 */
+  iconUrl?: string;
+  shortcut?: string;
+  /** 默认出现在工具条上，但用户可以在「编辑工具栏」里隐藏。 */
+  autoPin?: boolean;
 }
 
 /** 收藏入口参与图片与视频排布；文本操作也参与排布。 */
@@ -71,9 +78,37 @@ export const NODE_TOOLBAR_TOOLS: Record<NodeToolbarScope, NodeToolDefinition[]> 
 };
 
 let pluginTools: Partial<Record<NodeToolbarScope, NodeToolDefinition[]>> = {};
-export function setPluginToolbarTools(tools: Partial<Record<NodeToolbarScope, NodeToolDefinition[]>>) { pluginTools = tools; }
+let creativeTools: Partial<Record<NodeToolbarScope, NodeToolDefinition[]>> = {};
+let pluginToolbarRevision = 0;
+const pluginToolbarListeners = new Set<() => void>();
+
+function notifyPluginToolbar() {
+  pluginToolbarRevision += 1;
+  for (const listener of pluginToolbarListeners) listener();
+}
+
+export function setPluginToolbarTools(tools: Partial<Record<NodeToolbarScope, NodeToolDefinition[]>>) {
+  pluginTools = tools;
+  notifyPluginToolbar();
+}
+
+/** 模型插件与创作工具注册的入口都归这份契约管，但各自更新，互不覆盖。 */
+export function setCreativeToolbarTools(tools: Partial<Record<NodeToolbarScope, NodeToolDefinition[]>>) {
+  creativeTools = tools;
+  notifyPluginToolbar();
+}
+
+export function subscribePluginToolbarTools(listener: () => void) {
+  pluginToolbarListeners.add(listener);
+  return () => { pluginToolbarListeners.delete(listener); };
+}
+
+export function getPluginToolbarRevision() {
+  return pluginToolbarRevision;
+}
+
 export function nodeToolbarTools(scope: NodeToolbarScope): NodeToolDefinition[] {
-  return [...NODE_TOOLBAR_TOOLS[scope], ...(pluginTools[scope] || [])];
+  return [...NODE_TOOLBAR_TOOLS[scope], ...(pluginTools[scope] || []), ...(creativeTools[scope] || [])];
 }
 
 export const NODE_TOOLBAR_DEFAULT_PINNED: Record<NodeToolbarScope, string[]> = {
@@ -89,6 +124,8 @@ export interface CanvasToolbarCustomization {
   layoutVersion: number;
   showLabels: boolean;
   pinned: Record<NodeToolbarScope, string[]>;
+  /** 自动出现的插件工具被用户明确收起后记在这里；常规工具靠移出 pinned 即可隐藏。 */
+  hidden: Record<NodeToolbarScope, string[]>;
 }
 
 const SCOPES = Object.keys(NODE_TOOLBAR_TOOLS) as NodeToolbarScope[];
@@ -119,6 +156,12 @@ export function defaultCanvasToolbarCustomization(): CanvasToolbarCustomization 
       video: [...NODE_TOOLBAR_DEFAULT_PINNED.video],
       audio: [...NODE_TOOLBAR_DEFAULT_PINNED.audio],
     },
+    hidden: {
+      text: [],
+      image: [],
+      video: [],
+      audio: [],
+    },
   };
 }
 
@@ -126,9 +169,9 @@ export function defaultCanvasToolbarCustomization(): CanvasToolbarCustomization 
  * 只保留该作用域真实存在的 id 并按首次出现去重。
  * 注册表删掉一个工具之后，磁盘上的旧排布不是错误，它只是不再出现，所以不该报错也不该清空其余项。
  */
-function normalizePinned(scope: NodeToolbarScope, value: unknown) {
+function normalizeToolIds(scope: NodeToolbarScope, value: unknown, fallback: string[]) {
   const known = new Set(nodeToolbarToolIds(scope));
-  if (!Array.isArray(value)) return [...NODE_TOOLBAR_DEFAULT_PINNED[scope]];
+  if (!Array.isArray(value)) return [...fallback];
   const picked: string[] = [];
   for (const item of value) {
     const id = typeof item === "string" ? item : "";
@@ -136,6 +179,14 @@ function normalizePinned(scope: NodeToolbarScope, value: unknown) {
     picked.push(id);
   }
   return picked;
+}
+
+function normalizePinned(scope: NodeToolbarScope, value: unknown) {
+  return normalizeToolIds(scope, value, NODE_TOOLBAR_DEFAULT_PINNED[scope]);
+}
+
+function normalizeHidden(scope: NodeToolbarScope, value: unknown) {
+  return normalizeToolIds(scope, value, []);
 }
 
 export function normalizeCanvasToolbarCustomization(
@@ -154,6 +205,9 @@ export function normalizeCanvasToolbarCustomization(
   const pinned = source.pinned && typeof source.pinned === "object"
     ? (source.pinned as Record<string, any>)
     : {};
+  const hidden = source.hidden && typeof source.hidden === "object"
+    ? (source.hidden as Record<string, any>)
+    : {};
   return {
     layoutVersion: CANVAS_TOOLBAR_LAYOUT_VERSION,
     showLabels: source.showLabels === true,
@@ -163,7 +217,27 @@ export function normalizeCanvasToolbarCustomization(
       video: normalizePinned("video", pinned.video),
       audio: normalizePinned("audio", pinned.audio),
     },
+    hidden: {
+      text: normalizeHidden("text", hidden.text),
+      image: normalizeHidden("image", hidden.image),
+      video: normalizeHidden("video", hidden.video),
+      audio: normalizeHidden("audio", hidden.audio),
+    },
   };
+}
+
+/** 实际渲染的已显示顺序：用户排布在前，自动出现的插件工具追加在后，但可被明确收起。 */
+export function nodeToolbarEffectivePinnedIds(
+  scope: NodeToolbarScope,
+  customization: CanvasToolbarCustomization,
+) {
+  const pinned = customization.pinned[scope] || [];
+  const hidden = new Set(customization.hidden[scope] || []);
+  const pinnedSet = new Set(pinned);
+  const automatic = nodeToolbarTools(scope)
+    .filter((tool) => tool.autoPin && !hidden.has(tool.id) && !pinnedSet.has(tool.id))
+    .map((tool) => tool.id);
+  return [...pinned, ...automatic];
 }
 
 /** ⋮ 更多的溢出项：注册表全量去掉已钉住的，顺序始终来自注册表而不是用户。 */

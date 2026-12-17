@@ -394,3 +394,70 @@ test('文本工具栏排布可持久化，旧设置自动补默认文本工具',
   assert.deepEqual(nodeToolbarOverflowIds('text', custom.pinned.text), ['collect-asset', 'mention-node']);
   assert.deepEqual(normalizeCanvasToolbarCustomization({ pinned: { text: [] } }).pinned.text, []);
 });
+
+test('插件工具条入口默认可见，可在编辑工具栏收起并保留更多入口', () => {
+  const creativeStore = readSource('renderer/src/store/creativePluginStore.ts');
+  const {
+    setCreativeToolbarTools,
+    nodeToolbarTools,
+    nodeToolbarEffectivePinnedIds,
+    defaultCanvasToolbarCustomization,
+    normalizeCanvasToolbarCustomization,
+    nodeToolbarOverflowIds,
+  } = toolbarContract;
+  const id = 'plugin:shotloom.layers:creative-toolbar-0';
+  const panelKey = 'toolbar:layers-digest:0';
+  try {
+    setCreativeToolbarTools({
+      image: [{
+        id,
+        label: 'AI 拆图层',
+        icon: 'blocks',
+        interaction: 'opens_panel',
+        panelKey,
+        iconUrl: 'shotloom-plugin://layers-digest/layers.svg',
+        shortcut: 'Mod+Alt+L',
+        autoPin: true,
+      }],
+    });
+    const fresh = defaultCanvasToolbarCustomization();
+    const tool = nodeToolbarTools('image').find((item) => item.id === id);
+    assert.ok(tool);
+    assert.equal(tool.panelKey, panelKey);
+    assert.equal(tool.iconUrl, 'shotloom-plugin://layers-digest/layers.svg');
+
+    // 默认排在内置工具之后；用户明确排布时保留用户顺序，只追加未排布项。
+    assert.equal(nodeToolbarEffectivePinnedIds('image', fresh).at(-1), id);
+    const customized = normalizeCanvasToolbarCustomization({
+      ...fresh,
+      pinned: { ...fresh.pinned, image: ['crop'] },
+    });
+    assert.deepEqual(nodeToolbarEffectivePinnedIds('image', customized), ['crop', id]);
+
+    // 收起后不再出现在工具条，但仍是可添加项，并能从 ⋮ 更多找回。
+    const hidden = normalizeCanvasToolbarCustomization({
+      ...fresh,
+      hidden: { ...fresh.hidden, image: [id, id, 'ghost-tool'] },
+    });
+    assert.deepEqual(hidden.hidden.image, [id]);
+    const hiddenPinned = nodeToolbarEffectivePinnedIds('image', hidden);
+    assert.equal(hiddenPinned.includes(id), false);
+    assert.equal(nodeToolbarOverflowIds('image', hiddenPinned).includes(id), true);
+
+    // 插件列表进入工具条注册表，而不是由节点工具条自己再抄一份清单。
+    assert.equal((creativeStore.match(/syncCreativeToolbarTools\(loaded\)/g) || []).length, 2);
+    assert.match(toolbar, /nodeToolbarEffectivePinnedIds\(scope, customization\)/);
+    assert.match(toolbar, /useSyncExternalStore\(subscribePluginToolbarTools, getPluginToolbarRevision, getPluginToolbarRevision\)/);
+    assert.match(toolbar, /tool\.panelKey/);
+    assert.match(toolbar, /tool\.iconUrl/);
+    assert.match(toolbar, /renderButtons=\{false\} activeKey=\{creativePanelKey\} onActiveChange=\{setCreativePanelKey\}/);
+    assert.match(customizeDialog, /nodeToolbarEffectivePinnedIds\(scope, customization\)/);
+    assert.match(customizeDialog, /tool\.iconUrl/);
+    assert.match(customizeDialog, /tool\?\.autoPin/);
+    assert.match(styles, /\.canvas-node-selection-toolbar \.canvas-plugin-tool-icon/);
+    assert.match(styles, /\.canvas-node-toolbar-menu > button \.canvas-plugin-tool-icon/);
+    assert.match(styles, /\.canvas-toolbar-tile > \.canvas-plugin-tool-icon/);
+  } finally {
+    setCreativeToolbarTools({});
+  }
+});

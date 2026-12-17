@@ -34,6 +34,30 @@ export const creativePlugins = reactive({
 let subscribed = false;
 let revision = 0;
 
+/** 把已启用创作工具的工具栏入口注册到节点工具条，让它们和内置工具一起被管理。 */
+export function syncCreativeToolbarTools(records: CreativePlugin[] = creativePlugins.records) {
+  const tools: Partial<Record<NodeToolbarScope, NodeToolDefinition[]>> = {};
+  for (const plugin of records) {
+    if (!plugin.enabled) continue;
+    (plugin.manifest.contributes?.toolbar ?? []).forEach((tool, index) => {
+      if (tool.target !== 'image' && tool.target !== 'video' && tool.target !== 'audio') return;
+      const scope: NodeToolbarScope = tool.target;
+      const definitions = tools[scope] ?? (tools[scope] = []);
+      definitions.push({
+        id: `plugin:${plugin.manifest.id}:creative-toolbar-${index}`,
+        label: tool.title,
+        icon: 'blocks',
+        interaction: 'opens_panel',
+        panelKey: `toolbar:${plugin.digest}:${index}`,
+        ...(tool.icon ? { iconUrl: `shotloom-plugin://${plugin.digest}/${tool.icon}` } : {}),
+        ...(tool.shortcut ? { shortcut: tool.shortcut } : {}),
+        autoPin: true,
+      });
+    });
+  }
+  setCreativeToolbarTools(tools);
+}
+
 async function withAgentTools(records: CreativePlugin[]): Promise<CreativePlugin[]> {
   return Promise.all(records.map(async record => {
     const path = record.manifest?.entries?.agentTools;
@@ -64,7 +88,10 @@ export async function loadCreativePlugins() {
     const records = await api.manage('list');
     if (request === revision && Array.isArray(records)) {
       const loaded = await withAgentTools(records);
-      if (request === revision) creativePlugins.records = loaded;
+      if (request === revision) {
+        creativePlugins.records = loaded;
+        syncCreativeToolbarTools(loaded);
+      }
     }
   } catch (error) {
     if (request === revision) creativePlugins.error = String(error);
@@ -86,7 +113,9 @@ export async function manageCreativePlugin(operation: Operation, id?: string) {
     }
     if (Array.isArray(result)) {
       revision++;
-      creativePlugins.records = await withAgentTools(result);
+      const loaded = await withAgentTools(result);
+      creativePlugins.records = loaded;
+      syncCreativeToolbarTools(loaded);
       creativePlugins.ready = true;
     }
   } catch (error) {
@@ -103,6 +132,7 @@ export function creativeEntry(id: string, entry: string) {
 }
 
 import { hasCanvasBindings, hasNativeEntries, isCreativeBinding, manifestProvidesBinding, type CreativeBinding } from '../../../shared/creativeBindings';
+import { setCreativeToolbarTools, type NodeToolDefinition, type NodeToolbarScope } from '../utils/canvasNodeToolbar';
 
 /** The plugin record that declares it supplies a runtime for a built-in canvas node type. */
 export function creativeBindingPlugin(type: CreativeBinding) {
