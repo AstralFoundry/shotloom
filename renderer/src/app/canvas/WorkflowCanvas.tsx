@@ -96,6 +96,12 @@ export interface WorkflowNodeData extends Record<string, unknown> {
   canvasHeight?: number;
   canvasSectionId?: string | null;
   canvasSectionAutoLayout?: boolean;
+  creativeTask?: {
+    taskId: string;
+    label: string;
+    status: 'running' | 'failed';
+    error?: string;
+  };
   archived?: boolean;
   status?: string;
   selected?: boolean;
@@ -140,8 +146,11 @@ export type CreativeLayerMedia = {
 export interface WorkflowNodeActions {
   publishCreativeGroup?: (id: string, title: string, items: Array<{
     data: string; kind: 'audio' | 'video' | 'image'; name: string; mime: string;
-  }>, check: () => void) => Promise<{ sectionId: string; nodeIds: string[] }>;
-  publishCreativeLayers?: (id: string, title: string, layers: CreativeLayerMedia[], check: () => void) => Promise<{ sectionId: string; nodeIds: string[] }>;
+  }>, check: () => void, options?: { sectionId?: string | undefined }) => Promise<{ sectionId: string; nodeIds: string[] }>;
+  beginCreativeSection?: (id: string, input: {
+    taskId: string; title: string; label?: string; focus?: boolean;
+  }) => string;
+  publishCreativeLayers?: (id: string, title: string, layers: CreativeLayerMedia[], check: () => void, options?: { sectionId?: string | undefined }) => Promise<{ sectionId: string; nodeIds: string[] }>;
   selectSectionContents?: (id: string) => void;
   arrangeSection?: (id: string) => void;
   createClipNode: (id: string) => void | Promise<void>;

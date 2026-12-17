@@ -23,13 +23,14 @@ function validateMedia(data: unknown) {
   return { data, kind, name: `output-${crypto.randomUUID()}.${extension}`, mime: header[1] };
 }
 
-export async function publishCreativeGroup(actions: WorkflowNodeActions, nodeId: string, payload: Record<string, unknown>, check: () => void) {
+export async function publishCreativeGroup(actions: WorkflowNodeActions, nodeId: string, payload: Record<string, unknown>, check: () => void,
+  options?: { sectionId?: string | undefined }) {
   const { title, items } = payload;
   if (typeof title !== 'string' || !title.trim() || !Array.isArray(items) || !items.length || !actions.publishCreativeGroup)
     throw new Error('Expected a group title and media array');
   const media = Array.from(items, validateMedia);
   if (media.reduce((total, item) => total + item.data.length, 0) > 128 * 1024 ** 2) throw new Error('Group exceeds 96 MiB');
-  return actions.publishCreativeGroup(nodeId, title.trim(), media, check);
+  return actions.publishCreativeGroup(nodeId, title.trim(), media, check, options);
 }
 
 const layerMetadataKeys = ['name', 'description', 'zIndex', 'bbox', 'bounds', 'normalizedBounds', 'width', 'height', 'editUnit', 'kind', 'modelId'] as const;
@@ -50,7 +51,8 @@ function layerMetadata(value: unknown) {
   return metadata;
 }
 
-export async function publishCreativeLayers(actions: WorkflowNodeActions, nodeId: string, payload: Record<string, unknown>, check: () => void) {
+export async function publishCreativeLayers(actions: WorkflowNodeActions, nodeId: string, payload: Record<string, unknown>, check: () => void,
+  options?: { sectionId?: string | undefined }) {
   const { title, layers } = payload;
   if (typeof title !== 'string' || !title.trim() || !Array.isArray(layers) || !layers.length || !actions.publishCreativeLayers)
     throw new Error('Expected a layer title and media array');
@@ -69,7 +71,7 @@ export async function publishCreativeLayers(actions: WorkflowNodeActions, nodeId
     };
   }).sort((first, second) => first.zIndex - second.zIndex);
   if (media.reduce((total, item) => total + item.data.length, 0) > 128 * 1024 ** 2) throw new Error('Group exceeds 96 MiB');
-  return actions.publishCreativeLayers(nodeId, title.trim(), media, check);
+  return actions.publishCreativeLayers(nodeId, title.trim(), media, check, options);
 }
 
 export async function publishCreativeMedia(actions: WorkflowNodeActions, nodeId: string, data: unknown) {

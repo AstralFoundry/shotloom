@@ -31,7 +31,7 @@ type Props = {
 export function CanvasCreativeToolbar({ actions }: Pick<Props, 'actions'>) {
   useSyncExternalStore(subscribeDomain, getDomainRevision, getDomainRevision);
   useEffect(() => {
-    if (creativePlugins.ready && creativePlugins.records.some(plugin => plugin.enabled && plugin.manifest.entries.task)) {
+    if (creativePlugins.ready) {
       void restoreCreativeTasks(actions).catch(error => actions.notify(`读取后台任务失败：${String(error)}`));
     }
   }, [store.project, store.projectDir, creativePlugins.ready, creativePlugins.records]);

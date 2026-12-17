@@ -63,6 +63,13 @@ export function CanvasSectionNode({ node, selected, dragging, actions }: {
       })} />
     <div className={`canvas-section${selected ? ' is-selected' : ''}${dragging ? ' is-dragging' : ''}`} data-drop-state={feedback}>
       <div className="canvas-section-surface" title={t('canvas.section.moveHint')} />
+      {node.creativeTask && (
+        <div className="canvas-layer-task-status" role="status">
+          {node.creativeTask.status === 'running' && <Spin size="large" />}
+          <strong>{node.creativeTask.label}</strong>
+          {node.creativeTask.status === 'failed' && node.creativeTask.error && <span>{node.creativeTask.error}</span>}
+        </div>
+      )}
       {typeof node.layerTaskId === 'string' && <LayerTaskStatus taskId={node.layerTaskId} sectionId={node.id} />}
       <span className="canvas-section-drop-hint" role="status" aria-live="polite">
         {feedback === 'joined' && <IconSymbol name="check" />}{hint}

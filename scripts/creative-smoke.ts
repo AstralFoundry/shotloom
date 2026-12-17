@@ -325,7 +325,9 @@ async function run() {
     const input = window.layersSmokeInput;
     if (!input) throw new Error('Layers AI panel did not start a task');
     if (input.layer?.key !== 'plugin:smoke:layers' || input.layer?.connectionId !== 'conn-smoke' ||
-        !input.source?.bytes || input.plannerModel !== undefined) throw new Error('Layers AI panel sent unexpected input');
+        !input.source?.bytes || input.plannerModel !== undefined ||
+        input.section?.title !== 'AI 拆图层 · smoke.png' || input.section?.label !== 'AI 正在拆分')
+      throw new Error('Layers AI panel sent unexpected input');
     document.querySelector('#layers-ai-panel')?.remove();
   })()`);
   await contents.executeJavaScript(`new Promise((resolve, reject) => {

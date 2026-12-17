@@ -77,6 +77,63 @@ test('图层组按层级落盘并保留 imageLayer 元数据，失败不创建�
   assert.equal(owner.edges.filter(edge => edge.source === 'source' && edge.data?.derivation === 'image-layer').length, 2);
 });
 
+test('AI 拆图层任务启动时先创建加载分区，完成后在同一分区内落位图层', async context => {
+  const { desktopApi } = await env.load('services/desktopApi');
+  const { nodeActions } = await env.load('app/adapters/canvasAdapter');
+  const { publishCreativeLayers } = await env.load('app/canvas/creativeMedia');
+  const { store } = await env.load('store/projectStore');
+  const { createProject } = await env.load('store/projectNormalization');
+  store.project = createProject('Layer loading group');
+  const owner = store.project;
+  owner.nodes.push({ id: 'source', type: 'imageGeneration', x: 100, y: 40 });
+  const image = 'data:image/png;base64,iVBORw0KGgo=';
+  const payload = () => ({ title: 'AI 拆图层 · source', layers: [
+    { dataUrl: image, name: 'top', zIndex: 2 },
+    { dataUrl: image, name: 'bottom', zIndex: 1 },
+  ] });
+  const begin = () => nodeActions.beginCreativeSection('source', {
+    taskId: 'task-layer', title: 'AI 拆图层 · source', label: 'AI 正在拆分', focus: false,
+  });
+  const sectionId = begin();
+  const section = owner.nodes.find(node => node.id === sectionId);
+  assert.equal(section.type, 'canvasSection');
+  assert.equal(section.title, 'AI 拆图层 · source');
+  assert.equal(section.x, 100 + 360 + 96);
+  assert.equal(section.y, 40);
+  assert.equal(section.canvasWidth, 900);
+  assert.equal(section.canvasHeight, 420);
+  assert.equal(section.canvasSectionAutoLayout, true);
+  assert.deepEqual(section.creativeTask, { taskId: 'task-layer', label: 'AI 正在拆分', status: 'running' });
+  assert.equal(begin(), sectionId);
+  assert.equal(owner.nodes.filter(node => node.type === 'canvasSection').length, 1);
+  section.creativeTask = { taskId: 'task-layer', label: 'AI 拆分失败', status: 'failed', error: '中断' };
+  assert.equal(begin(), sectionId);
+  assert.deepEqual(section.creativeTask, { taskId: 'task-layer', label: 'AI 正在拆分', status: 'running' });
+
+  let writes = 0;
+  let fail = true;
+  context.mock.method(desktopApi.file, 'saveDataUrlToProject', async (_, name) => {
+    writes++;
+    if (fail && writes === 2) throw new Error('disk full');
+    return { filePath: `/tmp/${name}`, name };
+  });
+  await assert.rejects(publishCreativeLayers(nodeActions, 'source', payload(), () => {}, { sectionId }), /disk full/);
+  assert.equal(owner.nodes.filter(node => node.type === 'canvasSection').length, 1);
+  assert.equal(owner.materials.length, 0);
+  assert.deepEqual(section.creativeTask, { taskId: 'task-layer', label: 'AI 正在拆分', status: 'running' });
+
+  fail = false;
+  const result = await publishCreativeLayers(nodeActions, 'source', payload(), () => {}, { sectionId });
+  assert.equal(result.sectionId, sectionId);
+  assert.equal(owner.nodes.filter(node => node.type === 'canvasSection').length, 1);
+  assert.equal(section.creativeTask, undefined);
+  assert.equal(section.title, 'AI 拆图层 · source');
+  assert.equal(result.nodeIds.length, 2);
+  assert.ok(result.nodeIds.every(id => owner.nodes.find(node => node.id === id).canvasSectionId === sectionId));
+  assert.equal(owner.materials.length, 2);
+  assert.equal(owner.edges.filter(edge => edge.source === 'source' && edge.data?.derivation === 'image-layer').length, 2);
+});
+
 test('第三方插件多节点独立注册，停用后不允许继续创建', async () => {
   const { creativePlugins, creativeNodePlugins } = await env.load('store/creativePluginStore');
   const { canvasController } = await env.load('app/adapters/canvasAdapter');

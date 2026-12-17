@@ -627,7 +627,35 @@ export const canvasController: WorkflowCanvasController = {
 };
 
 export const nodeActions: WorkflowNodeActions = {
-  async publishCreativeGroup(id, title, items, check) {
+  beginCreativeSection(id, input) {
+    const project = store.project;
+    const source = project.nodes.find((item: WorkflowNodeData) => item.id === id);
+    const existing = project.nodes.find((node: WorkflowNodeData) =>
+      node.type === 'canvasSection' && !node.archived && node.creativeTask?.taskId === input.taskId);
+    if (existing) {
+      const label = input.label || existing.creativeTask?.label || '任务运行中';
+      if (existing.creativeTask?.status !== 'running' || existing.creativeTask.label !== label) {
+        Object.assign(existing, { creativeTask: { taskId: input.taskId, label, status: 'running' } });
+        touchProject();
+      }
+      if (input.focus !== false) window.setTimeout(() => {
+        if (store.project === project) focusCanvasNodes([existing.id]);
+      }, CANVAS_SETTLE_MS + 80);
+      return existing.id;
+    }
+    recordCanvasHistory(input.title);
+    const section = addNode('canvasSection', { select: false });
+    Object.assign(section, { title: input.title, canvasSectionAutoLayout: true,
+      x: source ? Number(source.x) + Number(source.canvasWidth || 360) + 96 : 120,
+      y: Number(source?.y || 0), canvasWidth: 900, canvasHeight: 420,
+      creativeTask: { taskId: input.taskId, label: input.label || '任务运行中', status: 'running' } });
+    touchProject();
+    if (input.focus !== false) window.setTimeout(() => {
+      if (store.project === project) focusCanvasNodes([section.id]);
+    }, CANVAS_SETTLE_MS + 80);
+    return section.id;
+  },
+  async publishCreativeGroup(id, title, items, check, options) {
     const project = store.project;
     const directory = store.projectDir;
     const source = project.nodes.find((item: WorkflowNodeData) => item.id === id);
@@ -646,10 +674,17 @@ export const nodeActions: WorkflowNodeActions = {
     }
     verify();
     recordCanvasHistory(title);
-    const section = addNode('canvasSection', { select: false });
-    Object.assign(section, { title, canvasSectionAutoLayout: true,
-      x: source ? Number(source.x) + Number(source.canvasWidth || 360) + 96 : 120,
-      y: Number(source?.y || 0), canvasWidth: 900, canvasHeight: 420 });
+    const targetGroupSection = options?.sectionId ? project.nodes.find((item: WorkflowNodeData) =>
+      item.id === options.sectionId && item.type === 'canvasSection' && !item.archived) : undefined;
+    const section = targetGroupSection ?? addNode('canvasSection', { select: false });
+    if (targetGroupSection) {
+      delete targetGroupSection.creativeTask;
+      Object.assign(targetGroupSection, { title });
+    } else {
+      Object.assign(section, { title, canvasSectionAutoLayout: true,
+        x: source ? Number(source.x) + Number(source.canvasWidth || 360) + 96 : 120,
+        y: Number(source?.y || 0), canvasWidth: 900, canvasHeight: 420 });
+    }
     const members = saved.map(file => {
       const nodeType = `${file.resourceType}Generation`;
       const output = addNode(nodeType, { select: false });
@@ -670,7 +705,7 @@ export const nodeActions: WorkflowNodeActions = {
     touchProject();
     return { sectionId: section.id, nodeIds: members.map(member => member.id) };
   },
-  async publishCreativeLayers(id, title, layers, check) {
+  async publishCreativeLayers(id, title, layers, check, options) {
     const project = store.project;
     const directory = store.projectDir;
     const source = project.nodes.find((item: WorkflowNodeData) => item.id === id);
@@ -691,10 +726,17 @@ export const nodeActions: WorkflowNodeActions = {
     }
     verify();
     recordCanvasHistory(title);
-    const section = addNode('canvasSection', { select: false });
-    Object.assign(section, { title, canvasSectionAutoLayout: true,
-      x: source ? Number(source.x) + Number(source.canvasWidth || 360) + 96 : 120,
-      y: Number(source?.y || 0), canvasWidth: 900, canvasHeight: 420 });
+    const targetLayerSection = options?.sectionId ? project.nodes.find((item: WorkflowNodeData) =>
+      item.id === options.sectionId && item.type === 'canvasSection' && !item.archived) : undefined;
+    const section = targetLayerSection ?? addNode('canvasSection', { select: false });
+    if (targetLayerSection) {
+      delete targetLayerSection.creativeTask;
+      Object.assign(targetLayerSection, { title });
+    } else {
+      Object.assign(section, { title, canvasSectionAutoLayout: true,
+        x: source ? Number(source.x) + Number(source.canvasWidth || 360) + 96 : 120,
+        y: Number(source?.y || 0), canvasWidth: 900, canvasHeight: 420 });
+    }
     const members = saved.map((file, index) => {
       const nodeType = 'imageGeneration';
       const output = addNode(nodeType, { select: false });
