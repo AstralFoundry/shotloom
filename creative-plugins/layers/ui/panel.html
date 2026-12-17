@@ -17,6 +17,7 @@ body{margin:0;height:100vh;display:grid;grid-template-columns:minmax(0,1fr) 320p
 .preview span{color:#858991;font-size:12px;text-align:center;overflow-wrap:anywhere}
 form{display:grid;align-content:start;gap:16px;min-width:0}
 label{display:grid;gap:8px;font-size:13px;font-weight:600;color:#383b41}
+label small{font-size:12px;font-weight:400;line-height:1.45;color:#777b82}
 select,textarea{width:100%;border:1px solid #d9dbdf;border-radius:10px;font-family:inherit;font-size:14px;font-weight:400;line-height:1.45;color:#252629;background-color:#fff;min-width:0;transition:border-color .15s,box-shadow .15s}
 select{height:40px;padding:0 38px 0 12px;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' stroke='%23666a72' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:12px 12px}
 select:disabled{color:#9599a1;border-color:#e3e4e7;background-color:#fdfdfd;cursor:not-allowed}
@@ -41,9 +42,9 @@ footer{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end
   <span id="meta" role="status" hidden></span>
 </section>
 <form>
-  <label>规划模型<select id="planner"></select></label>
-  <label>拆层方式<select id="engine"></select></label>
-  <label>拆分要求<textarea id="prompt" placeholder="例如：保留完整背景，拆出人物和文字"></textarea></label>
+  <label>规划模型<small>使用具备视觉能力的文本模型识别原图并输出图层计划。</small><select id="planner"></select></label>
+  <label>拆层方式<small>原生拆层模型一次生成全部图层；回退图像模型按图层逐个生成。</small><select id="engine"></select></label>
+  <label>拆分要求<small>留空自动拆分；也可以描述必须保留或拆出的内容。</small><textarea id="prompt" placeholder="例如：保留完整背景，把画面中的人物和文字分别拆成独立图层；不要移动或缩放内容。"></textarea></label>
 </form>
 <footer>
   <span id="hint" role="status" aria-live="polite">正在检查可用模型…</span>
