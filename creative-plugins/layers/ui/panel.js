@@ -36,9 +36,16 @@ function optionList(entries) {
   return entries.map((entry, index) => new Option(entry.label, String(index)));
 }
 
+function layerLabel(layer, layers) {
+  const provider = layer.pluginName || layer.modelName || layer.title;
+  const shared = layers.filter(candidate => (candidate.pluginName || candidate.modelName || candidate.title) === provider).length > 1;
+  return shared && layer.modelName && layer.modelName !== provider ? `${provider} · ${layer.modelName}` : provider;
+}
+
 function loadEngines(models) {
+  const layers = models.layers || [];
   engines = [
-    ...(models.layers || []).map(layer => ({ type: 'layer', layer, label: [layer.modelName, layer.pluginName].filter(Boolean).join(' · ') || layer.title })),
+    ...layers.map(layer => ({ type: 'layer', layer, label: layerLabel(layer, layers) })),
     ...(models.images || []).map(model => ({ type: 'image', model, label: `回退生图 · ${model.name}` })),
   ];
   engineSelect.replaceChildren(...optionList(engines));
