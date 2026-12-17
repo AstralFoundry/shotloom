@@ -6,6 +6,9 @@ export type PendingTask = {
   input: unknown;
   attempts: number;
   created: number;
+  sourceIds?: string[];
+  modelReplayGuard?: true;
+  modelStarted?: true;
 };
 
 let database: Promise<IDBDatabase> | undefined;

@@ -11,6 +11,7 @@ export interface CreativePlugin {
     version: string;
     name: string;
     schema: number;
+    api?: 1 | 2;
     permissions: string[];
     canvasNodeTypes?: string[];
     workspaceBridge?: WorkspaceBridgeProtocol;

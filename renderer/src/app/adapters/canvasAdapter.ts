@@ -632,10 +632,12 @@ export const nodeActions: WorkflowNodeActions = {
     const source = project.nodes.find((item: WorkflowNodeData) => item.id === id);
     const existing = project.nodes.find((node: WorkflowNodeData) =>
       node.type === 'canvasSection' && !node.archived && node.creativeTask?.taskId === input.taskId);
+    const failure = input.failureLabel ? { failureLabel: input.failureLabel } : {};
     if (existing) {
       const label = input.label || existing.creativeTask?.label || '任务运行中';
-      if (existing.creativeTask?.status !== 'running' || existing.creativeTask.label !== label) {
-        Object.assign(existing, { creativeTask: { taskId: input.taskId, label, status: 'running' } });
+      if (existing.creativeTask?.status !== 'running' || existing.creativeTask.label !== label
+        || existing.creativeTask.failureLabel !== input.failureLabel) {
+        Object.assign(existing, { creativeTask: { ...failure, taskId: input.taskId, label, status: 'running' } });
         touchProject();
       }
       if (input.focus !== false) window.setTimeout(() => {
@@ -648,7 +650,7 @@ export const nodeActions: WorkflowNodeActions = {
     Object.assign(section, { title: input.title, canvasSectionAutoLayout: true,
       x: source ? Number(source.x) + Number(source.canvasWidth || 360) + 96 : 120,
       y: Number(source?.y || 0), canvasWidth: 900, canvasHeight: 420,
-      creativeTask: { taskId: input.taskId, label: input.label || '任务运行中', status: 'running' } });
+      creativeTask: { ...failure, taskId: input.taskId, label: input.label || '任务运行中', status: 'running' } });
     touchProject();
     if (input.focus !== false) window.setTimeout(() => {
       if (store.project === project) focusCanvasNodes([section.id]);

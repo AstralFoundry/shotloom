@@ -26,6 +26,7 @@
     "creative:pack": "node scripts/creative-pack.mjs",
     "plugins:npm": "node scripts/plugins-npm.mjs",
     "creative:new": "node scripts/creative-new.mjs",
+    "creative:kit": "node scripts/creative-kit.mjs",
     "creative:local": "node scripts/creative-dev.mjs --single",
     "creative:watch": "node scripts/creative-watch.mjs",
     "creative:catalog": "node scripts/creative-catalog.mjs",

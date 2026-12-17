@@ -86,10 +86,11 @@ function CreativeFrame({ node, actions, inputRevision, pluginId, workspace, setE
       const owner = project.nodes.find((item: { id: string }) => item.id === node.id);
       const data = owner?.creative as DocumentState | undefined;
       if (!frame.current?.isConnected || port.current !== port1 || store.project !== project || owner?.archived ||
-        data?.id !== pluginId || (data.nodeType ?? '') !== nodeType || resolveEntry() !== entry || (permission && !manifest.permissions.includes(permission))) {
+        data?.id !== pluginId || (data.nodeType ?? '') !== nodeType || resolveEntry() !== entry) {
         throw new Error('Plugin session unavailable');
       }
       if (data.schema !== manifest.schema) throw new Error('Incompatible project schema');
+      if (permission && !manifest.permissions.includes(permission)) throw new Error(`Missing plugin permission: ${permission}`);
       return data;
     }
     const capabilities = createCreativeHostSession({
@@ -149,9 +150,12 @@ function CreativeFrame({ node, actions, inputRevision, pluginId, workspace, setE
     }
     port1.onmessage = async ({ data }) => {
       try { port1.postMessage({ id: data.id, result: await handle(data.method, data.payload) }); }
-      catch (error) { port1.postMessage({ id: data?.id, error: String(error) }); }
+      catch (error) { port1.postMessage({ id: data?.id, ...creativeError(error) }); }
     };
-    target.postMessage({ type: 'shotloom:connect', api: 1, nodeType,
+    target.postMessage({ type: 'shotloom:connect', api: manifest.api ?? 1, nodeType,
+      capabilities: creativeSessionCapabilities(manifest, workspace ? 'workspace' : 'node', {
+        section: Boolean(actions.beginCreativeSection), nativeExport: true,
+      }),
       surface: workspace ? 'workspace' : 'node', canExpand: !workspace && Boolean(manifest.entries.workspace) },
       `shotloom-plugin://${digest}`, [port2]);
   }
@@ -159,3 +163,4 @@ function CreativeFrame({ node, actions, inputRevision, pluginId, workspace, setE
     style={{ border: 0, width: '100%', height: '100%', borderRadius: 'var(--canvas-node-radius)' }}
     src={entry} onLoad={connect} />;
 }
+import { creativeError, creativeSessionCapabilities } from '../../../../shared/creativeCapabilities';

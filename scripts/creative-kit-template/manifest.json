@@ -1,0 +1,17 @@
+{
+  "id": "example.contact-sheet",
+  "name": "素材联系表",
+  "version": "1.0.0",
+  "api": 2,
+  "sdk": 1,
+  "schema": 1,
+  "permissions": ["assets.read", "assets.create"],
+  "capabilities": {
+    "required": ["assets.selection", "tasks.start", "tasks.receipt"],
+    "optional": ["tasks.section"]
+  },
+  "entries": { "task": "index.html" },
+  "contributes": {
+    "toolbar": [{ "target": "canvas", "title": "素材联系表", "entry": "index.html" }]
+  }
+}

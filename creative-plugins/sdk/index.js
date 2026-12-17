@@ -83,39 +83,57 @@ export function renderForm(root, fields, change = () => {}) {
 }
 
 export function connect() {
-  return new Promise(resolve => {
+  return new Promise((resolve, reject) => {
+    const connectTimeout = setTimeout(() => {
+      window.removeEventListener('message', receive);
+      reject(Object.assign(new Error('Open this page inside a compatible Shotloom App'), { code: 'SESSION_UNAVAILABLE' }));
+    }, 10000);
     function receive(event) {
-      if (event.source !== window.parent || event.data?.type !== 'shotloom:connect' || event.data.api !== 1) return;
+      if (event.source !== window.parent || event.data?.type !== 'shotloom:connect' || ![1, 2].includes(event.data.api)) return;
       if (event.origin !== 'shotloom://app' && !/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(event.origin)) return;
       const port = event.ports[0];
       if (!port) return;
+      clearTimeout(connectTimeout);
       window.removeEventListener('message', receive);
+      const offered = new Set(event.data.capabilities ?? []);
+      const capabilities = { has: name => offered.has(name), list: () => [...offered] };
       const pending = new Map();
+      const changes = new Set();
       port.onmessage = ({ data }) => {
+        if (data.event === 'inputs') return changes.forEach(listener => listener());
         const request = pending.get(data.id);
         if (!request) return;
         pending.delete(data.id);
-        if (data.error) request.reject(new Error(data.error));
+        clearTimeout(request.timeout);
+        if (request.receipt) port.postMessage({ method: 'task.receiptAck', receiptId: data.id });
+        if (data.error) request.reject(Object.assign(new Error(data.error), { code: data.code ?? 'OPERATION_FAILED' }));
         else request.resolve(data.result);
       };
-      function call(method, payload = {}) {
+      function call(method, payload = {}, receipt = false) {
         return new Promise((accept, reject) => {
           const id = crypto.randomUUID();
           port.postMessage({ id, method, payload });
-          pending.set(id, { resolve: accept, reject });
+          const timeout = setTimeout(() => {
+            pending.delete(id);
+            reject(Object.assign(new Error(`No reply from Shotloom: ${method}`), { code: 'REQUEST_TIMEOUT' }));
+          }, 30 * 60_000);
+          pending.set(id, { resolve: accept, reject, timeout, receipt });
         });
       }
       if (event.data.task) {
+        const complete = (method, payload) => capabilities.has('tasks.receipt')
+          ? call(method, payload, true) : port.postMessage({ method, ...payload });
         return resolve({
+          capabilities,
           task: {
             ...event.data.task,
             progress: value => port.postMessage({ method: 'progress', value }),
-            complete: async media => port.postMessage({ method: 'complete', dataUrl: await mediaUrl(media) }),
-            completeGroup: async (title, media) => port.postMessage({
-              method: 'completeGroup', title, items: await Promise.all(media.map(mediaUrl)),
+            complete: async media => complete('complete', { dataUrl: await mediaUrl(media) }),
+            completeGroup: async (title, media) => complete('completeGroup', {
+              title, items: await Promise.all(media.map(mediaUrl)),
             }),
-            completeLayers: async (title, layers) => port.postMessage({
-              method: 'completeLayers', title, layers: await Promise.all(layers.map(layerMedia)),
+            completeLayers: async (title, layers) => complete('completeLayers', {
+              title, layers: await Promise.all(layers.map(layerMedia)),
             }),
             fail: error => port.postMessage({ method: 'fail', error: String(error) }),
           },
@@ -125,21 +143,14 @@ export function connect() {
             set: (key, value) => call('storage.set', { key, value }),
             delete: key => call('storage.delete', { key }),
           },
-          assets: { inputs: () => call('assets.inputs'), publishLayers: async (title, layers) => call('assets.publishLayers', {
+          assets: { inputs: () => call('assets.inputs'), selection: () => call('assets.selection'),
+            publishLayers: async (title, layers) => call('assets.publishLayers', {
             title, layers: await Promise.all(layers.map(layerMedia)),
           }) },
         });
       }
-      const changes = new Set();
-      port.onmessage = ({ data }) => {
-        if (data.event === 'inputs') return changes.forEach(listener => listener());
-        const request = pending.get(data.id);
-        if (!request) return;
-        pending.delete(data.id);
-        if (data.error) request.reject(new Error(data.error));
-        else request.resolve(data.result);
-      };
       resolve({
+        capabilities,
         ui: {
           theme: event.data.theme ?? {}, form: renderForm, surface: event.data.surface ?? 'panel',
           nodeType: event.data.nodeType, canExpand: event.data.canExpand === true,
@@ -174,6 +185,7 @@ export function connect() {
         },
         assets: {
           inputs: () => call('assets.inputs'),
+          selection: () => call('assets.selection'),
           publish: async media => call('assets.publish', { image: await mediaUrl(media) }),
           publishGroup: async (title, media) => call('assets.publishGroup', {
             title, items: await Promise.all(media.map(mediaUrl)),

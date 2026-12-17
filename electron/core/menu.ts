@@ -72,7 +72,10 @@ function template(t: (key: string) => string): MenuItemConstructorOptions[] {
         { role: 'selectAll', label: t('native.menu.selectAll') },
       ],
     },
-    { label: t('native.menu.view'), submenu: [{ role: 'togglefullscreen', label: t('native.menu.fullscreen') }] },
+    { label: t('native.menu.view'), submenu: [
+      { role: 'togglefullscreen', label: t('native.menu.fullscreen') },
+      ...(process.env.SHOTLOOM_PLUGIN_DEBUG === '1' ? [{ role: 'toggleDevTools' as const }] : []),
+    ] },
     {
       label: t('native.menu.window'),
       submenu: [

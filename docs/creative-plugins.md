@@ -24,6 +24,22 @@ npm run dev
 
 ## 隔离开发与调试
 
+### 不克隆宿主源码
+
+插件维护者运行 `npm run creative:kit`，在 `dist/creative-kit` 执行 `npm pack`，把生成的 SDK `.tgz` 交给作者（或发布到 npm）。作者仅需 Node.js 24 和该 SDK，在独立目录中运行：
+
+```sh
+npm init -y
+npm install --save-dev /path/to/shotloom-plugin-sdk-1.1.0.tgz
+npm exec -- shotloom-plugin init studio.contact-sheet
+npm exec -- shotloom-plugin check studio.contact-sheet/manifest.json
+npm exec -- shotloom-plugin pack studio.contact-sheet/manifest.json
+```
+
+`check` 使用与宿主相同的包校验，并检查 SDK 是否认识所有必需能力。`pack` 注入 SDK，输出 `.slc`，不要在 `ui/` 手工放入 `sdk.js`。模板随附类型声明。把 `.slc` 导入「插件中心 → 创作工具 → 从文件安装」。调试正式版时，从终端以 `SHOTLOOM_PLUGIN_DEBUG=1` 启动 App 可在「视图」菜单开启开发者工具；选择插件 frame 查看控制台。此开关不放宽插件沙箱。
+
+### 仓库开发模式
+
 在已完成开发环境准备的仓库执行 `npm run creative:watch -- creative-plugins/my-tool`。该命令启动独立开发窗口，插件与工程数据位于 `tmp/creative-dev/watch-*`。仅对可信本地代码使用，开发预览自动加载插件，不弹安装确认。修改插件目录或 SDK 后自动重建并刷新注册表，无需升级版本。节点会重新挂载，工具面板需要重新打开。构建失败时保留上次成功的包。终端输出包摘要和错误；在开发者工具选择 `shotloom-plugin://` 对应的 frame 查看插件日志。
 
 若 `connect()` 一直等待，请确认页面通过宿主加载而不是直接打开 HTML。自测脚手架运行 `node --test tests/creative-scaffold.test.mjs`。
@@ -79,6 +95,26 @@ const nextRevision = await sdk.project.save({ ...state, selected: inputs[0]?.id 
 `target: "canvas"` 在画布顶部显示入口。`surface` 可选 `modal`（默认）、`left`、`right` 或 `workspace`，分别打开弹窗、左右抽屉或全屏面板；弹窗可在贡献上声明可选 `width`、`height`（像素）调整尺寸。顶部工具读取当前选中的本地素材，无素材时返回空数组。切换所选节点或停用插件会关闭面板。
 
 ## 通用 SDK 扩展
+
+### 能力协商
+
+```json
+{
+  "api": 2,
+  "capabilities": {
+    "required": ["tasks.start", "tasks.receipt"],
+    "optional": ["tasks.section"]
+  }
+}
+```
+
+`api: 2` 用于强依赖新契约的包：不识别 API 2 的宿主不会安装它；支持 API 2 的宿主会在安装前检查必需能力、对应权限和任务入口。只想使用可选能力的插件可保留 `api: 1`。声明本身不会授权；使用前检查 `sdk.capabilities.has(name)`，用 `list()` 查看当前会话实际开放的能力（旧宿主返回空列表）。节点、面板、任务页的能力范围见 `shared/creativeCapabilities.ts`；可用的模型和连接仍应通过 `sdk.models.list()` 查询。SDK 调用失败时 `error.code` 可用于区分 `PERMISSION_DENIED`、`UNSUPPORTED`、`SESSION_UNAVAILABLE`、`OPERATION_FAILED`、`REQUEST_TIMEOUT`。
+
+### 多选素材与结果回执
+
+画布顶部工具可用 `assets.selection()` 读取用户多选的本地媒体，不接受插件传入任意节点 ID。由顶部入口启动的任务使用提交时捕获的授权节点集合；读取时跳过已删除或丢失引用的素材，不跟随之后的用户选择。`assets.inputs()` 保持原先上下文行为。
+
+任务上下文支持 `tasks.receipt` 时，`await task.complete*()` 成功返回 `{ taskId, output?, group? }`，意味着媒体已保存且节点已在当前工程注册；失败则会抛错。旧宿主仍使用发送即返回的旧协议，不应将其视为成功回执。单个媒体结果也能回填到任务占位分组。`section.failureLabel` 可定制失败标题，宿主默认使用「任务失败」。
 
 节点或面板可以调用 `await sdk.assets.publishGroup('结果', [imageBlob, audioBlob])`，回执包含 `sectionId` 和 `nodeIds`。后台任务使用 `await task.completeGroup('结果', items)`，通过 `sdk.tasks.list()` 的 `group` 获取回执。整组数据 URL 合计上限 128 MiB。全部文件保存后才创建画布分组；写入失败时，已经写入磁盘的文件可能仍保留。
 
@@ -142,7 +178,7 @@ try {
 
 关闭面板不影响运行。切换工程、移除源节点、停用或更换插件会终止运行中的任务。每个窗口最多同时处理 8 个任务，运行超时 30 分钟，结束记录留存 5 分钟。
 
-运行中的任务输入保存在本机 IndexedDB，不要传入密钥。关闭窗口或崩溃后，重新打开相同目录和 ID 的工程画布，且相同摘要的插件已启用时，宿主以原 `task.id` 和输入重新执行任务，进度从零开始。`task.attempt` 首次为 0，最多自动恢复 3 次。插件应按任务 ID 去重，不要重放付费等不可逆操作。记录超过 7 天后在下次扫描时清理。取消、失败或进入保存阶段会移除记录；保存中断不会自动重试，以免重复创建素材。
+运行中的任务输入保存在本机 IndexedDB，不要传入密钥。关闭窗口或崩溃后，重新打开相同目录和 ID 的工程画布，且相同摘要的插件已启用时，宿主以原 `task.id` 和输入重新执行可重试的任务，进度从零开始。`task.attempt` 首次为 0，最多自动恢复 3 次。在后台任务中的模型调用发出前，宿主先持久化阻止自动重放的标记；如果该任务中断，保留失败提示并要求用户确认后手动重跑，不假定上游没收到请求。它不会查询或接管原来的远端任务。插件仍需为其它不可逆操作自行去重。记录超过 7 天后在下次扫描时清理。取消、失败或进入保存阶段会移除记录；保存中断不会自动重试，以免重复创建素材。
 
 ### 工作区桥接协议
 
@@ -198,6 +234,12 @@ try {
 模板通过 `$控件名.属性` 引用宿主绑定，不执行脚本。新增宿主操作仍需扩展适配器。普通新插件使用上述 SDK 和独立 HTML 入口，无需接入原生布局。
 
 ## 独立发布
+
+独立发布指**不重新构建或升级兼容的 App，就能安装或更新插件**，不代表插件能给旧 App 添加宿主接口。构建时注入的 `sdk.js` 是客户端，不会替旧 App 实现消息处理。插件界面、提示词、流程编排和结果处理应随插件包更新；授权素材读写、模型调用和画布任务等宿主能力通过公开 SDK 使用。
+
+以图层工作台为例：AI 拆层需要宿主支持 `models.*` 和 `task.completeLayers()`；任务启动时显示画布占位分组还需要宿主支持任务输入中的 `section`。仓库的 `v1.0.0` 标签不包含前两项接口，不能作为新版 AI 拆层的兼容基线。不要仅凭清单里的 `api: 1` 或 `sdk: 1` 判断功能兼容；最低版本应以实际包含必要接口的桌面发行包为准。
+
+独立更新验收：固定一个受支持的正式版 App，不重编译宿主，只导入新版 `.slc`，从图片工具栏启动拆层并核对任务结束后的画布结果。仅通过 `creative:watch` 或当前分支的冒烟测试，不能证明已经安装的旧版 App 可用。
 
 清单可通过 `"shotloom": ">=0.9.2 <1.0.0"` 声明宿主版本范围。安装、启动恢复与回退都会检查该范围。不兼容的更新不会覆盖当前版本；启动时如当前包不兼容，会尝试读取兼容的上一版。未声明范围的旧插件按原有 API 版本规则处理。
 

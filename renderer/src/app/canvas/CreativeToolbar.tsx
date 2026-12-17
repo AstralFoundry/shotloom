@@ -2,7 +2,6 @@ import { Drawer, Modal } from 'antd';
 import { publishCreativeMedia, publishCreativeGroup, publishCreativeLayers } from './creativeMedia';
 import { creativeTask, restoreCreativeTasks } from './creativeTasks';
 import { registerCreativeShortcuts } from './creativeShortcuts';
-import { nodeToolbarScope } from '../../utils/canvasNodeToolbar';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { creativePlugins, creativeToolbar } from '../../store/creativePluginStore';
 import { subscribeDomain, getDomainRevision } from '../../store/domainReactivity';
@@ -89,8 +88,9 @@ export function CreativeToolbar({ nodeId, scope, path, actions, showLabels, menu
       const node = project.nodes.find((item: { id: string }) => item.id === nodeId);
       if (!frame.isConnected || port.current !== port1 || project !== store.project || ((!node || node.archived) && (scope !== 'canvas' || nodeId)) ||
         (scope === 'canvas' && (store.selectedNodeId || '') !== nodeId) ||
-        localMediaPath(selectedNodeMedia(node)) !== path || (permission && !plugin.manifest.permissions.includes(permission)) ||
+        localMediaPath(selectedNodeMedia(node)) !== path ||
         !creativeToolbar(scope, location).some(tool => tool.key === key)) throw new Error('Plugin session unavailable');
+      if (permission && !plugin.manifest.permissions.includes(permission)) throw new Error(`Missing plugin permission: ${permission}`);
       return node;
     };
     const capabilities = createCreativeHostSession({
@@ -107,20 +107,15 @@ export function CreativeToolbar({ nodeId, scope, path, actions, showLabels, menu
           port1.postMessage({ id: data.id, result: await capabilities.invoke(data.method, data.payload ?? {}) });
         } else if (data.method.startsWith('tasks.')) {
           current('assets.create');
-          port1.postMessage({ id: data.id, result: await creativeTask(plugin, actions, nodeId, data.method, data.payload) });
-        } else if (data.method === 'assets.inputs') {
-          if (scope === 'canvas' && !path) {
-            port1.postMessage({ id: data.id, result: [] });
-            return;
-          }
-          current('assets.read');
-          const bytes = await desktopApi.file.readArrayBuffer(path);
-          const node = current('assets.read');
-          const media = selectedNodeMedia(node);
-          const mime = String(media?.mimeType || media?.type || '');
-          const type = nodeToolbarScope(node.type) ?? scope;
-          port1.postMessage({ id: data.id, result: [{ id: nodeId, type, bytes,
-            mime: mime.startsWith(`${type}/`) ? mime : '', name: String(node.title || type) }] }, [bytes]);
+          const sources = scope === 'canvas' && plugin.manifest.permissions.includes('assets.read')
+            ? creativeSelection(project, nodeId) : undefined;
+          port1.postMessage({ id: data.id, result: await creativeTask(plugin, actions, nodeId, data.method, data.payload, undefined, sources) });
+        } else if (data.method === 'assets.inputs' || (scope === 'canvas' && data.method === 'assets.selection')) {
+          if (!plugin.manifest.permissions.includes('assets.read')) throw new Error('Missing plugin permission: assets.read');
+          current();
+          const ids = data.method === 'assets.selection' ? creativeSelection(project, nodeId) : [nodeId];
+          const result = await readCreativeInputs(project, ids, () => current());
+          port1.postMessage({ id: data.id, result }, result.map(input => input.bytes));
         } else if (data.method === 'assets.publishGroup') {
           current('assets.create');
           const result = await publishCreativeGroup(actions, nodeId, data.payload, () => current('assets.create'));
@@ -135,10 +130,13 @@ export function CreativeToolbar({ nodeId, scope, path, actions, showLabels, menu
           port1.postMessage({ id: data.id, result });
         } else if (data.method === 'ui.close') setActive('');
         else throw new Error('Unsupported toolbar operation');
-      } catch (error) { port1.postMessage({ id: data?.id, error: String(error) }); }
+      } catch (error) { port1.postMessage({ id: data?.id, ...creativeError(error) }); }
     };
     const style = getComputedStyle(frame);
-    frame.contentWindow.postMessage({ type: 'shotloom:connect', api: 1, theme: {
+    frame.contentWindow.postMessage({ type: 'shotloom:connect', api: plugin.manifest.api ?? 1,
+      capabilities: creativeSessionCapabilities(plugin.manifest, 'panel', {
+        section: Boolean(actions.beginCreativeSection), nativeExport: desktopApi.platform !== 'browser', selection: scope === 'canvas',
+      }), theme: {
       surface: style.getPropertyValue('--surface'), text: style.color, font: style.fontFamily,
       line: style.getPropertyValue('--line-solid'), radius: style.getPropertyValue('--canvas-node-radius'),
     } }, `shotloom-plugin://${plugin.digest}`, [port2]);
@@ -168,3 +166,5 @@ export function CreativeToolbar({ nodeId, scope, path, actions, showLabels, menu
           title={panel.title} getContainer={surface || false} onCancel={() => setActive('')}>{content}</Modal>)}
   </>;
 }
+import { creativeError, creativeSessionCapabilities } from '../../../../shared/creativeCapabilities';
+import { creativeSelection, readCreativeInputs } from './creativeInputs';

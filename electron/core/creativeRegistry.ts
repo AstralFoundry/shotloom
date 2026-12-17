@@ -1,8 +1,9 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { installedCreative, stageCreative } from './creativeArchive';
+import { installedCreative, stageCreative } from './creativeArchive.ts';
 import { satisfies } from 'semver';
+import { missingCreativeCapabilities } from '../../shared/creativeCapabilities.ts';
 
 type Index = Awaited<ReturnType<typeof installedCreative>>;
 type Version = { directory: string; index: Index };
@@ -32,12 +33,14 @@ export class CreativeRegistry {
     this.hostVersion = hostVersion;
   }
 
-  private assertCompatible(index: Index) {
-    const range = index.manifest.shotloom;
+  assertCompatible({ manifest }: Pick<Index, 'manifest'>) {
+    const missing = missingCreativeCapabilities(manifest);
+    if (missing.length) throw new Error(`${manifest.id} requires unavailable capabilities: ${missing.join(', ')}`);
+    const range = manifest.shotloom;
     if (range === undefined) return;
     if (!this.hostVersion || typeof range !== 'string' || !range.trim() ||
       !satisfies(this.hostVersion, range.replaceAll(',', ' '), { includePrerelease: true })) {
-      throw new Error(`${index.manifest.id} requires Shotloom ${range}; current: ${this.hostVersion ?? 'unknown'}`);
+      throw new Error(`${manifest.id} requires Shotloom ${range}; current: ${this.hostVersion ?? 'unknown'}`);
     }
   }
 

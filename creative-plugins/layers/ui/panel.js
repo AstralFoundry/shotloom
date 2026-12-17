@@ -96,7 +96,10 @@ start.onclick = async () => {
   try {
     await sdk.tasks.start({
       source,
-      section: { title: `AI 拆图层 · ${String(source.name || '图层').slice(0, 40)}`, label: 'AI 正在拆分' },
+      section: {
+        title: `AI 拆图层 · ${String(source.name || '图层').slice(0, 40)}`,
+        label: 'AI 正在拆分', failureLabel: 'AI 拆分失败',
+      },
       ...(engine.type === 'image' && planner ? { plannerModel: planner.id } : {}),
       prompt: prompt.value.trim(),
       ...(engine.type === 'layer'

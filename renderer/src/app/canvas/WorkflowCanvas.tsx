@@ -97,6 +97,7 @@ export interface WorkflowNodeData extends Record<string, unknown> {
   canvasSectionId?: string | null;
   canvasSectionAutoLayout?: boolean;
   creativeTask?: {
+    failureLabel?: string;
     taskId: string;
     label: string;
     status: 'running' | 'failed';
@@ -148,6 +149,7 @@ export interface WorkflowNodeActions {
     data: string; kind: 'audio' | 'video' | 'image'; name: string; mime: string;
   }>, check: () => void, options?: { sectionId?: string | undefined }) => Promise<{ sectionId: string; nodeIds: string[] }>;
   beginCreativeSection?: (id: string, input: {
+    failureLabel?: string;
     taskId: string; title: string; label?: string; focus?: boolean;
   }) => string;
   publishCreativeLayers?: (id: string, title: string, layers: CreativeLayerMedia[], check: () => void, options?: { sectionId?: string | undefined }) => Promise<{ sectionId: string; nodeIds: string[] }>;

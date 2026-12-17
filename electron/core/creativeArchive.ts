@@ -14,9 +14,10 @@ export interface CreativeManifest {
   id: string;
   name: string;
   version: string;
-  api: 1;
+  api: 1 | 2;
   schema: number;
   permissions: string[];
+  capabilities?: { required?: string[]; optional?: string[] };
   canvasNodeTypes?: string[];
   workspaceBridge?: WorkspaceBridgeProtocol;
   entries: Record<string, string>;
@@ -34,13 +35,25 @@ const permissions = new Set(['assets.read', 'assets.create', 'project.storage', 
 
 function validate(index: Index) {
   const { manifest, files } = index;
-  if (!manifest || manifest.api !== 1 || !Number.isSafeInteger(manifest.schema) || manifest.schema < 1
+  if (!manifest || (manifest.api !== 1 && manifest.api !== 2) || !Number.isSafeInteger(manifest.schema) || manifest.schema < 1
     || typeof manifest.name !== 'string' || !manifest.name.trim()
     || typeof manifest.id !== 'string' || !/^[a-z][a-z0-9-]{0,63}\.[a-z][a-z0-9-]{0,63}$/.test(manifest.id)
     || typeof manifest.version !== 'string' || !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(manifest.version)
     || !Array.isArray(manifest.permissions) || manifest.permissions.some(value => !permissions.has(value))
     || !Array.isArray(files) || !files.length || files.length > 2048) throw new Error('Invalid creative plugin metadata');
   const names = new Set<string>();
+  if (manifest.capabilities !== undefined) {
+    const declaration = manifest.capabilities;
+    if (!declaration || typeof declaration !== 'object' || Array.isArray(declaration)
+      || Object.keys(declaration).some(key => key !== 'required' && key !== 'optional')
+      || [declaration.required, declaration.optional].some(list => list !== undefined &&
+        (!Array.isArray(list) || list.some(name => typeof name !== 'string' || !/^[a-z][a-zA-Z]*(\.[a-z][a-zA-Z]*)+$/.test(name))))) {
+      throw new Error('Invalid creative capability declaration');
+    }
+    const all = [...(declaration.required ?? []), ...(declaration.optional ?? [])];
+    if (new Set(all).size !== all.length) throw new Error('Duplicate creative capability declaration');
+    if (manifest.api === 1 && declaration.required?.length) throw new Error('Required capabilities need creative API 2');
+  }
   if (manifest.agent !== undefined) {
     const agent = manifest.agent;
     if (!agent?.tools || typeof agent.tools !== 'object' || Array.isArray(agent.tools)
@@ -98,7 +111,8 @@ function validate(index: Index) {
   return { expanded, packed };
 }
 
-export async function packCreative(root: string, manifest: CreativeManifest, target: string) {
+export async function packCreative(root: string, manifest: CreativeManifest, target: string,
+  checkManifest?: (manifest: CreativeManifest) => void) {
   if (manifest.entries?.agentTools !== undefined) {
     const catalog = await readFile(join(root, manifest.entries.agentTools), 'utf8').catch(() => undefined);
     if (catalog === undefined || !isCreativeAgentToolCatalog(JSON.parse(catalog))) throw new Error('Invalid Agent tool catalog');
@@ -122,6 +136,7 @@ export async function packCreative(root: string, manifest: CreativeManifest, tar
   }
   await visit('');
   const sizes = validate({ manifest, files });
+  checkManifest?.(manifest);
   const index = Buffer.from(JSON.stringify({ manifest, files }));
   if (index.length > mib) throw new Error('Index too large');
   const header = Buffer.alloc(headerSize);

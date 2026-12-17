@@ -93,6 +93,7 @@ export async function registerCreativePlugins(mimeType: (path: string) => string
           path = selection.filePaths[0];
         }
         const { manifest, digest, expanded } = await inspectCreative(path);
+        registry.assertCompatible({ manifest });
         if (downloaded && (release?.digest !== digest || release.version !== manifest.version)) throw new Error('Plugin catalog mismatch');
         if (id && manifest.id !== id) throw new Error(`Expected ${id}, selected ${manifest.id}`);
         installing.signal.throwIfAborted();
