@@ -10,6 +10,9 @@ function taskTimestamp(task: any) {
  */
 export function reconcileOrphanedNodeTaskState(node: any, tasks: any[] = []) {
   if (!node || !isActiveTaskStatus(node.status)) return false;
+  // AI 拆图层占位节点由插件任务驱动，任务不写 project.tasks；不能用普通任务的
+  // 清理逻辑把它在处理中的运行态改回 idle，否则会被误判为可再次提交。
+  if (node.creativeOutput?.taskId) return false;
   const nodeTasks = tasks.filter((task) => task?.nodeId === node.id);
   if (nodeTasks.some((task) => isActiveTaskStatus(task.status))) return false;
 

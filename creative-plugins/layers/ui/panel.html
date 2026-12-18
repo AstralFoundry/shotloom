@@ -43,7 +43,7 @@ footer{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end
 </section>
 <form>
   <label>规划模型<small>使用具备视觉能力的文本模型识别原图并输出图层计划。</small><select id="planner"></select></label>
-  <label>拆层方式<small>原生拆层模型一次生成全部图层；回退图像模型按图层逐个生成。</small><select id="engine"></select></label>
+  <label>拆层方式<small>先分析原图，再按规划拆层。原生模型一次输出全部图层；回退模式逐层处理。</small><select id="engine"></select></label>
   <label>拆分要求<small>留空自动拆分；也可以描述必须保留或拆出的内容。</small><textarea id="prompt" placeholder="例如：保留完整背景，把画面中的人物和文字分别拆成独立图层；不要移动或缩放内容。"></textarea></label>
 </form>
 <footer>

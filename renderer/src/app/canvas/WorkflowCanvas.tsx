@@ -96,6 +96,7 @@ export interface WorkflowNodeData extends Record<string, unknown> {
   canvasHeight?: number;
   canvasSectionId?: string | null;
   canvasSectionAutoLayout?: boolean;
+  creativeOutput?: { taskId: string; index: number; error?: string };
   creativeTask?: {
     failureLabel?: string;
     taskId: string;
@@ -143,6 +144,7 @@ export type CreativeLayerMedia = {
   description?: string;
   metadata?: Record<string, unknown>;
 };
+export type CreativeLayerPlacement = { sectionId?: string | undefined; taskId?: string; slot?: number; slots?: string[] };
 
 export interface WorkflowNodeActions {
   publishCreativeGroup?: (id: string, title: string, items: Array<{
@@ -152,7 +154,9 @@ export interface WorkflowNodeActions {
     failureLabel?: string;
     taskId: string; title: string; label?: string; focus?: boolean;
   }) => string;
-  publishCreativeLayers?: (id: string, title: string, layers: CreativeLayerMedia[], check: () => void, options?: { sectionId?: string | undefined }) => Promise<{ sectionId: string; nodeIds: string[] }>;
+  reserveCreativeImageOutputs?: (sectionId: string, taskId: string, titles: string[],
+    details?: { prompts?: string[]; model?: string }) => string[];
+  publishCreativeLayers?: (id: string, title: string, layers: CreativeLayerMedia[], check: () => void, options?: CreativeLayerPlacement) => Promise<{ sectionId: string; nodeIds: string[] }>;
   selectSectionContents?: (id: string) => void;
   arrangeSection?: (id: string) => void;
   createClipNode: (id: string) => void | Promise<void>;

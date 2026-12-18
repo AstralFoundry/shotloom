@@ -307,7 +307,8 @@ async function run() {
         channel.port1.postMessage({ id, result: 'layers-task-smoke' });
       }
     };
-    panel.onload = () => panel.contentWindow.postMessage({ type: 'shotloom:connect', api: 1 },
+    panel.onload = () => panel.contentWindow.postMessage({ type: 'shotloom:connect', api: 2,
+      capabilities: ['assets.inputs', 'models.read', 'tasks.start', 'tasks.section'] },
       '${layerOrigin}', [channel.port2]);
     panel.src = '${layerOrigin}/panel.html';
     document.body.append(panel);
@@ -325,8 +326,9 @@ async function run() {
     const input = window.layersSmokeInput;
     if (!input) throw new Error('Layers AI panel did not start a task');
     if (input.layer?.key !== 'plugin:smoke:layers' || input.layer?.connectionId !== 'conn-smoke' ||
-        !input.source?.bytes || input.plannerModel !== undefined ||
-        input.section?.title !== 'AI 拆图层 · smoke.png' || input.section?.label !== 'AI 正在拆分')
+        input.sourceId !== 'layers-smoke' || input.source !== undefined || input.plannerModel !== 'planner-smoke' ||
+        input.section?.title !== 'AI 拆图层 · smoke.png' || input.section?.label !== 'AI 正在拆分' ||
+        input.section?.failureLabel !== 'AI 拆分失败')
       throw new Error('Layers AI panel sent unexpected input');
     document.querySelector('#layers-ai-panel')?.remove();
   })()`);
@@ -339,7 +341,9 @@ async function run() {
     const timer = setTimeout(() => reject(new Error('Layers AI task timeout')), 12000);
     channel.port1.onmessage = ({ data }) => {
       const { id, method } = data;
-      if (method === 'storage.get') {
+      if (method === 'assets.inputs') {
+        channel.port1.postMessage({ id, result: [window.layersSmokeSource] });
+      } else if (method === 'storage.get') {
         channel.port1.postMessage({ id, result: window.layersSmokePlan || null });
       } else if (method === 'storage.set') {
         if (data.payload?.key === 'layer-plan') window.layersSmokePlan = data.payload.value;
@@ -363,7 +367,11 @@ async function run() {
         else brush.fillRect(8, 8, 16, 16);
         channel.port1.postMessage({ id, result: { files: [{ dataUrl: canvas.toDataURL('image/png'), mime: 'image/png', name: backgroundLayer ? 'background.png' : 'foreground.png' }] } });
       } else if (method === 'completeLayers') {
-        window.layersSmokeOutput = { title: data.title, layers: data.layers };
+        window.layersSmokeOutput = data.payload;
+        window.layersSmokeReceipt = id;
+        channel.port1.postMessage({ id, result: { taskId: 'layers-task-smoke',
+          group: { sectionId: 'original-section', nodeIds: ['background', 'foreground'] } } });
+      } else if (method === 'task.receiptAck' && data.receiptId === window.layersSmokeReceipt) {
         frame.remove();
         clearTimeout(timer);
         resolve(true);
@@ -372,9 +380,10 @@ async function run() {
         reject(new Error(data.error));
       }
     };
-    frame.onload = () => frame.contentWindow.postMessage({ type: 'shotloom:connect', api: 1,
-      task: { id: 'layers-task-smoke', input: { source: window.layersSmokeSource, plannerModel: 'planner-smoke',
-        imageModel: 'image-smoke', prompt: '拆出前景' } } }, '${layerOrigin}', [channel.port2]);
+    frame.onload = () => frame.contentWindow.postMessage({ type: 'shotloom:connect', api: 2,
+      capabilities: ['assets.inputs', 'models.invoke', 'project.storage', 'tasks.receipt'],
+      task: { id: 'layers-task-smoke', input: { ...window.layersSmokeInput, layer: undefined,
+        plannerModel: 'planner-smoke', imageModel: 'image-smoke', prompt: '拆出前景' } } }, '${layerOrigin}', [channel.port2]);
     frame.src = '${layerOrigin}/task.html';
     document.body.append(frame);
   })`);
@@ -401,7 +410,9 @@ async function run() {
     const timer = setTimeout(() => reject(new Error('Layers AI plan reuse timeout')), 12000);
     channel.port1.onmessage = ({ data }) => {
       const { id, method } = data;
-      if (method === 'storage.get') {
+      if (method === 'assets.inputs') {
+        channel.port1.postMessage({ id, result: [window.layersSmokeSource] });
+      } else if (method === 'storage.get') {
         channel.port1.postMessage({ id, result: window.layersSmokePlan || null });
       } else if (method === 'models.text') {
         window.layersSmokeTextCalls += 1;
@@ -417,7 +428,11 @@ async function run() {
         else brush.fillRect(8, 8, 16, 16);
         channel.port1.postMessage({ id, result: { files: [{ dataUrl: canvas.toDataURL('image/png'), mime: 'image/png' }] } });
       } else if (method === 'completeLayers') {
-        window.layersReuseOutput = { layers: data.layers };
+        window.layersReuseOutput = data.payload;
+        window.layersReuseReceipt = id;
+        channel.port1.postMessage({ id, result: { taskId: 'layers-task-smoke',
+          group: { sectionId: 'original-section', nodeIds: ['background', 'foreground'] } } });
+      } else if (method === 'task.receiptAck' && data.receiptId === window.layersReuseReceipt) {
         frame.remove();
         clearTimeout(timer);
         resolve(true);
@@ -426,9 +441,10 @@ async function run() {
         reject(new Error(data.error));
       }
     };
-    frame.onload = () => frame.contentWindow.postMessage({ type: 'shotloom:connect', api: 1,
-      task: { id: 'layers-task-smoke', input: { source: window.layersSmokeSource, plannerModel: 'planner-smoke',
-        imageModel: 'image-smoke', prompt: '拆出前景' } } }, '${layerOrigin}', [channel.port2]);
+    frame.onload = () => frame.contentWindow.postMessage({ type: 'shotloom:connect', api: 2,
+      capabilities: ['assets.inputs', 'models.invoke', 'project.storage', 'tasks.receipt'],
+      task: { id: 'layers-task-smoke', input: { ...window.layersSmokeInput, layer: undefined,
+        plannerModel: 'planner-smoke', imageModel: 'image-smoke', prompt: '拆出前景' } } }, '${layerOrigin}', [channel.port2]);
     frame.src = '${layerOrigin}/task.html';
     document.body.append(frame);
   })`);
@@ -456,9 +472,33 @@ async function run() {
       else brush.fillRect(8, 8, 16, 16);
       return canvas.toDataURL('image/png');
     };
+    let planned = false;
+    let reserved = false;
     channel.port1.onmessage = ({ data }) => {
       const { id, method } = data;
-      if (method === 'models.layerDecompose') {
+      if (method === 'assets.inputs') {
+        channel.port1.postMessage({ id, result: [window.layersSmokeSource] });
+      } else if (method === 'storage.get' || method === 'storage.set') {
+        channel.port1.postMessage({ id, result: null });
+      } else if (method === 'models.text') {
+        if (data.payload?.model !== 'planner-smoke') return reject(new Error('Unexpected native layer planner'));
+        planned = true;
+        channel.port1.postMessage({ id, result: { text: window.layersSmokePlan.text } });
+      } else if (method === 'task.reserveImageOutputs') {
+        if (!planned || data.payload?.titles?.join(',') !== '背景,前景')
+          return reject(new Error('Planned layer cards did not reserve in order'));
+        reserved = true;
+        channel.port1.postMessage({ id, result: { sectionId: 'original-section', nodeIds: ['background', 'foreground'] } });
+      } else if (method === 'models.layerDecompose') {
+        const [instruction, planJson, userRequest] = String(data.payload?.prompt ?? '').split('\\n');
+        const plan = JSON.parse(planJson || '[]');
+        if (!reserved || !instruction.includes('原图画幅') || userRequest !== '用户要求：拆出前景' ||
+          plan[0]?.kind !== 'background' || plan[1]?.generation?.prompt !== '红色方块' ||
+          plan[1]?.bbox?.join(',') !== '200,200,800,800') {
+          clearTimeout(timer);
+          reject(new Error('Native layer model did not receive the vision plan'));
+          return;
+        }
         channel.port1.postMessage({ id, result: { files: [
           { dataUrl: layerImage(true), mime: 'image/png', name: 'background.png',
             metadata: { layer: { name: '背景', zIndex: 0 } } },
@@ -466,7 +506,11 @@ async function run() {
             metadata: { layer: { name: '前景', zIndex: 1, bounds: [0, 0, 32, 32], width: 32, height: 32 } } },
         ] } });
       } else if (method === 'completeLayers') {
-        window.layersNativeOutput = { title: data.title, layers: data.layers };
+        window.layersNativeOutput = data.payload;
+        window.layersNativeReceipt = id;
+        channel.port1.postMessage({ id, result: { taskId: 'layers-native-smoke',
+          group: { sectionId: 'original-section', nodeIds: ['background', 'foreground'] } } });
+      } else if (method === 'task.receiptAck' && data.receiptId === window.layersNativeReceipt) {
         frame.remove();
         clearTimeout(timer);
         resolve(true);
@@ -475,10 +519,10 @@ async function run() {
         reject(new Error(data.error));
       }
     };
-    frame.onload = () => frame.contentWindow.postMessage({ type: 'shotloom:connect', api: 1,
-      task: { id: 'layers-native-smoke', input: { source: window.layersSmokeSource, prompt: '拆出前景',
-        layer: { key: 'plugin:smoke:layers', connectionId: 'conn-smoke', modelId: 'model-smoke',
-          modelName: 'Native Smoke', title: 'AI 拆图层' } } } }, '${layerOrigin}', [channel.port2]);
+    frame.onload = () => frame.contentWindow.postMessage({ type: 'shotloom:connect', api: 2,
+      capabilities: ['assets.inputs', 'models.invoke', 'project.storage', 'tasks.receipt', 'tasks.imageOutputs'],
+      task: { id: 'layers-native-smoke', input: { ...window.layersSmokeInput, prompt: '拆出前景' } } },
+      '${layerOrigin}', [channel.port2]);
     frame.src = '${layerOrigin}/task.html';
     document.body.append(frame);
   })`);

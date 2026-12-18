@@ -128,6 +128,13 @@ export function connect() {
           task: {
             ...event.data.task,
             progress: value => port.postMessage({ method: 'progress', value }),
+            report: message => port.postMessage({ method: 'report', message: String(message || '').slice(0, 120) }),
+            reserveImageOutputs: (titles, prompts) => call('task.reserveImageOutputs', {
+              titles, ...(Array.isArray(prompts) ? { prompts } : {}),
+            }),
+            writeLayer: async (index, layer) => call('task.writeLayer', { index, layer: await layerMedia(layer) }),
+            failImageOutput: (index, error) => call('task.failImageOutput', { index, error: String(error) }),
+            finishImageOutputs: () => call('task.finishImageOutputs', {}, true),
             complete: async media => complete('complete', { dataUrl: await mediaUrl(media) }),
             completeGroup: async (title, media) => complete('completeGroup', {
               title, items: await Promise.all(media.map(mediaUrl)),

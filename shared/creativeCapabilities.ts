@@ -12,6 +12,7 @@ export const creativeCapabilitySpecs = {
   'tasks.start': { permission: 'assets.create', surfaces: ['panel', 'node', 'workspace'], taskEntry: true },
   'tasks.section': { permission: 'assets.create', surfaces: ['panel', 'node', 'workspace'], taskEntry: true },
   'tasks.receipt': { permission: 'assets.create', surfaces: ['task'], taskEntry: true },
+  'tasks.imageOutputs': { permission: 'assets.create', surfaces: ['task'], taskEntry: true },
 } as const;
 
 export type CreativeCapability = keyof typeof creativeCapabilitySpecs;
@@ -32,6 +33,7 @@ export function missingCreativeCapabilities(manifest: Manifest) {
 
 export function creativeSessionCapabilities(manifest: Manifest, surface: Surface, options: {
   section?: boolean;
+  imageOutputs?: boolean;
   nativeExport?: boolean;
   selection?: boolean;
 } = {}) {
@@ -41,6 +43,7 @@ export function creativeSessionCapabilities(manifest: Manifest, surface: Surface
       && manifest.permissions.includes(spec.permission)
       && (!('taskEntry' in spec) || Boolean(manifest.entries.task))
       && (name !== 'tasks.section' || options.section === true)
+      && (name !== 'tasks.imageOutputs' || options.imageOutputs === true)
       && (name !== 'assets.selection' || options.selection === true)
       && (name !== 'native.export' || options.nativeExport === true);
   });

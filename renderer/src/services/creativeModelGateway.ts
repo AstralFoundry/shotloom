@@ -227,6 +227,7 @@ export function createCreativeModelGateway(nodeId: string, assertActive: () => v
       if (!input?.model) throw new Error('Planner model is required');
       return request(input.requestId, async signal => {
         assertActive();
+        console.info('[creative-gateway] text submit', input.model, input.requestId || '');
         const result = await runTextImageTask({ type: 'textGeneration', model: input.model, prompt,
           ...(input.parameters ? { parameters: input.parameters } : {}), nodeId, signal });
         const text = extractGeneratedText(result.result) || extractGeneratedText((result.result as AnyRecord)?.raw) || extractGeneratedText(result.raw);
@@ -249,6 +250,7 @@ export function createCreativeModelGateway(nodeId: string, assertActive: () => v
       if (!input?.key || !input?.connectionId) throw new Error('Layer capability and connection are required');
       return request(input.requestId, async signal => {
         assertActive();
+        console.info('[creative-gateway] layer submit', input.key, input.requestId || '');
         const registered = registeredCapabilities().find(entry => entry.key === input.key);
         if (!registered || registered.capability.capability !== 'image.layerDecomposition')
           throw new Error('Layer capability is unavailable');

@@ -1,11 +1,14 @@
 {
   "id": "shotloom.layers",
   "name": "图层工作台",
-  "version": "2.0.6",
+  "version": "2.1.6",
   "icon": "icon.svg",
-  "api": 1,
+  "api": 2,
   "sdk": 1,
-  "capabilities": { "optional": ["tasks.section", "tasks.receipt"] },
+  "capabilities": {
+    "required": ["assets.inputs", "models.read", "models.invoke", "project.storage", "tasks.start", "tasks.section", "tasks.receipt"],
+    "optional": ["tasks.imageOutputs"]
+  },
   "schema": 1,
   "permissions": [
     "project.storage",

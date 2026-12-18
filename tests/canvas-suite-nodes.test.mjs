@@ -134,6 +134,62 @@ test('AI 拆图层任务启动时先创建加载分区，完成后在同一分�
   assert.equal(owner.edges.filter(edge => edge.source === 'source' && edge.data?.derivation === 'image-layer').length, 2);
 });
 
+test('任务占位按 ID 回填，整批输出按实际数量增减', async context => {
+  const { desktopApi } = await env.load('services/desktopApi');
+  const { nodeActions } = await env.load('app/adapters/canvasAdapter');
+  const { publishCreativeLayers } = await env.load('app/canvas/creativeMedia');
+  const { store } = await env.load('store/projectStore');
+  const { createProject } = await env.load('store/projectNormalization');
+  store.project = createProject('Output slots');
+  const project = store.project;
+  project.nodes.push({ id: 'source', type: 'imageGeneration', x: 0, y: 0 });
+  context.mock.method(desktopApi.file, 'saveDataUrlToProject', async (_, name) => ({ filePath: `/tmp/${name}` }));
+  const layer = (name, zIndex) => ({ name, zIndex, dataUrl: 'data:image/png;base64,iVBORw0KGgo=' });
+  const begin = (taskId, names, details) => {
+    const sectionId = nodeActions.beginCreativeSection('source', { taskId, title: taskId, focus: false });
+    const slots = nodeActions.reserveCreativeImageOutputs(sectionId, taskId, names, details);
+    return { sectionId, taskId, slots };
+  };
+  const find = id => project.nodes.find(node => node.id === id && !node.archived);
+  const single = begin('individual', ['background', 'foreground'], { prompts: ['湿润背景', '蜗牛前景'] });
+  const first = find(single.slots[0]);
+  assert.equal(first.prompt, '湿润背景');
+  assert.equal(first.status, 'running');
+  assert.equal(first.progress, 0);
+  const originalPosition = [first.x, first.y];
+  const write = () => publishCreativeLayers(nodeActions, 'source', { title: 'individual', layers: [layer('background', 0)] },
+    () => {}, { ...single, slot: 0 });
+  assert.deepEqual((await write()).nodeIds, [first.id]);
+  assert.equal(first.creativeOutput, undefined);
+  assert.equal(first.prompt, '湿润背景');
+  assert.equal(first.status, 'completed');
+  assert.equal(first.progress, 100);
+  assert.equal(first.error, '');
+  assert.deepEqual([first.x, first.y], originalPosition);
+  assert.equal(find(single.slots[1]).creativeOutput.taskId, 'individual');
+  await assert.rejects(write(), /Task output unavailable/);
+
+  const catalog = await env.load('domain/catalog/ModelCatalog');
+  const model = catalog.getModelIdsByType('imageGeneration').find(id => id !== first.model);
+  const modeled = begin('modeled', ['layer'], { prompts: ['模型提示词'], model });
+  const modelNode = find(modeled.slots[0]);
+  assert.equal(modelNode.model, model);
+  assert.equal(modelNode.inputMode, catalog.getGenerationInputModes(model)[0]?.value);
+  assert.equal(modelNode.prompt, '模型提示词');
+
+  for (const [names, outputCount] of [[['one', 'two', 'three'], 2], [['one'], 2]]) {
+    const batch = begin(`batch-${names.length}`, names);
+    const result = await publishCreativeLayers(nodeActions, 'source', {
+      title: 'batch', layers: Array.from({ length: outputCount }, (_, slot) => layer(`actual-${slot}`, slot)),
+    }, () => {}, batch);
+    assert.equal(result.sectionId, batch.sectionId);
+    assert.equal(result.nodeIds.length, outputCount);
+    assert.deepEqual(result.nodeIds.slice(0, names.length), batch.slots.slice(0, outputCount));
+    assert.ok(result.nodeIds.every(id => find(id).canvasSectionId === batch.sectionId && !find(id).creativeOutput));
+    assert.ok(batch.slots.slice(outputCount).every(id => !find(id)));
+  }
+});
+
 test('第三方插件多节点独立注册，停用后不允许继续创建', async () => {
   const { creativePlugins, creativeNodePlugins } = await env.load('store/creativePluginStore');
   const { canvasController } = await env.load('app/adapters/canvasAdapter');
@@ -292,4 +348,17 @@ test('画布菜单提供分镜脚本与批量创作表入口，姿势库可从�
   assert.ok(ids.includes('batchTable'));
   const menu = await env.load('app/canvas/CanvasContextMenu.tsx');
   assert.equal(typeof menu.CanvasContextMenu, 'function');
+});
+
+test('旧版创意占位加载时把 creativeOutput.error 提升为普通图片节点的失败态', async () => {
+  const { createProject, normalizeProject } = await env.load('store/projectNormalization');
+  const project = createProject('旧占位');
+  project.nodes.push({
+    id: 'legacy-placeholder', type: 'imageGeneration', title: '旧图层', status: 'idle', prompt: '',
+    creativeOutput: { taskId: 'task-1', index: 0, error: 'Error: 连接超时' },
+  });
+  const normalized = normalizeProject(JSON.parse(JSON.stringify(project)));
+  const node = normalized.nodes.find(item => item.id === 'legacy-placeholder');
+  assert.equal(node.error, 'Error: 连接超时');
+  assert.equal(node.status, 'failed');
 });

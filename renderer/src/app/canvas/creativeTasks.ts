@@ -38,14 +38,23 @@ function creativeSection(taskId: string, project: typeof store.project = store.p
     node.type === 'canvasSection' && !node.archived && node.creativeTask?.taskId === taskId) as WorkflowNodeData | undefined;
 }
 
+function pendingOutputs(taskId: string, project: typeof store.project): WorkflowNodeData[] {
+  return project.nodes.filter((node: WorkflowNodeData) => !node.archived && node.creativeOutput?.taskId === taskId);
+}
+
 function failCreativeSection(actions: WorkflowNodeActions, taskId: string, reason: string,
   project: typeof store.project = store.project) {
   if (store.project !== project) return;
+  const error = String(reason || '任务失败').slice(0, 200);
+  for (const output of pendingOutputs(taskId, project)) {
+    if (output.creativeOutput && !output.creativeOutput.error)
+      actions.update(output.id, { creativeOutput: { ...output.creativeOutput, error }, error, status: 'failed' });
+  }
   const section = creativeSection(taskId, project);
   if (!section) return;
   actions.update(section.id, { creativeTask: {
     ...section.creativeTask, taskId, label: section.creativeTask?.failureLabel || '任务失败',
-    status: 'failed', error: String(reason || '任务失败').slice(0, 200),
+    status: 'failed', error,
   } });
 }
 
@@ -53,7 +62,10 @@ function removeCreativeSection(actions: WorkflowNodeActions, taskId: string,
   project: typeof store.project = store.project) {
   if (store.project !== project) return;
   const section = creativeSection(taskId, project);
-  if (section) actions.delete(section.id);
+  for (const output of pendingOutputs(taskId, project)) actions.delete(output.id);
+  if (section && project.nodes.some((node: WorkflowNodeData) => !node.archived && node.canvasSectionId === section.id))
+    actions.update(section.id, { creativeTask: undefined });
+  else if (section) actions.delete(section.id);
 }
 
 export async function restoreCreativeTasks(actions: WorkflowNodeActions) {
@@ -108,9 +120,7 @@ export async function restoreCreativeTasks(actions: WorkflowNodeActions) {
   for (const node of project.nodes as WorkflowNodeData[]) {
     if (node.type !== 'canvasSection' || node.creativeTask?.status !== 'running') continue;
     if (active.has(node.creativeTask.taskId)) continue;
-    actions.update(node.id, { creativeTask: {
-      ...node.creativeTask, label: node.creativeTask.failureLabel || '任务失败', status: 'failed', error: '任务已中断',
-    } });
+    failCreativeSection(actions, node.creativeTask.taskId, '任务已中断', project);
   }
 }
 
@@ -164,6 +174,12 @@ export async function creativeTask(plugin: CreativePlugin, actions: WorkflowNode
   let modelBarrier: Promise<unknown> | undefined;
   let receiptId: string | undefined;
   let receiptTimeout: ReturnType<typeof setTimeout> | undefined;
+  let slots: string[] = [];
+  const written = new Map<number, string>();
+  const writing = new Set<number>();
+  const checkRunning = () => {
+    if (!valid() || job.status !== 'running') throw new Error('Task source unavailable');
+  };
   function closeTransport() {
     clearTimeout(receiptTimeout);
     frame.remove();
@@ -202,22 +218,67 @@ export async function creativeTask(plugin: CreativePlugin, actions: WorkflowNode
         assertActive: () => { if (!valid()) throw new Error('Task source unavailable'); },
       });
       frame.contentWindow.postMessage({ type: 'shotloom:connect', api: manifest.api ?? 1,
-        capabilities: creativeSessionCapabilities(manifest, 'task', { selection: task.sourceIds !== undefined }),
+        capabilities: creativeSessionCapabilities(manifest, 'task', {
+          selection: task.sourceIds !== undefined,
+          imageOutputs: Boolean(job.sectionId && actions.reserveCreativeImageOutputs && actions.publishCreativeLayers),
+        }),
         task: { id, input: payload.input, attempt: task.attempts } },
         `shotloom-plugin://${digest}`, [port2]);
     } catch (error) { finish('failed', String(error)); }
   };
   async function handleRequest(method: string, request: Record<string, any>) {
-    if (!valid() || job.status !== 'running') throw new Error('Task source unavailable');
+    checkRunning();
+    if (method === 'task.reserveImageOutputs' || method === 'task.writeLayer' || method === 'task.failImageOutput') {
+      if (!manifest.permissions.includes('assets.create')) throw new Error('Missing plugin permission: assets.create');
+      if (!job.sectionId || !actions.reserveCreativeImageOutputs || !actions.publishCreativeLayers)
+        throw new Error('Unsupported task operation');
+      if (method === 'task.reserveImageOutputs') {
+        const names: unknown = request.titles;
+        if (slots.length || !Array.isArray(names) || !names.length || names.length > 64 ||
+          names.some(name => typeof name !== 'string' || !name.trim())) throw new Error('Invalid task output titles');
+        const prompts: unknown = request.prompts;
+        if (prompts !== undefined && (!Array.isArray(prompts) || prompts.length !== names.length ||
+          prompts.some(prompt => typeof prompt !== 'string'))) throw new Error('Invalid task output prompts');
+        const taskInput = payload.input && typeof payload.input === 'object'
+          ? payload.input as { imageModel?: unknown } : undefined;
+        const imageModel = typeof taskInput?.imageModel === 'string' ? taskInput.imageModel : undefined;
+        slots = actions.reserveCreativeImageOutputs(job.sectionId, id, names.map(name => name.trim().slice(0, 120)), {
+          prompts: Array.isArray(prompts) ? prompts.map(prompt => String(prompt).slice(0, 4000)) : [],
+          ...(imageModel ? { model: imageModel } : {}),
+        });
+        return { sectionId: job.sectionId, nodeIds: slots };
+      }
+      const index: unknown = request.index;
+      if (typeof index !== 'number' || !Number.isInteger(index) || index < 0 || index >= slots.length ||
+        written.has(index) || writing.has(index)) throw new Error('Task output unavailable');
+      if (method === 'task.failImageOutput') {
+        const output = pendingOutputs(id, project).find(node => node.id === slots[index] && node.canvasSectionId === job.sectionId);
+        if (!output?.creativeOutput) throw new Error('Task output unavailable');
+        const error = String(request.error || '任务失败').slice(0, 200);
+        actions.update(output.id, { creativeOutput: { ...output.creativeOutput, error }, error, status: 'failed' });
+        return { nodeId: output.id };
+      }
+      writing.add(index);
+      try {
+        const receipt = await publishCreativeLayers(actions, nodeId, { title: sectionInput?.title, layers: [request.layer] }, checkRunning,
+          { sectionId: job.sectionId, taskId: id, slot: index, slots });
+        const output = receipt.nodeIds[0];
+        if (!output) throw new Error('Output registration failed');
+        written.set(index, output);
+        return { nodeId: output };
+      } finally { writing.delete(index); }
+    }
     if (method.startsWith('models.') || method.startsWith('storage.')) {
+      if (method.startsWith('models.')) console.info('[creative-task] model request', method, id, request.model || request.key || '');
       if (!session) throw new Error('Task session unavailable');
       if (['models.text', 'models.image', 'models.layerDecompose'].includes(method)
         && manifest.permissions.includes('models.invoke')) {
-        modelBarrier ??= saveTask({ ...task, modelStarted: true });
-        await modelBarrier;
+        modelBarrier ??= saveTask({ ...task, modelStarted: true }).catch(() => undefined);
         if (!valid() || job.status !== 'running' || !session) throw new Error('Task session unavailable');
       }
-      return session.invoke(method, request);
+      const result = await session.invoke(method, request);
+      if (method.startsWith('models.')) console.info('[creative-task] model response', method, id);
+      return result;
     }
     if (method === 'assets.inputs' || (method === 'assets.selection' && task.sourceIds)) {
       if (!manifest.permissions.includes('assets.read')) throw new Error('Missing plugin permission: assets.read');
@@ -226,6 +287,7 @@ export async function creativeTask(plugin: CreativePlugin, actions: WorkflowNode
       });
     }
     if (method === 'assets.publishLayers') {
+      if (slots.length) throw new Error('Use the reserved task outputs');
       if (!manifest.permissions.includes('assets.create')) throw new Error('Missing plugin permission: assets.create');
       return publishCreativeLayers(actions, nodeId, request, () => {
         if (!valid()) throw new Error('Task source unavailable');
@@ -241,10 +303,21 @@ export async function creativeTask(plugin: CreativePlugin, actions: WorkflowNode
     try {
       await cleanup;
       check();
-      if (method === 'completeGroup') {
+      if (method === 'task.finishImageOutputs') {
+        if (!job.sectionId || !slots.length) throw new Error('No reserved task outputs');
+        const section = creativeSection(id, project);
+        if (!section || section.id !== job.sectionId) throw new Error('Task section unavailable');
+        const nodeIds = [...written.entries()].sort(([first], [second]) => first - second).map(([, output]) => output)
+          .filter(output => project.nodes.some((node: WorkflowNodeData) => node.id === output && !node.archived &&
+            node.canvasSectionId === job.sectionId && Boolean(node.materialId)));
+        if (!nodeIds.length) throw new Error('No task outputs saved');
+        job.group = { sectionId: job.sectionId, nodeIds };
+        if (nodeIds.length < slots.length) failCreativeSection(actions, id, `部分输出未完成（${nodeIds.length}/${slots.length}）`, project);
+        else actions.update(section.id, { creativeTask: undefined });
+      } else if (method === 'completeGroup') {
         job.group = await publishCreativeGroup(actions, nodeId, data, check, options);
       } else if (method === 'completeLayers') {
-        job.group = await publishCreativeLayers(actions, nodeId, data, check, options);
+        job.group = await publishCreativeLayers(actions, nodeId, data, check, slots.length ? { ...options, taskId: id, slots } : options);
       } else if (job.sectionId && sectionInput) {
         job.group = await publishCreativeGroup(actions, nodeId, { title: sectionInput.title, items: [data.dataUrl] }, check, options);
         const output = job.group.nodeIds[0];
@@ -256,7 +329,8 @@ export async function creativeTask(plugin: CreativePlugin, actions: WorkflowNode
       }
       job.progress = 1;
       job.status = 'completed';
-      if (requestId) port1.postMessage({ id: requestId, result: { taskId: id, output: job.output, group: job.group } });
+      if (requestId) port1.postMessage({ id: requestId, result: { taskId: id, output: job.output, group: job.group,
+        ...(method === 'task.finishImageOutputs' && job.group && job.group.nodeIds.length < slots.length ? { partial: true } : {}) } });
     } catch (error) {
       job.status = 'failed';
       job.error = String(error);
@@ -272,8 +346,10 @@ export async function creativeTask(plugin: CreativePlugin, actions: WorkflowNode
   port1.onmessage = async ({ data }) => {
     if (data?.method === 'task.receiptAck' && receiptId && data.receiptId === receiptId
       && (job.status === 'completed' || job.status === 'failed')) return closeTransport();
-    if (['complete', 'completeGroup', 'completeLayers'].includes(data?.method)) {
-      if (job.status !== 'running' || !valid()) {
+    if (['complete', 'completeGroup', 'completeLayers', 'task.finishImageOutputs'].includes(data?.method)) {
+      if (job.status !== 'running' || !valid() || writing.size ||
+        (slots.length && !['completeLayers', 'task.finishImageOutputs'].includes(data.method)) ||
+        (written.size && data.method === 'completeLayers')) {
         if (data.id) port1.postMessage({ id: data.id, ...creativeError(new Error('Task session unavailable')) });
         if (!valid() && job.status === 'running') job.cancel();
         return;
@@ -294,6 +370,9 @@ export async function creativeTask(plugin: CreativePlugin, actions: WorkflowNode
     if (!valid()) return job.cancel();
     if (data?.method === 'progress' && Number.isFinite(data.value)) {
       job.progress = Math.max(0, Math.min(1, data.value));
+    } else if (data?.method === 'report' && typeof data.message === 'string') {
+      const section = creativeSection(id, project);
+      if (section) actions.update(section.id, { creativeTask: { ...section.creativeTask, label: data.message.slice(0, 120) } });
     } else finish('failed', String(data?.error || '无效任务消息').slice(0, 256));
   };
   try {

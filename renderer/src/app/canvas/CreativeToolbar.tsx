@@ -115,7 +115,7 @@ export function CreativeToolbar({ nodeId, scope, path, actions, showLabels, menu
           current();
           const ids = data.method === 'assets.selection' ? creativeSelection(project, nodeId) : [nodeId];
           const result = await readCreativeInputs(project, ids, () => current());
-          port1.postMessage({ id: data.id, result }, result.map(input => input.bytes));
+          port1.postMessage({ id: data.id, result }, result.flatMap(input => 'bytes' in input && input.bytes ? [input.bytes] : []));
         } else if (data.method === 'assets.publishGroup') {
           current('assets.create');
           const result = await publishCreativeGroup(actions, nodeId, data.payload, () => current('assets.create'));

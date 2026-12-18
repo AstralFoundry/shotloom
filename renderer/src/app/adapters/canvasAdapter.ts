@@ -707,14 +707,56 @@ export const nodeActions: WorkflowNodeActions = {
     touchProject();
     return { sectionId: section.id, nodeIds: members.map(member => member.id) };
   },
+  reserveCreativeImageOutputs(sectionId, taskId, titles, details) {
+    const project = store.project;
+    const section = project.nodes.find((node: WorkflowNodeData) =>
+      node.id === sectionId && node.type === 'canvasSection' && !node.archived && node.creativeTask?.taskId === taskId);
+    if (!section) throw new Error('Task section unavailable');
+    const prompts = details?.prompts ?? [];
+    const model = details?.model ?? '';
+    const members = titles.map((title, index) => {
+      const existing = project.nodes.find((node: WorkflowNodeData) => node.canvasSectionId === sectionId &&
+        !node.archived && node.creativeOutput?.taskId === taskId && node.creativeOutput.index === index);
+      const prompt = typeof prompts[index] === 'string' ? prompts[index] : '';
+      if (existing) {
+        if (prompt && !existing.prompt) existing.prompt = prompt;
+        return existing;
+      }
+      const node = addNode('imageGeneration', { select: false });
+      Object.assign(node, { title, prompt, canvasSectionId: sectionId, creativeOutput: { taskId, index },
+        status: 'running', progress: 0 });
+      if (model && model !== node.model && getModelIdsByType('imageGeneration').includes(model)) {
+        node.model = model;
+        const mode = getGenerationInputModes(model)[0]?.value;
+        if (mode) node.inputMode = mode;
+        ensureGenerationConfig(node);
+      }
+      return node;
+    });
+    arrangeCanvasSection(section, members);
+    touchProject();
+    return members.map(node => node.id);
+  },
   async publishCreativeLayers(id, title, layers, check, options) {
     const project = store.project;
     const directory = store.projectDir;
     const source = project.nodes.find((item: WorkflowNodeData) => item.id === id);
+    const taskId = options?.taskId;
+    const slot = options?.slot;
+    const slots = options?.slots ?? [];
+    const ownedSection = () => project.nodes.find((node: WorkflowNodeData) => node.id === options?.sectionId &&
+      node.type === 'canvasSection' && !node.archived && node.creativeTask?.taskId === taskId);
+    const ownedSlot = (index: number) => project.nodes.find((node: WorkflowNodeData) => node.type === 'imageGeneration' &&
+      node.id === slots[index] && node.canvasSectionId === options?.sectionId && !node.archived &&
+      node.creativeOutput?.taskId === taskId && node.creativeOutput?.index === index);
     const verify = () => {
       check();
       if (project !== store.project || directory !== store.projectDir ||
         (id && (!source || source.archived || !project.nodes.includes(source)))) throw new Error('Plugin source unavailable');
+      if (taskId && !ownedSection()) throw new Error('Task section unavailable');
+      if (slot !== undefined && !ownedSlot(slot)) throw new Error('Task output unavailable');
+      if (slot === undefined && slots.slice(0, layers.length).some((_, index) => !ownedSlot(index)))
+        throw new Error('Task output unavailable');
     };
     const saved = [];
     for (const layer of [...layers].sort((first, second) => first.zIndex - second.zIndex)) {
@@ -731,25 +773,27 @@ export const nodeActions: WorkflowNodeActions = {
     const targetLayerSection = options?.sectionId ? project.nodes.find((item: WorkflowNodeData) =>
       item.id === options.sectionId && item.type === 'canvasSection' && !item.archived) : undefined;
     const section = targetLayerSection ?? addNode('canvasSection', { select: false });
-    if (targetLayerSection) {
+    if (targetLayerSection && slot === undefined) {
       delete targetLayerSection.creativeTask;
       Object.assign(targetLayerSection, { title });
-    } else {
+    } else if (!targetLayerSection) {
       Object.assign(section, { title, canvasSectionAutoLayout: true,
         x: source ? Number(source.x) + Number(source.canvasWidth || 360) + 96 : 120,
         y: Number(source?.y || 0), canvasWidth: 900, canvasHeight: 420 });
     }
     const members = saved.map((file, index) => {
       const nodeType = 'imageGeneration';
-      const output = addNode(nodeType, { select: false });
+      const outputIndex = slot ?? index;
+      const output = (taskId ? ownedSlot(outputIndex) : undefined) ?? addNode(nodeType, { select: false });
       const { material } = registerImportedMaterial(file, {
         resourceType: 'image', sourceType: 'creative', nodeType, reuseExisting: false,
       });
       material.metadata = { ...(material.metadata || {}), layer: file.layer };
       material.nodeId = output.id;
-      const layer = { ...file.layer, group: section.id, index };
-      Object.assign(output, { title: file.name, prompt: '', canvasSectionId: section.id, materialId: material.id,
-        filePath: file.path, resourceType: 'image', sourceType: 'creative',
+      const layer = { ...file.layer, group: section.id, index: outputIndex, ...(slot !== undefined ? { zIndex: slot } : {}) };
+      delete output.creativeOutput;
+      Object.assign(output, { title: file.name, canvasSectionId: section.id, materialId: material.id,
+        filePath: file.path, resourceType: 'image', sourceType: 'creative', status: 'completed', progress: 100, error: '',
         uploadedFile: { ...file, layer, materialId: material.id, source: 'creative' },
         ...(source ? { generatedFrom: { nodeId: id, type: 'creative' } } : {}),
         imageLayer: layer });
@@ -757,7 +801,13 @@ export const nodeActions: WorkflowNodeActions = {
         edge: { data: { skipTaskInput: true, derivation: 'image-layer' } } });
       return output;
     });
-    arrangeCanvasSection(section, members);
+    if (slot === undefined && taskId) {
+      for (let index = members.length; index < slots.length; index++) {
+        const node = ownedSlot(index);
+        if (node) deleteNodeById(node.id);
+      }
+    }
+    if (slot === undefined) arrangeCanvasSection(section, project.nodes);
     touchProject();
     return { sectionId: section.id, nodeIds: members.map(member => member.id) };
   },

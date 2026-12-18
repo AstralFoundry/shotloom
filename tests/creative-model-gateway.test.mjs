@@ -27,8 +27,9 @@ test('创作工具模型网关列出可用模型并复用规划、生图和原�
     return { data: [{ b64_json: base64 }] };
   });
   const providerCalls = [];
-  context.mock.method(desktopApi.providerPlugins, 'call', async ({ method, input }) => {
+  context.mock.method(desktopApi.providerPlugins, 'call', async ({ method, input, timeoutMs }) => {
     assert.equal(method, 'submit');
+    assert.equal(timeoutMs, 600_000);
     providerCalls.push(input);
     return { status: 'completed', result: { outputs: { layers: [{
       b64Json: base64, name: 'foreground.png', mimeType: 'image/png',

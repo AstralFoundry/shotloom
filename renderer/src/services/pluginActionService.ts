@@ -12,8 +12,10 @@ export async function callPluginAction(method: 'submit' | 'poll' | 'cancel', con
   const cancel = () => { void desktopApi.providerPlugins.cancel(requestId); };
   signal?.addEventListener('abort', cancel, { once: true });
   try {
+    const operation = contract.operation as { mode?: { isAsync?: boolean } } | null;
+    const timeoutMs = method === 'submit' && operation?.mode?.isAsync === false ? 600_000 : 120_000;
     const result = await desktopApi.providerPlugins.call({ requestId, reference: contract.reference,
-      providerId: contract.connectionId, method, input: { ...input, processingContract: contract }, timeoutMs: 120000 });
+      providerId: contract.connectionId, method, input: { ...input, processingContract: contract }, timeoutMs });
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     const task = validatePluginTask(result, input.remoteTaskId as string | undefined);
     if (method === 'cancel') return task;

@@ -121,6 +121,16 @@ export function normalizeProject(input: unknown): any {
   });
   const nodeIds = new Set<any>(nodes.map((node) => node.id));
   const nodeById = new Map(nodes.map((node) => [node.id, node]));
+  // Older AI layer placeholders recorded failures only on creativeOutput and relied
+  // on a dedicated canvas overlay. They now render as ordinary image nodes, so
+  // carry that error over to the normal node state on load.
+  for (const node of nodes) {
+    if (!node.error && typeof node.creativeOutput?.error === 'string' && node.creativeOutput.error
+      && node.status !== 'completed' && node.status !== 'failed') {
+      node.error = node.creativeOutput.error;
+      node.status = 'failed';
+    }
+  }
   retainCanvasSectionMembership(nodes);
   fitCanvasSectionsToMembers(nodes);
   const tasks: AnyRecord[] = (Array.isArray(project?.tasks) ? project?.tasks : []).map((task: AnyRecord) => {

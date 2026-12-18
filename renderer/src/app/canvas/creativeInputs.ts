@@ -16,13 +16,21 @@ export async function readCreativeInputs(project: typeof store.project, ids: rea
     const node = project.nodes.find((item: WorkflowNodeData) => item.id === id && !item.archived) as WorkflowNodeData | undefined;
     const media = selectedNodeMedia(node);
     const path = localMediaPath(media);
+    const fallbackUrl = String(media?.url || media?.remoteUrl || media?.previewUrl || '');
     const type = nodeToolbarScope(node?.type);
-    if (!node || !path || !type) continue;
-    const bytes = await desktopApi.file.readArrayBuffer(path);
+    if (!node || (!path && !fallbackUrl) || !type) continue;
+    let bytes: ArrayBuffer | undefined;
+    if (path) {
+      bytes = await Promise.race([
+        desktopApi.file.readArrayBuffer(path),
+        new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 15_000)),
+      ]);
+    }
     check();
     if (node.archived || !project.nodes.includes(node) || localMediaPath(selectedNodeMedia(node)) !== path) continue;
     const mime = String(media?.mimeType || media?.type || '');
-    inputs.push({ id, type, bytes, mime: mime.startsWith(`${type}/`) ? mime : '', name: String(node.title || type) });
+    if (!bytes && !fallbackUrl) continue;
+    inputs.push({ id, type, ...(bytes ? { bytes } : { dataUrl: fallbackUrl }), mime: mime.startsWith(`${type}/`) ? mime : '', name: String(node.title || type) });
   }
   return inputs;
 }

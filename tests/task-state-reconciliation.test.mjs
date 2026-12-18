@@ -72,3 +72,17 @@ test('旧模型任务不能污染当前模型节点状态', () => {
     { status: 'idle', progress: 0, error: '' },
   );
 });
+
+test('AI 拆图层占位节点保留插件任务设置的运行态', () => {
+  const node = {
+    id: 'layer-node',
+    type: 'imageGeneration',
+    status: 'running',
+    progress: 0,
+    error: '',
+    creativeOutput: { taskId: 'creative-task', index: 0 },
+  };
+
+  assert.equal(reconcileOrphanedNodeTaskState(node, []), false);
+  assert.equal(node.status, 'running');
+});

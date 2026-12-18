@@ -1,4 +1,4 @@
-import type { WorkflowNodeActions } from './WorkflowCanvas';
+import type { CreativeLayerPlacement, WorkflowNodeActions } from './WorkflowCanvas';
 
 const formats = {
   'image/png': ['png', 'image', /^\x89PNG\r\n\x1a\n/],
@@ -52,7 +52,7 @@ function layerMetadata(value: unknown) {
 }
 
 export async function publishCreativeLayers(actions: WorkflowNodeActions, nodeId: string, payload: Record<string, unknown>, check: () => void,
-  options?: { sectionId?: string | undefined }) {
+  options?: CreativeLayerPlacement) {
   const { title, layers } = payload;
   if (typeof title !== 'string' || !title.trim() || !Array.isArray(layers) || !layers.length || !actions.publishCreativeLayers)
     throw new Error('Expected a layer title and media array');

@@ -19,16 +19,16 @@ function setHint(value, error = false) {
   hint.dataset.tone = error ? 'error' : '';
 }
 const currentEngine = () => engines[Number(engineSelect.value)];
-const needsPlanner = () => currentEngine()?.type !== 'layer';
+const currentPlanner = () => planners[Number(plannerSelect.value)];
 function updateReady() {
   const engine = currentEngine();
-  const needsPlanning = needsPlanner();
-  plannerSelect.disabled = !needsPlanning;
-  const usable = Boolean(source) && Boolean(engine) && (!needsPlanning || plannerSelect.value !== '');
+  const planner = currentPlanner();
+  plannerSelect.disabled = !planners.length;
+  const usable = Boolean(source && engine && planner);
   start.disabled = !usable;
   if (!usable && !source) setHint('请选择一个图片节点', true);
   else if (!engine) setHint('没有可用的拆层模型，请在插件中心启用支持 AI 拆图层的模型插件，或配置支持参考图的生图模型', true);
-  else if (needsPlanning && !plannerSelect.value) setHint('回退生图需要一个支持图片输入的规划模型，请在设置中配置', true);
+  else if (!planner) setHint('拆层需要先分析原图，请在设置中配置支持图片输入的规划模型', true);
   else setHint('');
 }
 
@@ -54,6 +54,7 @@ function loadEngines(models) {
 }
 
 try {
+  if (!sdk.capabilities.has('tasks.section')) throw new Error('当前画布不支持任务分区，请使用兼容的 Shotloom 桌面版');
   const [input] = await sdk.assets.inputs();
   if (!input) throw new Error('请选择一个图片节点');
   source = input;
@@ -88,20 +89,20 @@ engineSelect.onchange = updateReady;
 start.onclick = async () => {
   if (!source) return;
   const engine = engines[Number(engineSelect.value)];
-  const planner = planners[Number(plannerSelect.value)];
-  if (!engine) return;
-  if (engine.type === 'image' && !planner) return;
+  const planner = currentPlanner();
+  if (!engine || !planner) return;
   start.disabled = true;
   setHint('正在创建拆层任务…');
   try {
     await sdk.tasks.start({
-      source,
+      sourceId: source.id,
       section: {
         title: `AI 拆图层 · ${String(source.name || '图层').slice(0, 40)}`,
-        label: 'AI 正在拆分', failureLabel: 'AI 拆分失败',
+        label: '正在读取原图…', failureLabel: 'AI 拆分失败',
       },
-      ...(engine.type === 'image' && planner ? { plannerModel: planner.id } : {}),
-      prompt: prompt.value.trim(),
+      plannerModel: planner.id,
+      prompt: String(prompt.value || '').trim(),
+      userPrompt: String(prompt.value || '').trim(),
       ...(engine.type === 'layer'
         ? { layer: {
           key: engine.layer.key, connectionId: engine.layer.connectionId,

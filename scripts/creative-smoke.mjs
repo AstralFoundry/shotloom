@@ -54,7 +54,9 @@ try {
     entryPoints: ['scripts/creative-smoke.ts'], bundle: true, outfile,
     platform: 'node', external: ['electron'],
   });
-  const result = spawnSync(electron, [outfile, '--no-sandbox'], { stdio: 'inherit', timeout: 60000 });
+  const env = { ...process.env };
+  delete env.ELECTRON_RUN_AS_NODE;
+  const result = spawnSync(electron, [outfile, '--no-sandbox'], { env, stdio: 'inherit', timeout: 60000 });
   if (result.error) throw result.error;
   process.exitCode = result.status ?? 1;
 } finally {

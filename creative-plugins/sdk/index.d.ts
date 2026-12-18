@@ -1,6 +1,6 @@
 export type Capability = 'assets.inputs' | 'assets.selection' | 'assets.publish' | 'project.state' |
   'project.storage' | 'models.read' | 'models.invoke' | 'media.read' | 'media.write' |
-  'native.export' | 'tasks.start' | 'tasks.section' | 'tasks.receipt';
+  'native.export' | 'tasks.start' | 'tasks.section' | 'tasks.receipt' | 'tasks.imageOutputs';
 
 export type SdkError = Error & {
   code: 'PERMISSION_DENIED' | 'SESSION_UNAVAILABLE' | 'UNSUPPORTED' | 'OPERATION_FAILED' | 'REQUEST_TIMEOUT';
@@ -24,7 +24,7 @@ export interface Layer {
   metadata?: Record<string, unknown>;
 }
 export interface GroupReceipt { sectionId: string; nodeIds: string[] }
-export interface TaskReceipt { taskId: string; output?: string; group?: GroupReceipt }
+export interface TaskReceipt { taskId: string; output?: string; group?: GroupReceipt; partial?: boolean }
 export interface TaskSection { title: string; label?: string; failureLabel?: string }
 export interface TaskStatus {
   id: string;
@@ -84,6 +84,11 @@ export interface TaskContext extends CommonContext {
   task: {
     id: string; input: unknown; attempt: number;
     progress(value: number): void;
+    report(message: string): void;
+    reserveImageOutputs(titles: string[], prompts?: string[]): Promise<GroupReceipt>;
+    writeLayer(index: number, layer: Layer): Promise<{ nodeId: string }>;
+    failImageOutput(index: number, error: unknown): Promise<{ nodeId: string }>;
+    finishImageOutputs(): Promise<TaskReceipt>;
     complete(media: Media): Promise<TaskReceipt | void>;
     completeGroup(title: string, media: Media[]): Promise<TaskReceipt | void>;
     completeLayers(title: string, layers: Layer[]): Promise<TaskReceipt | void>;
