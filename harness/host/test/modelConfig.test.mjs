@@ -69,7 +69,7 @@ test('bundled text providers retain their declared wire endpoints and cache capa
   });
   await t.test('origin and v1 scopes survive plugin and connection aliases', () => {
     const plugin = state.plugins.find((p) => p.manifest.id === 'vendor.google');
-    const agent = plugin.manifest.protocols[0].mode.agent;
+    const agent = plugin.manifest.protocols.find((p) => p.mode?.agent?.supportsTools).mode.agent;
     agent.endpoint = { method: 'POST', path: '/custom/openai/chat/completions', scope: 'origin' };
     registry.setProviderPluginSnapshot(state);
     assert.equal(
@@ -91,7 +91,9 @@ test('bundled text providers retain their declared wire endpoints and cache capa
   });
   await t.test('malformed compatibility declarations fail plugin validation', () => {
     const mode = structuredClone(
-      state.plugins.find((p) => p.manifest.id === 'vendor.google').manifest.protocols[0].mode,
+      state.plugins
+        .find((p) => p.manifest.id === 'vendor.google')
+        .manifest.protocols.find((p) => p.mode?.agent?.supportsTools).mode,
     );
     mode.agent.compat = { supportsLongCacheRetention: 'yes' };
     const model = { id: 'cache-test', name: 'Cache test', type: 'textGeneration', defaultMode: mode.id, modes: [mode] };
