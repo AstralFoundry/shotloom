@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Input, Switch } from 'antd';
+import { Alert, Button, Input } from 'antd';
 import { t, type MessageKey } from '@/i18n';
 import {
+  isEmptyObjectStorageConfig,
   normalizeObjectStorageConfig,
   objectStorageConfigErrors,
   type ObjectStorageConfigError,
@@ -10,7 +11,6 @@ import {
 import type { ObjectStorageSyncState } from '../../store/objectStorageSyncStore';
 
 export interface ObjectStorageFormValue {
-  enabled: boolean;
   endpoint: string;
   bucket: string;
   region: string;
@@ -51,7 +51,6 @@ export function ObjectStorageSettings({
   onRetrySync?: () => void | Promise<void>;
 }) {
   const [draft, setDraft] = useState<ObjectStorageFormValue>(() => ({
-    enabled: value.enabled,
     endpoint: value.endpoint,
     bucket: value.bucket,
     region: value.region || 'auto',
@@ -65,7 +64,6 @@ export function ObjectStorageSettings({
 
   useEffect(() => {
     setDraft({
-      enabled: value.enabled,
       endpoint: value.endpoint,
       bucket: value.bucket,
       region: value.region || 'auto',
@@ -85,14 +83,21 @@ export function ObjectStorageSettings({
 
   async function run(mode: 'save' | 'test') {
     if (busy) return;
-    const normalized = normalizeObjectStorageConfig({
-      ...draft,
-      secretAccessKey: draft.secretAccessKey || (value.hasSecretAccessKey ? 'placeholder' : ''),
-    });
-    const errors = objectStorageConfigErrors(normalized);
-    if (errors.length) {
-      setError(t(objectStorageErrorKey(errors[0]!)));
-      return;
+    const clearing = !draft.endpoint.trim() && !draft.bucket.trim() && !draft.accessKeyId.trim();
+    if (!(mode === 'save' && clearing)) {
+      const normalized = normalizeObjectStorageConfig({
+        ...draft,
+        secretAccessKey: draft.secretAccessKey || (value.hasSecretAccessKey ? 'placeholder' : ''),
+      });
+      if (mode === 'test' && isEmptyObjectStorageConfig(normalized)) {
+        setError(t('settings.objectStorage.error.fieldsRequired'));
+        return;
+      }
+      const errors = objectStorageConfigErrors(normalized);
+      if (errors.length) {
+        setError(t(objectStorageErrorKey(errors[0]!)));
+        return;
+      }
     }
     setBusy(mode);
     setError('');
@@ -116,18 +121,6 @@ export function ObjectStorageSettings({
   return (
     <section className="settings-section object-storage-settings">
       <h4>{t('settings.objectStorage.title')}</h4>
-      <div className="settings-row settings-toggle-row">
-        <div>
-          <strong>{t('settings.objectStorage.enabled')}</strong>
-          <span>{t('settings.objectStorage.enabledHint')}</span>
-        </div>
-        <Switch
-          aria-label={t('settings.objectStorage.enabled')}
-          checked={draft.enabled}
-          disabled={busy !== null}
-          onChange={(enabled) => patch({ enabled })}
-        />
-      </div>
       <div className="object-storage-fields">
         <label>
           <span>{t('settings.objectStorage.endpoint')}</span>
@@ -232,7 +225,13 @@ export function ObjectStorageSettings({
         <Button
           aria-label={t('settings.objectStorage.test')}
           loading={busy === 'test'}
-          disabled={busy !== null || !draft.enabled}
+          disabled={
+            busy !== null ||
+            !draft.endpoint.trim() ||
+            !draft.bucket.trim() ||
+            !draft.accessKeyId.trim() ||
+            !(draft.secretAccessKey.trim() || value.hasSecretAccessKey)
+          }
           onClick={() => void run('test')}
         >
           {t('settings.objectStorage.test')}

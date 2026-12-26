@@ -6,7 +6,6 @@
  */
 
 export interface ObjectStorageConfig {
-  enabled: boolean;
   endpoint: string;
   bucket: string;
   region: string;
@@ -16,7 +15,6 @@ export interface ObjectStorageConfig {
 }
 
 export interface ObjectStoragePublicConfig {
-  enabled: boolean;
   endpoint: string;
   bucket: string;
   region: string;
@@ -52,7 +50,6 @@ function text(value: unknown): string {
 
 export function defaultObjectStorageConfig(): ObjectStorageConfig {
   return {
-    enabled: false,
     endpoint: '',
     bucket: '',
     region: 'auto',
@@ -65,7 +62,6 @@ export function defaultObjectStorageConfig(): ObjectStorageConfig {
 export function normalizeObjectStorageConfig(value: unknown): ObjectStorageConfig {
   const record = value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
   return {
-    enabled: record.enabled === true,
     endpoint: text(record.endpoint),
     bucket: text(record.bucket),
     region: text(record.region) || 'auto',
@@ -77,7 +73,6 @@ export function normalizeObjectStorageConfig(value: unknown): ObjectStorageConfi
 
 export function objectStoragePublicConfig(config: ObjectStorageConfig): ObjectStoragePublicConfig {
   return {
-    enabled: config.enabled,
     endpoint: config.endpoint,
     bucket: config.bucket,
     region: config.region,
@@ -89,7 +84,6 @@ export function objectStoragePublicConfig(config: ObjectStorageConfig): ObjectSt
 
 export function isEmptyObjectStorageConfig(config: ObjectStorageConfig): boolean {
   return (
-    !config.enabled &&
     config.endpoint === '' &&
     config.bucket === '' &&
     (config.region === '' || config.region === 'auto') &&
@@ -123,11 +117,12 @@ function addressError(value: string, emptyError: ObjectStorageConfigError | null
 }
 
 /**
- * 校验启用状态下的配置；禁用状态允许保存不完整草稿，返回空数组表示可以通过。
+ * 校验对象存储配置：完全空白的配置表示未配置（可用于停用），返回空数组；
+ * 一旦填写了任意字段，就要求端点、桶与访问密钥齐全且格式合法。
  * HTTP 只允许本机/局域网端点（例如本地 MinIO），其余必须是 HTTPS。
  */
 export function objectStorageConfigErrors(config: ObjectStorageConfig): ObjectStorageConfigError[] {
-  if (!config.enabled) return [];
+  if (isEmptyObjectStorageConfig(config)) return [];
   const errors: ObjectStorageConfigError[] = [];
   const missingFields = !config.endpoint || !config.bucket || !config.accessKeyId || !config.secretAccessKey;
   if (missingFields) errors.push('fieldsRequired');
@@ -141,6 +136,11 @@ export function objectStorageConfigErrors(config: ObjectStorageConfig): ObjectSt
     if (publicError) errors.push(publicError === 'invalidEndpoint' ? 'invalidPublicBaseUrl' : publicError);
   }
   return [...new Set(errors)];
+}
+
+/** 配置完整且合法时对象存储才生效：没有单独开关，填好地址即自动开始同步。 */
+export function objectStorageConfigured(config: ObjectStorageConfig): boolean {
+  return !isEmptyObjectStorageConfig(config) && objectStorageConfigErrors(config).length === 0;
 }
 
 function encodePathSegments(path: string): string {

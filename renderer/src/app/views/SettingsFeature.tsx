@@ -29,6 +29,7 @@ import {
   type ObjectStorageTestOutcome,
 } from './ObjectStorageSettings';
 import {
+  defaultObjectStorageConfig,
   normalizeObjectStorageConfig,
   objectStorageConfigErrors,
   objectStoragePublicConfig,
@@ -142,11 +143,14 @@ export function SettingsFeature() {
 
   async function saveObjectStorageConfig(value: ObjectStorageFormValue, options: { startSync?: boolean } = {}) {
     const current = settingsStore.objectStorage;
-    const next = normalizeObjectStorageConfig({
-      ...value,
-      secretAccessKey: value.secretAccessKey.trim() || current.secretAccessKey,
-      region: value.region.trim() || 'auto',
-    });
+    const clearing = !value.endpoint.trim() && !value.bucket.trim() && !value.accessKeyId.trim();
+    const next = clearing
+      ? defaultObjectStorageConfig()
+      : normalizeObjectStorageConfig({
+          ...value,
+          secretAccessKey: value.secretAccessKey.trim() || current.secretAccessKey,
+          region: value.region.trim() || 'auto',
+        });
     const errors = objectStorageConfigErrors(next);
     if (errors.length) throw new Error(t(objectStorageErrorKey(errors[0]!)));
     await saveAppSettings({ objectStorage: next });

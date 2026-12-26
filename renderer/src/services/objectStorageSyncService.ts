@@ -12,7 +12,7 @@ import {
   replaceMediaPathInDocuments,
 } from '@/domain/asset/ObjectStorageSync';
 import { projectAssetRoot } from '@/utils/assetPaths';
-import { objectStorageConfigErrors } from '../../../shared/objectStorage.ts';
+import { objectStorageConfigured } from '../../../shared/objectStorage.ts';
 
 /**
  * 对象存储资源同步：启用并配置好对象存储后，把工程与全局素材库里的本地媒体
@@ -27,8 +27,7 @@ let scheduledTimer: ReturnType<typeof setTimeout> | null = null;
 const failedPaths = new Set<string>();
 
 export function objectStorageSyncReady(): boolean {
-  const config = settingsStore.objectStorage;
-  return config.enabled === true && objectStorageConfigErrors(config).length === 0;
+  return objectStorageConfigured(settingsStore.objectStorage);
 }
 
 function candidateRecord(library: unknown) {

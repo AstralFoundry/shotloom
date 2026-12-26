@@ -81,7 +81,6 @@ function modelConfigSummary() {
       configured: Boolean(String(config?.apiKey || '').trim()),
     })),
     objectStorage: {
-      enabled: settingsStore.objectStorage.enabled === true,
       configured: Boolean(settingsStore.objectStorage.accessKeyId && settingsStore.objectStorage.secretAccessKey),
     },
     defaultModels: {

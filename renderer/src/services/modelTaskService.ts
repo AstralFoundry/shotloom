@@ -13,7 +13,7 @@ import { getModelCredentialStatus } from '@/store/settingsStore';
 import { settingsStore } from '@/store/settingsStore';
 import { getProviderAdapter } from '@/domain/provider/adapters';
 import { desktopApi } from './desktopApi';
-import { objectStorageKeyPrefix } from '../../../shared/objectStorage.ts';
+import { objectStorageConfigured, objectStorageKeyPrefix } from '../../../shared/objectStorage.ts';
 import type { ModelRuntimeContract } from '@/domain/catalog/ModelCatalog';
 import type {
   CompileContext,
@@ -43,7 +43,7 @@ async function withObjectStorageInputs(
   contract: ModelRuntimeContract,
   modelInputs: ModelInputs | undefined,
 ): Promise<ModelInputs | undefined> {
-  if (!modelInputs || settingsStore.objectStorage.enabled !== true) return modelInputs;
+  if (!modelInputs || !objectStorageConfigured(settingsStore.objectStorage)) return modelInputs;
   if (contract.pluginRef && resolvePluginProvider(contract.pluginRef)?.engine === 'module') return modelInputs;
   const upload = async (ref: ResourceRef, inline: boolean): Promise<ResourceRef> => {
     if (inline || !ref?.filePath) return ref;

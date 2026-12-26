@@ -28,7 +28,6 @@ const shared = await import('../shared/objectStorage.ts');
 
 test('S3 配置校验：缺少字段、非法桶名、非 HTTPS 端点与公网地址', () => {
   const valid = {
-    enabled: true,
     endpoint: 'https://s3.example.com',
     bucket: 'shotloom-media',
     region: 'auto',
@@ -37,8 +36,11 @@ test('S3 配置校验：缺少字段、非法桶名、非 HTTPS 端点与公网�
     publicBaseUrl: 'https://cdn.example.com/media',
   };
   assert.deepEqual(shared.objectStorageConfigErrors(shared.normalizeObjectStorageConfig(valid)), []);
-  // 未启用时允许保存不完整草稿
-  assert.deepEqual(shared.objectStorageConfigErrors({ ...valid, enabled: false, bucket: '' }), []);
+  assert.equal(shared.objectStorageConfigured(shared.normalizeObjectStorageConfig(valid)), true);
+  // 完全空白的配置表示未配置（可用于停用），部分填写则必须补全
+  assert.deepEqual(shared.objectStorageConfigErrors(shared.defaultObjectStorageConfig()), []);
+  assert.equal(shared.objectStorageConfigured(shared.defaultObjectStorageConfig()), false);
+  assert.ok(shared.objectStorageConfigErrors({ ...valid, bucket: '' }).includes('fieldsRequired'));
   // HTTP 只允许本机 / 局域网
   assert.ok(
     shared.objectStorageConfigErrors({ ...valid, endpoint: 'http://s3.example.com' }).includes('insecureEndpoint'),
@@ -69,7 +71,6 @@ test('S3 配置校验：缺少字段、非法桶名、非 HTTPS 端点与公网�
 
 test('对象地址：路径风格、OSS/COS 虚拟主机与可选公网域名', () => {
   const config = shared.normalizeObjectStorageConfig({
-    enabled: true,
     endpoint: 'http://127.0.0.1:9000',
     bucket: 'media',
     accessKeyId: 'ak',
@@ -108,7 +109,6 @@ test('对象地址：路径风格、OSS/COS 虚拟主机与可选公网域名', 
   );
   assert.equal(shared.objectStoragePublicUrl(config, 'k.png'), 'http://127.0.0.1:9000/media/k.png');
   assert.deepEqual(shared.objectStoragePublicConfig({ ...config, secretAccessKey: 'sk' }), {
-    enabled: true,
     endpoint: 'http://127.0.0.1:9000',
     bucket: 'media',
     region: 'auto',
@@ -179,7 +179,6 @@ function storageEnvironment(name, s3, overrides = {}) {
   mkdirSync(rawAppData, { recursive: true });
   const appData = realpathSync(rawAppData);
   const config = {
-    enabled: true,
     endpoint: s3.endpoint,
     bucket: 'media',
     region: 'auto',
@@ -230,7 +229,7 @@ test('对象存储：签名上传、公开读取校验、内容去重与删除�
   assert.ok(s3.requests.some((item) => item.method === 'DELETE'));
 });
 
-test('对象存储：公开地址不可读、内容不一致与未启用都给出具体错误', async (context) => {
+test('对象存储：公开地址不可读、内容不一致与缺失配置都给出具体错误', async (context) => {
   const s3 = await s3Server();
   context.after(() => s3.close());
   const environment = storageEnvironment('errors', s3);
@@ -248,11 +247,16 @@ test('对象存储：公开地址不可读、内容不一致与未启用都给�
     /公网地址无法读取（HTTP 404）|native\.objectStorage\.publicRead/,
   );
 
-  // 未启用
-  const disabled = storageEnvironment('disabled', s3, { enabled: false });
+  // 空白配置（未配置）
+  const unconfigured = storageEnvironment('unconfigured', s3, {
+    endpoint: '',
+    bucket: '',
+    accessKeyId: '',
+    secretAccessKey: '',
+  });
   await assert.rejects(
-    () => core.uploadToStoredObjectStorage(disabled, { filePath: file }),
-    /native\.objectStorage\.disabled|尚未启用对象存储/,
+    () => core.uploadToStoredObjectStorage(unconfigured, { filePath: file }),
+    /native\.objectStorage\.fieldsRequired|请填写对象存储端点/,
   );
 
   // 端点拒绝上传（403 + AccessDenied XML）→ 可诊断错误
@@ -295,7 +299,6 @@ test('启用对象存储后，生成提交前上传本地参考素材并改用�
     const { submitRemoteGenerationTask } = await env.load('services/modelTaskService');
     const { resolveModelRuntimeContract } = await env.load('domain/catalog/ModelCatalog');
     settingsStore.objectStorage = {
-      enabled: true,
       endpoint: 'https://s3.example.com',
       bucket: 'media',
       region: 'auto',

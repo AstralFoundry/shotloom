@@ -337,7 +337,6 @@ test('同步服务：上传、改写工程与素材库路径、保存后删除�
   ];
   localAssetLibrary.loaded = true;
   settingsStore.objectStorage = {
-    enabled: true,
     endpoint: 'https://s3.example.com',
     bucket: 'media',
     region: 'auto',
@@ -456,8 +455,17 @@ test('同步服务：上传、改写工程与素材库路径、保存后删除�
       deleted.map((item) => item.path),
       ['/sync-project/assets/broken.png'],
     );
-    // 默认预设关闭时不同步；配置不完整不算就绪
-    settingsStore.objectStorage = { ...settingsStore.objectStorage, enabled: false };
+    // 清空配置后不再就绪；只填了部分字段也不算就绪
+    settingsStore.objectStorage = {
+      endpoint: '',
+      bucket: '',
+      region: 'auto',
+      accessKeyId: '',
+      secretAccessKey: '',
+      publicBaseUrl: '',
+    };
+    assert.equal(syncService.objectStorageSyncReady(), false);
+    settingsStore.objectStorage = { ...settingsStore.objectStorage, endpoint: 'https://s3.example.com' };
     assert.equal(syncService.objectStorageSyncReady(), false);
   } finally {
     desktopApi.objectStorage.upload = original.upload;

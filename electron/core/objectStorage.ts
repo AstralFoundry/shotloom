@@ -8,6 +8,7 @@ import { homeRoot, resolveInputFile } from './media';
 import { withDatabase } from './db';
 import { loadSettings } from './storage';
 import {
+  isEmptyObjectStorageConfig,
   normalizeObjectStorageConfig,
   objectStorageConfigErrors,
   objectStorageKeyPrefix,
@@ -86,7 +87,7 @@ function configError(error: ObjectStorageConfigError): Error {
 }
 
 /**
- * 读取已保存的对象存储配置。未保存时返回默认禁用配置；配置损坏或字段非法时
+ * 读取已保存的对象存储配置。未保存时返回默认空白配置；配置损坏或字段非法时
  * 返回可供调用方决定是否继续的结果，不静默改写成别的凭据。
  */
 export function readObjectStorageConfig(settingsFile: string): ObjectStorageConfig {
@@ -94,13 +95,10 @@ export function readObjectStorageConfig(settingsFile: string): ObjectStorageConf
   return normalizeObjectStorageConfig(settings?.objectStorage);
 }
 
-export function requireEnabledObjectStorageConfig(settingsFile: string): ObjectStorageConfig {
+/** 读取并校验对象存储配置；空白配置视为尚未配置，部分填写或格式非法都拒绝。 */
+export function requireObjectStorageConfig(settingsFile: string): ObjectStorageConfig {
   const config = readObjectStorageConfig(settingsFile);
-  if (!config.enabled) {
-    throw new Error(
-      localizedError('native.objectStorage.disabled', {}, '尚未启用对象存储，请先在设置中开启并保存配置'),
-    );
-  }
+  if (isEmptyObjectStorageConfig(config)) throw configError('fieldsRequired');
   const errors = objectStorageConfigErrors(config);
   if (errors.length) throw configError(errors[0]!);
   return config;
@@ -409,7 +407,7 @@ export async function uploadObjectStorageFile(
   environment: ObjectStorageEnvironment,
   input: { filePath: string; fileName?: string; mimeType?: string },
 ): Promise<ObjectStorageUploadResult> {
-  if (!config.enabled) throw configError('fieldsRequired');
+  if (isEmptyObjectStorageConfig(config)) throw configError('fieldsRequired');
   const errors = objectStorageConfigErrors(config);
   if (errors.length) throw configError(errors[0]!);
   if (!input.filePath) {
@@ -499,7 +497,7 @@ function crc32(buffer: Buffer): number {
  * 上传测试图片、验证公开读取，并删除测试对象；不会上传用户素材，也不会调用生成模型。
  */
 export async function testObjectStorage(environment: ObjectStorageEnvironment): Promise<{ key: string; url: string }> {
-  const config = requireEnabledObjectStorageConfig(environment.settingsFile);
+  const config = requireObjectStorageConfig(environment.settingsFile);
   const bytes = samplePng();
   const digest = sha256Hex(bytes);
   const key = `${objectStorageKeyPrefix()}/check-${digest.slice(0, 16)}.png`;
@@ -519,6 +517,6 @@ export async function uploadToStoredObjectStorage(
   environment: ObjectStorageEnvironment,
   input: { filePath: string; fileName?: string; mimeType?: string },
 ): Promise<ObjectStorageUploadResult> {
-  const config = requireEnabledObjectStorageConfig(environment.settingsFile);
+  const config = requireObjectStorageConfig(environment.settingsFile);
   return uploadObjectStorageFile(config, environment, input);
 }
