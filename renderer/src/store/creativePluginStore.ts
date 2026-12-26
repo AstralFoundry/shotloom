@@ -55,6 +55,8 @@ export const creativePlugins = reactive({
   records: [] as CreativePlugin[],
   ready: false,
   busy: '',
+  /** 当前正在操作的插件 id（下载/安装时用于在对应卡片上显示 loading）。 */
+  busyId: '',
   error: '',
   releases: [] as Array<{ id: string; version: string; digest: string; bytes: number; name: string; icon?: string }>,
 });
@@ -137,7 +139,10 @@ export async function loadCreativePlugins() {
 
 export async function manageCreativePlugin(operation: Operation, id?: string) {
   if (creativePlugins.busy && operation !== 'cancel') return;
-  if (operation !== 'cancel') creativePlugins.busy = operation;
+  if (operation !== 'cancel') {
+    creativePlugins.busy = operation;
+    creativePlugins.busyId = id || '';
+  }
   if (operation === 'catalog') creativePlugins.releases = [];
   creativePlugins.error = '';
   try {
@@ -156,7 +161,10 @@ export async function manageCreativePlugin(operation: Operation, id?: string) {
   } catch (error) {
     creativePlugins.error = error instanceof Error ? error.message : String(error);
   } finally {
-    if (operation !== 'cancel') creativePlugins.busy = '';
+    if (operation !== 'cancel') {
+      creativePlugins.busy = '';
+      creativePlugins.busyId = '';
+    }
   }
 }
 

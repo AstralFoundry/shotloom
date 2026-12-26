@@ -40,7 +40,7 @@ export function CreativePluginsPanel({
 }) {
   useSyncExternalStore(subscribeDomain, getDomainRevision, getDomainRevision);
   const [query, setQuery] = useState('');
-  const { records, busy, error, ready } = creativePlugins;
+  const { records, busy, busyId, error, ready } = creativePlugins;
   useEffect(() => {
     void manageCreativePlugin('catalog', registry);
   }, [registry]);
@@ -55,6 +55,10 @@ export function CreativePluginsPanel({
       (!current || release.version.localeCompare(current.manifest.version, 'en', { numeric: true }) > 0)
     );
   });
+  const busyRelease = creativePlugins.releases.find((release) => release.id === busyId);
+  const busyInstalled = records.find((record) => record.manifest.id === busyId);
+  const busyName = busyRelease?.name || busyInstalled?.manifest.name || busyId;
+  const installing = busy === 'download' || busy === 'install';
   return (
     <div className="provider-plugin-marketplace">
       <form
@@ -67,7 +71,7 @@ export function CreativePluginsPanel({
         <div className="provider-plugin-search">
           <SearchInput value={query} onChange={setQuery} placeholder={t('plugins.creativeSearch')} />
         </div>
-        <Button htmlType="submit" disabled={Boolean(busy)}>
+        <Button htmlType="submit" disabled={Boolean(busy)} loading={busy === 'catalog'}>
           <IconSymbol name="search" />
           {t('plugins.searchNpm')}
         </Button>
@@ -107,6 +111,20 @@ export function CreativePluginsPanel({
           <Spin />
         </div>
       )}
+      {installing && (
+        <div
+          className="provider-plugin-marketplace-loading provider-plugin-marketplace-installing"
+          role="status"
+          aria-live="polite"
+        >
+          <Spin size="small" />
+          <span>
+            {t(busy === 'download' ? 'plugins.creativeDownloading' : 'plugins.creativeInstalling', {
+              name: busyName || t('plugins.creative'),
+            })}
+          </span>
+        </div>
+      )}
       {ready && !busy && !error && !installed.length && !available.length && (
         <Empty description={keyword ? t('plugins.creativeNoMatch') : t('plugins.creativeEmpty')} />
       )}
@@ -124,7 +142,11 @@ export function CreativePluginsPanel({
             </div>
             <p className="provider-plugin-card-description">{release.id}</p>
             <footer className="provider-plugin-card-footer">
-              <Button disabled={Boolean(busy)} onClick={() => void manageCreativePlugin('download', release.id)}>
+              <Button
+                loading={busy === 'download' && busyId === release.id}
+                disabled={Boolean(busy)}
+                onClick={() => void manageCreativePlugin('download', release.id)}
+              >
                 {t('plugins.creativeDownload')}
               </Button>
             </footer>

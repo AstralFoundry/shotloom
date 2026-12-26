@@ -151,6 +151,8 @@
   "plugins.creativeHint": "Browse Shotloom creative tools on npm. Package format and integrity are checked before installation.",
   "plugins.creativeNoMatch": "No matching creative tools",
   "plugins.creativeDownload": "Download and install",
+  "plugins.creativeDownloading": "Downloading and installing {name}…",
+  "plugins.creativeInstalling": "Installing {name}…",
   "plugins.creativeRetained": "This tool is required for editing. Project data is preserved.",
   "plugins.creativeEnable": "Enable and restore",
   "plugins.creativeRequired": "Install and enable the required creative tool in the Plugin Center first",

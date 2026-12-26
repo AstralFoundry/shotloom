@@ -151,6 +151,8 @@
   "plugins.creativeHint": "从 npm 获取 Shotloom 创作工具，安装前检查格式与完整性。",
   "plugins.creativeNoMatch": "没有匹配的创作工具",
   "plugins.creativeDownload": "下载并安装",
+  "plugins.creativeDownloading": "正在下载并安装 {name}…",
+  "plugins.creativeInstalling": "正在安装 {name}…",
   "plugins.creativeRetained": "需要此插件才能编辑，工程数据已保留。",
   "plugins.creativeEnable": "启用并恢复",
   "plugins.creativeRequired": "请先在插件中心安装并启用对应的创作工具",

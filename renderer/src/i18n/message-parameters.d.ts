@@ -12,6 +12,8 @@ export interface MessageParameters {
   "assets.browser.total": Record<"count", string | number>;
   "assets.browser.selection": Record<"count", string | number>;
   "catalog.validation.agentCompat": Record<"value0", string | number>;
+  "plugins.creativeDownloading": Record<"name", string | number>;
+  "plugins.creativeInstalling": Record<"name", string | number>;
   "plugins.creativeRollback": Record<"version", string | number>;
   "agent.skillRefreshFailed": Record<"error", string | number>;
   "project.copied": Record<"name", string | number>;
