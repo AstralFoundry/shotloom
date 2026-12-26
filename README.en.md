@@ -1,97 +1,88 @@
 <p align="center"><img src="./electron/build/icons/app.png" width="80" alt="Shotloom"></p>
 <h1 align="center">Shotloom</h1>
-<p align="center">From ideas to moving images, on one canvas.</p>
+<p align="center">From the first idea to the final cut, on one canvas.</p>
 <p align="center"><a href="./README.md">简体中文</a> · English · <a href="https://github.com/AstralFoundry/shotloom/releases">Download</a> · <a href="https://github.com/AstralFoundry/shotloom/issues">Feedback</a></p>
 
-![Shotloom creative canvas](./docs/images/creative-canvas-zh.png)
+![Shotloom creative canvas](./docs/images/creative-canvas-en.png)
 
-Shotloom is a desktop workspace for AI filmmaking, bringing an infinite canvas, AI generation, 3D previsualization and video editing into one project. Connect references and ideas, then work with Agents on scripts, storyboards and production.
+<p align="center"><sub>Demo project “An Invitation”: character references, a brief, a key visual and a short film connected on one canvas.</sub></p>
 
-## Keep the whole production in one project
+## One canvas, four workspaces
 
-Making a video often means switching between chats, reference folders, generation platforms and editing software. Shotloom brings the work onto a shared canvas: briefs, character references, source media and generated results sit side by side, with connections that preserve their relationships as you iterate.
+**Shotloom** is a desktop workspace for AI filmmaking. It brings an infinite canvas, AI generation, 3D previsualization and video editing into a single project, so references, scripts, storyboards and media stay with the film.
 
-Start with a piece of writing, import existing media, or explore a composition in 3D before moving on to generation and editing.
+| Workspace | What you can do |
+| --- | --- |
+| **Infinite canvas** | Put text, images, video and audio on one canvas and pass references along connections |
+| **Agents and skills** | Let canvas, text and editing Agents move scripts, storyboards, media and timelines forward with real tools |
+| **World engine** | Build a set, place cameras, check framing and timing, then write results back to the canvas |
+| **Video editor** | Organize media on a multitrack timeline, add captions, transitions, picture and audio polish, then export |
 
-## Features
+## Lay the whole production out on a canvas
 
-### Infinite canvas and media generation
+References, briefs and generation nodes sit side by side on one infinite canvas. Select a node to edit its prompt, switch models and adjust parameters; upstream references flow into downstream inputs through connections, and every result stays available for reuse and revision.
 
-Arrange text, images, video and audio on one canvas. Use sections to organize scenes or production stages and connect nodes to pass reference inputs. Select a generation node to edit its prompt, choose a model and adjust parameters.
+- Images, video and audio work both as media and as reference inputs for later generation.
+- Text, image, video and audio generation share project context and save results back to the project.
+- Multiselect, automatic layout, undo and redo, sections and an outline panel keep a growing production organized.
 
-- Place images, video and audio as media nodes or use them as inputs for further generation.
-- Keep text, image, video and audio generation in the context of the project, with results saved back to it.
-- Organize a growing canvas with multiselection, automatic layout, undo and redo.
+![Generation node: prompt, model and reference inputs](./docs/images/generation-node-en.png)
 
-![Generation node with prompt, model and reference inputs](./docs/images/generation-node-zh.png)
+## Explore your shots first
 
-### Work with Agents
+Stage scenes under a real sky, sun and weather: choose the ground and horizon, place characters, props and lights, switch between 3D, camera and top views, and check framing, spatial relationships and timing on one timeline.
 
-Agents can use project context to help develop ideas and operate the workspace through tools. Draft briefs, scripts and storyboards; create canvas nodes; stage scenes; and edit media. Review and adjust the resulting work in the interface.
+Clay, depth, normal and pose views line up with generation models; framing, clay and depth outputs can be written back as canvas nodes. A shot scene is plain JSON saved with the project.
 
-Canvas, text and editing Agents serve their respective workspaces; the world engine is reached from a canvas node or the sidebar workspace. The skill library lets you enable, import, export and create reusable production methods. Project tasks provide a central view of generation progress and results.
+![World engine: waiting by the postbox](./docs/images/previs-world-en.png)
 
-<details>
-<summary>View the skill library</summary>
+## Cut the film inside the project
 
-![Skill library](./docs/images/skills-zh.png)
+The built-in editor, based on OpenReel, gives you a multitrack timeline and player. Add text, captions, graphics, transitions and effects, refine picture and sound, then export. Editing and the canvas belong to the same project, making it easy to move between generating media, replacing shots and adjusting the timeline.
 
-</details>
+![Video editor](./docs/images/video-editor-en.png)
 
-### World engine: explore your shots first
+## Reuse characters and references
 
-Stage shot scenes under a real sky, sun and weather: pick the ground and horizon, place characters, props and lights, and check framing, spatial relationships and timing across cameras and a timeline. Clay, depth, normal and pose views line up with generation models, and framing, clay and depth outputs can be written back as canvas nodes.
+Collect characters, scenes and other reference definitions in the asset library; filter by name, type and use, then bring them onto the canvas. The **creative bible** keeps global style, color baseline and production rules in one place, and sends them with generation requests.
 
-The engine is the performance-previs workbench from [open-ai-canvas](https://github.com/ddcat-ai/open-ai-canvas), built separately and embedded through an iframe; a shot scene is plain JSON saved with the project.
+Projects support autosave, version history and package import/export for revisiting earlier states or moving work. The interface is available in Simplified Chinese and English.
 
-![World engine](./docs/images/previs-world-en.png)
+![Asset library and creative bible](./docs/images/asset-library-en.png)
 
-### Video editor: assemble your footage
+## Turn production methods into reusable skills
 
-The built-in editor, based on OpenReel, provides a multitrack timeline and player. Add text, subtitles, graphics, transitions and effects, adjust the picture and audio, then export a video.
+Canvas, text and editing Agents serve their own workspaces, using tools to create nodes, write scripts and storyboards, batch-generate media and organize timelines. The skill library stores reusable production methods and supports enabling, importing, exporting and creating skills; Project tasks shows generation progress and results in one place.
 
-Editing and the canvas belong to the same project, making it easier to iterate between generating media, replacing shots and adjusting the timeline.
+![Skill library: built-in skills and Agent assignments](./docs/images/skills-en.png)
 
-![Video editor](./docs/images/video-editor-zh.png)
+## Manage models and tools in one place
 
-### Projects and assets
+Shotloom connects to AI services through provider plugins. One plugin can supply both generation models and canvas tools with a shared connection and API key. Install from npm, a local file or a URL, and enable, disable or uninstall plugins in Plugin center.
 
-Collect character, scene and other reference definitions in the asset library. Find them by name or category and reuse them on the canvas. Shared assets support reuse across projects, while project assets stay with the current work.
+- **Generation models** appear in the model list for text, image, video and audio nodes.
+- **Canvas tools** offer actions for selected media; available capabilities depend on the installed plugin.
+- **Bring your own API key**: enter credentials and endpoint in plugin settings, then enable the models you need.
 
-Autosave, version history and project package import/export help you revisit earlier canvas states or move a project. Chinese and English interfaces are available.
+To build canvas nodes, toolbar entries or background tasks, see [Creative plugins quick start](./docs/creative-plugins.md); to connect providers or remote services, see [Using plugins](./docs/provider-plugins.md) and [Plugin development](./docs/plugin-development.md).
 
-<details>
-<summary>View the asset library</summary>
+![Plugin center](./docs/images/plugins-en.png)
 
-![Project asset library](./docs/images/asset-library-zh.png)
+## From first idea to final cut
 
-</details>
+1. **Collect ideas**: create a project and bring briefs, scripts and references onto the canvas.
+2. **Plan the visuals**: develop character and scene references; use the world engine to explore composition and camera motion when useful.
+3. **Produce media**: generate images, video or sound with your chosen models, then compare and iterate on the canvas.
+4. **Edit and deliver**: assemble media on the timeline, adjust pacing, captions and sound, then export.
 
-## Plugins and models
+Work manually at any stage, or let the matching Agents and skills move it forward.
 
-Shotloom connects to AI services through provider plugins. A single plugin can supply both generation models and canvas tools using the same connection and API key. Install plugins from npm, a local file or a URL, and enable, disable or uninstall them in Plugin center.
-
-- **Generation models** appear in the relevant node's model list for text, image, video and audio generation.
-- **Canvas tools** offer actions for selected media, such as upscaling an existing video. Available capabilities depend on the installed plugin.
-- **Bring your own API key**: Configure the service credentials and endpoint in the plugin settings, then enable the models you need.
-
-Developers can add providers or media workflows through plugins that define models, parameters and canvas actions. See [Using plugins](./docs/provider-plugins.md) and [Plugin development](./docs/plugin-development.md).
-
-## A typical workflow
-
-1. **Collect ideas**: Create a project and bring briefs, scripts and references onto the canvas.
-2. **Plan the visuals**: Develop character and scene references, using the world engine to explore composition and camera motion when useful.
-3. **Produce media**: Generate images, video or sound with your chosen models, then compare and iterate on the canvas.
-4. **Edit and deliver**: Assemble media on the timeline, adjust pacing, subtitles and sound, then export the video.
-
-Work manually at any stage, or use the relevant Agents and skills to help.
-
-## Getting started
+## Three steps to start
 
 Download a macOS Apple Silicon or Windows x64 installer from [Releases](https://github.com/AstralFoundry/shotloom/releases).
 
 1. Create a project, import reference media or add canvas nodes.
-2. Enable a provider plugin in **Plugin center**, then open its settings to enter your API key and select available models.
+2. Enable a provider plugin in **Plugin center**, open its settings to enter your API key and select available models.
 3. Choose a model and configure inputs in a generation node, or open an Agent to start working.
 
 You can organize media on the canvas and build scenes in the world engine without connecting a generation model. Model access, usage limits and charges are determined by the service provider.
@@ -109,9 +100,7 @@ npm ci --ignore-scripts --prefix creative-plugins/director/src
 npm run dev
 ```
 
-The first launch prepares the required resources and may take some time. Use `npm run dev:web` to preview the web interface; use the desktop app for the full experience.
-
-Common development commands:
+The first launch prepares required resources and can take a while. Use `npm run dev:web` to preview the web interface; use the desktop app for the full experience.
 
 | Command | Purpose |
 | --- | --- |
@@ -126,7 +115,9 @@ Common development commands:
 - [Code map (Chinese)](./docs/code-map.md)
 - [Using plugins](./docs/provider-plugins.md)
 - [Plugin development](./docs/plugin-development.md)
+- [Creative plugins quick start](./docs/creative-plugins.md)
 - [Engineering guide](./docs/engineering.md)
+- [Storyboard, batch table and pose library](./docs/canvas-suite.md)
 - [Issues and suggestions](https://github.com/AstralFoundry/shotloom/issues)
 
 Bug reports, documentation improvements and code contributions are welcome. For code changes, branch from `develop`, run `npm run verify:product` and open a PR against `develop`. When reporting a problem, include your OS, app version, reproduction steps and relevant screenshots or logs.
