@@ -229,7 +229,7 @@ export function registerImportedMaterial(
 export function findMaterialByChecksum(checksum: string): AnyRecord | null {
   const value = String(checksum || '').trim();
   if (!value) return null;
-  return (store.project.materials as AnyRecord[]).find((material: AnyRecord) => material.checksum === value) || null;
+  return store.project.materials.find((material: AnyRecord) => material.checksum === value) || null;
 }
 
 async function ensureFileChecksum(file: AnyRecord = {}): Promise<AnyRecord> {
@@ -308,7 +308,7 @@ export async function ensureMaterialStoredInProjectAssets(material: AnyRecord = 
     throw new Error(t('errors.6a02cb5c9d'));
   }
   if (!material.id) return archived;
-  const projectMaterial = (store.project.materials as AnyRecord[]).find((item: AnyRecord) => item.id === material.id);
+  const projectMaterial = store.project.materials.find((item: AnyRecord) => item.id === material.id);
   if (!projectMaterial) return archived;
   const previousPath = projectMaterial.path || projectMaterial.filePath || '';
   Object.assign(projectMaterial, {
@@ -323,7 +323,7 @@ export async function ensureMaterialStoredInProjectAssets(material: AnyRecord = 
     originalPath: projectMaterial.originalPath || (previousPath !== nextPath ? previousPath : ''),
     updatedAt: new Date().toISOString(),
   });
-  (store.project.nodes as AnyRecord[]).forEach((node: AnyRecord) => {
+  store.project.nodes.forEach((node: AnyRecord) => {
     if (node.materialId !== projectMaterial.id && node.uploadedFile?.materialId !== projectMaterial.id) return;
     node.filePath = nextPath;
     if (node.uploadedFile) {
@@ -369,7 +369,7 @@ export async function migrateProjectMaterialsIntoAssets() {
     material.originalPath = material.originalPath || previousPath;
     material.updatedAt = new Date().toISOString();
 
-    (store.project.nodes as AnyRecord[]).forEach((node: AnyRecord) => {
+    store.project.nodes.forEach((node: AnyRecord) => {
       if (node.materialId !== material.id) return;
       if (node.uploadedFile) {
         node.uploadedFile.path = nextPath;
@@ -416,7 +416,7 @@ function defaultAssetCategoryForMaterial(material: AnyRecord = {}) {
  */
 export function addMaterialToAssetLibrary(material: AnyRecord = {}, options: AnyRecord = {}): AnyRecord | null {
   if (!material.id) return null;
-  const exists = (store.project.assets as AnyRecord[]).some((asset: AnyRecord) => asset.materialId === material.id);
+  const exists = store.project.assets.some((asset: AnyRecord) => asset.materialId === material.id);
   if (exists) {
     if (options.notify !== false) showToast(t('ui.assetStore.text.38ba6b6a'));
     return null;
@@ -452,7 +452,7 @@ export function addMaterialToAssetLibrary(material: AnyRecord = {}, options: Any
 export function deleteAssetFromLibrary(assetId: string) {
   if (!assetId) return false;
   const before = store.project.assets.length;
-  store.project.assets = (store.project.assets as AnyRecord[]).filter((asset: AnyRecord) => asset.id !== assetId);
+  store.project.assets = store.project.assets.filter((asset: AnyRecord) => asset.id !== assetId);
   if (store.project.assets.length === before) return false;
   if (store.project.library?.enabled || store.project.series?.enabled) {
     store.project.sharedLibraryDeletedAssetIds = [
@@ -468,12 +468,12 @@ export async function deleteMaterialFile(materialId: string): Promise<{ ok: bool
   const project = store.project;
   const directory = store.projectDir;
   if (!materialId) return { ok: false, error: t('ui.assetStore.text.195204c2') };
-  const material = (store.project.materials as AnyRecord[]).find((item: AnyRecord) => item.id === materialId);
+  const material = store.project.materials.find((item: AnyRecord) => item.id === materialId);
   if (!material) return { ok: false, error: t('ui.assetStore.text.195204c2') };
-  const usedByNode = (store.project.nodes as AnyRecord[]).some(
+  const usedByNode = store.project.nodes.some(
     (node: AnyRecord) => node.materialId === materialId || node.uploadedFile?.materialId === materialId,
   );
-  const usedByTask = (store.project.tasks as AnyRecord[]).some((task: AnyRecord) =>
+  const usedByTask = store.project.tasks.some((task: AnyRecord) =>
     ((task.result?.archivedFiles || []) as AnyRecord[]).some((file: AnyRecord) => file.id === materialId),
   );
   if (usedByNode || usedByTask || projectUsesMaterial(store.project, material)) {
@@ -496,16 +496,12 @@ export async function deleteMaterialFile(materialId: string): Promise<{ ok: bool
     return { ok: false, error: t('ui.assetStore.text.4a8fff22') };
   }
   const before = store.project.materials.length;
-  store.project.materials = (store.project.materials as AnyRecord[]).filter(
-    (material: AnyRecord) => material.id !== materialId,
-  );
+  store.project.materials = store.project.materials.filter((material: AnyRecord) => material.id !== materialId);
   if (store.project.materials.length === before) return { ok: false, error: t('ui.assetStore.text.195204c2') };
-  const removedAssetIds = (store.project.assets as AnyRecord[])
+  const removedAssetIds = store.project.assets
     .filter((asset: AnyRecord) => asset.materialId === materialId)
     .map((asset: AnyRecord) => asset.id);
-  store.project.assets = (store.project.assets as AnyRecord[]).filter(
-    (asset: AnyRecord) => asset.materialId !== materialId,
-  );
+  store.project.assets = store.project.assets.filter((asset: AnyRecord) => asset.materialId !== materialId);
   if ((store.project.library?.enabled || store.project.series?.enabled) && removedAssetIds.length) {
     store.project.sharedLibraryDeletedAssetIds = [
       ...new Set([...((store.project.sharedLibraryDeletedAssetIds || []) as string[]), ...removedAssetIds]),
@@ -513,9 +509,7 @@ export async function deleteMaterialFile(materialId: string): Promise<{ ok: bool
   }
   await releaseLocalAssetReference(materialId);
   const localProjectRoot = store.projectDir ? projectAssetRoot({}, store.projectDir) : '';
-  const samePathStillUsed = (store.project.materials as AnyRecord[]).some(
-    (item: AnyRecord) => item.path && item.path === material.path,
-  );
+  const samePathStillUsed = store.project.materials.some((item: AnyRecord) => item.path && item.path === material.path);
   if (
     !samePathStillUsed &&
     material.storageScope !== 'library' &&
@@ -546,16 +540,16 @@ export async function deleteMaterialFile(materialId: string): Promise<{ ok: bool
 export function renameMaterialFile(materialId: string, name: string) {
   const nextName = String(name || '').trim();
   if (!materialId || !nextName) return false;
-  const material = (store.project.materials as AnyRecord[]).find((item: AnyRecord) => item.id === materialId);
+  const material = store.project.materials.find((item: AnyRecord) => item.id === materialId);
   if (!material) return false;
   material.name = nextName;
   material.fileName = nextName;
   material.updatedAt = new Date().toISOString();
 
-  (store.project.assets as AnyRecord[]).forEach((asset: AnyRecord) => {
+  store.project.assets.forEach((asset: AnyRecord) => {
     if (asset.materialId === materialId) asset.name = nextName;
   });
-  (store.project.nodes as AnyRecord[]).forEach((node: AnyRecord) => {
+  store.project.nodes.forEach((node: AnyRecord) => {
     if (node.materialId === materialId) {
       node.fileName = nextName;
       if (node.uploadedFile) node.uploadedFile.name = nextName;
@@ -571,7 +565,7 @@ export function renameMaterialFile(materialId: string, name: string) {
 export function renameAssetInLibrary(assetId: string, name: string) {
   const nextName = String(name || '').trim();
   if (!assetId || !nextName) return false;
-  const asset = (store.project.assets as AnyRecord[]).find((item: AnyRecord) => item.id === assetId);
+  const asset = store.project.assets.find((item: AnyRecord) => item.id === assetId);
   if (!asset) return false;
   asset.name = nextName;
   asset.updatedAt = new Date().toISOString();

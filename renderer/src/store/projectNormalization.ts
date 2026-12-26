@@ -13,6 +13,7 @@ import { generationOutputIssue } from '@/utils/generationResultValidation';
 import { summarizeGenerationPayload, type GenerationPayload } from '@/domain/graph/generationPayload';
 import { ensureHarnessSessions } from '@/services/harnessSessionStore.ts';
 import { CANVAS_NODE_SIZE_SCALE, CANVAS_NODE_SIZING_VERSION } from '@/domain/graph/CanvasNodeDimensions';
+import type { ProjectDocument } from '@/domain/project/ProjectDocument';
 
 const MAX_CANVAS_HISTORY = 8;
 const PROJECT_SCHEMA_VERSION = 2;
@@ -38,8 +39,8 @@ export function removeLegacyAgentState(project: AnyRecord): void {
     delete project[key];
 }
 
-export function createProject(name = t('ui.ProjectCard.text.060f1435')): any {
-  const project = {
+export function createProject(name = t('ui.ProjectCard.text.060f1435')): ProjectDocument {
+  const project: ProjectDocument = {
     id: uid(),
     schema: 'shotloom-project',
     schemaVersion: PROJECT_SCHEMA_VERSION,
@@ -85,7 +86,7 @@ function assertCurrentProjectSchema(project: unknown): any {
   return record;
 }
 
-export function normalizeProject(input: unknown): any {
+export function normalizeProject(input: unknown): ProjectDocument {
   const project = assertCurrentProjectSchema(input);
   const base = createProject(project.name || t('ui.ProjectCard.text.060f1435'));
   const storedNodeSizeScale = Number(project?.canvasNodeSizeScale) || 1;

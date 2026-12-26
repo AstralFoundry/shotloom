@@ -55,14 +55,14 @@ export function clipExportDeliveries(nodeId: string): ClipExportDelivery[] {
 export function pendingClipExportDeliveries(nodeId: string): ClipExportDelivery[] {
   return clipExportDeliveries(nodeId)
     .filter((entry) => (!entry.nodeId || entry.error) && !entry.abandonedAt)
-    .map((entry) => ({
-      ...entry,
-      nodeId:
+    .map((entry) => {
+      const locatedNodeId =
         entry.nodeId ||
         store.project.nodes.find(
-          (node: any) => node.generatedFrom?.nodeId === nodeId && node.generatedFrom?.deliveryId === entry.id,
-        )?.id,
-    }));
+          (node) => node.generatedFrom?.nodeId === nodeId && node.generatedFrom?.deliveryId === entry.id,
+        )?.id;
+      return { ...entry, ...(locatedNodeId ? { nodeId: locatedNodeId } : {}) };
+    });
 }
 
 /** Stop future registration without deleting any completed file or canvas data. */
@@ -195,9 +195,7 @@ export async function retryClipExportDelivery(
       const source =
         nodeId === WORKSPACE_VIDEO_EDITOR_ID ? project : project.nodes.find((node: any) => node.id === nodeId);
       const current =
-        source === sourceOwner
-          ? source?.clipExportDeliveries?.find((entry: ClipExportDelivery) => entry.id === id)
-          : undefined;
+        source === sourceOwner ? source?.clipExportDeliveries?.find((entry) => entry.id === id) : undefined;
       if (current && current.filePath === expected.filePath && current.checksum === expected.checksum) {
         current.error = cause instanceof Error ? cause.message : String(cause);
         touchProject();

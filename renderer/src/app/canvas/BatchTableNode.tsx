@@ -48,7 +48,7 @@ import {
 type AnyRecord = Record<string, any>;
 
 function nodeById(nodeId: string): AnyRecord | null {
-  return (store.project.nodes as AnyRecord[]).find((node) => node.id === nodeId) || null;
+  return store.project.nodes.find((node) => node.id === nodeId) || null;
 }
 
 function outputState(row: BatchRow) {

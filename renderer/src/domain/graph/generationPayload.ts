@@ -102,7 +102,7 @@ export interface CanvasNode {
   [key: string]: unknown;
 }
 
-interface CanvasEdge {
+export interface CanvasEdge {
   id?: string;
   source?: string;
   target?: string;
@@ -116,7 +116,7 @@ interface TaskResultLike {
   [key: string]: unknown;
 }
 
-interface TaskRecord {
+export interface TaskRecord {
   id?: string;
   nodeId?: string;
   createdAt?: string | number | undefined;
@@ -126,7 +126,7 @@ interface TaskRecord {
   [key: string]: unknown;
 }
 
-interface MaterialRecord {
+export interface MaterialRecord {
   id?: string;
   nodeId?: string;
   name?: string;

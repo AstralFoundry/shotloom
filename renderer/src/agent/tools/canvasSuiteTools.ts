@@ -44,7 +44,7 @@ import { isBatchTableRunActive, runBatchTable } from '@/services/batchTableServi
 type AnyRecord = Record<string, any>;
 
 function project() {
-  return store.project as AnyRecord;
+  return store.project;
 }
 
 function resolveNodeId(raw: unknown): string {

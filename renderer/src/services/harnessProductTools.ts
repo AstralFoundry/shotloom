@@ -28,7 +28,7 @@ import { getAgentProjectIdentity, assertAgentProject } from './agentProjectIdent
 import { store, touchProject, saveProject, exportProjectPackage } from '../store/projectStore';
 import { getAgentCanvasSnapshot } from './agent/agentCanvasExecutor';
 import { activeProductionPlanSummary } from '../store/productionPlanStore';
-import { canvasArtifactType, type AgentNode } from './agentTypes';
+import { canvasArtifactType } from './agentTypes';
 import { createNodeMediaCatalog, selectedNodeMedia, localMediaPath } from '../utils/nodeMedia';
 import { inferMediaType } from '../utils/mediaType';
 import { prepareVideoEditor, WORKSPACE_VIDEO_EDITOR_ID } from './videoEditorSession';
@@ -69,9 +69,7 @@ function registerCanvasPrepareEditor() {
       const nodeId = String(input.nodeId || WORKSPACE_VIDEO_EDITOR_ID);
       if (
         nodeId !== WORKSPACE_VIDEO_EDITOR_ID &&
-        !store.project.nodes.some(
-          (node: AgentNode) => node.id === nodeId && node.type === 'clipStudio' && !node.archived,
-        )
+        !store.project.nodes.some((node) => node.id === nodeId && node.type === 'clipStudio' && !node.archived)
       ) {
         return { success: false, error: 'The requested clip workspace does not exist' };
       }
@@ -288,11 +286,9 @@ export async function readHarnessCanvasReference(sessionId: string, nodeId?: str
     throw new Error(t('agent.reference.forbidden'));
   const { binding, context } = registered;
   assertAgentProject(context.projectKey, context.projectInstanceId, context.projectGeneration);
-  const conversation = store.project.harnessSessions?.find(
-    (item: { id: string; agentId: string }) => item.id === binding.conversationId,
-  );
+  const conversation = store.project.harnessSessions?.find((item) => item.id === binding.conversationId);
   if (!conversation || conversation.agentId !== binding.agentId) throw new Error(t('agent.reference.expired'));
-  const nodes: AgentNode[] = store.project.nodes.filter((node: AgentNode) => !node.archived);
+  const nodes = store.project.nodes.filter((node) => !node.archived);
   const mediaCatalog = createNodeMediaCatalog(store.project);
   const describe = (node: (typeof nodes)[number]) => {
     const media = mediaCatalog.selected(node);
@@ -362,7 +358,7 @@ export async function readHarnessCanvasReference(sessionId: string, nodeId?: str
   }
   // Recheck after asynchronous file I/O; never return facts from an old project.
   assertAgentProject(context.projectKey, context.projectInstanceId, context.projectGeneration);
-  if (!store.project.nodes.some((item: AgentNode) => item.id === nodeId && !item.archived))
+  if (!store.project.nodes.some((item) => item.id === nodeId && !item.archived))
     throw new Error(t('agent.reference.deleted'));
   return {
     node: {

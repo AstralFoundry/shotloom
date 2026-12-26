@@ -77,9 +77,9 @@ export function splitTaskError(error: string) {
 }
 
 export function taskViewData(): GenerationTask[] {
-  return (store.project.tasks || []).map((task: GenerationTask) => ({
+  return (store.project.tasks || []).map((task) => ({
     ...task,
-    modelLabel: task.model ? getModelInfo(task.model)?.name || task.model : undefined,
+    ...(task.model ? { modelLabel: getModelInfo(task.model)?.name || task.model } : {}),
     locateNodeId: task.sourceNodeIds
       ? task.sourceNodeIds.find((id) => store.project.nodes.some((node: { id: string }) => node.id === id)) || ''
       : task.nodeId || '',

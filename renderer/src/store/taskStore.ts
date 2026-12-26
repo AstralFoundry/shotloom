@@ -1,4 +1,5 @@
 import type { ProcessingContract } from '../domain/provider/plugins/PluginCapabilities';
+import type { ProjectTaskRecord } from '@/domain/project/ProjectDocument';
 import { t } from '../i18n/index.ts';
 import { recordDiagnosticEvent } from '@/services/diagnosticsService';
 import { isActiveTaskStatus } from '@/domain/tasks/TaskStatus';
@@ -101,7 +102,7 @@ export function hasActiveGenerationTasks() {
  */
 export function isHistoricalModelTask(task: AnyRecord | null | undefined) {
   if (!task?.nodeId || !task?.model) return false;
-  const node = (store.project.nodes as AnyRecord[]).find((item: AnyRecord) => item.id === task.nodeId);
+  const node = store.project.nodes.find((item: AnyRecord) => item.id === task.nodeId);
   if (!node) return false;
   const currentModel = node.model || '';
   return Boolean(currentModel && currentModel !== task.model);
@@ -447,9 +448,9 @@ function collapseLegacyProcessingNodes() {
       task.processingNodeSnapshot ||= JSON.parse(JSON.stringify(node));
       task.sourceNodeIds = sourceIds;
     }
-    for (const edge of (project.edges as AnyRecord[]).filter((edge) => edge.source === node.id)) {
-      for (const source of sourceIds.filter((id) => project.nodes.some((item: AnyRecord) => item.id === id))) {
-        if (!project.edges.some((item: AnyRecord) => item.source === source && item.target === edge.target))
+    for (const edge of project.edges.filter((edge) => edge.source === node.id)) {
+      for (const source of sourceIds.filter((id) => project.nodes.some((item) => item.id === id))) {
+        if (!project.edges.some((item) => item.source === source && item.target === edge.target))
           project.edges.push({ ...edge, id: `${edge.id}:direct:${source}`, source });
       }
     }
@@ -486,7 +487,7 @@ export function resumeRemoteTasks() {
   }
   for (const task of (store.project.tasks || []) as AnyRecord[]) {
     const node =
-      (store.project.nodes as AnyRecord[]).find((item: AnyRecord) => item.id === task.nodeId) ||
+      store.project.nodes.find((item: AnyRecord) => item.id === task.nodeId) ||
       (task.requestPayload?.processingContract ? task.processingNodeSnapshot : undefined);
     if (!node) continue;
     // 远端已经成功、仅本地归档失败时，复用保存下来的 URL/Base64。同一节点
@@ -617,7 +618,7 @@ export async function startPluginProcessingTask(
   if ((project.tasks as AnyRecord[]).some((t) => t.submissionId === submissionId && t.submissionUncertain))
     throw new Error('Submission outcome unknown; recover the original task');
   const now = new Date().toISOString();
-  const task: AnyRecord = {
+  const task: ProjectTaskRecord = {
     id: uid(),
     nodeId: node.id,
     title: node.title,
@@ -645,7 +646,7 @@ export async function startPluginProcessingTask(
   const view = processingContract.capability.view;
   const stems = view?.result === 'tracks';
   if (view) {
-    const source = project.nodes.find((item: AnyRecord) => item.id === task.sourceNodeIds[0]);
+    const source = project.nodes.find((item) => item.id === task.sourceNodeIds?.[0]);
     if (!source || source.archived) throw new Error(t('imageEdit.error.source'));
     const label = view.title;
     recordCanvasHistory(label);
@@ -722,7 +723,7 @@ export function runNode(node: AnyRecord | null | undefined, options: AnyRecord =
   // 同一次提交被重复触发（双击、Agent 重放、恢复流程）时先认领已在跑的任务。
   // 这一步不编译请求，所以即使凭据缺失也能安全地短路，不会再发出第二个任务。
   const submissionId = createSubmissionId(options.submissionId || uid());
-  const replay = resolveSubmission(store.project.tasks as AnyRecord[], { submissionId });
+  const replay = resolveSubmission(store.project.tasks, { submissionId });
   if (replay.action === 'reuse') {
     showToast(t('ui.taskStore.submission.reused'));
     return replay.task;
@@ -770,7 +771,7 @@ export function runNode(node: AnyRecord | null | undefined, options: AnyRecord =
   // 参数编译完成后才能判定「同一编号是否换了内容」：同编号不同指纹说明调用方
   // 复用了一个已经发过别的内容的编号，直接拒绝，避免拿旧身份发出新请求。
   const requestFingerprint = submissionFingerprint(requestPayload);
-  const submission = resolveSubmission(store.project.tasks as AnyRecord[], {
+  const submission = resolveSubmission(store.project.tasks, {
     submissionId,
     fingerprint: requestFingerprint,
   });
@@ -782,7 +783,7 @@ export function runNode(node: AnyRecord | null | undefined, options: AnyRecord =
     return null;
   }
   const attempt = submission.action === 'retry' ? submission.attempt : 1;
-  const task: AnyRecord = {
+  const task: ProjectTaskRecord = {
     id: uid(),
     nodeId: node.id,
     title: node.title,
@@ -823,11 +824,9 @@ export function runNode(node: AnyRecord | null | undefined, options: AnyRecord =
  * @returns {boolean} 是否成功取消
  */
 export function cancelTask(taskId: string) {
-  const task = (store.project.tasks as AnyRecord[]).find((item: AnyRecord) => item.id === taskId);
+  const task = store.project.tasks.find((item) => item.id === taskId);
   if (!task || !isActiveTaskStatus(task.status)) return false;
-  const node =
-    (store.project.nodes as AnyRecord[]).find((item: AnyRecord) => item.id === task.nodeId) ||
-    task.processingNodeSnapshot;
+  const node = store.project.nodes.find((item: AnyRecord) => item.id === task.nodeId) || task.processingNodeSnapshot;
   if (task.requestPayload?.processingContract) {
     if (!task.remoteTaskId || pendingProcessingCancellations.has(task)) return false;
     const project = store.project;
@@ -860,10 +859,12 @@ export function cancelTask(taskId: string) {
     return true;
   }
   if (task.remoteTaskId) {
+    const modelContract = task.requestPayload?.modelContract;
+    const processingContract = task.requestPayload?.processingContract;
     cancelRemoteGenerationTask({
       remoteTaskId: task.remoteTaskId,
-      modelContract: task.requestPayload?.modelContract,
-      processingContract: task.requestPayload?.processingContract,
+      ...(modelContract ? { modelContract } : {}),
+      ...(processingContract ? { processingContract } : {}),
     })
       .then((confirmed: boolean) => {
         // 上游异步任务没有可声明的取消端点时，本地停止轮询并不影响远端任务：
@@ -889,9 +890,7 @@ export function cancelTask(taskId: string) {
  * @returns {boolean}
  */
 export function cancelNode(nodeId: string) {
-  const task = (store.project.tasks as AnyRecord[]).find(
-    (item: AnyRecord) => item.nodeId === nodeId && isActiveTaskStatus(item.status),
-  );
+  const task = store.project.tasks.find((item: AnyRecord) => item.nodeId === nodeId && isActiveTaskStatus(item.status));
   return task ? cancelTask(task.id) : false;
 }
 
@@ -902,9 +901,9 @@ export function cancelNode(nodeId: string) {
  */
 /** Recover existing processing work without submitting or charging again. */
 export function recoverPluginProcessingTask(taskId: string): boolean {
-  const task = (store.project.tasks as AnyRecord[]).find((t) => t.id === taskId);
+  const task = store.project.tasks.find((t) => t.id === taskId);
   if (!task?.requestPayload?.processingContract || isActiveTaskStatus(task.status)) return false;
-  const node = (store.project.nodes as AnyRecord[]).find((n) => n.id === task.nodeId) || task.processingNodeSnapshot;
+  const node = store.project.nodes.find((n) => n.id === task.nodeId) || task.processingNodeSnapshot;
   if (!node) return false;
   if (task.result?.archiveError && task.result.output) {
     task.status = 'running';
@@ -927,7 +926,7 @@ export function recoverPluginProcessingTask(taskId: string): boolean {
 }
 
 export function retryTask(taskId: string): AnyRecord | null {
-  const task = (store.project.tasks as AnyRecord[]).find((item: AnyRecord) => item.id === taskId);
+  const task = store.project.tasks.find((item: AnyRecord) => item.id === taskId);
   if (!task || !failedTaskStatuses.has(task.status)) return null;
   if (task.requestPayload?.processingContract) {
     recoverPluginProcessingTask(taskId);
@@ -937,7 +936,7 @@ export function retryTask(taskId: string): AnyRecord | null {
     showToast(t('plugins.submissionUnknown'));
     return null;
   }
-  const node = (store.project.nodes as AnyRecord[]).find((item: AnyRecord) => item.id === task.nodeId);
+  const node = store.project.nodes.find((item: AnyRecord) => item.id === task.nodeId);
   if (!node) return null;
   const nextRetryCount = Number(task.retryCount || 0) + 1;
   const maxRetries = normalizedInteger(task.maxRetries ?? node.maxRetries, 2);
@@ -954,7 +953,7 @@ export function retryTask(taskId: string): AnyRecord | null {
  * @returns {Object|null}
  */
 export function retryNode(nodeId: string): AnyRecord | null {
-  const task = (store.project.tasks as AnyRecord[]).find(
+  const task = store.project.tasks.find(
     (item: AnyRecord) => item.nodeId === nodeId && failedTaskStatuses.has(item.status),
   );
   return task ? retryTask(task.id) : null;
@@ -965,9 +964,9 @@ export function retryNode(nodeId: string): AnyRecord | null {
  * 只查询并归档远程结果，不重新提交生成，避免重复计费。
  */
 export async function adoptRemoteTask(taskId: string, remoteTaskId: string) {
-  const task = (store.project.tasks as AnyRecord[]).find((item: AnyRecord) => item.id === taskId);
+  const task = store.project.tasks.find((item: AnyRecord) => item.id === taskId);
   if (!task) return { success: false, error: t('ui.taskStore.text.d7cdbde2') };
-  const node = (store.project.nodes as AnyRecord[]).find((item: AnyRecord) => item.id === task.nodeId);
+  const node = store.project.nodes.find((item: AnyRecord) => item.id === task.nodeId);
   if (!node) return { success: false, error: t('ui.taskStore.text.5f6ee5eb') };
   if (!canAdoptRemoteTask(task)) {
     return {
@@ -1060,7 +1059,7 @@ export function canRetryTask(task: AnyRecord | null | undefined) {
  * 清除所有任务记录（取消运行中的任务并清空列表）。
  */
 export function clearTasks() {
-  for (const task of store.project.tasks as AnyRecord[]) {
+  for (const task of store.project.tasks) {
     if (isActiveTaskStatus(task.status)) cancelTask(task.id);
   }
   store.project.tasks = [];

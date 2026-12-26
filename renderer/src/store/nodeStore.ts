@@ -7,6 +7,7 @@ import { store, touchProject } from '@/store/projectStore';
 import { showToast } from '@/store/notificationStore';
 import { uid } from '@/utils/format';
 import { addCanvasEdge, deleteCanvasNodeData, type CanvasProjectLike } from '@/store/canvasGraphStore';
+import type { ProjectNode } from '@/domain/project/ProjectDocument';
 import { cancelNode } from '@/store/taskStore';
 import { compileGenerationNodeConfig, generationNodeConfig } from '@/domain/graph/GenerationNodeContract';
 import { getGenerationInputModes, getModelSchema } from '@/domain/catalog/ModelCatalog';
@@ -21,15 +22,6 @@ import { defaultBatchTable } from '@/domain/graph/BatchTable.ts';
 // projectStore → taskStore → 本模块 → projectStore 是循环引用：本模块求值时它的 `store`
 // 绑定可能还在 TDZ 里，所以只能在函数调用时读取，不能在模块作用域快照一份。
 // `project` 在 projectStore 里是未类型化的对象，回调参数因此需要显式标注。
-type EdgeLike = {
-  id?: string;
-  source?: string;
-  target?: string;
-  kind?: string;
-  data?: { inputRole?: string; inputSlot?: GenerationInputSlot; [key: string]: unknown };
-  [key: string]: unknown;
-};
-
 type NodeLike = {
   id?: string;
   type?: string;
@@ -104,16 +96,13 @@ export function ensureGenerationConfig(node: NodeLike | null | undefined): Recor
 // ── Node CRUD ───────────────────────────────────────────────────────────────
 
 /** 在画布上创建一个新节点。 */
-export function addNode(
-  type = 'imageGeneration',
-  options: { select?: boolean } = {},
-): NodeLike & { id: string; type: string } {
+export function addNode(type = 'imageGeneration', options: { select?: boolean } = {}): ProjectNode {
   if (!canvasNodeTypes.includes(type)) type = 'imageGeneration';
   const isGenerationNode = generationNodeTypes.includes(type);
   const isDirector = type === 'threeDDirector';
   const count = store.project.nodes.filter((node: NodeLike) => canvasNodeTypes.includes(String(node.type))).length;
   const dimensions = defaultCanvasNodeDimensions(type);
-  const node: NodeLike & { id: string; type: string } = {
+  const node: ProjectNode = {
     id: uid(),
     type,
     artifactType: 'other',
@@ -195,8 +184,8 @@ export function selectNode(nodeId: string, options: { additive?: boolean } = {})
     const activeMode = modes.find((item) => item.value === target.inputMode) || modes[0];
     if (activeMode && validation.role !== 'textContext') target.inputMode = activeMode.value;
     const occupied = store.project.edges
-      .filter((edge: EdgeLike) => edge.target === nodeId)
-      .map((edge: EdgeLike) => edge.data?.inputSlot)
+      .filter((edge) => edge.target === nodeId)
+      .map((edge) => edge.data?.inputSlot)
       .filter(Boolean) as GenerationInputSlot[];
     const inputSlot =
       validation.role === 'textContext'

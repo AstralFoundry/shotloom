@@ -20,6 +20,7 @@ import { LatestSaveQueue } from '@/services/latestSaveQueue.ts';
 import { recordPerformanceMetric } from '@/services/performanceMetrics';
 import { restoreMissingGeneratedFiles } from '@/services/generatedResultArchive';
 import { createProject, normalizeProject, removeLegacyAgentState } from '@/store/projectNormalization';
+import type { CanvasViewportState, ProjectDocument } from '@/domain/project/ProjectDocument';
 import {
   captureProjectSnapshot,
   readProjectSnapshot,
@@ -280,7 +281,7 @@ export function touchProject({
   scheduleAutoSave();
 }
 
-export function persistCanvasViewport(viewport: AnyRecord) {
+export function persistCanvasViewport(viewport: CanvasViewportState) {
   const project = toRaw(store.project);
   const previous = project.canvasViewport;
   if (previous?.x === viewport.x && previous?.y === viewport.y && previous?.zoom === viewport.zoom) return;
@@ -917,7 +918,7 @@ export async function restoreProjectSnapshot(snapshotId: string) {
   });
   const payload = await readProjectSnapshot(directory, snapshotId);
   if (!payload) return { ok: false, reason: 'missing' as const };
-  let next: AnyRecord;
+  let next: ProjectDocument;
   try {
     next = normalizeProject(payload);
   } catch {

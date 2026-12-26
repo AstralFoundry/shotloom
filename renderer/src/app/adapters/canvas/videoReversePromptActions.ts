@@ -78,9 +78,7 @@ export async function captureVideoReviewFrame(nodeId: string, seconds: number | 
 
 export async function createVideoReversePromptNode(nodeId: string): Promise<void> {
   const { project, projectDir } = store;
-  const source = (
-    project.nodes as Array<CanvasSizedNode & { id: string; type: string; archived?: boolean; x?: number; y?: number }>
-  ).find((node) => node.id === nodeId && node.type === 'videoGeneration' && !node.archived);
+  const source = project.nodes.find((node) => node.id === nodeId && node.type === 'videoGeneration' && !node.archived);
   const path = localMediaPath(selectedNodeMedia(source, project));
   if (!source || !path) return showToast(t('videoReverse.noVideo'));
   if (!projectDir) return showToast(t('videoReverse.noProject'));

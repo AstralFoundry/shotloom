@@ -14,6 +14,7 @@ function binding(input: JsonObject, context: AgentToolContext) {
   if (
     node?.type !== 'creative' ||
     node.archived ||
+    !node.creative ||
     !plugin?.manifest.agent ||
     !plugin.manifest.permissions.includes('project.storage') ||
     !plugin.manifest.permissions.includes('agent.tools') ||
@@ -28,7 +29,7 @@ function binding(input: JsonObject, context: AgentToolContext) {
     ? Object.fromEntries(Object.entries(declared).filter(([method]) => contribution?.agentTools?.includes(method)))
     : declared;
   if (!Object.keys(tools).length) throw new Error('No Agent operations authorized for this node type');
-  return { node, plugin, tools };
+  return { node, creative: node.creative, plugin, tools };
 }
 
 export function registerCreativeTools() {
@@ -45,12 +46,12 @@ export function registerCreativeTools() {
       additionalProperties: false,
     },
     async execute(input, context) {
-      const { node, plugin, tools } = binding(input, context);
+      const { node, creative, plugin, tools } = binding(input, context);
       return {
         success: true,
         nodeId: node.id,
-        revision: node.creative.revision,
-        state: JSON.parse(JSON.stringify(node.creative.state)),
+        revision: creative.revision,
+        state: JSON.parse(JSON.stringify(creative.state)),
         skill: plugin.manifest.agent!.skill,
         tools,
       };
@@ -75,8 +76,7 @@ export function registerCreativeTools() {
       },
     },
     async execute(input, context) {
-      const { node, plugin, tools } = binding(input, context);
-      const data = node.creative;
+      const { node, creative: data, plugin, tools } = binding(input, context);
       const method = String(input.method);
       if (!Object.hasOwn(tools, method)) throw new Error('Unknown plugin operation');
       if (input.revision !== data.revision) throw new Error('Reload the current revision');

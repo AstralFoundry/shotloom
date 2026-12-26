@@ -103,12 +103,12 @@ export const projectLibraryController: ProjectsController = {
     await migrateRenamedRecentProjects(entry, result);
     store.projectDir = replacePathPrefix(store.projectDir, result.oldDir, result.newDir) as string | null;
     store.filePath = replacePathPrefix(store.filePath, result.oldDir, result.newDir) as string | null;
-    for (const key of ['library', 'series']) {
+    for (const key of ['library', 'series'] as const) {
       const boundary = store.project[key];
       if (!boundary) continue;
-      boundary.rootDir = replacePathPrefix(boundary.rootDir, result.oldDir, result.newDir);
-      boundary.assetRootDir = replacePathPrefix(boundary.assetRootDir, result.oldDir, result.newDir);
-      boundary.libraryFile = replacePathPrefix(boundary.libraryFile, result.oldDir, result.newDir);
+      boundary.rootDir = replacePathPrefix(boundary.rootDir, result.oldDir, result.newDir) as string;
+      boundary.assetRootDir = replacePathPrefix(boundary.assetRootDir, result.oldDir, result.newDir) as string;
+      boundary.libraryFile = replacePathPrefix(boundary.libraryFile, result.oldDir, result.newDir) as string;
     }
     if (entry.kind === 'project' && oldDir === result.oldDir && store.projectDir === result.newDir) {
       store.project.name = result.name;

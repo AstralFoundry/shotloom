@@ -291,7 +291,7 @@ export function ReactWorkbench() {
     : undefined;
   /** 任务行跳到画布节点；画布尚未挂载时 focus 请求会排队到挂载完成。 */
   function locateTaskNode(nodeId: string) {
-    if (!(store.project.nodes as any[]).some((node) => String(node.id) === String(nodeId))) {
+    if (!store.project.nodes.some((node) => String(node.id) === String(nodeId))) {
       showToast(t('ui.ReactWorkbench.text.e0a5bc5b'));
       return;
     }

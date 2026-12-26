@@ -377,7 +377,7 @@ export async function pasteStagedWorkflow(position?: { x: number; y: number }) {
   );
   if (store.project !== owner || store.projectDir !== directory) throw new Error(t('errors.0ed287b7ab'));
   recordCanvasHistory(t('ui.clipboardStore.text.2c9527b0'));
-  store.project.nodes.push(...nodes);
+  store.project.nodes.push(...(nodes as typeof store.project.nodes));
   const importedEdges = [];
   for (const edge of edges) {
     const result = addCanvasEdge(store.project, edge.source, edge.target, { edge, touch: false });
@@ -404,13 +404,11 @@ export async function captureWorkflowSnapshot({
   withUpstream = false,
 }: { selectedOnly?: boolean; withUpstream?: boolean } = {}) {
   const selected =
-    selectedOnly && selectedNodes.value.length
-      ? collectSelectedWorkflowNodes({ withUpstream })
-      : (store.project.nodes as AnyRecord[]);
+    selectedOnly && selectedNodes.value.length ? collectSelectedWorkflowNodes({ withUpstream }) : store.project.nodes;
   const ids = new Set(selected.map((node: AnyRecord) => node.id));
   const nodes = selected.map((node: AnyRecord) => clone(node));
   await captureClipWorkflowNodes(nodes);
-  const edges = (store.project.edges as AnyRecord[])
+  const edges = store.project.edges
     .filter((edge: AnyRecord) => ids.has(edge.source) && ids.has(edge.target))
     .map((edge: AnyRecord) => clone(edge));
   const materials = collectWorkflowMaterials(nodes);
@@ -431,10 +429,10 @@ export async function captureWorkflowSnapshot({
 
 function collectSelectedWorkflowNodes({ withUpstream = false }: { withUpstream?: boolean } = {}): AnyRecord[] {
   const byId = new Map<string, AnyRecord>();
-  for (const node of selectedNodes.value as AnyRecord[]) {
+  for (const node of selectedNodes.value) {
     byId.set(node.id, node);
     if (node.type === 'canvasSection') {
-      for (const member of canvasSectionMembers(node as any, store.project.nodes as any[])) byId.set(member.id, member);
+      for (const member of canvasSectionMembers(node, store.project.nodes)) byId.set(member.id, member);
     }
   }
   if (withUpstream) {
@@ -496,7 +494,7 @@ export async function importWorkflowTemplate(workflow: AnyRecord, title = t('ui.
   await restoreClipWorkflowNodes(nodes, idMap, edgeIds, new Map(), edges);
   if (store.project !== owner || store.projectDir !== directory) throw new Error(t('errors.27f3a444ab'));
   recordCanvasHistory(t('ui.clipboardStore.text.a939e0cd'));
-  store.project.nodes.push(...nodes);
+  store.project.nodes.push(...(nodes as typeof store.project.nodes));
   const importedEdges = [];
   for (const edge of edges) {
     const result = addCanvasEdge(store.project, edge.source, edge.target, { edge, touch: false });

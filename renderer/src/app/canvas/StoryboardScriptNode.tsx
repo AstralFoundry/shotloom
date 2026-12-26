@@ -68,7 +68,7 @@ function queuePortMeasurement(
 
 function nodeById(nodeId: string): AnyRecord | null {
   if (!nodeId) return null;
-  return (store.project.nodes as AnyRecord[]).find((node) => node.id === nodeId) || null;
+  return store.project.nodes.find((node) => node.id === nodeId) || null;
 }
 
 function readyOutput(shot: StoryboardShot, kind: 'image' | 'video') {

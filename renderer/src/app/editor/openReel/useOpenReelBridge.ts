@@ -799,7 +799,7 @@ export function useOpenReelBridge({
       edges: () => owner.edges,
       setEdges(edges) {
         if (node()) {
-          owner.edges = edges;
+          owner.edges = edges as typeof owner.edges;
           touchProject();
         }
       },

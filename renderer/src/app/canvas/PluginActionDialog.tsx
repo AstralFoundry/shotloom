@@ -24,8 +24,8 @@ type DialogProps = {
 export function PluginActionDialog(props: DialogProps) {
   useSyncExternalStore(subscribeDomain, getDomainRevision, getDomainRevision);
   const operation = props.capabilityKey.startsWith('plugin:view:');
-  const node = store.project.nodes.find((item: { id: string }) => item.id === props.nodeId);
-  const media = node && nodeCapabilityMedia(node, store.project);
+  const node = store.project.nodes.find((item) => item.id === props.nodeId);
+  const media = node ? nodeCapabilityMedia(node, store.project) : null;
   const models = operation
     ? registeredCapabilities().filter(
         (entry) =>
@@ -73,8 +73,8 @@ function PluginActionForm({
     ),
   );
   const [inputs, setInputs] = useState<Record<string, string[]>>(() => {
-    const node = store.project.nodes.find((n: any) => n.id === nodeId);
-    const media = node && nodeCapabilityMedia(node, store.project);
+    const node = store.project.nodes.find((n) => n.id === nodeId);
+    const media = node ? nodeCapabilityMedia(node, store.project) : null;
     const slot = capability?.inputs.find((slot) => acceptsProcessingInput(capability, slot.type, media));
     return slot && nodeId ? { [slot.id]: [nodeId] } : {};
   });
@@ -103,8 +103,8 @@ function PluginActionForm({
     features?.metadata && t('layers.metadata'),
   ].filter(Boolean);
   const sourceId = models && capability && inputs[capability.inputs[0]!.id]?.[0];
-  const source = sourceId && store.project.nodes.find((item: { id: string }) => item.id === sourceId);
-  const media = source && nodeCapabilityMedia(source, store.project);
+  const source = sourceId ? store.project.nodes.find((item) => item.id === sourceId) : undefined;
+  const media = source ? nodeCapabilityMedia(source, store.project) : null;
   const thumbnail = view?.preview === 'image' && media?.filePath ? mediaSourceUrl({ sourceFile: media.filePath }) : '';
   return (
     <Modal

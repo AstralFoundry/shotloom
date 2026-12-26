@@ -6,6 +6,7 @@ import { getAgentProjectKey } from '@/services/agentProjectIdentity';
 import { desktopApi } from '@/services/desktopApi';
 import { flushDirectorSessionDeletes, setHarnessSessionsArchived } from '@/services/harnessArchive';
 import { applyCanvasTransaction, captureCanvasTransaction, type CanvasTransaction } from '@/utils/canvasTransaction.ts';
+import type { CanvasPositionHistoryEntry, CanvasSnapshotHistoryEntry } from '@/domain/project/ProjectDocument';
 
 // 与 projectStore 互为循环引用，只能在调用时读取它的 `store` 绑定。
 
@@ -17,7 +18,7 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value));
 }
 
-function snapshot(label = t('ui.canvasHistoryStore.text.51ff2c28')) {
+function snapshot(label = t('ui.canvasHistoryStore.text.51ff2c28')): CanvasSnapshotHistoryEntry {
   return {
     label,
     createdAt: new Date().toISOString(),
@@ -107,15 +108,15 @@ export function recordCanvasHistory(label: string) {
   store.project.canvasRedoStack = [];
 }
 
-function nodePositionSnapshot(nodeIds: string[], label: string) {
+function nodePositionSnapshot(nodeIds: string[], label: string): CanvasPositionHistoryEntry {
   const ids = new Set(nodeIds);
   return {
     kind: 'node-positions',
     label,
     createdAt: new Date().toISOString(),
     positions: (store.project.nodes || [])
-      .filter((node: { id: string }) => ids.has(node.id))
-      .map((node: { id: string; x: unknown; y: unknown }) => ({
+      .filter((node) => ids.has(node.id))
+      .map((node) => ({
         id: node.id,
         x: Number(node.x) || 0,
         y: Number(node.y) || 0,
@@ -130,7 +131,7 @@ export function recordCanvasPositionHistory(nodeIds: string[], label = t('ui.can
   store.project.canvasRedoStack = [];
 }
 
-export function recordCanvasTransactionHistory(label: string | undefined, transaction: { [key: string]: any }) {
+export function recordCanvasTransactionHistory(label: string | undefined, transaction: CanvasTransaction) {
   ensureHistory();
   store.project.canvasHistory.unshift({
     ...transaction,

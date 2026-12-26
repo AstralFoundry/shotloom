@@ -66,14 +66,14 @@ function taskText(task: AnyRecord) {
 export function listNodeGenerationHistory(nodeId: string): GenerationHistoryItem[] {
   const node = (store.project.nodes as AnyNode[]).find((item) => item.id === nodeId && !item.archived);
   if (!node) return [];
-  const tasks = (store.project.tasks as AnyRecord[])
+  const tasks = store.project.tasks
     .filter((task) => task.nodeId === nodeId && task.status === 'completed')
     .sort((left, right) => Date.parse(taskTime(right)) - Date.parse(taskTime(left)));
   const items: GenerationHistoryItem[] = [];
   for (const task of tasks) {
     const prompt = taskPrompt(task) || String(node.prompt || '');
     const model = String(task.model || node.model || '');
-    const materials = (store.project.materials as AnyRecord[])
+    const materials = store.project.materials
       .filter((material) => material.taskId === task.id)
       .map((material) => ({ material, kind: mediaKind(material) }))
       .filter((entry): entry is { material: AnyRecord; kind: MediaKind } => Boolean(entry.kind));

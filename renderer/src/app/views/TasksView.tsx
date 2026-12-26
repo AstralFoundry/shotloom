@@ -25,7 +25,7 @@ export interface GenerationTask {
   error?: string;
   retryCount?: number;
   maxRetries?: number;
-  createdAt?: string;
+  createdAt?: string | number;
   historical?: boolean;
   canRetry?: boolean;
   canAdoptRemote?: boolean;

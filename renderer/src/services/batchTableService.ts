@@ -43,7 +43,7 @@ export function isBatchTableRunActive(nodeId: string): boolean {
 }
 
 function projectNode(nodeId: string): AnyRecord | null {
-  return (store.project.nodes as AnyRecord[]).find((node) => node.id === nodeId) || null;
+  return store.project.nodes.find((node) => node.id === nodeId) || null;
 }
 
 export function batchTableData(node: AnyRecord | null | undefined): BatchTableData {
@@ -85,7 +85,7 @@ export function setBatchOperation(nodeId: string, operation: BatchOperation): vo
 /** 按列连线重新填充行；行级手工改过的参考只在连线覆盖时更新。 */
 export function fillBatchRowsFromColumns(nodeId: string): number {
   const table = batchTableData(projectNode(nodeId));
-  const columns = batchColumnInputs(table, store.project.edges as AnyRecord[], nodeId, isCanvasImageNode);
+  const columns = batchColumnInputs(table, store.project.edges, nodeId, isCanvasImageNode);
   if (!columns.some((column) => column.length)) {
     showToast(t('canvas.batch.noColumnReferences'));
     return 0;
@@ -172,7 +172,7 @@ export function deleteBatchColumn(nodeId: string): void {
   recordCanvasHistory(t('canvas.batch.edit'));
   const removedId = table.columns.at(-1)?.id;
   if (removedId) {
-    const edges = store.project.edges as AnyRecord[];
+    const edges = store.project.edges;
     for (let index = edges.length - 1; index >= 0; index -= 1) {
       const edge = edges[index];
       if (!edge || edge.target !== nodeId) continue;
@@ -190,7 +190,7 @@ export function setBatchTableSettings(
 }
 
 export function canvasImageNodes(): AnyRecord[] {
-  return (store.project.nodes as AnyRecord[]).filter((node) => isCanvasImageNode(String(node.id)));
+  return store.project.nodes.filter((node) => isCanvasImageNode(String(node.id)));
 }
 
 export function isCanvasImageNode(nodeId: string): boolean {
@@ -218,12 +218,12 @@ export function batchTableSummaryFor(nodeId: string) {
 export function batchReferenceInputs(nodeId: string): string[][] {
   const node = projectNode(nodeId);
   if (!node) return [];
-  return batchColumnInputs(batchTableData(node), store.project.edges as AnyRecord[], nodeId, isCanvasImageNode);
+  return batchColumnInputs(batchTableData(node), store.project.edges, nodeId, isCanvasImageNode);
 }
 
 function connectRowReferences(output: AnyRecord, references: string[]): void {
   // 只回收本功能写入的参考边，用户手工加在产出节点上的参考保持不动。
-  const edges = store.project.edges as AnyRecord[];
+  const edges = store.project.edges;
   for (let index = edges.length - 1; index >= 0; index -= 1) {
     const edge = edges[index];
     if (!edge) continue;
@@ -237,7 +237,7 @@ function connectRowReferences(output: AnyRecord, references: string[]): void {
     modes.find((item) => item.maxImages > 0);
   if (!mode) return;
   output.inputMode = mode.value;
-  const occupied = (store.project.edges as AnyRecord[])
+  const occupied = store.project.edges
     .filter((edge) => edge.target === output.id)
     .map((edge) => edge.data?.inputSlot)
     .filter(Boolean) as GenerationInputSlot[];

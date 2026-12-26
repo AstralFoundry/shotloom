@@ -5,6 +5,7 @@ import { store, touchProject } from '@/store/projectStore';
 import { assetCategoryFor } from '@/domain/asset/assetCategories';
 import { uid } from '@/utils/format';
 import { isPathInsideAssetRoot, joinAssetPath, projectAssetRoot } from '@/utils/assetPaths.ts';
+import type { ProjectAssetRecord, ProjectMaterialRecord } from '@/domain/project/ProjectDocument';
 
 // 素材库目录条目是数据库记录；卡片与引用都允许历史扩展字段，按 AnyRecord 读写。
 type AnyRecord = Record<string, any>;
@@ -195,7 +196,7 @@ export async function useLocalAssetInProject(card: AnyRecord, _options: { copy?:
   if (!(await desktopApi.file.pathExists(libraryMaterial.path))) throw new Error(t('errors.34998ab5e0'));
   // Existing references remain intact for old nodes and historical versions.
   let projectMaterial = project.materials.find(
-    (item: AnyRecord) =>
+    (item) =>
       item.localLibraryMaterialId === libraryMaterial.id &&
       item.storageScope === 'project' &&
       isPathInsideAssetRoot(item.path, root),
@@ -206,7 +207,7 @@ export async function useLocalAssetInProject(card: AnyRecord, _options: { copy?:
     if (!isPathInsideAssetRoot(path, root)) throw new Error(t('errors.6a02cb5c9d'));
     if (store.project !== project || store.projectDir !== directory)
       throw new Error('Project changed during asset copy');
-    projectMaterial = {
+    const created: ProjectMaterialRecord = {
       ...JSON.parse(JSON.stringify(libraryMaterial)),
       id: uid(),
       path,
@@ -218,20 +219,22 @@ export async function useLocalAssetInProject(card: AnyRecord, _options: { copy?:
       sourceType: 'local-library-copy',
       importedAt: new Date().toISOString(),
     };
-    project.materials.unshift(projectMaterial);
+    project.materials.unshift(created);
+    projectMaterial = created;
   }
   let projectAsset = project.assets.find(
-    (item: AnyRecord) => item.localLibraryAssetId === libraryAsset.id && item.materialId === projectMaterial.id,
+    (item) => item.localLibraryAssetId === libraryAsset.id && item.materialId === projectMaterial.id,
   );
   if (!projectAsset) {
-    projectAsset = {
+    const created: ProjectAssetRecord = {
       ...JSON.parse(JSON.stringify(libraryAsset)),
       id: uid(),
       materialId: projectMaterial.id,
       localLibraryAssetId: libraryAsset.id,
       createdAt: new Date().toISOString(),
     };
-    project.assets.unshift(projectAsset);
+    project.assets.unshift(created);
+    projectAsset = created;
   }
   touchProject();
   return { material: projectMaterial, asset: projectAsset, referenced: false };

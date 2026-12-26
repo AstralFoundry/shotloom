@@ -33,7 +33,7 @@ export async function runCanvasPluginAction(request: PluginActionRequest, submis
   if (!prepared.ready || !prepared.contract) throw new Error(prepared.errors.join('\n'));
   const contract: ProcessingContract = prepared.contract;
   const fingerprint = submissionFingerprint({ processingContract: contract });
-  const existing = (store.project.tasks as any[]).find((task) => task.submissionId === submissionId);
+  const existing = store.project.tasks.find((task) => task.submissionId === submissionId);
   if (existing) {
     if (existing.requestFingerprint !== fingerprint) throw new Error('Submission ID belongs to different inputs');
     return { taskId: existing.id, sourceNodeIds: existing.sourceNodeIds, status: existing.status };

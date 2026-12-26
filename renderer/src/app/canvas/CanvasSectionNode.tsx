@@ -17,9 +17,10 @@ export const SectionDragFeedbackContext = createContext<ReadonlyMap<string, Sect
 
 function LayerTaskStatus({ taskId, sectionId }: { taskId: string; sectionId: string }) {
   useSyncExternalStore(subscribeDomain, getDomainRevision, getDomainRevision);
-  const task = store.project.tasks.find((item: { id: string }) => item.id === taskId);
+  const task = store.project.tasks.find((item) => item.id === taskId);
   if (!task || task.layerSectionId !== sectionId || task.status === 'completed') return null;
   const busy = isActiveTaskStatus(task.status);
+  const progress = task.progress ?? 0;
   return (
     <div className="canvas-layer-task-status" role="status">
       {busy && <Spin size="large" />}
@@ -28,7 +29,7 @@ function LayerTaskStatus({ taskId, sectionId }: { taskId: string; sectionId: str
           ? (task.requestPayload?.processingContract?.capability?.view?.pending ?? statusLabel(task.status))
           : statusLabel(task.status)}
       </strong>
-      {busy && task.progress > 0 && task.progress < 100 && <span>{task.progress}%</span>}
+      {busy && progress > 0 && progress < 100 && <span>{progress}%</span>}
       {!busy && task.error && <span>{String(task.error)}</span>}
     </div>
   );

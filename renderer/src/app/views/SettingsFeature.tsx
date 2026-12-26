@@ -55,7 +55,11 @@ export function SettingsFeature() {
       projectRootDir: settingsStore.projectRootDir || '',
       downloadDir: fileStore.downloadDir || '',
       pollInterval: settingsStore.modelPollIntervalMs,
-      projectModels: { ...store.project.settings },
+      projectModels: {
+        defaultImageModel: store.project.settings.defaultImageModel,
+        defaultTextModel: store.project.settings.defaultTextModel,
+        defaultVideoModel: store.project.settings.defaultVideoModel,
+      },
       agentModels: {
         agentPreferredTextModel: settingsStore.agentPreferredTextModel,
         agentPreferredImageModel: settingsStore.agentPreferredImageModel,

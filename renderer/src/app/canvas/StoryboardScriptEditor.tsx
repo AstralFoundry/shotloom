@@ -50,7 +50,7 @@ type ShotField =
   | 'negativePrompt';
 
 function nodeById(nodeId: string): AnyRecord | null {
-  return (store.project.nodes as AnyRecord[]).find((node) => node.id === nodeId) || null;
+  return store.project.nodes.find((node) => node.id === nodeId) || null;
 }
 
 function outputState(shot: AnyRecord, kind: 'image' | 'video') {

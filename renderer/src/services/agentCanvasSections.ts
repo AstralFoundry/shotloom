@@ -3,8 +3,7 @@ import { recordCanvasTransactionHistory } from '@/store/canvasHistoryStore';
 import { captureCanvasTransaction, filterChangedCanvasTransaction } from '@/utils/canvasTransaction';
 import { uid } from '@/utils/format';
 import { t } from '@/i18n';
-import type { AgentNode, JsonObject } from './agentTypes';
-import type { SectionNode } from '@/domain/graph/CanvasSections';
+import type { JsonObject } from './agentTypes';
 import {
   arrangeCanvasSection,
   canvasSectionBounds,
@@ -28,7 +27,7 @@ export interface AgentSectionInput extends JsonObject {
 
 /** Called inside the canvas executor queue; all references are validated before writing. */
 export function editAgentCanvasSection(input: AgentSectionInput, resolveId: (id: string) => string | null) {
-  const nodes = store.project.nodes as (AgentNode & SectionNode)[];
+  const nodes = store.project.nodes;
   const failure = (error: string) => ({ success: false, error });
   if (!['create', 'update', 'add_nodes', 'remove_nodes', 'arrange', 'delete'].includes(input.operation)) {
     return failure('Unknown section operation. Use create, update, add_nodes, remove_nodes, arrange or delete.');

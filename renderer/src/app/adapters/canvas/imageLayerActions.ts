@@ -1,8 +1,4 @@
-import {
-  canvasNodeDimensions,
-  mediaCanvasNodeDimensions,
-  type CanvasSizedNode,
-} from '@/domain/graph/CanvasNodeDimensions';
+import { canvasNodeDimensions, mediaCanvasNodeDimensions } from '@/domain/graph/CanvasNodeDimensions';
 import { t } from '@/i18n';
 import { desktopApi } from '@/services/desktopApi';
 import { registerImportedMaterial } from '@/store/assetStore';
@@ -38,9 +34,7 @@ export async function saveImageLayers(
   render: (id: number) => string | null,
 ) {
   const { project, projectDir } = store;
-  const source = (
-    project.nodes as (CanvasSizedNode & { id: string; archived?: boolean; x?: number; y?: number })[]
-  ).find((node) => node.id === nodeId && node.type === 'imageGeneration');
+  const source = project.nodes.find((node) => node.id === nodeId && node.type === 'imageGeneration');
   if (!projectDir || !source) throw new Error(t('imageEdit.error.source'));
   function checkSource() {
     if (

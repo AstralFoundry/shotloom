@@ -74,7 +74,7 @@ export function storyboardBatch(node: AnyRecord | null | undefined, kind?: Story
   if (!node || !batch || !Array.isArray(batch.items)) return null;
   const tasks = new Map<string, AnyRecord>();
   const bySubmission = new Map<string, AnyRecord>();
-  for (const task of store.project.tasks as AnyRecord[]) {
+  for (const task of store.project.tasks) {
     tasks.set(task.id, task);
     if (task.submissionId && !bySubmission.has(task.submissionId)) bySubmission.set(task.submissionId, task);
   }
@@ -140,7 +140,7 @@ export function isStoryboardRunActive(nodeId: string): boolean {
 
 function projectNode(nodeId: string): AnyRecord | null {
   if (!nodeId) return null;
-  return (store.project.nodes as AnyRecord[]).find((node) => node.id === nodeId) || null;
+  return store.project.nodes.find((node) => node.id === nodeId) || null;
 }
 
 export function storyboardShots(node: AnyRecord | null | undefined): StoryboardShot[] {
@@ -327,7 +327,7 @@ export function storyboardAssetDefaultRole(resource: AnyRecord, media?: Storyboa
 }
 
 export function storyboardAssetCandidates(selectedIds: Set<string>) {
-  return (store.project.nodes as AnyRecord[]).flatMap((node) => {
+  return store.project.nodes.flatMap((node) => {
     const media = storyboardAssetMedia(node);
     if (!media || (!selectedIds.has(node.id) && node.storyboardSourceNodeId)) return [];
     return [{ node, media, role: storyboardAssetDefaultRole(node, media) }];
@@ -335,9 +335,11 @@ export function storyboardAssetCandidates(selectedIds: Set<string>) {
 }
 
 export function storyboardProjectAssets() {
-  const materials = new Map<string, AnyRecord>((store.project.materials as AnyRecord[]).map((item) => [item.id, item]));
-  return (store.project.assets as AnyRecord[]).flatMap((asset) => {
-    const material = { ...materials.get(asset.materialId), ...asset };
+  const materials = new Map<string, AnyRecord>(
+    store.project.materials.flatMap((item) => (item.id ? [[item.id, item] as const] : [])),
+  );
+  return store.project.assets.flatMap((asset) => {
+    const material = { ...(asset.materialId ? materials.get(asset.materialId) : undefined), ...asset };
     const media = material.resourceType || inferFileResourceType(material);
     if (
       (media !== 'image' && media !== 'video' && media !== 'audio') ||
@@ -378,7 +380,7 @@ export function connectStoryboardContext(sourceId: string, scriptId: string): bo
       creationSource: 'storyboard-context',
     },
   };
-  const legacy = (store.project.edges as AnyRecord[]).find(
+  const legacy = store.project.edges.find(
     (item) =>
       item.source === sourceId &&
       item.target === scriptId &&
@@ -402,7 +404,7 @@ export function storyboardContextReferences(scriptId: string) {
   if (!node) return [];
   const references = storyboardPromptReferences(node);
   const sources = new Set(
-    (store.project.edges as AnyRecord[])
+    store.project.edges
       .filter((edge) => edge.target === scriptId && edge.data?.skipTaskInput !== true)
       .map((edge) => String(edge.source)),
   );
@@ -450,11 +452,11 @@ export function insertStoryboardContextMention(scriptId: string, sourceId: strin
 }
 
 function incomingReferenceNodes(scriptNode: AnyRecord): AnyRecord[] {
-  const nodes = store.project.nodes as AnyRecord[];
+  const nodes = store.project.nodes;
   const nodeById = new Map(nodes.map((node) => [node.id, node]));
   const result: AnyRecord[] = [];
   const seen = new Set<string>();
-  for (const edge of store.project.edges as AnyRecord[]) {
+  for (const edge of store.project.edges) {
     if (
       edge.target !== scriptNode.id ||
       edge.data?.skipTaskInput === true ||
@@ -487,14 +489,15 @@ function connectShotNode(
   references: AnyRecord[],
 ): void {
   // Retain manual edges and reconcile only the inputs derived from this shot.
-  const edges = store.project.edges as AnyRecord[];
+  const edges = store.project.edges;
   for (let index = edges.length - 1; index >= 0; index -= 1) {
     const edge = edges[index];
     if (
       edge &&
       edge.target === output.id &&
       edge.data?.creationSource === 'storyboard-script' &&
-      ['referenceImage', 'inputVideo', 'referenceAudio'].includes(edge.data?.inputRole)
+      Boolean(edge.data?.inputRole) &&
+      ['referenceImage', 'inputVideo', 'referenceAudio'].includes(String(edge.data?.inputRole))
     ) {
       edges.splice(index, 1);
     }
@@ -520,7 +523,10 @@ function connectShotNode(
       : [];
   const imageInputs = references.filter((source) => isStoryboardImageNode(source));
   const manualAV = edges.filter(
-    (edge) => edge.target === output.id && ['inputVideo', 'referenceAudio'].includes(edge.data?.inputRole),
+    (edge) =>
+      edge.target === output.id &&
+      Boolean(edge.data?.inputRole) &&
+      ['inputVideo', 'referenceAudio'].includes(String(edge.data?.inputRole)),
   );
   const mode = keyframe
     ? modes.find((item) => item.slots.includes('firstFrame') && item.slots.includes('reference')) ||
@@ -531,7 +537,7 @@ function connectShotNode(
           (manualAV.length > 0 || videoInputs.length > 0) &&
           videoInputs.every(({ media }) => (media === 'video' ? candidate.maxVideos > 0 : candidate.maxAudios > 0)) &&
           manualAV.every((edge) =>
-            edge.data.inputRole === 'inputVideo' ? candidate.maxVideos > 0 : candidate.maxAudios > 0,
+            edge.data?.inputRole === 'inputVideo' ? candidate.maxVideos > 0 : candidate.maxAudios > 0,
           ) &&
           (!(imageInputs.length || manualImages.length) || candidate.maxImages > 0),
       ) ||
@@ -549,7 +555,7 @@ function connectShotNode(
     const inputSlot = media === 'video' ? 'inputVideo' : 'referenceAudio';
     const capacity =
       (media === 'video' ? mode.maxVideos : mode.maxAudios) -
-      manualAV.filter((edge) => edge.data.inputRole === inputRole).length;
+      manualAV.filter((edge) => edge.data?.inputRole === inputRole).length;
     if (!mode.slots.includes(inputSlot)) continue;
     const candidates = videoInputs.filter(
       (item) => item.media === media && !manualAV.some((edge) => edge.source === item.source.id),
@@ -705,7 +711,7 @@ export function ensureStoryboardShotNode(
     90 +
     column * (width + gap);
   // Previously generated shots may use different dimensions and spacing.
-  const occupied = (store.project.nodes as AnyRecord[])
+  const occupied = store.project.nodes
     .flatMap((node) => {
       if (node.id === output.id || node.archived || node.storyboardSourceNodeId !== scriptNode.id) return [];
       const size = canvasNodeDimensions({ ...node, type: node.type });
@@ -843,9 +849,7 @@ export function storyboardReadyVideos(shots: StoryboardShot[]) {
 }
 
 export function storyboardFinalVideo(scriptId: string) {
-  const candidates = (store.project.nodes as AnyRecord[]).filter(
-    (node) => node.storyboardFinalSourceId === scriptId && !node.archived,
-  );
+  const candidates = store.project.nodes.filter((node) => node.storyboardFinalSourceId === scriptId && !node.archived);
   return canvasVideoSources(candidates.map((node) => node.id)).at(-1)?.node;
 }
 
@@ -1050,7 +1054,7 @@ export function storyboardShotInputSources(scriptNode: AnyRecord, shot: Storyboa
   for (const { nodeId } of bindings) {
     if (shot.referenceNodeIds.includes(nodeId)) register(nodeId, 'shot');
   }
-  for (const edge of store.project.edges as AnyRecord[]) {
+  for (const edge of store.project.edges) {
     if (edge.target === scriptNode.id && edge.targetHandle === storyboardRowHandle(shot.id, 'in'))
       register(edge.source, 'row');
     if (edge.data?.skipTaskInput === true) continue;
