@@ -1,6 +1,6 @@
 # Shotloom Agent Host
 
-这是迁移中的独立官方 Harness 装配包，尚未替换桌面入口。实现与未完成范围以 [架构文档](../../docs/shotloom-agent-harness-architecture.md) 为准。
+这是桌面端使用的官方 Harness 装配包。工程约定与目录地图见 [工程约定](../../docs/engineering.md) 和 [代码结构导航](../../docs/code-map.md)。
 
 ```sh
 cd harness/host

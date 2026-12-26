@@ -197,7 +197,7 @@ try {
 }
 ```
 
-消息类型为 `<prefix>-<messages 中的后缀>`，所有消息必须来自当前插件窗口，操作回执通过 `result` 返回。`state` / `stateChanged` 携带节点保存的场景文档，`captures` 与 `addCanvas` 携带真实导出的媒体，`addPrompt` 创建提示词节点。清单校验要求 16 个消息名齐全、前缀带命名空间分隔符且后缀不重复。桥接层在 [creativeWorkspaceBridge.ts](/renderer/src/app/adapters/creativeWorkspaceBridge.ts) 中统一负责来源校验与投递。
+消息类型为 `<prefix>-<messages 中的后缀>`，所有消息必须来自当前插件窗口，操作回执通过 `result` 返回。`state` / `stateChanged` 携带节点保存的场景文档，`captures` 与 `addCanvas` 携带真实导出的媒体，`addPrompt` 创建提示词节点。清单校验要求 16 个消息名齐全、前缀带命名空间分隔符且后缀不重复。桥接层在 [creativeWorkspaceBridge.ts](../renderer/src/app/adapters/creativeWorkspaceBridge.ts) 中统一负责来源校验与投递。
 
 ### Agent 工具目录
 

@@ -133,6 +133,7 @@ npm run dev
 
 ## 文档与贡献
 
+- [代码结构导航](./docs/code-map.md)
 - [插件使用说明](./docs/provider-plugins.md)
 - [插件开发指南](./docs/plugin-development.md)
 - [工程约定](./docs/engineering.md)

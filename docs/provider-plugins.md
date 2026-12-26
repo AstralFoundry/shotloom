@@ -87,10 +87,6 @@ Code plugins run with the current user's local permissions, not in a security sa
 
 Host the index on GitHub Releases, a static website or object storage. HTTPS and digest matching verify consistency with the chosen index; they do not imply an official review or publisher signature.
 
-媒体接入范围、官方依据与验证边界见 [媒体协议接入 / Media integrations](./media-protocols.md)。
-
-2026-11-15 的模型目录更新与未完成核对项见 [模型目录核对 / Model catalog audit](./model-catalog-audit.md)。
-
 
 ## npm 分发与安装 / npm distribution and installation
 

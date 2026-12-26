@@ -123,6 +123,7 @@ Common development commands:
 
 ## Documentation and contributions
 
+- [Code map (Chinese)](./docs/code-map.md)
 - [Using plugins](./docs/provider-plugins.md)
 - [Plugin development](./docs/plugin-development.md)
 - [Engineering guide](./docs/engineering.md)
