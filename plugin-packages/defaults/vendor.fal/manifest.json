@@ -19,7 +19,7 @@
       "labels": { "speaker": "人声", "bgm": "背景音乐", "sfx": "音效", "target": "目标音轨", "residual": "其余音轨" }
     }
   },
-  "shotloom": ">=0.9.2, <1.0.0",
+  "shotloom": ">=0.9.2, <1.1.0",
   "iconId": "fal",
   "description": "fal.ai 厂商插件，统一提供模型和画布工具，共用连接与 API Key。",
   "engine": "declarative",
