@@ -111,7 +111,7 @@
   color: var(--canvas-header-muted);
   font-size: var(--text-body-14);
 }
-.canvas-layer-task-status strong { font-size: 24px; }
+.canvas-layer-task-status strong { font-size: var(--text-display-24); }
 .canvas-section.is-selected { border-color: var(--canvas-card-border-selected); }
 .canvas-section {
   transition: border-color var(--duration-fast) var(--ease-out), background-color var(--duration-base) var(--ease-out);

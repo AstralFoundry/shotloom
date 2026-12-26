@@ -90,6 +90,12 @@ test('插件模型使用统一的运行契约结构', () => {
     assert.ok(model.id);
     assert.ok(model.provider);
     assert.ok(model.type);
+    // 处理类模型（分轨、图层拆分）没有生成端点，能力由 processingModes 声明，与宿主的清单校验一致。
+    const processing = Array.isArray(model.processingModes) && model.processingModes.length > 0;
+    if (!model.modes?.length) {
+      assert.ok(processing, `${model.id} 既没有生成模式也没有处理模式`);
+      continue;
+    }
     assert.ok(Array.isArray(model.modes) && model.modes.length > 0);
     assert.ok(model.modes.some((mode) => mode.id === model.defaultMode));
     for (const mode of model.modes) {

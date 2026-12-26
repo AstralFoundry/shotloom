@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { readSource } from './helpers/sourceContract.mjs';
 
@@ -289,6 +289,11 @@ test('tokens.css 里不许出现"定义了却没人用"的档位', () => {
     }
   };
   walk(join(root, 'renderer'));
+  // 随应用分发的创作插件 UI 注入宿主文档，同样消费 tokens.css 里的档位。
+  for (const entry of readdirSync(join(root, 'creative-plugins'))) {
+    const ui = join(root, 'creative-plugins', entry, 'ui');
+    if (existsSync(ui) && statSync(ui).isDirectory()) walk(ui);
+  }
   const all = sources.join('\n');
 
   // 成对行高是字号标尺的一部分，阶梯本体保留完整配对，不为了"有消费者"删掉量尺。

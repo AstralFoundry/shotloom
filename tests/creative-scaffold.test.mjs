@@ -78,6 +78,8 @@ test('独立 SDK npm 包可在仓库外创建、校验并升级插件', async (c
   const run = (file, args, workdir = cwd) =>
     execFileSync(file, args, {
       cwd: workdir,
+      // 只打包和安装本地产物：用独立缓存，不依赖开发者本机 ~/.npm 的权限与内容。
+      env: { ...process.env, npm_config_cache: join(cwd, 'npm-cache') },
       encoding: 'utf8',
       stdio: 'pipe',
       shell: process.platform === 'win32' && file === npm,
