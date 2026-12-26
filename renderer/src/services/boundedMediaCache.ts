@@ -219,7 +219,9 @@ export class BoundedMediaCache {
     this.evictions += 1;
     try {
       this.revokeUrl(entry.url);
-    } catch {}
+    } catch {
+      /* 条目已经出表；释放一个失效的 URL 失败不影响淘汰。 */
+    }
   }
 
   totals() {

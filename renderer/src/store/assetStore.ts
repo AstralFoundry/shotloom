@@ -4,6 +4,7 @@ import { inferMediaType, mediaExtension } from '../utils/mediaType.ts';
 // 只有分类表和文案映射有静态类型。
 import { assetCategories, defaultAssetCategory, assetCategoryFor } from '@/domain/asset/assetCategories';
 import { desktopApi } from '@/services/desktopApi';
+import { recordDiagnosticEvent } from '@/services/diagnosticsService';
 import { store, touchProject } from '@/store/projectStore';
 import { showToast, showErrorMessage } from '@/store/notificationStore';
 import { uid } from '@/utils/format';
@@ -522,8 +523,19 @@ export async function deleteMaterialFile(materialId: string): Promise<{ ok: bool
   ) {
     try {
       await desktopApi.file.trash?.(material.path, directory || undefined);
-    } catch {
+    } catch (error) {
       /* metadata deletion remains valid */
+      // 文件留在了工程目录里；不改动删除结果，但要能在诊断包里查到。
+      recordDiagnosticEvent({
+        level: 'warn',
+        category: 'action',
+        name: 'material-trash-failed',
+        data: {
+          materialId,
+          path: material.path,
+          error: error instanceof Error ? error.message : String(error),
+        },
+      });
     }
   }
   touchProject();

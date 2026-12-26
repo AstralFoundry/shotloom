@@ -305,6 +305,7 @@ export function registerCanvasTools(): void {
       }
       if (!previews.length) return { success: false, nodeId, frames, error: t('tool.feedback.canvas.noFrames') };
       let contactSheetPath = '';
+      let contactSheetWarning = '';
       if (input.outputMode === 'contact_sheet') {
         try {
           const dataUrl = await videoContactSheet(previews);
@@ -320,8 +321,9 @@ export function registerCanvasTools(): void {
               `agent-contact-sheet-${crypto.randomUUID()}.jpg`,
             );
             contactSheetPath = String(sheet?.filePath || sheet?.path || '');
-          } catch {
+          } catch (error) {
             // The model still receives the assembled image; existing source-frame previews remain available to the user.
+            contactSheetWarning = error instanceof Error ? error.message : String(error);
           }
         } catch (error) {
           return { success: false, nodeId, frames, error: error instanceof Error ? error.message : String(error) };
@@ -334,6 +336,8 @@ export function registerCanvasTools(): void {
         frames,
         outputMode: input.outputMode === 'contact_sheet' ? 'contact_sheet' : 'frames',
         ...(contactSheetPath ? { contactSheetPath } : {}),
+        // 拼接图已交给模型，但没有落进工程：让模型知道文件缺失，而不是默认它已保存。
+        ...(contactSheetWarning ? { warning: contactSheetWarning } : {}),
         evidence: '源视频帧；不含画布叠层或剪辑合成效果',
         __toolAttachments: attachments,
       };
