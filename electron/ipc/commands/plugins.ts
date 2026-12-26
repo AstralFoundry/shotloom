@@ -5,6 +5,7 @@ import { APP_DATABASE, appDataDir, appDataFile } from '../../core/paths';
 import {
   callProviderPlugin,
   cancelPluginCall,
+  checkProviderPluginUpdates,
   configureProviderPlugins,
   fetchProviderPluginIndex,
   inspectProviderPackage,
@@ -72,6 +73,7 @@ defineCommand('provider_plugins', async (raw) => {
     return result.state;
   }
   if (operation === 'search') return searchProviderPlugins(args);
+  if (operation === 'updates') return checkProviderPluginUpdates(pluginEnvironment(), text(args, 'registry') || 'npm');
   if (operation === 'inspect') {
     return inspectProviderPackage(pluginEnvironment(), text(args, 'source'), text(args, 'registry'));
   }

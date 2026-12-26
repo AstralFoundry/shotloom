@@ -13,7 +13,7 @@ import {
   type ModelProcessingMode,
   type ProcessingView,
 } from '../../../../../shared/pluginCapabilities';
-import { satisfies, valid, validRange } from 'semver';
+import { compare, satisfies, valid, validRange } from 'semver';
 import appPackage from '../../../../../package.json';
 import { catalogLabel, getLocale } from '../../../i18n/index.ts';
 import type { CatalogMode, CatalogModel } from '../../catalog/ModelCatalog';
@@ -184,8 +184,43 @@ export function localizeProviderPluginManifest(manifest: ProviderPluginManifest)
   localizedManifests.set(manifest, { locale, manifest: localized });
   return localized;
 }
+/** 判断候选版本是否高于当前安装版本；非严格 semver 一律不算可更新。 */
+export function isNewerPluginVersion(candidate: string, current: string): boolean {
+  return valid(candidate) !== null && valid(current) !== null && compare(candidate, current) > 0;
+}
+
 export function allProviderPlugins() {
   return snapshot.plugins.map((plugin) => ({ ...plugin, manifest: localizeProviderPluginManifest(plugin.manifest) }));
+}
+
+/**
+ * npm 市场里识别已安装的厂商插件：来源里的精确包名，或按插件 ID 后缀对应的
+ * `shotloom-plugin-<slug>` 包名。已卸载/退役的插件不占位，可重新安装。
+ */
+export function installedProviderPackageNames(): string[] {
+  const names = new Set<string>();
+  for (const plugin of allProviderPlugins()) {
+    if (plugin.removed || plugin.retired) continue;
+    const source = String(plugin.source || '');
+    if (source.startsWith('npm:')) {
+      const spec = source.slice(4);
+      const at = spec.lastIndexOf('@');
+      names.add(at > 0 ? spec.slice(0, at) : spec);
+    }
+    const slug = String(plugin.manifest.id || '')
+      .split('.')
+      .pop();
+    if (slug) names.add(`shotloom-plugin-${slug}`);
+  }
+  return [...names];
+}
+
+/** 市场列表里的包名与已安装包名比对；不带作用域的已安装名可匹配带作用域的同一个包。 */
+export function isInstalledProviderPackage(
+  name: string,
+  installed: string[] = installedProviderPackageNames(),
+): boolean {
+  return installed.some((value) => value === name || (!value.includes('/') && name.endsWith(`/${value}`)));
 }
 export function pluginManifestAt(ref: PluginReference): ProviderPluginManifest | undefined {
   const installed = snapshot.plugins.find((plugin) => plugin.manifest.id === ref.id);

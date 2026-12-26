@@ -1,20 +1,31 @@
 import { useEffect, useState } from 'react';
-import { Button, Empty, Select, Spin } from 'antd';
+import { Button, Empty, Segmented, Select, Spin } from 'antd';
 import { t } from '@/i18n';
 import { desktopApi } from '../../services/desktopApi';
 import { npmPluginListings, type NpmPluginListing } from '../../services/npmPluginMarketplace';
 import { SearchInput } from '../components/SearchInput';
 import { IconSymbol } from '../components/IconSymbol';
+import { CreativePluginsPanel } from './CreativePluginsPanel';
+import {
+  installedProviderPackageNames,
+  isInstalledProviderPackage,
+} from '../../domain/provider/plugins/ProviderPlugins';
+
+type MarketplaceSection = 'providers' | 'creative';
 
 export function PluginMarketplace({
   registry,
   onRegistryChange,
   onInstall,
+  initialSection = 'providers',
 }: {
   registry: string;
   onRegistryChange: (value: string) => void;
   onInstall: (source: string) => void;
+  initialSection?: MarketplaceSection;
 }) {
+  const [section, setSection] = useState<MarketplaceSection>(initialSection);
+  const creativeSupported = desktopApi.creativePlugins.supported;
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState({ query: '', revision: 0 });
   const [packages, setPackages] = useState<NpmPluginListing[]>([]);
@@ -23,6 +34,8 @@ export function PluginMarketplace({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [failedIcons, setFailedIcons] = useState<Set<string>>(new Set());
+  const installedPackages = installedProviderPackageNames();
+  const visiblePackages = packages.filter((item) => !isInstalledProviderPackage(item.name, installedPackages));
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -97,55 +110,74 @@ export function PluginMarketplace({
           />
         </label>
       </form>
-      <p className="provider-plugin-marketplace-hint">{t('plugins.marketHint')}</p>
-      {error && (
-        <p className="provider-plugin-error" role="alert">
-          {error}
-        </p>
-      )}
-      {packages.length > 0 && (
-        <div className="provider-plugin-grid">
-          {packages.map((item) => (
-            <article className="provider-plugin-card" key={item.name}>
-              <div className="provider-plugin-card-heading">
-                <div className="provider-plugin-card-icon">
-                  {item.icon && !failedIcons.has(item.icon) ? (
-                    <img
-                      src={item.icon}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      onError={() => setFailedIcons((previous) => new Set(previous).add(item.icon!))}
-                    />
-                  ) : (
-                    <IconSymbol name="blocks" />
-                  )}
-                </div>
-                <div>
-                  <h2 title={item.name}>{item.name}</h2>
-                  <span className="provider-plugin-version">
-                    v{item.version}
-                    {item.author && ` · ${item.author}`}
-                  </span>
-                </div>
-              </div>
-              <p className="provider-plugin-card-description">{item.description}</p>
-              <footer className="provider-plugin-card-footer">
-                <Button onClick={() => onInstall(`npm:${item.name}@latest`)}>{t('plugins.installTitle')}</Button>
-              </footer>
-            </article>
-          ))}
-        </div>
-      )}
-      {loading && (
-        <div className="provider-plugin-marketplace-loading">
-          <Spin />
-        </div>
-      )}
-      {!loading && !error && !packages.length && <Empty description={t('plugins.noMarketResults')} />}
-      {hasMore && (
-        <Button disabled={loading} onClick={() => void loadMore()}>
-          {t('plugins.loadMore')}
-        </Button>
+      <div className="provider-plugin-marketplace-section-heading">
+        <Segmented<MarketplaceSection>
+          aria-label={t('plugins.marketplace')}
+          value={section}
+          onChange={setSection}
+          options={[
+            { value: 'providers', label: t('plugins.marketProviders') },
+            ...(creativeSupported ? [{ value: 'creative' as const, label: t('plugins.creative') }] : []),
+          ]}
+        />
+      </div>
+      {section === 'providers' ? (
+        <>
+          <p className="provider-plugin-marketplace-hint">{t('plugins.marketHint')}</p>
+          {error && (
+            <p className="provider-plugin-error" role="alert">
+              {error}
+            </p>
+          )}
+          {visiblePackages.length > 0 && (
+            <div className="provider-plugin-grid">
+              {visiblePackages.map((item) => (
+                <article className="provider-plugin-card" key={item.name}>
+                  <div className="provider-plugin-card-heading">
+                    <div className="provider-plugin-card-icon">
+                      {item.icon && !failedIcons.has(item.icon) ? (
+                        <img
+                          src={item.icon}
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          onError={() => setFailedIcons((previous) => new Set(previous).add(item.icon!))}
+                        />
+                      ) : (
+                        <IconSymbol name="blocks" />
+                      )}
+                    </div>
+                    <div>
+                      <h2 title={item.name}>{item.name}</h2>
+                      <span className="provider-plugin-version">
+                        v{item.version}
+                        {item.author && ` · ${item.author}`}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="provider-plugin-card-description">{item.description}</p>
+                  <footer className="provider-plugin-card-footer">
+                    <Button onClick={() => onInstall(`npm:${item.name}@latest`)}>{t('plugins.installTitle')}</Button>
+                  </footer>
+                </article>
+              ))}
+            </div>
+          )}
+          {loading && (
+            <div className="provider-plugin-marketplace-loading">
+              <Spin />
+            </div>
+          )}
+          {!loading && !error && !visiblePackages.length && (
+            <Empty description={packages.length ? t('plugins.marketAllInstalled') : t('plugins.noMarketResults')} />
+          )}
+          {hasMore && (
+            <Button disabled={loading} onClick={() => void loadMore()}>
+              {t('plugins.loadMore')}
+            </Button>
+          )}
+        </>
+      ) : (
+        <CreativePluginsPanel registry={registry} query={query} embedded />
       )}
     </div>
   );

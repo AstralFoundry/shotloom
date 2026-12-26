@@ -599,6 +599,10 @@
 }
 .provider-plugin-install .provider-plugin-inspection > .ant-btn { justify-self: end; }
 .provider-plugin-marketplace { display: grid; gap: 16px; }
+.provider-plugin-marketplace-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.provider-plugin-creative-panel { display: grid; gap: 16px; }
+.provider-plugin-creative-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.provider-plugin-creative-actions { display: flex; align-items: center; gap: 8px; }
 .provider-plugin-marketplace .provider-plugin-card-footer { justify-content: flex-end; }
 .provider-plugin-marketplace-toolbar .provider-plugin-search { max-width: 480px; }
 .provider-plugin-marketplace-source { margin-left: auto; display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: var(--text-body-12); }

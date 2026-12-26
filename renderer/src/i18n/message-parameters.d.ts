@@ -15,6 +15,8 @@ export interface MessageParameters {
   "plugins.creativeDownloading": Record<"name", string | number>;
   "plugins.creativeInstalling": Record<"name", string | number>;
   "plugins.creativeRollback": Record<"version", string | number>;
+  "plugins.updateAvailable": Record<"version", string | number>;
+  "plugins.updateFound": Record<"count", string | number>;
   "agent.skillRefreshFailed": Record<"error", string | number>;
   "project.copied": Record<"name", string | number>;
   "project.exported": Record<"count", string | number>;

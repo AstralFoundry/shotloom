@@ -143,6 +143,7 @@ export function createBrowserProviderPlugins({
         return { content: strFromU8(file) };
       }
       if (operation === 'inspect') return inspect(args.source);
+      if (operation === 'updates') return { updates: [], errors: [] };
       if (operation === 'index') return (await fetch(args.url)).json();
       const state = read();
       if (operation === 'install') {

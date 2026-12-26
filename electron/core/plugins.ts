@@ -19,7 +19,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { crc32, gunzipSync, inflateRawSync } from 'node:zlib';
-import { parse as parseSemver, satisfies as rangeSatisfies, validRange } from 'semver';
+import { parse as parseSemver, satisfies as rangeSatisfies, validRange, compare } from 'semver';
 import { withDatabase, transaction } from './db';
 import { errorMessage } from './errors';
 import { captureMediaProcess, createTempDirectory, removeTempDirectory, resolveMediaTool } from './media';
@@ -1248,6 +1248,79 @@ export async function searchProviderPlugins(args: JsonObject): Promise<unknown> 
   return withNpmPluginIcons(parseJsonBytes(await fetchBytes(url.toString(), 4 * 1024 * 1024)), base, (url, limit) =>
     fetchBytes(url, limit, 8000),
   );
+}
+
+/** 已安装插件对应的 npm 包名：优先取安装来源，其次读安装目录里的 package.json。 */
+function installedPackageName(env: PluginEnvironment, plugin: unknown): string {
+  const source = text(plugin, 'source');
+  if (source.startsWith('npm:')) {
+    const spec = source.slice(4);
+    const at = spec.lastIndexOf('@');
+    const name = at > 0 ? spec.slice(0, at) : spec;
+    if (name) return name;
+  }
+  try {
+    const dir = artifactDir(env, field(plugin, 'manifest'), text(plugin, 'digest'));
+    const metadata = parseJsonBytes(readFileSync(join(dir, 'package.json')));
+    const name = text(metadata, 'name');
+    if (name && pluginPackageName(name)) return name;
+  } catch {
+    /* 旧安装可能缺少 package.json；无法确定包名时跳过更新检查。 */
+  }
+  return '';
+}
+
+export interface ProviderPluginUpdateInfo {
+  id: string;
+  version: string;
+  currentVersion: string;
+  packageName: string;
+  source: string;
+}
+
+export interface ProviderPluginUpdateResult {
+  updates: ProviderPluginUpdateInfo[];
+  errors: Array<{ id: string; message: string }>;
+}
+
+/**
+ * 检查已安装厂商插件在 npm registry 上的最新版本。只读元数据，不下载 tarball、
+ * 不改安装状态；网络失败按插件单独记入 errors，不影响其他插件。
+ */
+export async function checkProviderPluginUpdates(
+  env: PluginEnvironment,
+  registry: string,
+): Promise<ProviderPluginUpdateResult> {
+  const state = readState(env);
+  const plugins = listField(state, 'plugins') ?? [];
+  const updates: ProviderPluginUpdateInfo[] = [];
+  const errors: ProviderPluginUpdateResult['errors'] = [];
+  await Promise.all(
+    plugins.map(async (plugin) => {
+      const manifest = field(plugin, 'manifest');
+      if (!isRecord(manifest) || field(plugin, 'removed') === true || field(plugin, 'retired') === true) return;
+      const id = text(manifest, 'id');
+      const currentVersion = text(manifest, 'version');
+      const packageName = installedPackageName(env, plugin);
+      if (!id || !packageName) return;
+      try {
+        const metadata = parseJsonBytes(
+          await fetchBytes(npmMetadataUrl(registry, packageName, 'latest'), 2 * 1024 * 1024),
+        );
+        if (text(metadata, 'name') !== packageName)
+          throw new Error('npm registry returned a different package identity');
+        const version = text(metadata, 'version');
+        if (parseVersionStrict(version) === null) throw new Error('Invalid npm plugin version');
+        if (compare(version, currentVersion) > 0)
+          updates.push({ id, version, currentVersion, packageName, source: `npm:${packageName}@${version}` });
+      } catch (error) {
+        errors.push({ id, message: errorText(error) });
+      }
+    }),
+  );
+  updates.sort((left, right) => left.id.localeCompare(right.id));
+  errors.sort((left, right) => left.id.localeCompare(right.id));
+  return { updates, errors };
 }
 
 export async function fetchProviderPluginIndex(url: string): Promise<unknown> {

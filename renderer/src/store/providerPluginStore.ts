@@ -10,12 +10,28 @@ import {
   expandProviderModels,
   providerPluginSnapshot,
   setProviderPluginSnapshot,
+  isNewerPluginVersion,
   type ProviderPluginManifest,
   type ProviderPluginSnapshot,
   type ProviderConnection,
 } from '../domain/provider/plugins/ProviderPlugins';
 
-export const providerPluginStore = reactive({ revision: 0, loading: false, error: '' });
+export const providerPluginStore = reactive({
+  revision: 0,
+  loading: false,
+  error: '',
+  updateChecking: false,
+  updateChecked: false,
+  updates: {} as Record<string, { version: string; source: string; packageName: string }>,
+  updateErrors: [] as Array<{ id: string; message: string }>,
+});
+function pruneResolvedUpdates(snapshot: ProviderPluginSnapshot) {
+  const installed = new Map(snapshot.plugins.map((plugin) => [plugin.manifest.id, plugin.manifest.version]));
+  for (const [id, update] of Object.entries(providerPluginStore.updates)) {
+    const version = installed.get(id);
+    if (!version || !isNewerPluginVersion(update.version, version)) delete providerPluginStore.updates[id];
+  }
+}
 function validateRegistry(next: ProviderPluginSnapshot) {
   const old = providerPluginSnapshot();
   try {
@@ -49,6 +65,7 @@ function validateRegistry(next: ProviderPluginSnapshot) {
 function apply(snapshot: ProviderPluginSnapshot) {
   validateRegistry(snapshot);
   setProviderPluginSnapshot(snapshot);
+  pruneResolvedUpdates(snapshot);
   providerPluginStore.revision++;
 }
 let subscribed = false;
@@ -116,6 +133,30 @@ export function validateProviderPackage(manifest: ProviderPluginManifest) {
   if (errors.length) throw new Error(errors.join('\n'));
   validateRegistry(next);
 }
+export async function checkProviderPluginUpdates(registry = 'npm') {
+  providerPluginStore.updateChecking = true;
+  providerPluginStore.error = '';
+  try {
+    const result = (await desktopApi.providerPlugins.manage('updates', { registry })) as {
+      updates?: Array<{ id: string; version: string; source: string; packageName: string }>;
+      errors?: Array<{ id: string; message: string }>;
+    };
+    const updates: typeof providerPluginStore.updates = {};
+    for (const update of result?.updates || []) {
+      updates[update.id] = { version: update.version, source: update.source, packageName: update.packageName };
+    }
+    providerPluginStore.updates = updates;
+    providerPluginStore.updateErrors = Array.isArray(result?.errors) ? result.errors : [];
+    providerPluginStore.updateChecked = true;
+    return { updates: Object.keys(updates).length, errors: providerPluginStore.updateErrors.length };
+  } catch (error) {
+    providerPluginStore.updateErrors = [{ id: '', message: String(error) }];
+    throw error;
+  } finally {
+    providerPluginStore.updateChecking = false;
+  }
+}
+
 export async function inspectProviderPackage(source: string, registry = 'npm') {
   const result = await desktopApi.providerPlugins.manage('inspect', { source, registry });
   validateProviderPackage(result.manifest);

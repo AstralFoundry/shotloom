@@ -1,6 +1,6 @@
 import { PluginMarketplace } from './PluginMarketplace';
-import { CreativePluginsPanel } from './CreativePluginsPanel';
 import { ProviderPluginDetails } from './ProviderPluginDetails';
+import { CreativeIcon, formatSize } from './CreativePluginsPanel';
 import { Button, Checkbox, Empty, Input, Modal, Select, Segmented, Switch } from 'antd';
 import { useState, useSyncExternalStore } from 'react';
 import { t, catalogLabel } from '@/i18n';
@@ -9,12 +9,13 @@ import { ProviderBrandIcon } from '../components/ProviderBrandIcon';
 import { SearchInput } from '../components/SearchInput';
 import { desktopApi } from '../../services/desktopApi';
 import { subscribeDomain, getDomainRevision } from '../../store/domainReactivity';
-import { showSuccessToast } from '../../store/notificationStore';
+import { showSuccessToast, showToast } from '../../store/notificationStore';
 import { settingsStore, saveAppSettings } from '../../store/settingsStore';
 import {
   allProviderPlugins,
   providerConnections,
   localizeProviderPluginManifest,
+  isNewerPluginVersion,
   type PluginModel,
   type ProviderConnection,
 } from '../../domain/provider/plugins/ProviderPlugins';
@@ -26,7 +27,9 @@ import {
   setProviderPluginEnabled,
   saveProviderConnection,
   loadProviderPlugins,
+  checkProviderPluginUpdates,
 } from '../../store/providerPluginStore';
+import { creativePlugins, manageCreativePlugin } from '../../store/creativePluginStore';
 
 type Inspection = Awaited<ReturnType<typeof inspectProviderPackage>>;
 const categories: Array<{
@@ -41,12 +44,22 @@ const categories: Array<{
   { id: 'audioGeneration', label: 'plugins.audio', icon: 'waveform' },
 ];
 
-export function ProviderPluginsPanel({ standalone = false }: { standalone?: boolean }) {
+type CreativeSection = 'providers' | 'creative';
+
+export function ProviderPluginsPanel({
+  standalone = false,
+  initialAllSection = 'providers',
+}: {
+  standalone?: boolean;
+  initialAllSection?: CreativeSection;
+}) {
   useSyncExternalStore(subscribeDomain, getDomainRevision, getDomainRevision);
   const plugins = allProviderPlugins().filter((plugin) => !plugin.removed && !plugin.retired);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
+  const [allSection, setAllSection] = useState<CreativeSection>(initialAllSection);
   const [npmRegistry, setNpmRegistry] = useState('npm');
+  const [marketSection, setMarketSection] = useState<'providers' | 'creative'>('providers');
   const [status, setStatus] = useState('all');
   const [origin, setOrigin] = useState('all');
   const [installOpen, setInstallOpen] = useState(false);
@@ -106,6 +119,54 @@ export function ProviderPluginsPanel({ standalone = false }: { standalone?: bool
       (origin === 'all' || plugin.source.startsWith('distribution:') === (origin === 'bundled'))
     );
   });
+  const creativeSupported = desktopApi.creativePlugins.supported;
+  const creativeRecords = creativeSupported ? creativePlugins.records : [];
+  const creativeBusy = Boolean(creativePlugins.busy);
+  // 创作工具没有生成模型类型，只在「全部插件」的创作工具分区里展示；可启停并进入市场管理。
+  const visibleCreative = creativeRecords.filter((record) => {
+    const text = `${record.manifest.name} ${record.manifest.id} ${t('plugins.creative')}`.toLocaleLowerCase();
+    return (
+      (!query.trim() || text.includes(query.trim().toLocaleLowerCase())) &&
+      (status === 'all' || record.enabled === (status === 'enabled')) &&
+      (origin === 'all' || origin === 'installed')
+    );
+  });
+  const creativeSection = category === 'all' && allSection === 'creative' && creativeSupported;
+  const shownProviders = creativeSection ? [] : visible;
+  const shownCreative = creativeSection ? visibleCreative : [];
+  const totalPlugins = plugins.length + creativeRecords.length;
+  const visibleCount = shownProviders.length + shownCreative.length;
+  const creativeUpdateFor = (record: (typeof creativeRecords)[number]) =>
+    creativePlugins.releases.find(
+      (release) => release.id === record.manifest.id && isNewerPluginVersion(release.version, record.manifest.version),
+    );
+  const providerUpdateFor = (id: string) => providerPluginStore.updates[id];
+  function startInstallSource(nextSource: string) {
+    setInstallMethod('npm');
+    setSource(nextSource.replace(/^npm:/, ''));
+    setInspection(null);
+    setInstallOpen(true);
+    setError('');
+    void run(() => inspect(nextSource));
+  }
+  async function checkPluginUpdates() {
+    await run(async () => {
+      const tasks: Array<Promise<unknown>> = [checkProviderPluginUpdates(npmRegistry)];
+      if (creativeSupported) tasks.push(manageCreativePlugin('catalog', npmRegistry));
+      const results = await Promise.allSettled(tasks);
+      const rejected = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
+      if (rejected) throw rejected.reason;
+      if (creativePlugins.error) throw new Error(creativePlugins.error);
+      const providerCount = Object.keys(providerPluginStore.updates).length;
+      const creativeCount = creativeRecords.filter((record) => creativeUpdateFor(record)).length;
+      const count = providerCount + creativeCount;
+      if (!count && providerPluginStore.updateErrors.length) {
+        throw new Error(providerPluginStore.updateErrors[0]!.message);
+      }
+      if (count) showSuccessToast(t('plugins.updateFound', { count }));
+      else showToast(t('plugins.updateNone'));
+    });
+  }
   async function run(work: () => Promise<void>) {
     setBusy(true);
     setError('');
@@ -183,44 +244,30 @@ export function ProviderPluginsPanel({ standalone = false }: { standalone?: bool
           >
             <IconSymbol name={item.icon} />
             <span>{t(item.label)}</span>
-            <small>{plugins.filter((plugin) => item.id === 'all' || pluginTypes(plugin).has(item.id)).length}</small>
+            <small>
+              {item.id === 'all' ? totalPlugins : plugins.filter((plugin) => pluginTypes(plugin).has(item.id)).length}
+            </small>
           </Button>
         ))}
         <Button
           type="text"
           className={category === 'market' ? 'is-active' : ''}
           aria-pressed={category === 'market'}
-          onClick={() => setCategory('market')}
+          onClick={() => {
+            setCategory('market');
+            setMarketSection('providers');
+          }}
         >
           <IconSymbol name="blocks" />
           <span>{t('plugins.marketplace')}</span>
         </Button>
-        {desktopApi.creativePlugins.supported && (
-          <Button
-            type="text"
-            className={category === 'creative' ? 'is-active' : ''}
-            aria-pressed={category === 'creative'}
-            onClick={() => setCategory('creative')}
-          >
-            <IconSymbol name="package" />
-            <span>{t('plugins.creative')}</span>
-          </Button>
-        )}
       </nav>
-      {category === 'creative' ? (
-        <CreativePluginsPanel registry={npmRegistry} onRegistryChange={setNpmRegistry} />
-      ) : category === 'market' ? (
+      {category === 'market' ? (
         <PluginMarketplace
           registry={npmRegistry}
           onRegistryChange={setNpmRegistry}
-          onInstall={(nextSource) => {
-            setInstallMethod('npm');
-            setSource(nextSource.replace(/^npm:/, ''));
-            setInspection(null);
-            setInstallOpen(true);
-            setError('');
-            void run(() => inspect(nextSource));
-          }}
+          initialSection={marketSection}
+          onInstall={startInstallSource}
         />
       ) : (
         <>
@@ -261,6 +308,14 @@ export function ProviderPluginsPanel({ standalone = false }: { standalone?: bool
               </Button>
               <Button
                 disabled={busy}
+                loading={providerPluginStore.updateChecking}
+                onClick={() => void checkPluginUpdates()}
+              >
+                <IconSymbol name="download" />
+                {t('plugins.checkUpdates')}
+              </Button>
+              <Button
+                disabled={busy}
                 onClick={() => void run(loadProviderPlugins)}
                 aria-label={t('plugins.refresh')}
                 title={t('plugins.refresh')}
@@ -270,16 +325,30 @@ export function ProviderPluginsPanel({ standalone = false }: { standalone?: bool
             </div>
           </div>
           {!installOpen && !selected && errorNotice}
+          {category === 'all' && creativeSupported && (
+            <div className="provider-plugin-marketplace-section-heading">
+              <Segmented<CreativeSection>
+                aria-label={t('plugins.categories')}
+                value={allSection}
+                onChange={setAllSection}
+                options={[
+                  { value: 'providers', label: t('plugins.marketProviders') },
+                  { value: 'creative', label: t('plugins.creative') },
+                ]}
+              />
+            </div>
+          )}
           <div className="provider-plugin-results">
-            <span>{t('plugins.resultCount', { count: visible.length })}</span>
+            <span>{t('plugins.resultCount', { count: visibleCount })}</span>
           </div>
           <div className="provider-plugin-grid">
-            {visible.map((plugin) => {
+            {shownProviders.map((plugin) => {
               const models = [
                 ...plugin.manifest.providers.flatMap((provider) => provider.models),
                 ...(plugin.manifest.defaultConnections || []).flatMap((connection) => connection.models || []),
               ];
               const types = pluginTypes(plugin);
+              const update = providerUpdateFor(plugin.manifest.id);
               return (
                 <article
                   className="provider-plugin-card"
@@ -302,6 +371,12 @@ export function ProviderPluginsPanel({ standalone = false }: { standalone?: bool
                       <span className="provider-plugin-version">
                         v{plugin.manifest.version} ·{' '}
                         {plugin.source.startsWith('distribution:') ? t('plugins.bundled') : t('plugins.userInstalled')}
+                        {update && (
+                          <strong className="provider-plugin-update">
+                            {' '}
+                            · {t('plugins.updateAvailable', { version: update.version })}
+                          </strong>
+                        )}
                       </span>
                     </div>
                   </div>
@@ -343,6 +418,16 @@ export function ProviderPluginsPanel({ standalone = false }: { standalone?: bool
                         })
                       }
                     />
+                    {update && (
+                      <Button
+                        size="small"
+                        type="primary"
+                        disabled={busy}
+                        onClick={() => startInstallSource(update.source)}
+                      >
+                        {t('plugins.updateAction')}
+                      </Button>
+                    )}
                     <Button onClick={() => openSettings(plugin)}>
                       <IconSymbol name="sliders" />
                       {t('plugins.settings')}
@@ -351,8 +436,80 @@ export function ProviderPluginsPanel({ standalone = false }: { standalone?: bool
                 </article>
               );
             })}
+            {shownCreative.map((record) => {
+              const { manifest } = record;
+              const update = creativeUpdateFor(record);
+              return (
+                <article className="provider-plugin-card" key={manifest.id}>
+                  <div className="provider-plugin-card-heading">
+                    <CreativeIcon key={manifest.version} icon={manifest.icon} />
+                    <div>
+                      <h2 title={manifest.name}>{manifest.name}</h2>
+                      <span className="provider-plugin-version">
+                        v{manifest.version} · {t('plugins.userInstalled')}
+                        {update && (
+                          <strong className="provider-plugin-update">
+                            {' '}
+                            · {t('plugins.updateAvailable', { version: update.version })}
+                          </strong>
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="provider-plugin-card-description">{manifest.id}</p>
+                  <div className="provider-plugin-capabilities">
+                    <span>
+                      <IconSymbol name="package" />
+                      {t('plugins.creative')}
+                    </span>
+                  </div>
+                  <div className="provider-plugin-card-meta">
+                    <span>{formatSize(record.bytes)}</span>
+                  </div>
+                  <footer className="provider-plugin-card-footer">
+                    <span className={`provider-plugin-state${record.enabled ? ' is-enabled' : ''}`}>
+                      <i />
+                      {t(record.enabled ? 'plugins.enabled' : 'plugins.disabled')}
+                    </span>
+                    <Switch
+                      size="small"
+                      checked={record.enabled}
+                      disabled={creativeBusy}
+                      aria-label={manifest.name}
+                      onChange={(enabled) => void manageCreativePlugin(enabled ? 'enable' : 'disable', manifest.id)}
+                    />
+                    {update && (
+                      <Button
+                        size="small"
+                        type="primary"
+                        disabled={creativeBusy}
+                        loading={creativePlugins.busy === 'download' && creativePlugins.busyId === manifest.id}
+                        onClick={() => void manageCreativePlugin('download', manifest.id)}
+                      >
+                        {t('plugins.updateAction')}
+                      </Button>
+                    )}
+                    <Button
+                      onClick={() => {
+                        setCategory('market');
+                        setMarketSection('creative');
+                      }}
+                    >
+                      <IconSymbol name="sliders" />
+                      {t('plugins.manage')}
+                    </Button>
+                  </footer>
+                </article>
+              );
+            })}
           </div>
-          {!visible.length && <Empty description={t('plugins.noResults')} />}
+          {!visibleCount && (
+            <Empty
+              description={
+                creativeSection && !creativeRecords.length ? t('plugins.creativeEmpty') : t('plugins.noResults')
+              }
+            />
+          )}
         </>
       )}
 
