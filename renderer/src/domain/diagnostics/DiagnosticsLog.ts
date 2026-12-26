@@ -77,14 +77,3 @@ export function appendDiagnosticEvent(
 ): DiagnosticEvent[] {
   return pruneDiagnosticEvents([...events, event], now);
 }
-
-/** 统计各分类数量，导出预览与覆盖度说明共用。 */
-export function summarizeDiagnosticEvents(events: DiagnosticEvent[]) {
-  const byLevel: Record<DiagnosticLevel, number> = { debug: 0, info: 0, warn: 0, error: 0 };
-  const byCategory: Record<string, number> = {};
-  for (const event of events) {
-    byLevel[event.level] += 1;
-    byCategory[event.category] = (byCategory[event.category] || 0) + 1;
-  }
-  return { total: events.length, byLevel, byCategory, bytes: totalBytes(events) };
-}

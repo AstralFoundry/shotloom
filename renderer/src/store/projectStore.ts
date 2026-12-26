@@ -531,28 +531,6 @@ export async function renameCurrentProject(name: string) {
   await saveProject();
 }
 
-export async function openProjectFromDialog() {
-  if (!canChangeProjectContext()) return false;
-  const result = await (desktopApi.project.openFolderDialog
-    ? desktopApi.project.openFolderDialog()
-    : desktopApi.project.openDialog());
-  if (!result) return false;
-  if (result.ok === false) {
-    showErrorMessage(result.error || t('project.unreadable'), t('project.openFailed'));
-    return false;
-  }
-  if (await focusDuplicateProject(result.projectDir)) return false;
-  return applyOpenedProject(result);
-}
-
-export async function importProjectJsonFromDialog() {
-  if (!canChangeProjectContext()) return false;
-  const result = await desktopApi.project.openDialog();
-  if (!result) return false;
-  if (await focusDuplicateProject(result.projectDir)) return false;
-  return applyOpenedProject(result);
-}
-
 export async function openRecentProject(filePath: string) {
   if (!canChangeProjectContext()) return false;
   const projectDir = filePath.split(/[\\/]/).slice(0, -1).join('/');

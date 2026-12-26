@@ -1,5 +1,4 @@
 import { t } from '@/i18n';
-import { isRecord } from '../../../utils/typeGuards';
 import { assetDescriptor, readAssetBytes } from '../../../services/editorMediaPayload.ts';
 import { findEditorMediaSource } from '../../../services/editorMediaCatalog.ts';
 import { editorClipDuration, videoEditorDuration } from '../../../utils/videoEditorProject.ts';
@@ -255,22 +254,6 @@ export async function buildLoadPayload(
     transfer,
     warnings,
   };
-}
-
-/**
- * 原生工程里是否真的有内容。OpenReel 在导入完成前会先报一次自己的空工程，
- * 空工程不是"用户编辑过"的证据：把它当证据会清空摘要时间线，并让空快照在下次
- * 打开时顶掉入边导入的素材。
- */
-export function nativeHasContent(native: OpenReelNativeState | null | undefined): boolean {
-  if (!isRecord(native)) return false;
-  const items = ((native.mediaLibrary || {}) as AnyRecord).items;
-  if (Array.isArray(items) && items.length > 0) return true;
-  const tracks = ((native.timeline || {}) as AnyRecord).tracks;
-  if (Array.isArray(tracks) && tracks.some((track: AnyRecord) => (track?.clips || []).length > 0)) return true;
-  return ['textClips', 'shapeClips', 'svgClips', 'stickerClips', 'motionCompositions'].some(
-    (key) => Array.isArray(native[key]) && (native[key] as unknown[]).length > 0,
-  );
 }
 
 export function summaryFromNative(state: OpenReelBridgeState, base: VideoEditorProject): VideoEditorProject {

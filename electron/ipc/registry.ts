@@ -15,10 +15,6 @@ export function defineCommand(name: string, handler: CommandHandler): void {
   handlers.set(name, handler);
 }
 
-export function registeredCommands(): string[] {
-  return [...handlers.keys()];
-}
-
 function toError(error: unknown): unknown {
   const message = errorMessage(error);
   try {

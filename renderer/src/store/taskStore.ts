@@ -948,18 +948,6 @@ export function retryTask(taskId: string): AnyRecord | null {
 }
 
 /**
- * 重试指定节点的失败任务。
- * @param {string} nodeId
- * @returns {Object|null}
- */
-export function retryNode(nodeId: string): AnyRecord | null {
-  const task = store.project.tasks.find(
-    (item: AnyRecord) => item.nodeId === nodeId && failedTaskStatuses.has(item.status),
-  );
-  return task ? retryTask(task.id) : null;
-}
-
-/**
  * 用厂商后台的任务 ID 认领一个提交阶段丢失响应的任务。
  * 只查询并归档远程结果，不重新提交生成，避免重复计费。
  */

@@ -43,9 +43,9 @@
 | --- | --- |
 | 分镜数据与解析 | `renderer/src/domain/graph/StoryboardScript.ts` |
 | 分镜节点与编辑器 | `renderer/src/app/canvas/StoryboardScriptNode.tsx`、`StoryboardScriptEditor.tsx` |
-| 分镜生成编排 | `renderer/src/app/canvas/storyboardScriptActions.ts` |
+| 分镜生成编排 | `renderer/src/services/storyboardScriptService.ts` |
 | 批量表数据 | `renderer/src/domain/graph/BatchTable.ts` |
-| 批量表节点与运行 | `renderer/src/app/canvas/BatchTableNode.tsx`、`batchTableActions.ts` |
+| 批量表节点与运行 | `renderer/src/app/canvas/BatchTableNode.tsx`、`renderer/src/services/batchTableService.ts` |
 | 姿势目录 | `renderer/src/domain/pose/PoseLibrary.ts`、`renderer/src/services/poseLibraryService.ts` |
 | 姿势弹窗与插入 | `renderer/src/app/canvas/PoseLibraryModal.tsx`、`poseLibraryActions.ts` |
 

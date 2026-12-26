@@ -100,10 +100,6 @@ export async function acquireMediaPreview(input: {
   });
 }
 
-export function mediaPreviewCacheDiagnostics() {
-  return cache.diagnostics();
-}
-
 export function relieveMediaPreviewCache(level: 'low' | 'critical' = 'low') {
   return cache.relieve(level);
 }

@@ -198,10 +198,6 @@ export function normalizeBatchTable(value: unknown): BatchTableData {
   };
 }
 
-export function isBatchTableNode(node: Record<string, unknown> | null | undefined): boolean {
-  return Boolean(node && node.type === 'batchTable');
-}
-
 /** 在指定行之后插入；未给行 ID 时追加到末尾。参考图沿用前一行，正文使用当前任务类型默认值。 */
 export function addBatchRow(
   table: BatchTableData,
@@ -427,8 +423,4 @@ export function batchRowsFromColumns(table: BatchTableData, columns: string[][])
     };
   });
   return [...synchronized, ...unmatched];
-}
-
-export function batchRowsCompleted(table: BatchTableData, isCompleted: (row: BatchRow) => boolean): number {
-  return table.rows.filter(isCompleted).length;
 }

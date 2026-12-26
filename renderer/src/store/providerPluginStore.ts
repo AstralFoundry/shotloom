@@ -202,21 +202,3 @@ export async function saveProviderConnection(connection: ProviderConnection) {
   connections.push(connection);
   await configureProviderPlugins({ connections });
 }
-export async function pluginUpdateIndex(url: string) {
-  const index = await desktopApi.providerPlugins.manage('index', { url });
-  if (index?.apiVersion !== 1 || !Array.isArray(index.plugins)) throw new Error('Invalid plugin index');
-  for (const plugin of index.plugins) {
-    if (
-      !plugin ||
-      typeof plugin.id !== 'string' ||
-      typeof plugin.version !== 'string' ||
-      !/^[a-f0-9]{64}$/.test(plugin.sha256) ||
-      typeof plugin.url !== 'string'
-    )
-      throw new Error('Invalid plugin index entry');
-  }
-  return index as {
-    apiVersion: 1;
-    plugins: Array<{ id: string; name: string; version: string; url: string; sha256: string; description?: string }>;
-  };
-}

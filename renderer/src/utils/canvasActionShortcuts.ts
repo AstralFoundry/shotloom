@@ -47,21 +47,6 @@ export function createKeyboardCanvasActionShortcut(event: KeyboardEvent | null |
   };
 }
 
-export function matchesCanvasKeyboardShortcut(event: KeyboardEvent, shortcut: any) {
-  return (
-    shortcut?.type === 'keyboard' &&
-    event.code === shortcut.code &&
-    event.altKey === shortcut.altKey &&
-    event.ctrlKey === shortcut.ctrlKey &&
-    event.metaKey === shortcut.metaKey &&
-    event.shiftKey === shortcut.shiftKey
-  );
-}
-
-export function matchesCanvasMouseShortcut(shortcut: any, gesture: string) {
-  return shortcut?.type === 'mouse' && shortcut.button === 'middle' && shortcut.gesture === gesture;
-}
-
 export function areCanvasActionShortcutsEqual(left: any, right: any) {
   if (left?.type !== right?.type) return false;
   if (left?.type === 'mouse') return left.button === right.button && left.gesture === right.gesture;
@@ -72,13 +57,6 @@ export function areCanvasActionShortcutsEqual(left: any, right: any) {
     left.ctrlKey === right.ctrlKey &&
     left.metaKey === right.metaKey &&
     left.shiftKey === right.shiftKey
-  );
-}
-
-export function isEditableShortcutTarget(target: EventTarget | null) {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || Boolean(target.closest('input, textarea, select, [contenteditable="true"]')))
   );
 }
 

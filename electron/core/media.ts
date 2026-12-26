@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { mkdtemp, open, realpath, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdtemp, open, realpath, rm, stat } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative } from 'node:path';
 import { localizedError, errorMessage } from './errors';
 import { isMediaExtension, isSafeOpenTarget } from './files';
@@ -245,13 +245,6 @@ export function runFfmpeg(executable: string, args: string[], cancelled: MediaTa
 
 export async function createTempDirectory(prefix: string): Promise<string> {
   return mkdtemp(join(tmpdir(), `${prefix}-`));
-}
-
-export async function createTempFile(prefix: string, extension = '', data?: Uint8Array): Promise<string> {
-  const directory = await createTempDirectory(prefix);
-  const file = join(directory, `payload${extension}`);
-  if (data) await writeFile(file, data);
-  return file;
 }
 
 export async function removeTempDirectory(path: string): Promise<void> {

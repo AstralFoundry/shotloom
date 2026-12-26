@@ -23,16 +23,3 @@ export function recordPerformanceMetric(
   if (metrics.length > MAX_METRICS) metrics.splice(0, metrics.length - MAX_METRICS);
   return metric;
 }
-
-export function listPerformanceMetrics(name?: string): PerformanceMetric[] {
-  return metrics
-    .filter((metric) => !name || metric.name === name)
-    .map((metric) => ({
-      ...metric,
-      ...(metric.detail ? { detail: { ...metric.detail } } : {}),
-    }));
-}
-
-export function clearPerformanceMetrics(): void {
-  metrics.length = 0;
-}

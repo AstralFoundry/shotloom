@@ -1,6 +1,6 @@
 import { t } from '../i18n/index.ts';
 import { inferMediaType } from '../utils/mediaType.ts';
-import { createNodeMediaCatalog, selectedNodeMedia } from '../utils/nodeMedia.ts';
+import { createNodeMediaCatalog } from '../utils/nodeMedia.ts';
 import { convertFileSrc } from '@/desktop/core.ts';
 import { store } from '../store/projectStore.ts';
 import { desktopApi } from './desktopApi.ts';
@@ -45,13 +45,6 @@ function localMediaUrl(sourceFile: string, remoteUrl: string) {
   } catch {
     return remoteUrl;
   }
-}
-/**
- * 画布产物的选择顺序：显式选中 > 标记选中 > 最后一个产物 > 上传文件。
- * 剪辑台选择器和节点"加入剪辑"共用，两侧对同一节点必须得出同一个产物。
- */
-export function canvasNodeOutput(node: Record<string, any>) {
-  return selectedNodeMedia(node, store.project);
 }
 
 /**

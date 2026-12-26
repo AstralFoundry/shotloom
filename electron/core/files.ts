@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { closeSync, createReadStream, existsSync, openSync, readSync, readdirSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, statSync } from 'node:fs';
 import { copyFile, mkdir, readFile, readdir, writeFile, stat } from 'node:fs/promises';
 import { basename, dirname, extname, join } from 'node:path';
 import { localizedError } from './errors';
@@ -160,23 +160,4 @@ export async function fileChecksum(
     stream.on('end', resolve);
   });
   return { checksum: digest.digest('hex'), checksumAlgorithm: 'sha256', size };
-}
-
-export function listDirectories(root: string): { name: string; path: string }[] {
-  if (!existsSync(root)) return [];
-  return readdirSync(root, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => ({ name: entry.name, path: join(root, entry.name) }))
-    .sort((left, right) => left.name.localeCompare(right.name));
-}
-
-export function readHead(path: string, bytes: number): Buffer {
-  const fd = openSync(path, 'r');
-  try {
-    const buffer = Buffer.alloc(bytes);
-    const read = readSync(fd, buffer, 0, bytes, 0);
-    return buffer.subarray(0, read);
-  } finally {
-    closeSync(fd);
-  }
 }

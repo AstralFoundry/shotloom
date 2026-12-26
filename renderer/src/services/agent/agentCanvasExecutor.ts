@@ -1,7 +1,7 @@
 import { t } from '@/i18n/index';
 import { store as projectStore, touchProject } from '@/store/projectStore';
-import { findAgentBatch, listAgentBatches, recordAgentBatch } from '@/store/agentBatchStore';
-import { findAgentEvaluation, listAgentEvaluations } from '@/store/agentEvaluationStore';
+import { findAgentBatch, recordAgentBatch } from '@/store/agentBatchStore';
+import { findAgentEvaluation } from '@/store/agentEvaluationStore';
 import { canRedoCanvas, canUndoCanvas, recordCanvasTransactionHistory } from '@/store/canvasHistoryStore';
 import { settingsStore } from '@/store/settingsStore';
 import { validateAgentActionShape } from '@/services/agent/agentActionValidator';
@@ -655,14 +655,6 @@ export function executeAgentActions(body: AgentActionRequest): Promise<AgentBatc
 export async function executeAgentGetBatch(payload: LooseRecord = {}) {
   const batch = findAgentBatch(store.project, payload.batchId || payload.id);
   return batch ? { success: true, batch } : { success: false, error: t('agent.batchMissing') };
-}
-
-export async function executeAgentListBatches(_payload?: LooseRecord) {
-  return { success: true, batches: listAgentBatches(store.project) };
-}
-
-export async function executeAgentListEvaluations(_payload?: LooseRecord) {
-  return { success: true, evaluations: listAgentEvaluations(store.project) };
 }
 
 export async function executeAgentGetEvaluation(payload: LooseRecord = {}) {

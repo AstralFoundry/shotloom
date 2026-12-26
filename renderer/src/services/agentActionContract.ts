@@ -25,12 +25,6 @@ export function agentActionSpec(type: string): AgentActionSpec | null {
   return agentActionSpecs[type] || null;
 }
 
-export function modelVisibleAgentActionTypes(): string[] {
-  return Object.entries(agentActionSpecs)
-    .filter(([, spec]) => spec.modelVisible !== false)
-    .map(([type]) => type);
-}
-
 export function validateAgentActionContract(
   action: Partial<AgentAction> | null | undefined,
 ): AgentActionContractValidation {

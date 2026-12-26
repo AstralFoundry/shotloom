@@ -20,7 +20,6 @@ import {
   batchRowReady,
   batchRowReferences,
   batchRowsFromColumns,
-  defaultBatchTable,
   moveBatchReferenceCell,
   moveBatchRow,
   normalizeBatchTable,
@@ -203,15 +202,6 @@ export function isCanvasImageNode(nodeId: string): boolean {
 export function batchRowCanRun(table: BatchTableData, row: BatchRow, defaults: string[]): boolean {
   const references = batchRowReferences(row, defaults);
   return batchRowReady(table, row, references) && references.filter(Boolean).every(isCanvasImageNode);
-}
-
-export function batchTableSummaryFor(nodeId: string) {
-  const table = batchTableData(projectNode(nodeId));
-  const columns = batchReferenceInputs(nodeId);
-  const enabled = table.rows.filter((row, index) =>
-    batchRowCanRun(table, row, batchRowColumnReferences(columns, index)),
-  ).length;
-  return { total: table.rows.length, enabled };
 }
 
 /** 表格级参考由真实连线决定；行级引用优先，空位使用列默认值。 */
@@ -412,8 +402,4 @@ export async function runBatchTable(
     cancelledTables.delete(nodeId);
     if (store.project === project) touchProject();
   }
-}
-
-export function newBatchTableNode(): Record<string, unknown> {
-  return { batchTable: defaultBatchTable() };
 }

@@ -1,7 +1,6 @@
 import { eq, ne, desc, asc } from 'drizzle-orm';
 import { orm } from './sqliteOrm';
 import * as models from './schema';
-import { existsSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
 import { localizedError } from './errors';
 import { withDatabase, transaction, metadataValue, setMetadataValue, insertCollectionRecord } from './db';
@@ -231,8 +230,4 @@ export function downloadDirectory(db: DatabaseSync): unknown {
 
 export function setDownloadDirectory(db: DatabaseSync, directory: string): void {
   setSettingsField(db, 'downloadDirectory', directory);
-}
-
-export function databaseFileExists(path: string): boolean {
-  return existsSync(path);
 }

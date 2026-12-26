@@ -37,17 +37,6 @@ export function archiveResourceNode(project: AnyProject, nodeId: string, { touch
   return { ok: true, node, before };
 }
 
-export function restoreResourceNode(project: AnyProject, nodeId: string, { touch = true }: { touch?: boolean } = {}) {
-  const node = project.nodes.find((item: NodeRecord) => item.id === nodeId);
-  if (!node || node.type !== 'resource') return { ok: false, error: t('ui.resourceNodeStore.text.b569e4df') };
-  const before = JSON.parse(JSON.stringify(node));
-  node.archived = false;
-  delete node.archivedAt;
-  node.updatedAt = new Date().toISOString();
-  if (touch) touchProject();
-  return { ok: true, node, before };
-}
-
 export function replaceResourceNode(
   project: AnyProject,
   nodeId: string,
@@ -91,18 +80,6 @@ export function connectResourceToNode(
   if (result.existed) return result;
   if (touch) touchProject();
   return { ok: true, edge: result.edge, existed: false };
-}
-
-export function latestGeneratedResourceForNode(project: AnyProject, sourceNodeId: string): NodeRecord | null {
-  return (
-    project.nodes
-      .filter(
-        (node: NodeRecord) => node.type === 'resource' && !node.archived && node.generatedFrom?.nodeId === sourceNodeId,
-      )
-      .sort(
-        (a: NodeRecord, b: NodeRecord) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime(),
-      )[0] || null
-  );
 }
 
 export function listGeneratedResourcesForNode(project: AnyProject, sourceNodeId: string): NodeRecord[] {

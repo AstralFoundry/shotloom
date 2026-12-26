@@ -332,63 +332,8 @@ function visualScaleFilter(width: number, height: number, fit: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// FFmpeg 解析（优先复用 core/media.ts；文本字幕需要 drawtext）
+// FFmpeg 解析：统一走 core/media.ts（其候选已包含开发期 electron/resources 与打包资源）
 // ---------------------------------------------------------------------------
-
-const drawtextSupport = new Map<string, boolean>();
-
-async function toolHasDrawtext(executable: string): Promise<boolean> {
-  const cached = drawtextSupport.get(executable);
-  if (cached !== undefined) return cached;
-  try {
-    const result = await captureMediaProcess(executable, ['-hide_banner', '-filters']);
-    const supported = /\bdrawtext\b/.test(result.stdout.toString('utf8'));
-    drawtextSupport.set(executable, supported);
-    return supported;
-  } catch {
-    drawtextSupport.set(executable, false);
-    return false;
-  }
-}
-
-/**
- * 开发期 Electron 不在打包后的 resources 布局里，core/media.ts 会落到 Homebrew 的
- * ffmpeg（本机这份没有 drawtext）。Rust 开发版用的是随应用分发的 sidecar，因此有字幕
- * 片段时再按同一份 sidecar 兜底；打包后 resolveMediaTool 已能命中 Contents/Resources/ffmpeg。
- * TODO(media): core/media.ts 的候选顺序补上开发期的 electron/resources 后即可删掉这里。
- */
-function drawtextFallbackCandidates(): string[] {
-  const root = process.cwd();
-  const executable = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
-  const triple =
-    process.platform === 'darwin'
-      ? process.arch === 'arm64'
-        ? 'aarch64-apple-darwin'
-        : 'x86_64-apple-darwin'
-      : process.platform === 'win32'
-        ? 'x86_64-pc-windows-msvc'
-        : 'x86_64-unknown-linux-gnu';
-  const sidecar = process.platform === 'win32' ? `ffmpeg-${triple}.exe` : `ffmpeg-${triple}`;
-  return [join(root, 'electron', 'resources', executable), join(root, 'electron', 'resources', sidecar)];
-}
-
-async function resolveExportFfmpeg(needsDrawtext: boolean): Promise<string> {
-  const resolved = await resolveMediaTool('ffmpeg');
-  if (!needsDrawtext || (await toolHasDrawtext(resolved))) return resolved;
-  for (const candidate of drawtextFallbackCandidates()) {
-    if (candidate === resolved) continue;
-    try {
-      const metadata = await stat(candidate);
-      if (!metadata.isFile()) continue;
-    } catch {
-      continue;
-    }
-    if (await toolHasDrawtext(candidate)) return candidate;
-  }
-  // 都不可用时仍交给已解析的 ffmpeg 运行，让 FFmpeg 用自己的 stderr 报告缺滤镜，
-  // 与 Rust 在滤镜不可用时的失败观察一致（本地化错误键 11a14518e7）。
-  return resolved;
-}
 
 async function sourceHasAudio(ffmpeg: string, source: string, cache: Map<string, boolean>): Promise<boolean> {
   const cached = cache.get(source);
@@ -650,7 +595,7 @@ export async function exportVideoEditorProject(
   let completed = false;
 
   try {
-    const ffmpeg = await resolveExportFfmpeg(hasText);
+    const ffmpeg = await resolveMediaTool('ffmpeg');
     const fontPath = hasText ? await editorFont() : null;
 
     const args: string[] = [

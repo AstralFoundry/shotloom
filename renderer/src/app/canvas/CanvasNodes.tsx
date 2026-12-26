@@ -2,7 +2,7 @@ import { t } from '@/i18n';
 import { type ChangeEvent, memo } from 'react';
 import { IconSymbol } from '../components/IconSymbol';
 import { ResourcePreview } from './ResourcePreview';
-import type { WorkflowNodeActions, WorkflowNodeRenderer } from './WorkflowCanvas';
+import type { WorkflowNodeRenderer } from './WorkflowCanvas';
 
 export const UtilityNode: WorkflowNodeRenderer = memo(({ node, selected, actions }) => {
   return (
@@ -53,7 +53,3 @@ export const UtilityNode: WorkflowNodeRenderer = memo(({ node, selected, actions
 export const defaultNodeRenderers: Record<string, WorkflowNodeRenderer> = {
   resource: UtilityNode,
 };
-
-export function createNodeActions(actions: WorkflowNodeActions) {
-  return actions;
-}

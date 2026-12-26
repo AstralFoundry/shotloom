@@ -21,7 +21,7 @@ import { defaultBatchTable } from '@/domain/graph/BatchTable.ts';
 
 // projectStore → taskStore → 本模块 → projectStore 是循环引用：本模块求值时它的 `store`
 // 绑定可能还在 TDZ 里，所以只能在函数调用时读取，不能在模块作用域快照一份。
-// `project` 在 projectStore 里是未类型化的对象，回调参数因此需要显式标注。
+// 节点集合来自 typed ProjectDocument（domain/project/ProjectDocument.ts）；本地 NodeLike 是这些工具读取的最小字段集。
 type NodeLike = {
   id?: string;
   type?: string;
@@ -219,22 +219,6 @@ export function selectNode(nodeId: string, options: { additive?: boolean } = {})
   } else {
     setSelectedNodeIds([nodeId]);
   }
-}
-
-/** 进入连接模式：当前选中节点成为源节点，等待选取目标。 */
-export function startConnect(): void {
-  if (!store.selectedNodeId) {
-    showToast(t('ui.nodeStore.text.191c1344'));
-    return;
-  }
-  store.connectFromId = store.selectedNodeId;
-  showToast(t('ui.nodeStore.text.d333376c'));
-}
-
-/** 删除当前选中节点及其关联的所有边。 */
-export function deleteSelectedNode(): void {
-  if (!store.selectedNodeId) return;
-  deleteNodeById(store.selectedNodeId);
 }
 
 export function deleteNodeById(nodeId: string, { touch = true }: { touch?: boolean } = {}): boolean {

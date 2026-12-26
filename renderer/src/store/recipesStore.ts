@@ -1,7 +1,6 @@
 import { t } from '../i18n/index.ts';
 import { reactive } from '@/store/domainReactivity';
 import { desktopApi } from '@/services/desktopApi';
-import { getBuiltInRecipe } from '@/services/builtInRecipes';
 
 // 模板条目来自磁盘 JSON 与内置库；必填字段与 upsertRecipe 的规范化输出一致，
 // 索引签名容忍磁盘上的历史扩展字段。
@@ -27,20 +26,6 @@ export const recipesStore = reactive({
   recipes: [] as RecipeRecord[],
 });
 
-function recipeId(name = '') {
-  const base =
-    String(name)
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9\u4e00-\u9fff]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'recipe';
-  const used = new Set(recipesStore.recipes.map((recipe) => recipe.id));
-  let id = base;
-  let suffix = 2;
-  while (used.has(id)) id = `${base}-${suffix++}`;
-  return id;
-}
-
 export async function loadGlobalRecipes() {
   const storage = await desktopApi.recipes.getGlobal();
   recipesStore.storageVersion = Number(storage.storageVersion) || 1;
@@ -57,21 +42,6 @@ export async function saveGlobalRecipes() {
   const storage = await desktopApi.recipes.setGlobal(snapshot);
   recipesStore.storageVersion = Number(storage.storageVersion) || 1;
   recipesStore.recipes = Array.isArray(storage.recipes) ? storage.recipes : [];
-}
-
-export function createRecipeDraft() {
-  return {
-    id: recipeId('custom-recipe'),
-    name: t('ui.recipesStore.text.05e9944f'),
-    description: t('ui.recipesStore.text.d3fb7c5e'),
-    generationType: 'image',
-    operationTypes: ['image'],
-    systemPrompt: '写清主体、动作、环境、镜头和风格，输出可直接运行的完整提示词。',
-    requiredElements: ['主体'],
-    version: 1,
-    enabled: true,
-    updatedAt: new Date().toISOString(),
-  };
 }
 
 export async function upsertRecipe(recipe: AnyRecord): Promise<RecipeRecord> {
@@ -108,32 +78,4 @@ export async function upsertRecipe(recipe: AnyRecord): Promise<RecipeRecord> {
   else recipesStore.recipes.push(normalized);
   await saveGlobalRecipes();
   return normalized;
-}
-
-export async function toggleRecipe(recipeIdValue: string) {
-  const recipe = recipesStore.recipes.find((item) => item.id === recipeIdValue);
-  if (!recipe) return;
-  recipe.enabled = recipe.enabled === false;
-  await saveGlobalRecipes();
-}
-
-export async function deleteRecipe(recipeIdValue: string) {
-  if (recipesStore.recipes.find((recipe) => recipe.id === recipeIdValue)?.builtIn) return;
-  recipesStore.recipes = recipesStore.recipes.filter((recipe) => recipe.id !== recipeIdValue);
-  await saveGlobalRecipes();
-}
-
-export async function resetRecipeToBuiltIn(recipeIdValue: string) {
-  const original = getBuiltInRecipe(recipeIdValue);
-  const current = recipesStore.recipes.find((recipe) => recipe.id === recipeIdValue);
-  if (!original || !current) return false;
-  const enabled = current.enabled !== false;
-  recipesStore.recipes[recipesStore.recipes.indexOf(current)] = {
-    ...JSON.parse(JSON.stringify(original)),
-    enabled,
-    builtIn: true,
-    updatedAt: new Date().toISOString(),
-  };
-  await saveGlobalRecipes();
-  return true;
 }

@@ -69,13 +69,6 @@ export function createSkillDraft(agentIds: string[]) {
   };
 }
 
-export async function updateSkill(skill: SkillRecord, patch: AnyRecord) {
-  const builtIn = skill?.builtIn === true;
-  Object.assign(skill, patch, { updatedAt: new Date().toISOString() });
-  skill.builtIn = builtIn;
-  await saveGlobalSkills();
-}
-
 export async function upsertSkill(input: AnyRecord) {
   const existing = skillsStore.skills.find((item) => item.id === String(input.id || '').trim());
   const skill = {

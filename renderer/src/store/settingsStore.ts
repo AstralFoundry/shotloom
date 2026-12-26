@@ -77,13 +77,6 @@ export const settingsStore = reactive({
   syncing: false,
 });
 
-/**
- * 至少有一个 Provider 配置了 API Key 即视为远程模型可用。
- */
-export function isRemoteModelEnabled() {
-  return Object.values(settingsStore.providerConfigs).some((config) => Boolean(config?.apiKey?.trim()));
-}
-
 export function getModelCredentialStatus(modelId: string) {
   return resolveModelCredentialStatus(modelId, settingsStore.providerConfigs);
 }
@@ -250,8 +243,4 @@ export async function refreshBalance() {
   } finally {
     settingsStore.syncing = false;
   }
-}
-
-export async function setActiveTokenGroup(groupId: string) {
-  applySettings(await desktopApi.settings.setTokenGroup(groupId));
 }

@@ -50,15 +50,6 @@ export function applyCanvasTransaction(project: TransactionProject, transaction:
   project.edges = applyChanges(project.edges, transaction.edges);
 }
 
-export function canvasTransactionChanged(project: TransactionProject, transaction: CanvasTransaction) {
-  const changed = (items: AnyRecord[] | null | undefined, changes: CanvasEntityChange[] | null | undefined) =>
-    (changes || []).some((change) => {
-      const current = entityChange(items, change.id).value;
-      return JSON.stringify(current) !== JSON.stringify(change.value);
-    });
-  return changed(project.nodes, transaction.nodes) || changed(project.edges, transaction.edges);
-}
-
 export function filterChangedCanvasTransaction(
   project: TransactionProject,
   transaction: CanvasTransaction,

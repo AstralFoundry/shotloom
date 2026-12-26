@@ -1,5 +1,4 @@
 import type {
-  AgentToolActivity,
   AgentToolContext,
   AgentToolDefinition,
   JsonObject,
@@ -136,23 +135,6 @@ export function agentToolIcon(toolId: string): string {
   return definition.icon || effectIcon[definition.effect] || 'wrench';
 }
 
-// 折叠轨迹头部的活动类别：effect 是默认归类，只有同一 effect 内对象不同的工具才显式声明。
-// 未注册的工具（技能、模板、系统行）由界面自己的行类别补足，这里统一按最泛的一档处理。
-const effectActivity: Record<string, AgentToolActivity> = {
-  read: 'inspect',
-  canvas_write: 'canvas',
-  project_write: 'plan',
-  agent_state_write: 'plan',
-  media_generation: 'generate',
-};
-
-/** 展示层活动类别。新增工具不声明 activity 就落在 effect 对应的那一档。 */
-export function agentToolActivity(toolId: string): AgentToolActivity {
-  const definition = tools.get(toolId) || tools.get(toolBaseName(toolId));
-  if (!definition) return 'tools';
-  return definition.activity || effectActivity[definition.effect] || 'tools';
-}
-
 export function registerSkillTool<TInput extends JsonObject>(
   skillId: string,
   definition: AgentToolDefinition<TInput>,
@@ -173,20 +155,6 @@ export function unregisterAgentTool(toolId: string): boolean {
  */
 export function listAgentTools(context: AgentToolContext): AgentToolDefinition[] {
   return visibleAgentTools(context.agentId, allAgentTools(), context);
-}
-
-/**
- * 批量并发派发前的并行安全检查：只有当前 Agent 可见、可用，且按静态声明就是只读的工具才返回。
- *
- * 带 resolveEffect 的工具即使声明为只读也不算并行安全：权限分类要在解析参数之后才知道，
- * 而并发决策必须在真正执行前就做出。未注册、被隐藏、被 isAvailable 关闭或声明了任何写副作用
- * 的工具都返回 undefined，让调用方退回逐个串行派发。
- */
-export function findParallelSafeAgentTool(name: string, context: AgentToolContext): AgentToolDefinition | undefined {
-  const definition = tools.get(name);
-  if (!definition || definition.effect !== 'read' || definition.resolveEffect) return undefined;
-  if (definition.isAvailable?.(context) === false) return undefined;
-  return listAgentTools(context).find((tool) => tool.id === name);
 }
 
 export function prepareAgentToolCall(

@@ -13,10 +13,6 @@ export function desktopBridge(): ShotloomDesktopBridge | undefined {
   return typeof window === 'undefined' ? undefined : window.shotloomDesktop;
 }
 
-export function isDesktopRuntime(): boolean {
-  return Boolean(desktopBridge());
-}
-
 const channelMarker = '__shotloomChannel';
 
 let channelSequence = 0;

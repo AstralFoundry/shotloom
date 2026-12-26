@@ -155,10 +155,6 @@ export function nodeToolbarToolIds(scope: NodeToolbarScope) {
   return nodeToolbarTools(scope).map((tool) => tool.id);
 }
 
-export function nodeToolbarTool(scope: NodeToolbarScope, toolId: string) {
-  return nodeToolbarTools(scope).find((tool) => tool.id === toolId) || null;
-}
-
 export function defaultCanvasToolbarCustomization(): CanvasToolbarCustomization {
   return {
     layoutVersion: CANVAS_TOOLBAR_LAYOUT_VERSION,
