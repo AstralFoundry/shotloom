@@ -1,7 +1,8 @@
 import { strFromU8, unzipSync } from 'fflate';
+import { AGENT_PET_STATES, type AgentPetState } from '../../../shared/agentPets.ts';
 
-export const AGENT_PET_STATES = ['idle', 'thinking', 'working', 'completed'] as const;
-export type AgentPetState = (typeof AGENT_PET_STATES)[number];
+export { AGENT_PET_STATES };
+export type { AgentPetState };
 
 export interface ImportedAgentPet {
   id: string;

@@ -1,0 +1,91 @@
+{
+  "id": "shotloom.pets",
+  "name": "Agent 宠物",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "api": 1,
+  "schema": 1,
+  "permissions": [],
+  "entries": {},
+  "agentPets": {
+    "pets": [
+      {
+        "id": "deepseek",
+        "name": "DeepSeek",
+        "poster": "deepseek/deepseek-poster.png",
+        "clips": {
+          "idle": "deepseek/deepseek-idle.webm",
+          "thinking": "deepseek/deepseek-thinking.webm",
+          "working": "deepseek/deepseek-working.webm",
+          "completed": "deepseek/deepseek-completed.webm"
+        }
+      },
+      {
+        "id": "gpt",
+        "name": "GPT",
+        "poster": "gpt/gpt-poster.png",
+        "clips": {
+          "idle": "gpt/gpt-idle.webm",
+          "thinking": "gpt/gpt-thinking.webm",
+          "working": "gpt/gpt-working.webm",
+          "completed": "gpt/gpt-completed.webm"
+        }
+      },
+      {
+        "id": "claude",
+        "name": "Claude",
+        "poster": "claude/claude-poster.png",
+        "clips": {
+          "idle": "claude/claude-idle.webm",
+          "thinking": "claude/claude-thinking.webm",
+          "working": "claude/claude-working.webm",
+          "completed": "claude/claude-completed.webm"
+        }
+      },
+      {
+        "id": "gemini",
+        "name": "Gemini",
+        "poster": "gemini/gemini-poster.png",
+        "clips": {
+          "idle": "gemini/gemini-idle.webm",
+          "thinking": "gemini/gemini-thinking.webm",
+          "working": "gemini/gemini-working.webm",
+          "completed": "gemini/gemini-completed.webm"
+        }
+      },
+      {
+        "id": "glm",
+        "name": "GLM",
+        "poster": "glm/glm-poster.png",
+        "clips": {
+          "idle": "glm/glm-idle.webm",
+          "thinking": "glm/glm-thinking.webm",
+          "working": "glm/glm-working.webm",
+          "completed": "glm/glm-completed.webm"
+        }
+      },
+      {
+        "id": "kimi",
+        "name": "Kimi",
+        "poster": "kimi/kimi-poster.png",
+        "clips": {
+          "idle": "kimi/kimi-idle.webm",
+          "thinking": "kimi/kimi-thinking.webm",
+          "working": "kimi/kimi-working.webm",
+          "completed": "kimi/kimi-completed.webm"
+        }
+      },
+      {
+        "id": "qwen",
+        "name": "Qwen",
+        "poster": "qwen/qwen-poster.png",
+        "clips": {
+          "idle": "qwen/qwen-idle.webm",
+          "thinking": "qwen/qwen-thinking.webm",
+          "working": "qwen/qwen-working.webm",
+          "completed": "qwen/qwen-completed.webm"
+        }
+      }
+    ]
+  }
+}

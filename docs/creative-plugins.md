@@ -227,6 +227,10 @@ try {
 
 参考 `creative-plugins/director/ui/agent-tools.json`（页面工具）和 `creative-plugins/editor/ui/agent-tools.json`（工作区工具，由 `scripts/prepare-openreel-agent.mjs` 从 OpenReel 工具注册表生成）。
 
+### Agent 宠物
+
+内置动画宠物形象不随主程序发行。`creative-plugins/pets` 通过清单的 `agentPets` 字段声明 `pets` 目录（`id`、`name`、封面 `poster` 和 `idle`/`thinking`/`working`/`completed` 四段 WebM 的插件内相对路径），并把媒体文件放在插件包内。宿主只从已启用的 `shotloom.pets` 插件读取形象，通过 `shotloom-plugin://<digest>/...` 提供封面与动画；插件未安装或停用时设置页提示到插件中心安装。打包与加载都会校验目录结构、路径和对应媒体资源，用户仍可另外导入 ZIP 自定义形象。
+
 ## 剪辑与导演台布局
 
 这两个原生适配器使用插件包的 `entries.layout` 和 `entries.styles`。`layout.json` 中的 `$states` 定义各组件实例独立的临时状态：`initial` 为初值，`events` 将事件映射到目标状态或按当前状态查找目标。修改默认视图、切换规则、模板排列和样式后重新打包插件即可，不会改变工程数据格式。
@@ -262,6 +266,7 @@ npm run creative:pack -- creative-plugins/editor/manifest.json --auto
 npm run creative:pack -- creative-plugins/director/manifest.json --auto
 npm run creative:pack -- creative-plugins/layers/manifest.json creative-plugins/layers/ui
 npm run creative:pack -- creative-plugins/color/manifest.json creative-plugins/color/ui
+npm run creative:pack -- creative-plugins/pets/manifest.json creative-plugins/pets/ui
 npm run creative:catalog
 npm run creative:smoke
 ```

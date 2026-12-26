@@ -5,7 +5,7 @@ import { watchFile, unwatchFile } from 'node:fs';
 import { inspectCreative } from '../../core/creativeArchive';
 import { CreativeRegistry } from '../../core/creativeRegistry';
 import { downloadCreative, fetchCreativeCatalog } from '../../core/creativeDelivery';
-import { defineCommand, emitEvent } from '../registry';
+import { defineCommand, emitEvent, isTrustedPage } from '../registry';
 
 declare const CREATIVE_CATALOG: string;
 
@@ -147,11 +147,15 @@ export async function registerCreativePlugins(mimeType: (path: string) => string
     try {
       const path = url.pathname.slice(1);
       const bytes = await registry.asset(record.manifest.id, digest, path);
+      // Pet posters/clips are sampled on a canvas; only the app page may read plugin assets cross-origin.
+      const origin = request.headers.get('origin');
+      const cors = origin && isTrustedPage(origin) ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {};
       return new Response(new Uint8Array(bytes), {
         headers: {
           'Content-Type': mimeType(path),
           'Cache-Control': 'no-store',
           'X-Content-Type-Options': 'nosniff',
+          ...cors,
           'Content-Security-Policy':
             "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'",
         },

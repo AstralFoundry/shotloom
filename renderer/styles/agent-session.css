@@ -370,3 +370,10 @@
 .agent-pet-choice[aria-pressed="true"] { border-color: var(--accent); }
 .agent-pet-choice[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--accent); }
 .agent-pet-error { color: var(--bad); font-size: var(--text-body-12); }
+.agent-pet-empty {
+  margin: 0;
+  padding: 12px 2px;
+  color: var(--muted);
+  font-size: var(--text-body-12);
+  line-height: var(--text-body-12--line-height);
+}

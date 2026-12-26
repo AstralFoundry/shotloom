@@ -1,4 +1,4 @@
-import { AGENT_PET_STATES, AgentPetArchiveError, type AgentPetState, type ImportedAgentPet } from './agentPetArchive';
+import { AgentPetArchiveError, type AgentPetState, type ImportedAgentPet } from './agentPetArchive';
 
 export interface AgentPet {
   id: string;
@@ -8,31 +8,17 @@ export interface AgentPet {
   imported?: boolean;
 }
 
-const builtinPets: AgentPet[] = Object.entries({
-  deepseek: 'DeepSeek',
-  gpt: 'GPT',
-  claude: 'Claude',
-  gemini: 'Gemini',
-  glm: 'GLM',
-  kimi: 'Kimi',
-  qwen: 'Qwen',
-}).map(([id, name]) => {
-  const base = `./agent-pets/${id}/${id}-`;
-  return {
-    id,
-    name,
-    poster: `${base}poster.png`,
-    clips: Object.fromEntries(AGENT_PET_STATES.map((state) => [state, `${base}${state}.webm`])) as AgentPet['clips'],
-  };
-});
-
 interface Preferences {
   selected: string;
   visible: boolean;
   custom: ImportedAgentPet[];
 }
 
-const initial: Preferences = { selected: 'deepseek', visible: true, custom: [] };
+const initial: Preferences = { selected: 'deepseek', visible: false, custom: [] };
+let builtinPets: AgentPet[] = [];
+let builtinSignature = '';
+let current: Preferences = initial;
+let loaded = false;
 let snapshot = { pets: builtinPets, selected: initial.selected, visible: initial.visible };
 const listeners = new Set<() => void>();
 let database: Promise<IDBDatabase> | undefined;
@@ -51,8 +37,18 @@ export function subscribeAgentPetLibrary(listener: () => void) {
 
 function publish({ selected, visible, custom }: Preferences) {
   const pets = [...builtinPets, ...custom.map((pet) => ({ ...pet, id: `custom:${pet.id}`, imported: true }))];
-  snapshot = { pets, visible, selected: pets.some((pet) => pet.id === selected) ? selected : initial.selected };
+  const fallback = pets.find((pet) => pet.id === initial.selected)?.id ?? pets[0]?.id ?? initial.selected;
+  snapshot = { pets, visible, selected: pets.some((pet) => pet.id === selected) ? selected : fallback };
   for (const listener of listeners) listener();
+}
+
+/** Built-in pets come from the enabled Agent pet creative plugin, not the packaged app. */
+export function setBuiltinAgentPets(pets: AgentPet[]) {
+  const signature = pets.map((pet) => `${pet.id}:${pet.poster}`).join('|');
+  if (signature === builtinSignature) return;
+  builtinSignature = signature;
+  builtinPets = pets;
+  publish(current);
 }
 
 function openDatabase() {
@@ -101,7 +97,11 @@ async function accessLibrary(update?: (current: Preferences) => Preferences) {
 
 export function loadAgentPetLibrary() {
   loading ??= accessLibrary()
-    .then(publish)
+    .then((preferences) => {
+      current = preferences;
+      loaded = true;
+      publish(current);
+    })
     .catch((error) => {
       loading = undefined;
       throw error;
@@ -111,7 +111,9 @@ export function loadAgentPetLibrary() {
 
 async function updateLibrary(update: (current: Preferences) => Preferences) {
   await loadAgentPetLibrary();
-  publish(await accessLibrary(update));
+  const next = await accessLibrary(update);
+  current = next;
+  if (loaded) publish(next);
 }
 
 export function selectAgentPet(id: string) {

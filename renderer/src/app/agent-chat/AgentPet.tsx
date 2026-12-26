@@ -43,8 +43,12 @@ function useMediaUrl(source: string | Blob) {
   return typeof source === 'string' ? source : resource?.blob === source ? resource.url : undefined;
 }
 
+function mediaCrossOrigin(source: string | Blob) {
+  return typeof source === 'string' && source.startsWith('shotloom-plugin://') ? 'anonymous' : undefined;
+}
+
 export function AgentPetPoster({ pet }: { pet: AgentPet }) {
-  return <img src={useMediaUrl(pet.poster)} alt="" draggable={false} />;
+  return <img src={useMediaUrl(pet.poster)} crossOrigin={mediaCrossOrigin(pet.poster)} alt="" draggable={false} />;
 }
 
 const labels = {
@@ -86,6 +90,7 @@ function PetClip({
       ref={video}
       className={active && playing ? 'is-playing' : undefined}
       src={url}
+      crossOrigin={mediaCrossOrigin(source)}
       muted
       playsInline
       preload="auto"

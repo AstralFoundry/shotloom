@@ -28,7 +28,7 @@
 | `electron/` | 桌面主进程：窗口、IPC、SQLite、文件、模型网关、插件运行时、导出 | 原生能力与数据落盘 |
 | `harness/host/` | 独立 npm 包装配的官方 DeepSeek Harness Host（服务端会话 + 嵌入的客户端 UI） | Agent 运行时、聊天面板 |
 | `shared/` | renderer / electron / scripts 共用的纯契约：插件能力、图标、i18n、迁移校验 | 前后端共用的类型与校验 |
-| `creative-plugins/` | 创作插件（color、layers）、独立引擎（editor = OpenReel、director = 世界引擎）、SDK | 插件开发与引擎桥接 |
+| `creative-plugins/` | 创作插件（color、layers、pets）、独立引擎（editor = OpenReel、director = 世界引擎）、SDK | 插件开发与引擎桥接 |
 | `plugin-packages/` | 厂商模型插件包：`defaults/` 与按需安装的 `vendor.starrouter/`；每包有 `manifest.json`、`package.json`、可选 `runtime/` | 模型/协议/画布工具接入 |
 | `scripts/` | 资源准备（`prepare-*`）、构建打包、代码/清单生成、分层与契约检查（`verify-*`） | 改构建流程、查门禁 |
 | `tests/` | `node:test` 测试；公共装配在 `tests/helpers/` | 改行为前先看有没有对应契约测试 |

@@ -13,7 +13,7 @@ if (
   !/^[a-z][a-z0-9-]{0,63}$/.test(slug) ||
   process.argv.length > 4 ||
   !['toolbar', 'node', 'task'].includes(template) ||
-  ['editor', 'director', 'sdk', 'color', 'layers'].includes(slug)
+  ['editor', 'director', 'sdk', 'color', 'layers', 'pets'].includes(slug)
 ) {
   throw new Error(`Invalid plugin name or template. Usage: ${usage}`);
 }

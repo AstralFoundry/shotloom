@@ -65,6 +65,7 @@
   "agentPet.duplicate": "A character ID is duplicated. Remove the existing import or use a different ID in the ZIP.",
   "agentPet.tooLarge": "The character ZIP exceeds the size or file count limit.",
   "agentPet.storageError": "The local pet library is unavailable.",
+  "agentPet.installPlugin": "Install and enable the Agent Pets plugin in the Plugin Center to choose a character.",
   "agentPet.next": "Next line · {name}",
   "agentPet.moveHint": "Drag the pet or use the arrow keys to move it.",
   "agentPet.line.direct": "Tired? Roll camera.",

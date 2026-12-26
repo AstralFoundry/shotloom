@@ -43,37 +43,41 @@ export function AgentPetSettings() {
           onChange={(value) => void run(() => setAgentPetVisible(value))}
         />
       </div>
-      <div className="agent-pet-settings-grid" role="group" aria-label={t('agentPet.heading')}>
-        {pets.map((pet) => (
-          <div className="agent-pet-setting" key={pet.id}>
-            <button
-              type="button"
-              className="agent-pet-choice"
-              aria-pressed={selected === pet.id}
-              disabled={busy}
-              onClick={() => void run(() => selectAgentPet(pet.id))}
-            >
-              <AgentPetPoster pet={pet} />
-              <span>{pet.name}</span>
-            </button>
-            {pet.imported && (
-              <Button
-                size="small"
-                type="text"
+      {!pets.length ? (
+        <p className="agent-pet-empty">{t('agentPet.installPlugin')}</p>
+      ) : (
+        <div className="agent-pet-settings-grid" role="group" aria-label={t('agentPet.heading')}>
+          {pets.map((pet) => (
+            <div className="agent-pet-setting" key={pet.id}>
+              <button
+                type="button"
+                className="agent-pet-choice"
+                aria-pressed={selected === pet.id}
                 disabled={busy}
-                onClick={() =>
-                  void run(async () => {
-                    if (await confirmAction({ title: t('agentPet.removeMessage', { name: pet.name }), danger: true }))
-                      await removeAgentPet(pet.id);
-                  })
-                }
+                onClick={() => void run(() => selectAgentPet(pet.id))}
               >
-                {t('agentPet.remove')}
-              </Button>
-            )}
-          </div>
-        ))}
-      </div>
+                <AgentPetPoster pet={pet} />
+                <span>{pet.name}</span>
+              </button>
+              {pet.imported && (
+                <Button
+                  size="small"
+                  type="text"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      if (await confirmAction({ title: t('agentPet.removeMessage', { name: pet.name }), danger: true }))
+                        await removeAgentPet(pet.id);
+                    })
+                  }
+                >
+                  {t('agentPet.remove')}
+                </Button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
       <div className="settings-row">
         <div>
           <strong>{t('agentPet.import')}</strong>

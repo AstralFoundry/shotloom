@@ -2,6 +2,7 @@ import { desktopApi } from '../services/desktopApi';
 import { reactive } from './domainReactivity';
 import type { WorkspaceBridgeProtocol } from '../../../shared/workspaceCapabilities';
 import { isCreativeAgentToolCatalog, type CreativeAgentToolCatalog } from '../../../shared/creativeAgentTools';
+import type { AgentPetCatalog } from '../../../shared/agentPets';
 
 interface NodeContribution {
   id: string;
@@ -22,6 +23,7 @@ export interface CreativePlugin {
     permissions: string[];
     canvasNodeTypes?: string[];
     workspaceBridge?: WorkspaceBridgeProtocol;
+    agentPets?: AgentPetCatalog;
     entries: Record<string, string>;
     contributes?: Partial<
       Record<

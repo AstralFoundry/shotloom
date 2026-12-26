@@ -7,6 +7,7 @@ import { Transform } from 'node:stream';
 import { createGunzip, gzipSync } from 'node:zlib';
 import { isValidWorkspaceBridgeProtocol, type WorkspaceBridgeProtocol } from '../../shared/workspaceCapabilities.ts';
 import { isCreativeAgentToolCatalog } from '../../shared/creativeAgentTools.ts';
+import { agentPetCatalogPaths, isAgentPetCatalog, type AgentPetCatalog } from '../../shared/agentPets.ts';
 
 export interface CreativeManifest {
   shotloom?: string;
@@ -20,6 +21,8 @@ export interface CreativeManifest {
   capabilities?: { required?: string[]; optional?: string[] };
   canvasNodeTypes?: string[];
   workspaceBridge?: WorkspaceBridgeProtocol;
+  /** Built-in animated Agent pets shipped as plugin assets. */
+  agentPets?: AgentPetCatalog;
   entries: Record<string, string>;
   contributes?: Partial<
     Record<
@@ -174,6 +177,11 @@ function validate(index: Index) {
   )
     throw new Error('Invalid Agent tool catalog');
   const hasAsset = (path: string) => files.some((file) => file.path === path);
+  if (
+    manifest.agentPets !== undefined &&
+    (!isAgentPetCatalog(manifest.agentPets) || agentPetCatalogPaths(manifest.agentPets).some((path) => !hasAsset(path)))
+  )
+    throw new Error('Invalid Agent pet catalog');
   const nodes = manifest.contributes?.nodes ?? [];
   if (
     !Array.isArray(nodes) ||
@@ -220,7 +228,7 @@ function validate(index: Index) {
     throw new Error('Invalid toolbar contribution');
   if (
     !manifest.entries ||
-    (!manifest.entries.node && !nodes.length && !toolbar.length && !menu.length) ||
+    (!manifest.entries.node && !nodes.length && !toolbar.length && !menu.length && manifest.agentPets === undefined) ||
     Object.values(manifest.entries).some((path) => !hasAsset(path))
   ) {
     throw new Error('Missing creative plugin entry');

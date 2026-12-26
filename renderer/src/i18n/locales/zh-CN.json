@@ -65,6 +65,7 @@
   "agentPet.duplicate": "形象 ID 重复。请先移除已导入的同名 ID，或在 ZIP 中使用不同的 ID。",
   "agentPet.tooLarge": "形象 ZIP 超出大小或文件数量限制。",
   "agentPet.storageError": "无法访问本机的宠物形象库。",
+  "agentPet.installPlugin": "在插件中心安装并启用 Agent 宠物插件后即可选择形象。",
   "agentPet.next": "换一句台词 · {name}",
   "agentPet.moveHint": "拖动宠物，或用方向键移动。",
   "agentPet.line.direct": "累了困了导一导",
