@@ -60,6 +60,7 @@ test('the Electron preload is the only native bridge surface', () => {
   const main = read('electron/main.ts');
   assert.match(main, /contextIsolation: true/);
   assert.match(main, /nodeIntegration: false/);
+  assert.doesNotMatch(main, /sandbox:\s*false/);
   assert.doesNotMatch(main, /webSecurity: false/);
   assert.match(main, /registerSchemesAsPrivileged/);
 });

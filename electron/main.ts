@@ -274,7 +274,8 @@ function createWindow(): BrowserWindow {
       preload: join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      // 渲染进程始终在 Chromium 沙箱里；preload 只用 contextBridge / ipcRenderer / webUtils。
+      sandbox: true,
       webSecurity: true,
       spellcheck: false,
     },
