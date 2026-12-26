@@ -77,7 +77,7 @@ export async function registerCreativePlugins(mimeType: (path: string) => string
           registry.asset(record.manifest.id, record.digest, path),
         ),
       );
-      return { templates: JSON.parse(data.toString('utf8')), styles: styles.toString('utf8') };
+      return { templates: JSON.parse(data!.toString('utf8')), styles: styles!.toString('utf8') };
     }
     if (operation === 'catalog') {
       releases = await fetchCreativeCatalog(catalog, AbortSignal.timeout(15000), id === 'npmmirror');
@@ -107,8 +107,9 @@ export async function registerCreativePlugins(mimeType: (path: string) => string
             properties: ['openFile'],
             filters: [{ name: 'Shotloom', extensions: ['slc'] }],
           });
-          if (selection.canceled) return registry.list();
-          path = selection.filePaths[0];
+          const [picked] = selection.filePaths;
+          if (selection.canceled || !picked) return registry.list();
+          path = picked;
         }
         const { manifest, digest, expanded } = await inspectCreative(path);
         registry.assertCompatible({ manifest });

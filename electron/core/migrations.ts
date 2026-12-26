@@ -43,7 +43,18 @@ const INDEX_STATEMENTS: Record<string, string> = {
   'conversations.agent_id': 'CREATE INDEX IF NOT EXISTS idx_conversations_agent_id ON conversations (agent_id)',
   'skills.enabled': 'CREATE INDEX IF NOT EXISTS idx_skills_enabled ON skills (enabled)',
 };
-const DROP_LEGACY_TABLES: Record<string, string> = {
+// 先删带外键的子表，再删被引用的父表；缺任何一条语句都会在编译期暴露。
+const LEGACY_DROP_ORDER = [
+  'edges',
+  'nodes',
+  'tasks',
+  'assets',
+  'materials',
+  'conversations',
+  'skills',
+  'recipes',
+] as const;
+const DROP_LEGACY_TABLES: Record<(typeof LEGACY_DROP_ORDER)[number], string> = {
   nodes: 'DROP TABLE IF EXISTS nodes',
   edges: 'DROP TABLE IF EXISTS edges',
   tasks: 'DROP TABLE IF EXISTS tasks',
@@ -79,7 +90,7 @@ export function migrate(db: DatabaseSync): void {
     }
     const restore = version === 1 ? readLegacyCollections(db) : new Map<string, Row[]>();
     if (version === 1) {
-      for (const name of ['edges', 'nodes', 'tasks', 'assets', 'materials', 'conversations', 'skills', 'recipes']) {
+      for (const name of LEGACY_DROP_ORDER) {
         db.exec(DROP_LEGACY_TABLES[name]);
       }
       db.exec('DROP TABLE IF EXISTS "editor_records"');

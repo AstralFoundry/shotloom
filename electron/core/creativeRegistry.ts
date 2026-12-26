@@ -7,8 +7,8 @@ import { missingCreativeCapabilities } from '../../shared/creativeCapabilities.t
 
 type Index = Awaited<ReturnType<typeof installedCreative>>;
 type Version = { directory: string; index: Index };
-type RecordState = { active: Version; previous?: Version; enabled: boolean };
-type Pointer = { active: string; previous?: string; enabled: boolean };
+type RecordState = { active: Version; previous: Version | undefined; enabled: boolean };
+type Pointer = { active: string; previous: string | undefined; enabled: boolean };
 
 async function readAsset(version: Version, path: string) {
   const asset = version.index.files.find((file) => file.path === path);

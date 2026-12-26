@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, protocol, session } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, protocol, session, type OpenDialogOptions } from 'electron';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
@@ -160,25 +160,31 @@ async function handleProtocolRequest(request: Request): Promise<Response> {
   return new Response(await readFile(file), { status: 200, headers: { 'content-type': mimeType(file) } });
 }
 
+type DialogProperties = ('openFile' | 'openDirectory' | 'multiSelections')[];
+
+/** IPC 传来的是无类型的 JSON；只有真实存在的字符串才进入 Electron 的可选字段。 */
+function dialogOptions(options: Record<string, unknown>): Pick<OpenDialogOptions, 'title' | 'defaultPath' | 'filters'> {
+  const filters = Array.isArray(options.filters)
+    ? (options.filters as { name?: string; extensions?: string[] }[]).map((filter) => ({
+        name: filter.name || 'Files',
+        extensions: filter.extensions || ['*'],
+      }))
+    : [];
+  return {
+    ...(typeof options.title === 'string' ? { title: options.title } : {}),
+    ...(typeof options.defaultPath === 'string' ? { defaultPath: options.defaultPath } : {}),
+    filters,
+  };
+}
+
 function registerDialogs(): void {
   ipcMain.handle('shotloom:dialog-open', async (event, options: Record<string, unknown> = {}) => {
     assertTrustedSender(event);
     const window = BrowserWindow.fromWebContents(event.sender) ?? mainWindow;
-    const properties: ('openFile' | 'openDirectory' | 'multiSelections')[] = [];
+    const properties: DialogProperties = [];
     properties.push(options.directory ? 'openDirectory' : 'openFile');
     if (options.multiple) properties.push('multiSelections');
-    const filters = Array.isArray(options.filters)
-      ? (options.filters as { name?: string; extensions?: string[] }[]).map((filter) => ({
-          name: filter.name || 'Files',
-          extensions: filter.extensions || ['*'],
-        }))
-      : [];
-    const pickOptions = {
-      title: typeof options.title === 'string' ? options.title : undefined,
-      defaultPath: typeof options.defaultPath === 'string' ? options.defaultPath : undefined,
-      properties,
-      filters,
-    };
+    const pickOptions = { ...dialogOptions(options), properties };
     const result = window ? await dialog.showOpenDialog(window, pickOptions) : await dialog.showOpenDialog(pickOptions);
     if (result.canceled || result.filePaths.length === 0) return null;
     return options.multiple ? result.filePaths : result.filePaths[0];
@@ -187,17 +193,7 @@ function registerDialogs(): void {
   ipcMain.handle('shotloom:dialog-save', async (event, options: Record<string, unknown> = {}) => {
     assertTrustedSender(event);
     const window = BrowserWindow.fromWebContents(event.sender) ?? mainWindow;
-    const filters = Array.isArray(options.filters)
-      ? (options.filters as { name?: string; extensions?: string[] }[]).map((filter) => ({
-          name: filter.name || 'Files',
-          extensions: filter.extensions || ['*'],
-        }))
-      : [];
-    const saveOptions = {
-      title: typeof options.title === 'string' ? options.title : undefined,
-      defaultPath: typeof options.defaultPath === 'string' ? options.defaultPath : undefined,
-      filters,
-    };
+    const saveOptions = dialogOptions(options);
     const result = window ? await dialog.showSaveDialog(window, saveOptions) : await dialog.showSaveDialog(saveOptions);
     return result.canceled || !result.filePath ? null : result.filePath;
   });

@@ -542,7 +542,7 @@ function findZipEnd(bytes: Buffer): number {
 
 function tarNumber(input: Buffer): number {
   if (input.length === 0) return 0;
-  if ((input[0] & 0x80) !== 0) {
+  if ((input[0]! & 0x80) !== 0) {
     let value = 0;
     for (let index = 1; index < input.length; index += 1) value = value * 256 + input[index]!;
     return value;

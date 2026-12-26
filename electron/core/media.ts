@@ -414,7 +414,7 @@ function exifOrientationFromBytes(bytes: Buffer): number {
     let offset = 2;
     while (offset + 4 <= bytes.length) {
       if (bytes[offset] !== 0xff) return 1;
-      const marker = bytes[offset + 1];
+      const marker = bytes[offset + 1]!;
       // 0xFF 填充字节合法地出现在标记之间，直接跳过而不是当成段头。
       if (marker === 0xff) {
         offset += 1;

@@ -547,8 +547,9 @@ async function tryDirectCopy(
   duration: number,
 ): Promise<VideoExportReceipt | null> {
   const clips = visibleClips(project);
-  if (clips.length !== 1) return null;
-  const { track, clip } = clips[0];
+  const [only] = clips;
+  if (clips.length !== 1 || !only) return null;
+  const { track, clip } = only;
   if (clip.type !== 'video' || track.muted || clip.muted) return null;
   const reference = referenced.find((item) => item.asset.id === clip.assetId);
   if (!reference) return null;

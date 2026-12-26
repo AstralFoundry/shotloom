@@ -114,7 +114,7 @@ class NodeTransaction extends SQLiteTransaction<'sync', RunResult, EmptySchema, 
   ) {
     super('sync', dialect, nodeSession, undefined);
   }
-  transaction<T>(work: (tx: NodeTransaction) => T): T {
+  override transaction<T>(work: (tx: NodeTransaction) => T): T {
     return this.nodeSession.transaction(work);
   }
 }

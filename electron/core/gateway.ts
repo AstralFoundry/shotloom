@@ -39,24 +39,24 @@ export interface GenerationRequestInput {
   scope: string;
   method: string;
   headers: HeaderPair[];
-  auth?: GenerationAuth;
-  body?: unknown;
+  auth: GenerationAuth | undefined;
+  body: unknown;
   formFields: HeaderPair[];
   resources: GenerationResource[];
-  responseEncoding?: string;
+  responseEncoding: string | undefined;
   timeoutMs: number;
 }
 
 export interface GenerationDownloadInput {
   requestId: string;
   providerId: string;
-  url?: string;
-  path?: string;
-  scope?: string;
-  method?: string;
+  url: string | undefined;
+  path: string | undefined;
+  scope: string | undefined;
+  method: string | undefined;
   target: string;
   headers: HeaderPair[];
-  auth?: GenerationAuth;
+  auth: GenerationAuth | undefined;
   timeoutMs: number;
 }
 
@@ -277,8 +277,9 @@ export function requestUrl(baseUrl: string, path: string, scope: string): string
   }
 }
 
-function ipv4IsPublic(octets: number[]): boolean {
+function ipv4IsPublic(octets: readonly number[]): boolean {
   const [a, b, c, d] = octets;
+  if (a === undefined || b === undefined || c === undefined || d === undefined) return false;
   const isPrivate = a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
   const isLoopback = a === 127;
   const isLinkLocal = a === 169 && b === 254;
@@ -291,7 +292,7 @@ function ipv4IsPublic(octets: number[]): boolean {
 }
 
 function parseIpv6(value: string): number[] | null {
-  let host = value.split('%')[0];
+  let host = value.split('%')[0]!;
   // 末尾内嵌 IPv4（::ffff:1.2.3.4）先折算成两个 16 位分组。
   const lastDot = host.lastIndexOf('.');
   if (lastDot >= 0) {
@@ -306,8 +307,8 @@ function parseIpv6(value: string): number[] | null {
       octets.some((part) => !Number.isInteger(part) || part < 0 || part > 255)
     )
       return null;
-    const high = ((octets[0] << 8) | octets[1]).toString(16);
-    const low = ((octets[2] << 8) | octets[3]).toString(16);
+    const high = ((octets[0]! << 8) | octets[1]!).toString(16);
+    const low = ((octets[2]! << 8) | octets[3]!).toString(16);
     host = `${host.slice(0, lastColon + 1)}${high}:${low}`;
   }
   const halves = host.split('::');
@@ -321,10 +322,10 @@ function parseIpv6(value: string): number[] | null {
     }
     return parsed;
   };
-  const head = groups(halves[0]);
+  const head = groups(halves[0]!);
   if (!head) return null;
   if (halves.length === 1) return head.length === 8 ? head : null;
-  const tail = groups(halves[1]);
+  const tail = groups(halves[1]!);
   if (!tail) return null;
   const missing = 8 - head.length - tail.length;
   if (missing < 1) return null;
@@ -333,12 +334,12 @@ function parseIpv6(value: string): number[] | null {
 
 function ipv6IsPublic(segments: number[]): boolean {
   if (segments.slice(0, 5).every((part) => part === 0) && segments[5] === 0xffff) {
-    return ipv4IsPublic([segments[6] >> 8, segments[6] & 0xff, segments[7] >> 8, segments[7] & 0xff]);
+    return ipv4IsPublic([segments[6]! >> 8, segments[6]! & 0xff, segments[7]! >> 8, segments[7]! & 0xff]);
   }
   const isLoopback = segments.every((part, index) => (index === 7 ? part === 1 : part === 0));
   const isUnspecified = segments.every((part) => part === 0);
-  const isMulticast = (segments[0] & 0xff00) === 0xff00;
-  const isUniqueLocal = (segments[0] & 0xfe00) === 0xfc00;
+  const isMulticast = (segments[0]! & 0xff00) === 0xff00;
+  const isUniqueLocal = (segments[0]! & 0xfe00) === 0xfc00;
   const isLinkLocal = segments[0] === 0xfe80;
   return !(isLoopback || isUnspecified || isMulticast || isUniqueLocal || isLinkLocal);
 }
@@ -522,7 +523,15 @@ async function resourceBytes(
     let opened: OpenResponse;
     try {
       opened = await openResponse(
-        { baseUrl, method: 'GET', url: parsed.toString(), headers: new Headers(), body: undefined },
+        {
+          baseUrl,
+          credentialHeader: undefined,
+          bodyHasCredentials: false,
+          method: 'GET',
+          url: parsed.toString(),
+          headers: new Headers(),
+          body: undefined,
+        },
         timeoutMs,
       );
     } catch (error) {
@@ -565,12 +574,12 @@ function clampTimeout(timeoutMs: number): number {
 
 interface OutgoingRequest {
   baseUrl: string;
-  credentialHeader?: string;
-  bodyHasCredentials?: boolean;
+  credentialHeader: string | undefined;
+  bodyHasCredentials: boolean;
   method: string;
   url: string;
   headers: Headers;
-  body: RequestInit['body'];
+  body: RequestInit['body'] | undefined;
 }
 
 interface OpenResponse {
@@ -628,7 +637,8 @@ async function openResponse(outgoing: OutgoingRequest, timeoutMs: number, cancel
       response = await fetchThroughSystemProxy(url.toString(), {
         method,
         headers,
-        body,
+        // undici 的 RequestInit 不接受显式 undefined 的 body，等价于不携带请求体。
+        ...(body === undefined ? {} : { body }),
         redirect: 'manual',
         signal: controller.signal,
       });
@@ -902,6 +912,7 @@ export async function runGenerationDownload(
         {
           baseUrl,
           credentialHeader: input.auth?.type === 'header' ? input.auth.name : 'authorization',
+          bodyHasCredentials: false,
           method,
           url: url.toString(),
           headers,

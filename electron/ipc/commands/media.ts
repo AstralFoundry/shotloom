@@ -62,7 +62,7 @@ function parseDuration(stderr: string): number | null {
   const marker = stderr.indexOf('Duration:');
   if (marker < 0) return null;
   const rest = stderr.slice(marker + 'Duration:'.length).trimStart();
-  const token = rest.split(',')[0].trim();
+  const token = (rest.split(',')[0] ?? '').trim();
   if (token.toLowerCase() === 'n/a') return null;
   const parts = token.split(':');
   const hours = parseFloatToken(parts[0] ?? '');
@@ -92,8 +92,8 @@ function parseDimensions(stderr: string): [number, number] | null {
     for (const token of line.split(/[\s,()]+/)) {
       const parts = token.split('x');
       if (parts.length !== 2) continue;
-      const width = parseUintToken(parts[0]);
-      const height = parseUintToken(parts[1]);
+      const width = parseUintToken(parts[0]!);
+      const height = parseUintToken(parts[1]!);
       if (width === null || height === null) continue;
       // 编解码器标签形如 0x31637661，宽度会是 0，据此排除。
       if (width > 0 && height > 0) return [width, height];
@@ -526,7 +526,7 @@ defineCommand('file_concat_videos', async (args) => {
   const ffmpeg = await resolveMediaTool('ffmpeg');
   const clips: VideoInfo[] = [];
   for (const path of sources) clips.push(await probeVideo(ffmpeg, path));
-  const [base] = clips;
+  const base = clips[0]!;
   const width = Math.max(2, 2 * Math.floor(base.width / 2));
   const height = Math.max(2, 2 * Math.floor(base.height / 2));
   const withAudio = clips.some((clip) => clip.hasAudio);
@@ -818,7 +818,7 @@ function gaussianKernel(size: number, sigma: number): Float32Array {
     sum += weight;
   }
   if (sum !== 0) {
-    for (let index = 0; index < size; index += 1) kernel[index] /= sum;
+    for (let index = 0; index < size; index += 1) kernel[index] = kernel[index]! / sum;
   }
   return kernel;
 }
@@ -837,10 +837,10 @@ function blurRgb(source: Uint8Array, width: number, height: number, sigma: numbe
       for (let index = 0; index < size; index += 1) {
         const sampleX = Math.min(width - 1, Math.max(0, x + index - radius));
         const offset = (y * width + sampleX) * 4;
-        const weight = kernel[index];
-        red += source[offset] * weight;
-        green += source[offset + 1] * weight;
-        blue += source[offset + 2] * weight;
+        const weight = kernel[index]!;
+        red += source[offset]! * weight;
+        green += source[offset + 1]! * weight;
+        blue += source[offset + 2]! * weight;
       }
       const out = (y * width + x) * 3;
       horizontal[out] = red;
@@ -857,16 +857,16 @@ function blurRgb(source: Uint8Array, width: number, height: number, sigma: numbe
       for (let index = 0; index < size; index += 1) {
         const sampleY = Math.min(height - 1, Math.max(0, y + index - radius));
         const offset = (sampleY * width + x) * 3;
-        const weight = kernel[index];
-        red += horizontal[offset] * weight;
-        green += horizontal[offset + 1] * weight;
-        blue += horizontal[offset + 2] * weight;
+        const weight = kernel[index]!;
+        red += horizontal[offset]! * weight;
+        green += horizontal[offset + 1]! * weight;
+        blue += horizontal[offset + 2]! * weight;
       }
       const out = (y * width + x) * 4;
       output[out] = roundedByte(red);
       output[out + 1] = roundedByte(green);
       output[out + 2] = roundedByte(blue);
-      output[out + 3] = source[out + 3];
+      output[out + 3] = source[out + 3]!;
     }
   }
   return output;
@@ -882,7 +882,7 @@ function blurGray(source: Uint8Array, width: number, height: number, sigma: numb
       let value = 0;
       for (let index = 0; index < size; index += 1) {
         const sampleX = Math.min(width - 1, Math.max(0, x + index - radius));
-        value += source[y * width + sampleX] * kernel[index];
+        value += source[y * width + sampleX]! * kernel[index]!;
       }
       horizontal[y * width + x] = value;
     }
@@ -893,7 +893,7 @@ function blurGray(source: Uint8Array, width: number, height: number, sigma: numb
       let value = 0;
       for (let index = 0; index < size; index += 1) {
         const sampleY = Math.min(height - 1, Math.max(0, y + index - radius));
-        value += horizontal[sampleY * width + x] * kernel[index];
+        value += horizontal[sampleY * width + x]! * kernel[index]!;
       }
       output[y * width + x] = roundedByte(value);
     }
@@ -932,7 +932,7 @@ function coloredPencilFilter(width: number, height: number, source: Uint8Array):
     for (let x = 0; x < width; x += 1) {
       const index = y * width + x;
       const offset = index * 4;
-      const value = 0.299 * smoothed[offset] + 0.587 * smoothed[offset + 1] + 0.114 * smoothed[offset + 2];
+      const value = 0.299 * smoothed[offset]! + 0.587 * smoothed[offset + 1]! + 0.114 * smoothed[offset + 2]!;
       luminance[index] = value;
       inverted[index] = clampByte(255 - value);
     }
@@ -942,7 +942,7 @@ function coloredPencilFilter(width: number, height: number, source: Uint8Array):
   if (width > 2 && height > 2) {
     for (let y = 1; y < height - 1; y += 1) {
       for (let x = 1; x < width - 1; x += 1) {
-        const sample = (offsetX: number, offsetY: number): number => luminance[(y + offsetY) * width + (x + offsetX)];
+        const sample = (offsetX: number, offsetY: number): number => luminance[(y + offsetY) * width + (x + offsetX)]!;
         const gradientX =
           -sample(-1, -1) + sample(1, -1) - 2 * sample(-1, 0) + 2 * sample(1, 0) - sample(-1, 1) + sample(1, 1);
         const gradientY =
@@ -957,10 +957,10 @@ function coloredPencilFilter(width: number, height: number, source: Uint8Array):
     for (let x = 0; x < width; x += 1) {
       const index = y * width + x;
       const offset = index * 4;
-      const baseLuminance = luminance[index];
-      const blurredInverse = sketchBlur[index];
+      const baseLuminance = luminance[index]!;
+      const blurredInverse = sketchBlur[index]!;
       const sketch = clampNumber((baseLuminance * 255) / Math.max(256 - blurredInverse, 1), 0, 255);
-      const edge = Math.min(edges[index] * 0.1, 48);
+      const edge = Math.min(edges[index]! * 0.1, 48);
       let hash = (Math.imul(x, 0x9e37_79b9) ^ Math.imul(y, 0x85eb_ca6b)) >>> 0;
       hash = (hash ^ (hash >>> 16)) >>> 0;
       hash = Math.imul(hash, 0x7feb_352d) >>> 0;
@@ -972,7 +972,7 @@ function coloredPencilFilter(width: number, height: number, source: Uint8Array):
       const grain = fineGrain + coarseGrain;
       const darkness = 1 - baseLuminance / 255;
       const toneLuminance =
-        0.299 * toneSmoothed[offset] + 0.587 * toneSmoothed[offset + 1] + 0.114 * toneSmoothed[offset + 2];
+        0.299 * toneSmoothed[offset]! + 0.587 * toneSmoothed[offset + 1]! + 0.114 * toneSmoothed[offset + 2]!;
       const localDetail = Math.min(Math.abs(baseLuminance - toneLuminance) / 22, 1);
       const darkDetail = Math.min(Math.max(toneLuminance - baseLuminance, 0), 32);
       const strokePressure = 0.1 + darkness ** 1.08 * (0.5 + 0.5 * Math.max(edge / 48, localDetail));
@@ -986,19 +986,19 @@ function coloredPencilFilter(width: number, height: number, source: Uint8Array):
         darkness > 0.36 ? (crossIndex === 0 ? 20 * strokePressure : crossIndex === 1 ? 8 * strokePressure : 0) : 0;
       const hatch = primaryHatch + crossHatch;
       for (let channel = 0; channel < 3; channel += 1) {
-        const detail = source[offset + channel] - smoothed[offset + channel];
-        const detailed = smoothed[offset + channel] + detail * 0.55;
+        const detail = source[offset + channel]! - smoothed[offset + channel]!;
+        const detailed = smoothed[offset + channel]! + detail * 0.55;
         const colored = baseLuminance + (detailed - baseLuminance) * 3;
         const paperLift = 255 - (255 - colored) * 0.68;
         const sketchFactor = 0.58 + 0.42 * (sketch / 255);
         const pencil = clampNumber(paperLift * sketchFactor - edge * 0.65 - darkDetail * 0.9 - hatch + grain, 0, 255);
         const effectMix = 0.78;
-        const blended = source[offset + channel] * (1 - effectMix) + pencil * effectMix;
+        const blended = source[offset + channel]! * (1 - effectMix) + pencil * effectMix;
         const contrasted = 140 + (blended - 140) * 1.22;
         const paperTint = channel === 0 ? 1 : channel === 2 ? -1 : 0;
         output[offset + channel] = clampByte(contrasted + paperTint);
       }
-      output[offset + 3] = source[offset + 3];
+      output[offset + 3] = source[offset + 3]!;
     }
   }
   return output;
