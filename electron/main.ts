@@ -59,7 +59,11 @@ const windowConfig = (() => {
 // 渲染进程走自定义 scheme（而不是 file://）：只有 standard scheme 才有可用的 origin，
 // CSP 的 'self'、localStorage 与 Worker 都会随 file:// 一起失效。
 protocol.registerSchemesAsPrivileged([
-  { scheme: 'shotloom-plugin', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
+  {
+    // stream: 插件宠物等媒体会以 <video> 直接加载 shotloom-plugin:// 资源，缺少 stream 时 Chromium 媒体管线会报格式错误。
+    scheme: 'shotloom-plugin',
+    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true },
+  },
   {
     scheme: 'shotloom',
     privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true },

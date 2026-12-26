@@ -111,3 +111,17 @@ test('内置宠物来自插件目录，未安装插件时不保留旧内置素�
   setBuiltinAgentPets([]);
   assert.deepEqual(getAgentPetLibrary().pets, []);
 });
+
+test('宠物插件协议允许视频流式播放并支持 Range 请求，避免宠物退化成静止海报', () => {
+  const main = readSource('electron/main.ts');
+  assert.match(
+    main,
+    /scheme:\s*'shotloom-plugin'[\s\S]*?stream:\s*true/,
+    'shotloom-plugin 需要 stream 权限，否则 Chromium 媒体管线会拒绝播放插件里的 webm 视频',
+  );
+  const handler = readSource('electron/ipc/commands/creative.ts');
+  assert.match(handler, /protocol\.handle\('shotloom-plugin'/);
+  assert.match(handler, /Accept-Ranges/);
+  assert.match(handler, /Content-Range/);
+  assert.match(handler, /status:\s*206/);
+});

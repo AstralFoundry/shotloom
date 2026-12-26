@@ -150,15 +150,37 @@ export async function registerCreativePlugins(mimeType: (path: string) => string
       // Pet posters/clips are sampled on a canvas; only the app page may read plugin assets cross-origin.
       const origin = request.headers.get('origin');
       const cors = origin && isTrustedPage(origin) ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {};
+      const headers: Record<string, string> = {
+        'Content-Type': mimeType(path),
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+        'Accept-Ranges': 'bytes',
+        ...cors,
+        'Content-Security-Policy':
+          "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'",
+      };
+      const range = request.headers.get('range');
+      const match = range ? /^bytes=(\d*)-(\d*)$/.exec(range.trim()) : null;
+      if (match) {
+        const size = bytes.byteLength;
+        const start = match[1] ? Number(match[1]) : 0;
+        const end = match[2] ? Math.min(Number(match[2]), size - 1) : size - 1;
+        if (!Number.isFinite(start) || start < 0 || start > end || start >= size) {
+          return new Response(null, { status: 416, headers: { ...headers, 'Content-Range': `bytes */${size}` } });
+        }
+        const chunk = bytes.subarray(start, end + 1);
+        return new Response(new Uint8Array(chunk), {
+          status: 206,
+          headers: {
+            ...headers,
+            'Content-Length': String(chunk.byteLength),
+            'Content-Range': `bytes ${start}-${end}/${size}`,
+          },
+        });
+      }
       return new Response(new Uint8Array(bytes), {
-        headers: {
-          'Content-Type': mimeType(path),
-          'Cache-Control': 'no-store',
-          'X-Content-Type-Options': 'nosniff',
-          ...cors,
-          'Content-Security-Policy':
-            "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'",
-        },
+        status: 200,
+        headers: { ...headers, 'Content-Length': String(bytes.byteLength) },
       });
     } catch {
       return new Response(null, { status: 404 });
