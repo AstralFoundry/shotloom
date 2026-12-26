@@ -79,6 +79,7 @@ import type {
   WorkflowCanvasController,
   WorkflowNodeActions,
   WorkflowNodeData,
+  WorkflowEdge,
   WorkflowReferenceCandidate,
 } from '../canvas/WorkflowCanvas';
 import {
@@ -134,17 +135,17 @@ const referenceRoleByKind = {
  * 都还能继续引用。素材库条目还没有画布身份，被选中时才落成节点。
  */
 function referenceCandidates(targetId: string): WorkflowReferenceCandidate[] {
-  const target = store.project.nodes.find((item: any) => item.id === targetId);
+  const target = store.project.nodes.find((item: WorkflowNodeData) => item.id === targetId);
   if (!target) return [];
   const modes = getGenerationInputModes(String(target.model || ''));
   const mode = modes.find((item) => item.value === target.inputMode) || modes[0];
   if (!mode) return [];
   const activeEdges = (store.project.edges || []).filter(
-    (edge: any) => edge.target === targetId && edge.data?.skipTaskInput !== true,
+    (edge: WorkflowEdge) => edge.target === targetId && edge.data?.skipTaskInput !== true,
   );
   const count = (role: string) =>
-    activeEdges.filter((edge: any) => {
-      const source = store.project.nodes.find((item: any) => item.id === edge.source);
+    activeEdges.filter((edge: WorkflowEdge) => {
+      const source = store.project.nodes.find((item: WorkflowNodeData) => item.id === edge.source);
       return validateAgentInputRole(store.project, source, target, 'auto').role === role;
     }).length;
   const capacity = (kind: 'image' | 'video' | 'audio') =>
@@ -166,7 +167,7 @@ function referenceCandidates(targetId: string): WorkflowReferenceCandidate[] {
             ? 'audio'
             : '';
     if (!kind) continue;
-    const connected = activeEdges.some((edge: any) => edge.source === source.id);
+    const connected = activeEdges.some((edge: WorkflowEdge) => edge.source === source.id);
     if (!capacity(kind) || (!connected && count(validation.role) >= capacity(kind))) continue;
     const media = selectedNodeMedia(source, store.project) || source;
     const name = String(
@@ -209,10 +210,10 @@ function referenceCandidates(targetId: string): WorkflowReferenceCandidate[] {
 
 /** 素材库条目还没有画布身份：引用时先复用同素材的节点，没有才在目标左侧新建一个。 */
 async function referenceSourceNode(targetId: string, candidateId: string) {
-  const existing = store.project.nodes.find((item: any) => item.id === candidateId && !item.archived);
+  const existing = store.project.nodes.find((item: WorkflowNodeData) => item.id === candidateId && !item.archived);
   if (existing) return existing;
-  const target = store.project.nodes.find((item: any) => item.id === targetId);
-  const material = (store.project.materials || []).find((item: any) => String(item.id) === candidateId);
+  const target = store.project.nodes.find((item: WorkflowNodeData) => item.id === targetId);
+  const material = (store.project.materials || []).find((item: WorkflowNodeData) => String(item.id) === candidateId);
   if (!target || !material) return null;
   // 素材变成画布引用会连带建节点、连线和写引用，撤销要一起回到引用前的画布。
   recordCanvasHistory(t('ui.canvasAdapter.text.51d6e89f'));
@@ -230,7 +231,7 @@ async function referenceSourceNode(targetId: string, candidateId: string) {
   });
   if (reusable) return reusable;
   const incomingCount = (store.project.edges || []).filter(
-    (edge: any) => edge.target === targetId && edge.data?.skipTaskInput !== true,
+    (edge: WorkflowEdge) => edge.target === targetId && edge.data?.skipTaskInput !== true,
   ).length;
   try {
     return await createUploadedNode(
@@ -253,7 +254,9 @@ export function focusCanvasNodes(nodeIds: string[]) {
 }
 
 export function renameTextNodeVersion(nodeId: string, versionId: string, name: string) {
-  const node: any = store.project.nodes.find((item: any) => item.id === nodeId && item.type === 'textGeneration');
+  const node: any = store.project.nodes.find(
+    (item: WorkflowNodeData) => item.id === nodeId && item.type === 'textGeneration',
+  );
   const version = node?.textVersions?.find((item: any) => item.id === versionId);
   if (!version) return false;
   version.name = name.trim().slice(0, 80);
@@ -262,11 +265,13 @@ export function renameTextNodeVersion(nodeId: string, versionId: string, name: s
 }
 
 export function copyTextNodeVersion(nodeId: string, versionId: string) {
-  const source: any = store.project.nodes.find((item: any) => item.id === nodeId && item.type === 'textGeneration');
+  const source: any = store.project.nodes.find(
+    (item: WorkflowNodeData) => item.id === nodeId && item.type === 'textGeneration',
+  );
   const version = source?.textVersions?.find((item: any) => item.id === versionId);
   if (!source || !version) return false;
   recordCanvasHistory(t('ui.canvasAdapter.text.2d866e8e'));
-  const copy: any = addNode('textGeneration');
+  const copy: WorkflowNodeData = addNode('textGeneration');
   copy.title = String(
     version.name ||
       t('ui.canvasAdapter.text.2429d214', { value0: source.title || t('ui.canvasAdapter.label.f1926e9b') }),
@@ -368,8 +373,8 @@ export const canvasController: WorkflowCanvasController = {
   },
   connect(connection: Connection, { history = true } = {}) {
     if (!connection.source || !connection.target) return false;
-    const source = store.project.nodes.find((node: any) => node.id === connection.source);
-    const target = store.project.nodes.find((node: any) => node.id === connection.target);
+    const source = store.project.nodes.find((node: WorkflowNodeData) => node.id === connection.source);
+    const target = store.project.nodes.find((node: WorkflowNodeData) => node.id === connection.target);
     const batchCell = target?.type === 'batchTable' ? parseBatchCellHandle(connection.targetHandle) : null;
     if (batchCell) {
       if (!isCanvasImageNode(connection.source)) {
@@ -439,7 +444,7 @@ export const canvasController: WorkflowCanvasController = {
           return false;
         }
         const exists = (store.project.edges || []).some(
-          (edge: any) =>
+          (edge: WorkflowEdge) =>
             edge.source === connection.source &&
             edge.target === connection.target &&
             edge.data?.batchColumnId === columnId,
@@ -477,8 +482,8 @@ export const canvasController: WorkflowCanvasController = {
       availableModes.find(supportsRole);
     if (activeMode && validation.role !== 'textContext') target.inputMode = activeMode.value;
     const occupied = (store.project.edges || [])
-      .filter((edge: any) => edge.target === target?.id)
-      .map((edge: any) => edge.data?.inputSlot)
+      .filter((edge: WorkflowEdge) => edge.target === target?.id)
+      .map((edge: WorkflowEdge) => edge.data?.inputSlot)
       .filter(Boolean) as GenerationInputSlot[];
     const inputSlot =
       validation.role === 'textContext'
@@ -609,7 +614,7 @@ export const canvasController: WorkflowCanvasController = {
       return;
     }
     recordCanvasHistory(t('ui.canvasAdapter.text.9d160ec2'));
-    const node: any = addNode(type);
+    const node: WorkflowNodeData = addNode(type);
     node.x = Math.round(position.x);
     node.y = Math.round(position.y);
     node.canvasSectionId = canvasSectionDropTarget(node, store.project.nodes)?.id ?? null;
@@ -617,16 +622,18 @@ export const canvasController: WorkflowCanvasController = {
   },
   createArtifactNodeAt(artifactId, position) {
     const project = store.project;
-    let source: any = project.nodes.find((item: any) => item.id === artifactId && !item.archived);
+    let source: WorkflowNodeData = project.nodes.find(
+      (item: WorkflowNodeData) => item.id === artifactId && !item.archived,
+    );
     if (!source) {
       for (const node of project.nodes) {
-        source = (node.generatedOutputs || []).find((item: any) => item.id === artifactId);
+        source = (node.generatedOutputs || []).find((item: WorkflowNodeData) => item.id === artifactId);
         if (source) break;
       }
     }
     if (!source && artifactId.startsWith('material:')) {
       const materialId = artifactId.slice('material:'.length);
-      source = (project.materials || []).find((item: any) => item.id === materialId);
+      source = (project.materials || []).find((item: WorkflowNodeData) => item.id === materialId);
     }
     if (!source) return showToast(t('ui.canvasAdapter.text.b14319bb'));
     const rawPath = String(source.filePath || source.path || '');
@@ -649,7 +656,7 @@ export const canvasController: WorkflowCanvasController = {
       }[resourceType] || 'textGeneration';
     const title = String(source.fileName || source.title || source.name || t('ui.canvasAdapter.text.38198529'));
     recordCanvasHistory(t('ui.canvasAdapter.text.40570e0c'));
-    const node: any = addNode(nodeType);
+    const node: WorkflowNodeData = addNode(nodeType);
     node.title = title;
     node.x = Math.round(position.x);
     node.y = Math.round(position.y);
@@ -680,8 +687,10 @@ export const canvasController: WorkflowCanvasController = {
       setBatchCellReference(cell.tableId, cell.rowId, cell.columnId, '');
       return;
     }
-    const edge = edgeId ? store.project.edges.find((item: any) => item.id === edgeId) : undefined;
-    const clip = edge && store.project.nodes.find((item: any) => item.id === edge.target && item.type === 'clipStudio');
+    const edge = edgeId ? store.project.edges.find((item: WorkflowNodeData) => item.id === edgeId) : undefined;
+    const clip =
+      edge &&
+      store.project.nodes.find((item: WorkflowNodeData) => item.id === edge.target && item.type === 'clipStudio');
     const remove = () => {
       recordCanvasHistory(t('ui.canvasAdapter.text.e89139b8'));
       if (edgeId) {
@@ -724,9 +733,11 @@ export const canvasController: WorkflowCanvasController = {
   redo: redoCanvas,
   runSelection() {
     const ids = new Set(store.selectedNodeIds || []);
-    const nodes = (store.project.nodes || []).filter((node: any) => ids.has(node.id) && /Generation$/.test(node.type));
+    const nodes = (store.project.nodes || []).filter(
+      (node: WorkflowNodeData) => ids.has(node.id) && /Generation$/.test(node.type),
+    );
     if (!nodes.length) return showToast(t('ui.canvasAdapter.text.637a5e4c'));
-    nodes.forEach((node: any) => runNode(node));
+    nodes.forEach((node: WorkflowNodeData) => runNode(node));
   },
   registerFitView(handler) {
     fitViewHandler = handler;
@@ -1099,7 +1110,7 @@ export const nodeActions: WorkflowNodeActions = {
     };
     const expected = uploadKinds[String(node.type)];
     if (!expected) return;
-    const picked: any = await desktopApi.file.pickResource(expected.type);
+    const picked: WorkflowNodeData = await desktopApi.file.pickResource(expected.type);
     if (!picked) return;
     const pickedType = inferFileResourceType(picked);
     if (pickedType !== expected.type) {
@@ -1111,7 +1122,7 @@ export const nodeActions: WorkflowNodeActions = {
     if (!path) return showToast(t('ui.canvasAdapter.text.401f5cb5'));
     const registered: any = file.reusedMaterialId
       ? {
-          material: store.project.materials.find((item: any) => item.id === file.reusedMaterialId),
+          material: store.project.materials.find((item: WorkflowNodeData) => item.id === file.reusedMaterialId),
           asset: null,
         }
       : registerImportedMaterial(file, {
@@ -1201,7 +1212,7 @@ export const nodeActions: WorkflowNodeActions = {
         }),
       );
     const incomingCount = (store.project.edges || []).filter(
-      (edge: any) => edge.target === id && edge.data?.skipTaskInput !== true,
+      (edge: WorkflowEdge) => edge.target === id && edge.data?.skipTaskInput !== true,
     ).length;
     recordCanvasHistory(t('ui.canvasAdapter.text.c65f9eb1'));
     const source: any = await createUploadedNode(picked, {
@@ -1213,15 +1224,15 @@ export const nodeActions: WorkflowNodeActions = {
     if (!validation.valid) return showToast(validation.error || t('ui.canvasAdapter.text.aafdc6fb'));
     target.inputMode = mode.value;
     if (referenceMode && currentMode?.value !== mode.value) {
-      const incoming = (store.project.edges || []).filter((edge: any) => edge.target === id);
+      const incoming = (store.project.edges || []).filter((edge: WorkflowEdge) => edge.target === id);
       store.project.edges = [
-        ...(store.project.edges || []).filter((edge: any) => edge.target !== id),
+        ...(store.project.edges || []).filter((edge: WorkflowEdge) => edge.target !== id),
         ...reconcileGenerationInputEdges(incoming, mode),
       ];
     }
     const occupied = (store.project.edges || [])
-      .filter((edge: any) => edge.target === id)
-      .map((edge: any) => edge.data?.inputSlot)
+      .filter((edge: WorkflowEdge) => edge.target === id)
+      .map((edge: WorkflowEdge) => edge.data?.inputSlot)
       .filter(Boolean);
     const resolvedSlot = requestedSlot || defaultInputSlot(mode.value, validation.role, occupied);
     const result = addCanvasEdge(store.project, source.id, id, {
@@ -1255,10 +1266,12 @@ export const nodeActions: WorkflowNodeActions = {
     const mode = referenceMode || currentMode || modes[0];
     if (!mode) return null;
     const occupied = (store.project.edges || [])
-      .filter((edge: any) => edge.target === id && edge.data?.skipTaskInput !== true)
-      .map((edge: any) => edge.data?.inputSlot)
+      .filter((edge: WorkflowEdge) => edge.target === id && edge.data?.skipTaskInput !== true)
+      .map((edge: WorkflowEdge) => edge.data?.inputSlot)
       .filter(Boolean);
-    const existing = (store.project.edges || []).find((edge: any) => edge.target === id && edge.source === referenceId);
+    const existing = (store.project.edges || []).find(
+      (edge: WorkflowEdge) => edge.target === id && edge.source === referenceId,
+    );
     const existingSlot = String(existing?.data?.inputSlot || '') as GenerationInputSlot;
     const slot =
       existingSlot && isSlotValidForMode(mode.value, existingSlot, validation.role)
@@ -1292,9 +1305,9 @@ export const nodeActions: WorkflowNodeActions = {
     }
     target.inputMode = mode.value;
     if (referenceMode && currentMode?.value !== mode.value) {
-      const incoming = (store.project.edges || []).filter((edge: any) => edge.target === id);
+      const incoming = (store.project.edges || []).filter((edge: WorkflowEdge) => edge.target === id);
       store.project.edges = [
-        ...(store.project.edges || []).filter((edge: any) => edge.target !== id),
+        ...(store.project.edges || []).filter((edge: WorkflowEdge) => edge.target !== id),
         ...reconcileGenerationInputEdges(incoming, mode),
       ];
     }
@@ -1305,23 +1318,26 @@ export const nodeActions: WorkflowNodeActions = {
     return { prompt, caret: safeStart + inserted.length };
   },
   setInputMode(id, value) {
-    const target: any = store.project.nodes.find((item: WorkflowNodeData) => item.id === id);
+    const target: WorkflowNodeData = store.project.nodes.find((item: WorkflowNodeData) => item.id === id);
     const mode = getGenerationInputModes(String(target?.model || '')).find((item) => item.value === value);
     if (!target || !mode) return;
     recordCanvasHistory(t('ui.canvasAdapter.text.860272e2'));
     target.inputMode = mode.value;
-    const incoming = (store.project.edges || []).filter((edge: any) => edge.target === id);
+    const incoming = (store.project.edges || []).filter((edge: WorkflowEdge) => edge.target === id);
     const reconciled = reconcileGenerationInputEdges(incoming, mode);
-    store.project.edges = [...(store.project.edges || []).filter((edge: any) => edge.target !== id), ...reconciled];
+    store.project.edges = [
+      ...(store.project.edges || []).filter((edge: WorkflowEdge) => edge.target !== id),
+      ...reconciled,
+    ];
     touchProject();
   },
   removeIncomingEdge(id, edgeId) {
-    const edge = (store.project.edges || []).find((item: any) => item.id === edgeId && item.target === id);
+    const edge = (store.project.edges || []).find((item: WorkflowNodeData) => item.id === edgeId && item.target === id);
     if (!edge) return;
-    const target = store.project.nodes.find((item: any) => item.id === id);
+    const target = store.project.nodes.find((item: WorkflowNodeData) => item.id === id);
     const remove = () => {
       recordCanvasHistory(t('ui.canvasAdapter.text.806747d8'));
-      store.project.edges = store.project.edges.filter((item: any) => item.id !== edgeId);
+      store.project.edges = store.project.edges.filter((item: WorkflowNodeData) => item.id !== edgeId);
       store.selectedEdgeId = null;
       touchProject();
     };
@@ -1401,12 +1417,14 @@ export const nodeActions: WorkflowNodeActions = {
   },
   async getDirectorIncomingImages(id) {
     const incomingEdges = (store.project.edges || []).filter(
-      (edge: any) => edge.target === id && edge.data?.skipTaskInput !== true,
+      (edge: WorkflowEdge) => edge.target === id && edge.data?.skipTaskInput !== true,
     );
     const results: Array<{ edgeId: string; nodeId: string; name: string; url: string }> = [];
     for (const edge of incomingEdges) {
       const sourceId = edge.source;
-      const node: any = (store.project.nodes || []).find((item: any) => item.id === sourceId && !item.archived);
+      const node: WorkflowNodeData = (store.project.nodes || []).find(
+        (item: WorkflowNodeData) => item.id === sourceId && !item.archived,
+      );
       if (!node) continue;
       const candidate: any = selectedNodeMedia(node, store.project);
       const mediaType = inferFileResourceType(candidate);
@@ -1450,17 +1468,19 @@ export const nodeActions: WorkflowNodeActions = {
     return results;
   },
   removeDirectorIncomingEdge(id, edgeId) {
-    const edge = (store.project.edges || []).find((item: any) => item.id === edgeId && item.target === id);
+    const edge = (store.project.edges || []).find((item: WorkflowNodeData) => item.id === edgeId && item.target === id);
     if (!edge) return;
     recordCanvasHistory(t('ui.canvasAdapter.text.ea56bf47'));
-    store.project.edges = store.project.edges.filter((item: any) => item.id !== edgeId);
+    store.project.edges = store.project.edges.filter((item: WorkflowNodeData) => item.id !== edgeId);
     store.selectedEdgeId = null;
     touchProject();
   },
   createDirectorVideo(imageId, title, prompt) {
-    const image: any = store.project.nodes.find((node: any) => node.id === imageId && !node.archived);
+    const image: WorkflowNodeData = store.project.nodes.find(
+      (node: WorkflowNodeData) => node.id === imageId && !node.archived,
+    );
     if (!image) throw new Error('截图节点已不存在');
-    const output: any = addNode('videoGeneration', { select: false });
+    const output: WorkflowNodeData = addNode('videoGeneration', { select: false });
     output.title = title.replace(/\.[^.]+$/, '');
     output.prompt = prompt;
     output.x = (Number(image.x) || 0) + 430;
@@ -1469,15 +1489,17 @@ export const nodeActions: WorkflowNodeActions = {
     touchProject();
   },
   async flushDirectorScene(id) {
-    if (!store.project.nodes.some((node: any) => node.id === id && !node.archived))
+    if (!store.project.nodes.some((node: WorkflowNodeData) => node.id === id && !node.archived))
       throw new Error('世界引擎节点已不存在');
     if (!(await flushProjectCheckpoint())) throw new Error('世界引擎场景保存失败，请重试');
   },
   exportDirectorPrompt(id, title, prompt) {
-    const director: any = store.project.nodes.find((node: any) => node.id === id && !node.archived);
+    const director: WorkflowNodeData = store.project.nodes.find(
+      (node: WorkflowNodeData) => node.id === id && !node.archived,
+    );
     if (!director) throw new Error('世界引擎节点已不存在');
     recordCanvasHistory(t('ui.canvasAdapter.text.3dfb5419'));
-    const output: any = addNode('textGeneration', { select: false });
+    const output: WorkflowNodeData = addNode('textGeneration', { select: false });
     output.title = title;
     output.content = prompt;
     output.textContent = prompt;
@@ -1500,8 +1522,8 @@ export const nodeActions: WorkflowNodeActions = {
         (node: any) => !node.archived && node.directorContext?.exportArtifactId === artifactId && node.materialId,
       );
     if (existing) return { nodeId: existing.id, materialId: existing.materialId, filePath: existing.filePath };
-    const director: any = (store.project.nodes || []).find(
-      (item: any) =>
+    const director: WorkflowNodeData = (store.project.nodes || []).find(
+      (item: WorkflowNodeData) =>
         item.id === id &&
         !item.archived &&
         ['threeDDirector', 'creative', 'imageGeneration', 'videoGeneration', 'audioGeneration'].includes(item.type),
@@ -1514,7 +1536,8 @@ export const nodeActions: WorkflowNodeActions = {
     const fallbackName = kind === 'video' ? '3d-director.webm' : '3d-director.png';
     const preferredName = name.trim() || fallbackName;
     const file: any = await desktopApi.file.saveDataUrlToProject(dataUrl, preferredName);
-    if (director && !store.project.nodes.some((item: any) => item === director && !item.archived)) return null;
+    if (director && !store.project.nodes.some((item: WorkflowNodeData) => item === director && !item.archived))
+      return null;
     const sourceType = director
       ? director.type !== 'threeDDirector'
         ? 'creative'
@@ -1550,7 +1573,7 @@ export const nodeActions: WorkflowNodeActions = {
     if (director) registered.material.nodeId = id;
     // Keep the source director selected while its iframe finishes the export job.
     // Selecting the new output closes the director detail and destroys that job.
-    const output: any = addNode(outputType, { select: !director });
+    const output: WorkflowNodeData = addNode(outputType, { select: !director });
     output.title = preferredName;
     output.prompt = '';
     if (directorContext) output.directorContext = directorContext;
@@ -1597,7 +1620,7 @@ export const nodeActions: WorkflowNodeActions = {
     if (message) showToast(message);
   },
   async applyColoredPencil(id) {
-    const node = store.project.nodes.find((item: any) => item.id === id);
+    const node = store.project.nodes.find((item: WorkflowNodeData) => item.id === id);
     if (!node) return;
     recordCanvasHistory(t('ui.canvasAdapter.text.63764c75'));
     const result = await createColoredPencilImageNode(store.project, node);
@@ -1827,9 +1850,12 @@ export const canvasCommands = {
       store.selectedNodeIds?.length ? store.selectedNodeIds : store.selectedNodeId ? [store.selectedNodeId] : [],
     );
     const nodes = (store.project.nodes || [])
-      .filter((node: any) => ids.has(node.id) && !node.archived)
-      .sort((a: any, b: any) => Number(a.x || 0) - Number(b.x || 0) || Number(a.y || 0) - Number(b.y || 0));
-    const sources = canvasVideoSources(nodes.map((node: any) => node.id));
+      .filter((node: WorkflowNodeData) => ids.has(node.id) && !node.archived)
+      .sort(
+        (a: WorkflowNodeData, b: WorkflowNodeData) =>
+          Number(a.x || 0) - Number(b.x || 0) || Number(a.y || 0) - Number(b.y || 0),
+      );
+    const sources = canvasVideoSources(nodes.map((node: WorkflowNodeData) => node.id));
     try {
       await mergeCanvasVideos(sources);
       showToast(t('ui.canvasAdapter.text.9174d1eb', { value0: sources.length }));
