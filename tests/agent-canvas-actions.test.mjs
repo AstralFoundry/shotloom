@@ -214,3 +214,37 @@ test('移动、禁用与删除连线都写回真实画布并可撤销', async ()
   assert.equal(project.nodes.length, 1);
   assert.equal(project.edges.length, 0);
 });
+
+test('写入视频节点时返回可修正的提示词 warning，但不阻止创建或更新', async () => {
+  resetProject();
+  const videoModel = modelFor('videoGeneration', (mode) => mode.maxImages > 0);
+  const created = await run([
+    {
+      type: 'create_gen_node',
+      tempId: 'video-warn',
+      nodeType: 'videoGeneration',
+      model: videoModel,
+      title: '雨夜门口',
+      prompt: '【00.00—05.00秒｜镜头 1｜5秒】\n@图片2 作为主角，画面推近。',
+      outputSpec: { duration: 5 },
+    },
+  ]);
+  assert.equal(created.appliedCount, 1, created.error);
+  const result = created.actionResults.find((item) => item.type === 'create_gen_node');
+  assert.equal(result.applied, true);
+  assert.ok(Array.isArray(result.warnings) && result.warnings.length >= 1);
+  assert.ok(result.warnings.some((message) => /@图片2/.test(message)));
+  const nodeId = created.tempIdMap['video-warn'];
+  assert.ok(projectStore.store.project.nodes.some((node) => node.id === nodeId));
+
+  // 改成合法引用后 warning 消失
+  const updated = await run([
+    {
+      type: 'update_gen_config',
+      nodeId,
+      prompt: '【00.00—05.00秒｜镜头 1｜5秒】\n固定机位，雨夜门口，主角抬头。',
+    },
+  ]);
+  assert.equal(updated.appliedCount, 1, updated.error);
+  assert.equal(updated.actionResults[0].warnings, undefined);
+});

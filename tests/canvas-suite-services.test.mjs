@@ -657,10 +657,12 @@ test('本地模型回执推动拆镜、分镜图、异步视频和成片，保�
       video.model = 'flux-3-video';
     }
     await script.runStoryboardShots(node.id, 'video');
-    assert.deepEqual(
-      receivedPrompts,
-      scriptResult.shots.map((shot) => shot.videoPrompt),
-    );
+    assert.equal(receivedPrompts.length, 2);
+    assert.match(receivedPrompts[0], /视频提示词素材稿/);
+    assert.match(receivedPrompts[0], /【00\.00—05\.00秒｜镜头 1｜5秒】/);
+    assert.match(receivedPrompts[0], /镜头推向窗前/);
+    assert.match(receivedPrompts[1], /【上镜段尾承接】/);
+    assert.match(receivedPrompts[1], /人物走向窗户/);
     const ready = script.storyboardReadyVideos(script.storyboardShots(savedNode));
     assert.deepEqual(
       ready.map((source) => source.shotNumber),

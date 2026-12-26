@@ -3,6 +3,7 @@ import { inferMediaType, mediaExtension } from '../../utils/mediaType.ts';
 import { selectedNodeMedia } from '../../utils/nodeMedia.ts';
 import {
   coerceParamValue,
+  defaultPromptMaxChars,
   getGenerationInputModes,
   getModelInputCapabilityForRoles,
   getModelSchema,
@@ -27,7 +28,13 @@ import { defaultGenerationModel } from '@/config/defaultGenerationModels';
 import { compileGenerationNodeConfig, imageCompositionSizeParams } from '@/domain/graph/GenerationNodeContract';
 import { inputSlotOrder, isSlotValidForMode } from '@/domain/graph/GenerationInputContract';
 import { textNodeContent } from '@/utils/textNodeContent.ts';
-import { isStoryboardScriptNode, storyboardScriptInstruction, STORYBOARD_SCRIPT_SUBTASK } from './StoryboardScript.ts';
+import {
+  isStoryboardScriptNode,
+  normalizeStoryboardShots,
+  storyboardScriptInstruction,
+  STORYBOARD_SCRIPT_SUBTASK,
+} from './StoryboardScript.ts';
+import { validateVideoPrompt, type VideoPromptIssue } from './VideoPromptDraft.ts';
 import { applyVideoMotions } from './VideoComposerPresets.ts';
 import { applyImageCompositionPreset, getImageCompositionPreset } from './ImageCompositionPresets.ts';
 import {
@@ -677,6 +684,58 @@ function selectedOutputSummary(
   };
 }
 
+/** 视频节点的最终提示词上限：优先供应商声明，否则按节点类型默认预算。 */
+export function generationPromptMaxChars(
+  nodeType: string | undefined,
+  capability: Pick<ModelInputCapability, 'promptMaxChars'> | null | undefined,
+): number {
+  const declared = Number(capability?.promptMaxChars || 0);
+  return declared > 0 ? declared : defaultPromptMaxChars(nodeType);
+}
+
+function storyboardShotForNode(
+  node: CanvasNode,
+  project: CanvasProject | null | undefined,
+): { shotNumber: number; dialogue: string } | null {
+  const sourceId = String(node.storyboardSourceNodeId || '');
+  const shotId = String(node.storyboardShotId || '');
+  if (!sourceId || !shotId) return null;
+  const source = project?.nodes?.find((item) => item.id === sourceId);
+  if (!source) return null;
+  const shot = normalizeStoryboardShots(source.storyboardShots).find((item) => item.id === shotId);
+  return shot ? { shotNumber: shot.shotNumber, dialogue: shot.dialogue } : null;
+}
+
+/**
+ * 对一个真实视频生成节点做客观提示词校验：按最终编译文本核对参考编号、台词、
+ * 时间码、外部占位符和模型字符上限。只报告可核对事实，不评价写作质量。
+ */
+export function videoPromptValidationForNode(
+  node: CanvasNode | null | undefined,
+  project: CanvasProject | null | undefined,
+  capability?: Pick<ModelInputCapability, 'promptMaxChars'> | null,
+): { prompt: string; chars: number; maxChars: number; issues: VideoPromptIssue[] } | null {
+  if (!node || node.type !== 'videoGeneration') return null;
+  const payload = buildGenerationPayload(node, project);
+  const maxChars = generationPromptMaxChars(node.type, capability ?? payload.modelContract);
+  const shot = storyboardShotForNode(node, project);
+  const duration = Number(
+    (node.outputSpec as Record<string, unknown> | undefined)?.duration ?? node.config?.duration ?? 0,
+  );
+  const validation = validateVideoPrompt({
+    prompt: payload.prompt,
+    ...(shot ? { shots: [shot] } : {}),
+    referenceCounts: {
+      image: payload.modelInputs.images.length,
+      video: payload.modelInputs.videos.length,
+      audio: payload.modelInputs.audios.length,
+    },
+    ...(Number.isFinite(duration) && duration > 0 ? { durationSeconds: duration } : {}),
+    maxChars,
+  });
+  return { prompt: payload.prompt, chars: validation.chars, maxChars, issues: validation.issues };
+}
+
 export function generationUpstreamReadiness(
   node: CanvasNode | null | undefined,
   project: CanvasProject | null | undefined,
@@ -929,6 +988,10 @@ export function generationUpstreamReadiness(
     ) {
       issues.push(t('ui.generationPayload.text.e65951d3', { value0: String(input.title) }));
     }
+  }
+  if (node.type === 'videoGeneration' && String(node.prompt || '').trim()) {
+    const check = videoPromptValidationForNode(node, project, capability);
+    for (const issue of check?.issues || []) issues.push(issue.message);
   }
   return { ready: issues.length === 0, issues, inputs };
 }

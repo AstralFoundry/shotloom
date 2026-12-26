@@ -38,7 +38,10 @@ import {
   runStoryboardScriptGeneration,
   runStoryboardShots,
   storyboardShots,
+  storyboardVideoPromptDraftForShot,
 } from '@/services/storyboardScriptService';
+import { videoPromptValidationForNode } from '@/domain/graph/generationPayload';
+import { condenseVideoPrompt } from '@/services/videoPromptCondenseService';
 import { isBatchTableRunActive, runBatchTable } from '@/services/batchTableService';
 
 type AnyRecord = Record<string, any>;
@@ -79,6 +82,74 @@ function findStoryboard(nodeId: string): AnyRecord | null {
 function findBatchTable(nodeId: string): AnyRecord | null {
   const node = (project().nodes as AnyRecord[]).find((item) => item.id === nodeId && !item.archived) || null;
   return node && node.type === 'batchTable' ? node : null;
+}
+
+function findVideoNode(nodeId: string): AnyRecord | null {
+  const node = (project().nodes as AnyRecord[]).find((item) => item.id === nodeId && !item.archived) || null;
+  return node && node.type === 'videoGeneration' ? node : null;
+}
+
+function videoPromptDraftResult(input: JsonObject) {
+  const nodeId = resolveNodeId(input.nodeId);
+  const node = (project().nodes as AnyRecord[]).find((item) => item.id === nodeId && !item.archived) || null;
+  if (!node) return { success: false, error: t('tool.feedback.canvas.missingNode') };
+  const videoNode = findVideoNode(nodeId);
+  if (videoNode) {
+    const validation = videoPromptValidationForNode(videoNode, project());
+    const source = String(videoNode.storyboardSourceNodeId || '');
+    const shotId = String(videoNode.storyboardShotId || '');
+    const draft =
+      source && shotId ? storyboardVideoPromptDraftForShot(source, shotId, { outputId: videoNode.id }) : null;
+    return {
+      success: true,
+      nodeId: String(videoNode.id),
+      title: String(videoNode.title || ''),
+      model: String(videoNode.model || ''),
+      chars: validation?.chars || 0,
+      maxChars: validation?.maxChars || 0,
+      issues: (validation?.issues || []).map((issue) => ({ code: issue.code, message: issue.message })),
+      ok: (validation?.issues || []).length === 0,
+      ...(draft
+        ? {
+            shotId: draft.shotId,
+            shotNumber: draft.shotNumber,
+            draft: draft.budget.draft,
+            draftChars: draft.budget.chars,
+            draftMaxChars: draft.budget.maxChars,
+            omitted: draft.budget.omitted,
+          }
+        : {}),
+    };
+  }
+  const script = findStoryboard(nodeId);
+  if (!script) return { success: false, error: t('tool.feedback.canvas.missingStoryboard') };
+  const shots = storyboardShots(script);
+  const wanted = String(input.shotId || '');
+  const shotNumber = Number(input.shotNumber || 0);
+  const shot = wanted
+    ? shots.find((item) => item.id === wanted)
+    : shotNumber > 0
+      ? shots.find((item) => item.shotNumber === shotNumber)
+      : shots[0];
+  if (!shot) return { success: false, error: t('tool.feedback.canvas.missingShot') };
+  const model = String(input.model || '');
+  if (model && !isModelForType('videoGeneration', model)) {
+    return { success: false, error: t('tool.feedback.canvas.videoModel') };
+  }
+  const result = storyboardVideoPromptDraftForShot(String(script.id), shot.id, model ? { model } : {});
+  if (!result) return { success: false, error: t('tool.feedback.canvas.missingShot') };
+  return {
+    success: true,
+    nodeId: String(script.id),
+    shotId: result.shotId,
+    shotNumber: result.shotNumber,
+    model: result.model,
+    hasRealInputs: result.hasRealInputs,
+    chars: result.budget.chars,
+    maxChars: result.budget.maxChars,
+    draft: result.budget.draft,
+    omitted: result.budget.omitted,
+  };
 }
 
 function storyboardResult(node: AnyRecord) {
@@ -142,6 +213,63 @@ function batchResult(node: AnyRecord) {
 }
 
 export function registerCanvasSuiteTools(): void {
+  registerAgentTool<JsonObject>({
+    id: 'canvas_video_prompt_draft',
+    icon: 'film',
+    title: t('tool.title.canvas_video_prompt_draft'),
+    description:
+      '读取视频提示词素材稿与客观校验结果。传分镜脚本节点（nodeId + 可选 shotId/shotNumber/model）返回该镜头的确定性素材稿：镜头时间码、逐字台词、真实参考素材标签、上镜承接和当前模型字符上限；传已有视频节点返回其最终提示词的引用编号、台词、时间码、占位符与篇幅校验问题。只读，不修改画布。',
+    effect: 'read',
+    inputSchema: {
+      type: 'object',
+      required: ['nodeId'],
+      properties: {
+        nodeId: { type: 'string', description: '分镜脚本节点或视频生成节点的真实 ID / 稳定别名' },
+        shotId: { type: 'string', description: '分镜脚本中的镜头行 ID；省略时按 shotNumber 或首镜' },
+        shotNumber: { type: 'number', minimum: 1, description: '分镜脚本中的镜号；省略时取首镜' },
+        model: { type: 'string', description: '生成素材稿时使用的视频模型 ID；省略时用节点真实模型或首个可用模型' },
+      },
+      additionalProperties: false,
+    },
+    summarizeInput: (input) =>
+      `${String(input.nodeId || '')}${input.shotNumber ? ` · 镜头 ${String(input.shotNumber)}` : ''}`,
+    execute: (input, context) => {
+      assertContext(context);
+      return videoPromptDraftResult(input);
+    },
+  });
+  registerAgentTool<JsonObject>({
+    id: 'canvas_condense_video_prompt',
+    icon: 'spark',
+    title: t('tool.title.canvas_condense_video_prompt'),
+    description:
+      '把一段超出模型字符上限的视频提示词按上限自动精简（最多两次尝试），保留镜头时间码、逐字台词、说话人和参考编号，不截断原文，不修改画布。精简后仍校验台词、引用与时间码；仍超限时如实返回问题，由你继续改写。',
+    effect: 'agent_state_write',
+    inputSchema: {
+      type: 'object',
+      required: ['prompt', 'maxChars'],
+      properties: {
+        prompt: { type: 'string', description: '需要精简的最终视频提示词正文' },
+        maxChars: {
+          type: 'number',
+          minimum: 100,
+          description: '最终允许的字符上限；可从 canvas_video_prompt_draft 或模型目录读取',
+        },
+        model: { type: 'string', description: '用于精简的文本模型 ID；省略时用当前偏好的文本模型' },
+      },
+      additionalProperties: false,
+    },
+    summarizeInput: (input) => t('tool.feedback.canvas.condenseSummary', { count: String(input.maxChars || '') }),
+    execute: async (input, context) => {
+      assertContext(context);
+      const result = await condenseVideoPrompt({
+        prompt: String(input.prompt || ''),
+        maxChars: Number(input.maxChars || 0),
+        ...(input.model ? { model: String(input.model) } : {}),
+      });
+      return { success: result.ok, ...result };
+    },
+  });
   registerAgentTool<JsonObject>({
     id: 'canvas_get_storyboard',
     icon: 'text',

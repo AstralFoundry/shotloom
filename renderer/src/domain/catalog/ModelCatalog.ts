@@ -115,6 +115,19 @@ export interface CatalogOutputConstraints {
   supportsStreaming?: boolean;
   supportsStructuredOutput?: boolean;
   maxTokens?: number;
+  /** 供应商对最终提示词正文的字符上限（含系统注入的说明）；0 或未声明时按节点类型默认值。 */
+  promptMaxChars?: number;
+}
+
+/** 供应商未声明提示词上限时的按类型默认预算；0 表示不限制。 */
+export const DEFAULT_PROMPT_MAX_CHARS: Record<string, number> = {
+  videoGeneration: 8000,
+  imageGeneration: 4000,
+  audioGeneration: 2000,
+};
+
+export function defaultPromptMaxChars(nodeType: string | undefined): number {
+  return DEFAULT_PROMPT_MAX_CHARS[String(nodeType || '')] || 0;
 }
 
 export interface CatalogAgentProtocol {
@@ -352,6 +365,13 @@ export function catalogModelValidationErrors(
     }
     if (mode?.inputMode && !CATALOG_INPUT_MODES.has(mode.inputMode))
       errors.push(t('catalog.validation.inputMode', { value0: location }));
+    if (
+      mode?.outputConstraints?.promptMaxChars !== undefined &&
+      (!Number.isFinite(Number(mode.outputConstraints.promptMaxChars)) ||
+        Number(mode.outputConstraints.promptMaxChars) <= 0)
+    ) {
+      errors.push(t('catalog.validation.promptMaxChars', { value0: location }));
+    }
     if (Array.isArray(mode?.params)) {
       for (const param of mode.params) {
         const paramLocation = `${location}/${String(param?.key || t('catalog.validation.unknownParameter'))}`;
@@ -514,6 +534,8 @@ export interface ModelRuntimeContract {
   inputAudioRoles: string[];
   allowedDurations: number[];
   defaultDuration: number | null;
+  /** 供应商声明的最终提示词字符上限；未声明时为 0，由节点类型默认预算兜底。 */
+  promptMaxChars: number;
   supportedTextSubtasks: string[];
   pollStatusMap?: Record<string, string> | undefined;
   auth?: CatalogMode['auth'] | undefined;
@@ -614,6 +636,8 @@ export interface ModelInputCapability {
   taskEndpointScope: string;
   allowedDurations: number[];
   defaultDuration: number | null;
+  /** 供应商声明的最终提示词字符上限；未声明时为 0，由节点类型默认预算兜底。 */
+  promptMaxChars: number;
   supportedTextSubtasks: string[];
   pollStatusMap?: Record<string, string> | undefined;
   auth?: CatalogMode['auth'] | undefined;
@@ -674,6 +698,7 @@ const defaultCap: ModelInputCapability = {
   taskEndpointScope: 'v1',
   allowedDurations: [],
   defaultDuration: null,
+  promptMaxChars: 0,
   supportedTextSubtasks: ['text-generation'],
 };
 
@@ -955,6 +980,7 @@ class ModelCatalog {
       supportsMaskEditing: input.images?.maskRequired || false,
       allowedDurations: output.durations || [],
       defaultDuration: output.defaultDuration || null,
+      promptMaxChars: Number(output.promptMaxChars) > 0 ? Math.round(Number(output.promptMaxChars)) : 0,
       endpointPath: mode.endpoint?.path || '',
       endpointScope: mode.endpoint?.scope || 'v1',
       taskEndpointPath: mode.taskEndpoint?.path || '',
@@ -1091,7 +1117,16 @@ class ModelCatalog {
           provider: m.provider,
           defaultMode: m.defaultMode,
           inputModes: this.getGenerationInputModes(m.id),
-          modes: structuredClone(m.modes),
+          modes: structuredClone(m.modes).map((mode) => ({
+            ...mode,
+            outputConstraints: {
+              ...(mode.outputConstraints || {}),
+              promptMaxChars:
+                Number(mode.outputConstraints?.promptMaxChars) > 0
+                  ? Math.round(Number(mode.outputConstraints?.promptMaxChars))
+                  : defaultPromptMaxChars(type),
+            },
+          })),
         })),
       };
     });

@@ -1351,4 +1351,13 @@ export interface MessageParameters {
   "canvas.template.metaNodes": Record<"count", string | number>;
   "canvas.template.metaConnections": Record<"count", string | number>;
   "canvas.template.metaSlots": Record<"count", string | number>;
+  "catalog.validation.promptMaxChars": Record<"value0", string | number>;
+  "videoPrompt.validation.externalPlaceholder": Record<"token", string | number>;
+  "videoPrompt.validation.referenceOutOfRange": Record<"token" | "kind" | "count", string | number>;
+  "videoPrompt.validation.dialogueMissing": Record<"index" | "line", string | number>;
+  "videoPrompt.validation.timelineStart": Record<"start", string | number>;
+  "videoPrompt.validation.timelineGap": Record<"index" | "start" | "previous", string | number>;
+  "videoPrompt.validation.timelineEnd": Record<"end" | "duration", string | number>;
+  "videoPrompt.validation.overBudget": Record<"chars" | "maxChars", string | number>;
+  "tool.feedback.canvas.condenseSummary": Record<"count", string | number>;
 }

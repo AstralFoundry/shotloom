@@ -54,7 +54,8 @@ test('拉片制作按镜头绑定原帧，整片支持重绘和纯文本，改�
   for (const [index, row] of node(scriptId).storyboardShots.entries()) {
     assert.equal(node(row.imageNodeId).generatedFrom.seconds, index * 3);
     const output = node(row.videoNodeId);
-    assert.equal(output.prompt, `动作${index * 3}`);
+    assert.match(output.prompt, new RegExp(`视频动作：动作${index * 3}`));
+    assert.match(output.prompt, new RegExp(`【00\\.00—03\\.00秒｜镜头 ${index + 1}｜3秒】`));
     assert.deepEqual(
       buildGenerationPayload(output, store.project).modelInputs.images.map((item) => item.filePath),
       [`/sample-project/assets/${index * 3}.png`],

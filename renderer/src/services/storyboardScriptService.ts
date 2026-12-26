@@ -11,13 +11,23 @@ import { addCanvasEdge, wouldCreateCanvasCycle } from '@/store/canvasGraphStore'
 import { recordCanvasHistory } from '@/store/canvasHistoryStore';
 import { findLatestTaskForNode, runNode } from '@/store/taskStore';
 import { isActiveTaskStatus, isFailedTaskStatus, isTerminalTaskStatus } from '@/domain/tasks/TaskStatus';
-import { getGenerationInputModes } from '@/domain/catalog/ModelCatalog';
+import {
+  defaultPromptMaxChars,
+  getGenerationInputModes,
+  getModelInputCapabilityForRoles,
+} from '@/domain/catalog/ModelCatalog';
 import {
   canvasNodeDimensions,
   defaultCanvasNodeDimensions,
   MEDIA_NODE_MAX_HEIGHT,
 } from '@/domain/graph/CanvasNodeDimensions';
-import { defaultInputSlot, type GenerationInputSlot } from '@/domain/graph/GenerationInputContract';
+import { defaultInputSlot, inputSlotOrder, type GenerationInputSlot } from '@/domain/graph/GenerationInputContract';
+import {
+  compileVideoPromptDraftWithBudget,
+  compileVideoPromptShotRecord,
+  videoPromptDraftBudget,
+  type VideoPromptReferenceInput,
+} from '@/domain/graph/VideoPromptDraft';
 import { uid } from '@/utils/format';
 import { showToast } from '@/store/notificationStore';
 import { getAvailableModelIdsByType } from '@/store/settingsStore';
@@ -646,6 +656,117 @@ function syncStoryboardShotAssets(scriptNode: AnyRecord, shotId: string): void {
   }
 }
 
+/**
+ * 视频分镜节点当前真实输入边的媒体清单，标签顺序与请求编译一致：
+ * 图片（按 slot 顺序）→ 视频 → 音频。
+ */
+function storyboardOutputMediaReferences(outputId: string): VideoPromptReferenceInput[] {
+  const roleOrder: Record<string, number> = { referenceImage: 0, inputVideo: 1, referenceAudio: 2 };
+  const prefix: Record<string, string> = { referenceImage: '图片', inputVideo: '视频', referenceAudio: '音频' };
+  const edges = store.project.edges
+    .filter(
+      (edge: AnyRecord) =>
+        edge.target === outputId &&
+        edge.data?.skipTaskInput !== true &&
+        Object.hasOwn(roleOrder, String(edge.data?.inputRole || '')),
+    )
+    .sort(
+      (left: AnyRecord, right: AnyRecord) =>
+        (roleOrder[String(left.data?.inputRole)] || 0) - (roleOrder[String(right.data?.inputRole)] || 0) ||
+        inputSlotOrder(String(left.data?.inputSlot || '')) - inputSlotOrder(String(right.data?.inputSlot || '')),
+    );
+  const counters = new Map<string, number>();
+  return edges.map((edge: AnyRecord) => {
+    const role = String(edge.data?.inputRole);
+    const index = (counters.get(role) || 0) + 1;
+    counters.set(role, index);
+    const source = projectNode(String(edge.source));
+    const asset = edge.data?.entityCardId
+      ? (store.project.assets || []).find((item: AnyRecord) => String(item?.id) === String(edge.data.entityCardId))
+      : null;
+    const slot = String(edge.data?.inputSlot || '');
+    const detail = [slot && slot !== 'reference' ? slot : '', asset?.name ? `主体卡：${String(asset.name)}` : '']
+      .filter(Boolean)
+      .join(' / ');
+    return {
+      label: `@${prefix[role]}${index}`,
+      title: String(asset?.name || source?.title || t('canvas.storyboard.unnamedContext')),
+      ...(detail ? { detail } : {}),
+    };
+  });
+}
+
+/** 视频分镜提示词素材稿与其字符预算结果；供节点写入与 Agent 只读草稿工具复用。 */
+function storyboardVideoPromptDraft(
+  scriptNode: AnyRecord,
+  shot: StoryboardShot,
+  shots: StoryboardShot[],
+  output: AnyRecord,
+) {
+  const capability = getModelInputCapabilityForRoles(
+    'videoGeneration',
+    String(output.model || ''),
+    [],
+    String(output.inputMode || ''),
+  ).capability;
+  const limit = capability.promptMaxChars > 0 ? capability.promptMaxChars : defaultPromptMaxChars('videoGeneration');
+  // 给运行时注入的参考素材清单、主体卡与上游文本留出余量。
+  const maxChars = videoPromptDraftBudget(limit);
+  const index = shots.findIndex((row) => row.id === shot.id);
+  const previous = index > 0 ? shots[index - 1] : null;
+  const outputSpec = (output.outputSpec || {}) as AnyRecord;
+  const aspectRatio = String(outputSpec.aspectRatio || '');
+  return compileVideoPromptDraftWithBudget(
+    {
+      title: `${String(scriptNode.title || t('canvas.storyboard.title'))} · 镜头 ${shot.shotNumber}`,
+      ...(aspectRatio ? { aspectRatio } : {}),
+      generateAudio: outputSpec.generateAudio !== false,
+      shots: [shot],
+      references: storyboardOutputMediaReferences(String(output.id)),
+      ...(previous ? { previousEnding: compileVideoPromptShotRecord(previous) } : {}),
+    },
+    maxChars,
+  );
+}
+
+/** 视频分镜节点使用预编译素材稿：带镜头时间码、逐字台词、真实参考标签和上镜承接；超长时只省略可选字段。 */
+function storyboardVideoPrompt(
+  scriptNode: AnyRecord,
+  shot: StoryboardShot,
+  shots: StoryboardShot[],
+  output: AnyRecord,
+): string {
+  return storyboardVideoPromptDraft(scriptNode, shot, shots, output).draft;
+}
+
+/**
+ * 只读地为一个分镜镜头生成视频提示词素材稿与预算结果；有真实视频节点时沿用其模型、
+ * 模式与真实输入边，没有时使用传入模型或首个可用视频模型，并明确说明尚无真实媒体输入。
+ */
+export function storyboardVideoPromptDraftForShot(
+  scriptNodeId: string,
+  shotId: string,
+  options: { model?: string; outputId?: string } = {},
+) {
+  const scriptNode = projectNode(scriptNodeId);
+  if (!scriptNode) return null;
+  const shots = storyboardShots(scriptNode);
+  const shot = shots.find((item) => item.id === shotId);
+  if (!shot) return null;
+  const existing = projectNode(options.outputId || shot.videoNodeId);
+  const model = options.model || existing?.model || getAvailableModelIdsByType('videoGeneration')[0] || '';
+  const output = existing || { id: '', model, inputMode: '', outputSpec: { duration: shot.durationSeconds } };
+  const budget = storyboardVideoPromptDraft(scriptNode, shot, shots, output);
+  return {
+    shotId: shot.id,
+    shotNumber: shot.shotNumber,
+    model,
+    hasRealInputs: Boolean(existing?.id),
+    hasTargetNode: Boolean(existing?.id),
+    budget,
+  };
+}
+
 export function ensureStoryboardShotNode(
   scriptNodeId: string,
   shotId: string,
@@ -671,7 +792,6 @@ export function ensureStoryboardShotNode(
   );
   const references = shotReferenceNodes(scriptNode, shot, existing?.id);
   if (existing && !existing.archived && existing.type === outputType) {
-    existing.prompt = storyboardShotPrompt(shot, kind);
     if (kind === 'video') {
       existing.outputSpec = { ...(existing.outputSpec || {}), duration: shot.durationSeconds };
       existing.config = { ...(existing.config || {}), duration: shot.durationSeconds };
@@ -679,12 +799,13 @@ export function ensureStoryboardShotNode(
     }
     existing.title ||= title;
     connectShotNode(scriptNode, shot, existing, references);
+    existing.prompt =
+      kind === 'video' ? storyboardVideoPrompt(scriptNode, shot, shots, existing) : storyboardShotPrompt(shot, kind);
     touchProject();
     return existing;
   }
   const output: AnyRecord = addNode(outputType, { select: false });
   output.title = title;
-  output.prompt = storyboardShotPrompt(shot, kind);
   if (kind === 'video') {
     if (initialVideoModel && initialVideoModel !== output.model) {
       output.model = initialVideoModel;
@@ -731,6 +852,8 @@ export function ensureStoryboardShotNode(
   shot[field] = output.id;
   scriptNode.storyboardShots = shots;
   connectShotNode(scriptNode, shot, output, references);
+  output.prompt =
+    kind === 'video' ? storyboardVideoPrompt(scriptNode, shot, shots, output) : storyboardShotPrompt(shot, kind);
   touchProject();
   return output;
 }

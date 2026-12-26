@@ -11,6 +11,8 @@ import {
   resolveModeIdForInputMode,
 } from '@/domain/catalog/ModelCatalog';
 import { compileGenerationNodeConfig, generationOutputSpec } from '@/domain/graph/GenerationNodeContract';
+import { videoPromptValidationForNode } from '@/domain/graph/generationPayload';
+import type { CanvasProject } from '@/domain/graph/generationPayload';
 import { canvasNodeDimensions } from '@/domain/graph/CanvasNodeDimensions';
 import { addCanvasEdge, deleteCanvasNodeData } from '@/store/canvasGraphStore';
 import { toggleCanvasEdge } from '@/store/canvasEdgeStore';
@@ -121,6 +123,18 @@ function preferredModel(nodeType: string): string {
 function normalizedInteger(value: unknown, fallback: number): number {
   const next = Number(value);
   return Number.isFinite(next) && next >= 0 ? Math.round(next) : fallback;
+}
+
+/** 写入视频节点后返回可修正的客观提示词问题；不阻止写入本身。 */
+function videoPromptWarnings(project: AgentProject, node: AgentNode): string[] {
+  if (node.type !== 'videoGeneration') return [];
+  try {
+    return (videoPromptValidationForNode(node, project as unknown as CanvasProject)?.issues || []).map(
+      (issue) => issue.message,
+    );
+  } catch {
+    return [];
+  }
 }
 
 function attachmentFromAction(action: AgentAction): JsonObject | null {
@@ -378,6 +392,7 @@ function createGenerationNode(action: AgentAction, context: ActionHandlerContext
       context,
     ),
   );
+  const warnings = videoPromptWarnings(context.project, node);
   return {
     applied: true,
     createdNodeId: node.id,
@@ -388,6 +403,7 @@ function createGenerationNode(action: AgentAction, context: ActionHandlerContext
     resolvedConfig: config,
     referenceAttachmentCount: attachment ? 1 : 0,
     referenceAttachmentName: String(attachment?.name || ''),
+    ...(warnings.length ? { warnings } : {}),
   };
 }
 
@@ -488,7 +504,14 @@ function updateGenerationConfig(action: AgentAction, context: ActionHandlerConte
     node.error = '';
     node.lastAgentRepairAt = new Date().toISOString();
   }
-  return { applied: true, nodeId: node.id, outputSpec: nextOutputSpec, resolvedConfig: nextConfig };
+  const warnings = videoPromptWarnings(context.project, node);
+  return {
+    applied: true,
+    nodeId: node.id,
+    outputSpec: nextOutputSpec,
+    resolvedConfig: nextConfig,
+    ...(warnings.length ? { warnings } : {}),
+  };
 }
 
 function setArtifactType(action: AgentAction, context: ActionHandlerContext): AgentActionResult {

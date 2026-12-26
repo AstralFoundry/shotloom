@@ -201,3 +201,90 @@ test('批量表拒绝引用不存在的图片节点，生成工具遵守运行�
   );
   assert.equal(denied.result.success, false, '没有可用文本模型时不会假装启动任务');
 });
+
+test('视频提示词草稿工具返回真实参考标签、时间码、台词与字符预算，并遵守模型类型', async () => {
+  const binding = fixture();
+  const created = await tools.executeProductRequest(
+    request(
+      binding,
+      'canvas_storyboard',
+      {
+        action: 'create',
+        title: '雨夜门口',
+        source: '女主在雨夜门口质问',
+        shots: [
+          {
+            plot: '女主站在门口',
+            durationSeconds: 5,
+            dialogue: '你为什么不接电话？',
+            shotSize: '中景',
+            camera: '固定机位',
+            videoPrompt: '女主抬手敲门',
+          },
+          { plot: '男主在门内沉默', durationSeconds: 4, dialogue: '……' },
+        ],
+      },
+      { approvedByHarness: true },
+    ),
+  );
+  assert.equal(created.result.success, true);
+  const nodeId = created.result.nodeId;
+  const refNode = {
+    id: 'hero-ref',
+    type: 'imageGeneration',
+    title: '女主身份板',
+    uploadedFile: { path: '/hero.png', resourceType: 'image' },
+  };
+  projects.store.project.nodes.push(refNode);
+  // 为分镜脚本连线一张真实参考图，素材稿应给出 @图片1 标签
+  projects.store.project.edges.push({
+    id: 'ctx-edge',
+    source: 'hero-ref',
+    target: nodeId,
+    data: { inputRole: 'referenceImage', required: false, creationSource: 'storyboard-context' },
+  });
+  const draft = await tools.executeProductRequest(
+    request(binding, 'canvas_video_prompt_draft', { nodeId, shotNumber: 1 }),
+  );
+  assert.equal(draft.result.success, true);
+  assert.equal(draft.result.shotNumber, 1);
+  assert.match(draft.result.draft, /【00\.00—05\.00秒｜镜头 1｜5秒】/);
+  assert.match(draft.result.draft, /台词\/旁白（逐字保留，不得改写）：你为什么不接电话？/);
+  assert.equal(typeof draft.result.maxChars, 'number');
+  assert.ok(Number(draft.result.maxChars) > 0);
+
+  const second = await tools.executeProductRequest(
+    request(binding, 'canvas_video_prompt_draft', { nodeId, shotNumber: 2 }),
+  );
+  assert.match(second.result.draft, /【上镜段尾承接】/);
+  assert.match(second.result.draft, /女主站在门口/);
+
+  const badModel = await tools.executeProductRequest(
+    request(binding, 'canvas_video_prompt_draft', { nodeId, shotNumber: 1, model: 'not-a-video-model' }),
+  );
+  assert.equal(badModel.result.success, false);
+
+  const missing = await tools.executeProductRequest(
+    request(binding, 'canvas_video_prompt_draft', { nodeId, shotId: 'missing-shot' }),
+  );
+  assert.equal(missing.result.success, false);
+});
+
+test('视频提示词草稿工具校验已有视频节点的引用越界、台词和篇幅问题', async () => {
+  const binding = fixture();
+  const nodeId = 'video-check';
+  projects.store.project.nodes.push({
+    id: nodeId,
+    type: 'videoGeneration',
+    title: '镜头 1',
+    model: 'seedance-2.5',
+    prompt: '@图片2 作为主角；画面推进。',
+    outputSpec: { duration: 5 },
+    config: { duration: 5 },
+  });
+  const result = await tools.executeProductRequest(request(binding, 'canvas_video_prompt_draft', { nodeId }));
+  assert.equal(result.result.success, true);
+  assert.equal(result.result.ok, false);
+  const codes = result.result.issues.map((issue) => issue.code);
+  assert.ok(codes.includes('reference_out_of_range'));
+});

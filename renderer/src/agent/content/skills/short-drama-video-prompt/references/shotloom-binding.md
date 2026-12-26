@@ -6,16 +6,21 @@
 
 ```text
 inspect_model_catalog
-  → canvas_list_nodes / canvas_get_node（找可复用资产）
+  → canvas_list_nodes / canvas_get_node（找可复用资产 / 分镜节点）
+  → canvas_video_prompt_draft（预先拿确定性素材稿与字符预算；已有视频节点可直接校验）
   → canvas_create_node（视频节点：model + outputSpec + inputMode + title）
   → canvas_connect_nodes / inputLinks（真实媒体边与槽位）
   → canvas_update_node（写入最终 prompt）
+  → canvas_video_prompt_draft（最终校验：引用、台词、时间码、字符上限）
+  → canvas_condense_video_prompt（超过字符上限时精简，不截断）
   → canvas_start_generation（设置允许且用户要求生成时）
   → inspect_tasks（读取真实任务状态）
   → canvas_media_frame（需要看画面/抽帧时）
 ```
 
 不要在没读目录前猜模型能力；不要在没连边前写 `@图片N`；不要把「已创建/已提交」说成「已生成/已核验」。
+
+`canvas_video_prompt_draft` 接收分镜脚本节点（`nodeId` + 可选 `shotId`/`shotNumber`/`model`）时返回该镜头的素材稿 `draft`、`chars`、`maxChars`、`omitted`；接收已有视频节点时返回其最终编译提示词的 `issues`（代码围栏、外部占位符、引用越界、台词缺失、时间码断点/不符、超长）。`canvas_condense_video_prompt` 只整理文本，不改画布；精简后仍须保留时间码、逐字台词与参考编号。
 
 ## 2. 节点字段
 
@@ -32,6 +37,8 @@ inspect_model_catalog
 | `inputLinks` / 边 | 真实输入 | 每条边必须有真实上游节点；`role` 表示媒体类型，`slot` 表示业务位置。 |
 
 `multiShot`、`audio`、`watermark` 等是模型参数：只有当前目录的 `params` 明确列出时才写进 `config`；不要自造 `outputSpec.multiShot`。
+
+`outputConstraints.promptMaxChars` 是该模型最终提示词字符上限（含运行时注入的参考清单、主体卡与上游文本）；未声明时视频默认 8000。写入超过上限会出现在就绪检查和写入 `warnings` 中，必须精简或改模型，不能截断时间码与台词。
 
 ## 3. 媒体输入顺序与编号
 

@@ -180,6 +180,8 @@ export function registerCatalogTools(): void {
           model: '生成节点顶层字符串字段；唯一模型真值',
           outputSpec:
             '跨模型输出意图：图片可用 aspectRatio/generationCount/quality；视频可用 aspectRatio/duration/resolution/generateAudio/quality；音频可用 duration/quality；文本留空',
+          promptBudget:
+            '每个 mode 的 outputConstraints.promptMaxChars 是该模型最终提示词字符上限（含运行时注入的参考清单与设定）；未声明时视频默认 8000、图片 4000、音频 2000。超限时用 canvas_video_prompt_draft 核对或精简，不能截断台词与时间码。',
           config: '只包含下列 mode.params 中的模型参数，不包含 prompt/model',
         },
         ...catalog,

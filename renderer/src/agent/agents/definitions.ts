@@ -42,6 +42,7 @@ const canvasReadTools = [
   'canvas_focus_nodes',
   'inspect_tasks',
   'canvas_get_storyboard',
+  'canvas_video_prompt_draft',
   'canvas_get_batch_table',
 ];
 const canvasWriteTools = [
@@ -56,6 +57,7 @@ const canvasWriteTools = [
   'redo_canvas',
   'canvas_storyboard',
   'canvas_batch_table',
+  'canvas_condense_video_prompt',
 ];
 const generationTools = [
   'canvas_start_generation',

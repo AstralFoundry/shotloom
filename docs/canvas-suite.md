@@ -33,6 +33,8 @@
 - `canvas_storyboard`：创建或更新分镜脚本节点与镜头行；`canvas_get_storyboard` 只读读取真实行。
 - `canvas_generate_storyboard`：启动真实的分镜文本拆镜或逐镜图片/视频生成，受「允许 Agent 运行节点」设置约束。
 - `canvas_batch_table`：创建或更新批量表的任务类型、并发、全局提示词、参考列与任务行；`canvas_get_batch_table` 只读读取真实行列。
+- `canvas_video_prompt_draft`：只读读取视频提示词素材稿与客观校验结果；传分镜脚本节点返回该镜头的确定性素材稿（时间码、逐字台词、真实参考标签、上镜承接、字符预算），传已有视频节点返回引用越界、台词缺失、时间码断点、占位符与超长问题。
+- `canvas_condense_video_prompt`：把超过字符上限的视频提示词最多自动精简两次，保留时间码、逐字台词与参考编号；精简后仍超限则如实返回问题，不截断也不改画布。
 - `canvas_run_batch_table`：启动批量任务，受同一运行开关约束。
 
 这些工具只写入真实节点/行数据并返回真实 ID；不会用文字冒充已生成媒体。生成后使用 `inspect_tasks` 核验终态。
@@ -44,6 +46,7 @@
 | 分镜数据与解析 | `renderer/src/domain/graph/StoryboardScript.ts` |
 | 分镜节点与编辑器 | `renderer/src/app/canvas/StoryboardScriptNode.tsx`、`StoryboardScriptEditor.tsx` |
 | 分镜生成编排 | `renderer/src/services/storyboardScriptService.ts` |
+| 视频提示词素材稿、校验与精简 | `renderer/src/domain/graph/VideoPromptDraft.ts`、`renderer/src/services/videoPromptCondenseService.ts` |
 | 批量表数据 | `renderer/src/domain/graph/BatchTable.ts` |
 | 批量表节点与运行 | `renderer/src/app/canvas/BatchTableNode.tsx`、`renderer/src/services/batchTableService.ts` |
 | 姿势目录 | `renderer/src/domain/pose/PoseLibrary.ts`、`renderer/src/services/poseLibraryService.ts` |
@@ -51,6 +54,6 @@
 
 ## 验证
 
-- 领域测试：`tests/storyboard-script.test.mjs`、`tests/batch-table.test.mjs`、`tests/pose-library.test.mjs`、`tests/canvas-suite-nodes.test.mjs`。
+- 领域测试：`tests/storyboard-script.test.mjs`、`tests/video-prompt-draft.test.mjs`、`tests/batch-table.test.mjs`、`tests/pose-library.test.mjs`、`tests/canvas-suite-nodes.test.mjs`。
 - 静态门禁：`npm run check`（含 i18n、分层、样式、UI 控件、存储与测试架构）。
 - 浏览器验收：创建分镜脚本，手动添加与 AI 拆镜；创建批量表，设置参考与并发并运行；打开姿势库筛选、切换视角、多选后插入（插入需桌面版）。
