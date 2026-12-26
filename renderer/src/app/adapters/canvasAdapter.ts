@@ -5,7 +5,7 @@ import { defaultCanvasNodeDimensions } from '@/domain/graph/CanvasNodeDimensions
 import { t } from '@/i18n';
 import { confirmAction } from '../ui/confirm/confirmService';
 import { editorCanvasCandidate } from '../../services/editorMediaCatalog';
-import { createNodeMediaCatalog, localMediaPath, selectedNodeMedia } from '../../utils/nodeMedia.ts';
+import { createNodeMediaCatalog, mediaSourcePath, selectedNodeMedia } from '../../utils/nodeMedia.ts';
 import { textNodeContent } from '../../utils/textNodeContent';
 import { findMaterialCanvasTarget } from './canvas/canvasMediaSelection';
 import type { Connection } from '@xyflow/react';
@@ -202,7 +202,7 @@ function referenceCandidates(targetId: string): WorkflowReferenceCandidate[] {
       group: connected ? 'current' : 'asset',
       media,
     });
-    for (const key of [source.materialId, media.materialId, localMediaPath(media)]) {
+    for (const key of [source.materialId, media.materialId, mediaSourcePath(media)]) {
       if (key) covered.add(String(key));
     }
     const mediaKey = String(media.id || '');
@@ -1809,7 +1809,7 @@ async function editCanvasMarkdown(id: string) {
   const catalog = createNodeMediaCatalog(project);
   const selected = catalog.selected(node);
   const isOutput = catalog.outputs(node).includes(selected);
-  const path = localMediaPath(selected);
+  const path = mediaSourcePath(selected);
   let content = String((isOutput ? selected.content : undefined) ?? textNodeContent(node));
   if (!content && typeof node.textContent !== 'string' && !isOutput) content = String(selected.content || '');
   if (!content && typeof node.textContent !== 'string' && path) {
@@ -1946,7 +1946,7 @@ export const canvasCommands = {
       material = { ...referenced.material, assetId: referenced.asset.id };
     }
     if (placement && inferFileResourceType(material) === 'text') {
-      const path = localMediaPath(material);
+      const path = mediaSourcePath(material);
       if (path) {
         const bytes = await desktopApi.file.readArrayBuffer(path);
         if (!bytes) throw new Error(t('canvas.insert.fileUnavailable'));

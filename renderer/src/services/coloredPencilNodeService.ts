@@ -1,5 +1,5 @@
 import { t } from '../i18n/index.ts';
-import { localMediaPath, selectedNodeMedia } from '../utils/nodeMedia.ts';
+import { mediaSourcePath, selectedNodeMedia } from '../utils/nodeMedia.ts';
 import { desktopApi } from '@/services/desktopApi';
 import { addCanvasEdge, type CanvasProjectLike } from '@/store/canvasGraphStore';
 import { semanticOutputFileName } from '@/utils/generatedOutputNaming.ts';
@@ -26,7 +26,7 @@ export function rewireColoredPencilDownstreamEdges(
 }
 
 export function imageSourcePath(project: LooseRecord, node: LooseRecord): string {
-  return localMediaPath(selectedNodeMedia(node, project));
+  return mediaSourcePath(selectedNodeMedia(node, project));
 }
 
 export async function createColoredPencilImageNode(

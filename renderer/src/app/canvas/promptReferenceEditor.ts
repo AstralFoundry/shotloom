@@ -71,6 +71,7 @@ function referencePreview(input: WorkflowIncomingInput): string {
   if (remote) return remote;
   const path = String(input.filePath || input.path || '');
   if (!path) return '';
+  if (/^https?:\/\//i.test(path)) return path;
   try {
     return convertFileSrc(path);
   } catch {

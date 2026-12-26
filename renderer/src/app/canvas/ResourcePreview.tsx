@@ -63,6 +63,7 @@ export function ResourcePreview({
   });
 
   async function openFile() {
+    if (/^https?:\/\//i.test(filePath)) return showToast(filePath);
     const result = await desktopApi.file.openPath?.(filePath);
     showToast(
       result?.ok === false
@@ -71,6 +72,7 @@ export function ResourcePreview({
     );
   }
   async function showFile() {
+    if (/^https?:\/\//i.test(filePath)) return showToast(filePath);
     const result = await desktopApi.file.showItemInFolder?.(filePath);
     showToast(
       result?.ok === false

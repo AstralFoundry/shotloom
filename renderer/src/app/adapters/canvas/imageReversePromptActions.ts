@@ -9,7 +9,7 @@ import { showToast } from '@/store/notificationStore';
 import { store, touchProject } from '@/store/projectStore';
 import { isModelAvailable } from '@/store/settingsStore';
 import { runNode } from '@/store/taskStore';
-import { localMediaPath, selectedNodeMedia } from '@/utils/nodeMedia';
+import { mediaSourcePath, selectedNodeMedia } from '@/utils/nodeMedia';
 import { canvasNodeDimensions, type CanvasSizedNode } from '@/domain/graph/CanvasNodeDimensions';
 
 type AnyNode = Record<string, any>;
@@ -38,7 +38,7 @@ function visionTextModel(): string {
  */
 export function createImageReversePromptNode(nodeId: string): boolean {
   const source = findImageNode(nodeId);
-  const sourcePath = source ? localMediaPath(selectedNodeMedia(source, store.project)) : '';
+  const sourcePath = source ? mediaSourcePath(selectedNodeMedia(source, store.project)) : '';
   if (!source || !sourcePath) {
     showToast(t('imageReverse.error.noImage'));
     return false;

@@ -39,6 +39,7 @@ export type EditorMediaCandidate = {
 
 function localMediaUrl(sourceFile: string, remoteUrl: string) {
   if (!sourceFile) return remoteUrl;
+  if (/^https?:\/\//i.test(sourceFile)) return sourceFile;
   // 浏览器预览没有桌面文件协议，退回原始远程地址或空串。
   try {
     return convertFileSrc(sourceFile);

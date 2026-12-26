@@ -85,7 +85,7 @@ export function GenerationNodePreview({
   onStarter: (prompt: string) => void;
 }) {
   const {
-    activeFilePath,
+    activeSourcePath,
     activeFileName,
     activeKind,
     kind,
@@ -152,9 +152,9 @@ export function GenerationNodePreview({
     }
   }
   async function saveActiveMedia() {
-    if (!activeFilePath) return showToast(t('ui.GenerationNodePreview.text.72a68cc7'));
+    if (!activeSourcePath) return showToast(t('ui.GenerationNodePreview.text.72a68cc7'));
     try {
-      const buffer = await desktopApi.file.readArrayBuffer(activeFilePath);
+      const buffer = await desktopApi.file.readArrayBuffer(activeSourcePath);
       const result = await desktopApi.file.saveArrayBuffer(activeFileName, buffer);
       if (result) showToast(t('ui.GenerationNodePreview.text.4816d758'));
     } catch (cause) {
@@ -346,7 +346,7 @@ export function GenerationNodePreview({
             node={node}
             actions={actions}
             activeKind={activeKind}
-            activeFilePath={activeFilePath}
+            activeFilePath={activeSourcePath}
             previewUrl={previewUrl}
             imageWidth={imageSize.width}
             imageHeight={imageSize.height}

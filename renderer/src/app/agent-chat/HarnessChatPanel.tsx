@@ -1,7 +1,7 @@
 import { getLocale, t } from '@/i18n';
 import { DIRECTOR_AGENT_ID } from '../../agent/agents/definitions';
 import { convertFileSrc } from '@/desktop/core.ts';
-import { selectedNodeMedia, localMediaPath } from '../../utils/nodeMedia';
+import { selectedNodeMedia, mediaSourcePath } from '../../utils/nodeMedia';
 import { inferMediaType } from '../../utils/mediaType';
 import { openMediaViewer } from '../store/overlayStore';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -147,10 +147,10 @@ export function HarnessChatPanel({
             const node = store.project.nodes.find((item: { id: string; title?: string }) => item.id === nodeId);
             const media = selectedNodeMedia(node, store.project);
             const kind = media && inferMediaType(media);
-            const path = localMediaPath(media);
+            const path = mediaSourcePath(media);
             if (media && path && (kind === 'image' || kind === 'video'))
               openMediaViewer({
-                src: convertFileSrc(path),
+                src: /^https?:\/\//i.test(path) ? path : convertFileSrc(path),
                 kind,
                 filePath: path,
                 title: String(media.fileName || media.name || node?.title || t('canvas.media')),

@@ -9,7 +9,8 @@ import { unzipSync, zipSync, type Zippable } from 'fflate';
 import { defineCommand } from '../registry';
 import { localizedError, errorMessage } from '../../core/errors';
 import { appDataDir } from '../../core/paths';
-import { fileResult, uniqueFilePath } from '../../core/files';
+import { resolveMediaSource } from '../../core/remoteMedia';
+import { deleteLocalFileWithinRoots, fileResult, uniqueFilePath } from '../../core/files';
 import {
   cancelMediaTask,
   captureMediaProcess,
@@ -177,13 +178,13 @@ async function probeMedia(source: string, localOnly = false): Promise<MediaProbe
 }
 
 defineCommand('file_probe_media', async (args) => {
-  const source = String(args.source ?? '');
+  const source = await resolveMediaSource(String(args.source ?? ''), appDataDir);
   if (!isFile(source)) throw new Error(localizedError('native.error.eb35c63468', {}, '媒体文件不存在'));
   return probeMedia(source);
 });
 
 defineCommand('file_image_layers', async (args) => {
-  const source = String(args.source || '');
+  const source = await resolveMediaSource(String(args.source || ''), appDataDir);
   if (process.platform !== 'darwin' || !source.startsWith('/') || !isFile(source)) return null;
   const binary = join(app.isPackaged ? process.resourcesPath : join(app.getAppPath(), 'dist'), 'shotloom-image-layers');
   const { stdout } = await promisify(execFile)(binary, [source], {
@@ -199,7 +200,7 @@ defineCommand('file_image_layers', async (args) => {
 });
 
 defineCommand('file_sample_video_frames', async (args) => {
-  const source = String(args.source ?? '');
+  const source = await resolveMediaSource(String(args.source ?? ''), appDataDir);
   if (!isFile(source)) throw new Error(localizedError('native.error.f867756ee1', {}, '视频文件不存在'));
   const { duration, width, height } = await probeMedia(source, true);
   if (!(duration > 0 && width > 0 && height > 0)) {
@@ -267,14 +268,14 @@ async function sourceHasAudio(ffmpeg: string, source: string): Promise<boolean> 
 }
 
 defineCommand('file_has_audio', async (args) => {
-  const source = String(args.source ?? '');
+  const source = await resolveMediaSource(String(args.source ?? ''), appDataDir);
   if (!isFile(source)) throw new Error(localizedError('native.error.f867756ee1', {}, '视频文件不存在'));
   const ffmpeg = await resolveMediaTool('ffmpeg');
   return sourceHasAudio(ffmpeg, source);
 });
 
 defineCommand('file_extract_analysis_audio', async (args) => {
-  const source = String(args.source ?? '');
+  const source = await resolveMediaSource(String(args.source ?? ''), appDataDir);
   if (!isFile(source)) throw new Error(localizedError('native.error.f867756ee1', {}, '视频文件不存在'));
   const ffmpeg = await resolveMediaTool('ffmpeg');
   const result = await captureMediaProcess(ffmpeg, [
@@ -309,7 +310,7 @@ defineCommand('file_extract_analysis_audio', async (args) => {
 });
 
 defineCommand('file_separate_audio', async (args) => {
-  const source = String(args.source ?? '');
+  const source = await resolveMediaSource(String(args.source ?? ''), appDataDir);
   const audioTarget = String(args.audioTarget ?? '');
   const silentVideoTarget = String(args.silentVideoTarget ?? '');
   if (!isFile(source)) throw new Error(localizedError('native.error.f867756ee1', {}, '视频文件不存在'));
@@ -377,7 +378,7 @@ function readFramePosition(value: unknown): FramePosition | null {
 defineCommand('file_capture_video_frame', async (args) => {
   const position = readFramePosition(args.seconds);
   if (!position) throw new Error(localizedError('native.error.3f51b31f6e', {}, '截帧时间无效'));
-  const source = String(args.source ?? '');
+  const source = await resolveMediaSource(String(args.source ?? ''), appDataDir);
   const target = String(args.target ?? '');
   if (!isFile(source)) throw new Error(localizedError('native.error.f867756ee1', {}, '视频文件不存在'));
   try {
@@ -507,10 +508,11 @@ function buildConcatFilter(width: number, height: number, fps: number, clips: Vi
 }
 
 defineCommand('file_concat_videos', async (args) => {
-  const sources = Array.isArray(args.sources) ? args.sources.map((item) => String(item)) : [];
-  if (sources.length < 2) {
+  const requested = Array.isArray(args.sources) ? args.sources.map((item) => String(item)) : [];
+  if (requested.length < 2) {
     throw new Error(localizedError('native.error.f6df00df31', {}, '视频拼接至少需要两个文件'));
   }
+  const sources = await Promise.all(requested.map((item) => resolveMediaSource(item, appDataDir)));
   for (const path of sources) {
     if (!isFile(path)) {
       throw new Error(localizedError('native.error.8b2466fe6b', { path }, `视频文件不存在：${path}`));
@@ -699,7 +701,9 @@ async function readImagePreview(path: string, maxSizeArgument: unknown): Promise
   return bytes.toString('base64');
 }
 
-defineCommand('file_read_image_preview', (args) => readImagePreview(String(args.path ?? ''), args.maxSize));
+defineCommand('file_read_image_preview', async (args) =>
+  readImagePreview(await resolveMediaSource(String(args.path ?? ''), appDataDir), args.maxSize),
+);
 
 interface CropRect {
   x: number;
@@ -741,7 +745,7 @@ function clampCropFraction(value: number): number {
 defineCommand('file_crop_image', async (args) => {
   const crop = readCropRect(args.crop);
   if (!crop) throw new Error(localizedError('native.error.963db3e86a', {}, '裁剪区域无效'));
-  const source = String(args.source ?? '');
+  const source = await resolveMediaSource(String(args.source ?? ''), appDataDir);
   const target = String(args.target ?? '');
   if (!isFile(source)) throw new Error(localizedError('native.error.321c8573e0', {}, '要裁剪的图片不存在'));
   const orientation = await readExifOrientation(source);
@@ -1005,7 +1009,7 @@ function coloredPencilFilter(width: number, height: number, source: Uint8Array):
 }
 
 defineCommand('file_apply_colored_pencil', async (args) => {
-  const source = String(args.source ?? '');
+  const source = await resolveMediaSource(String(args.source ?? ''), appDataDir);
   const target = String(args.target ?? '');
   if (!isFile(source)) {
     throw new Error(localizedError('native.error.47b4239aa3', {}, '彩铅处理的原图文件不存在'));
@@ -1066,8 +1070,9 @@ async function exportResourcePackage(target: string, manifest: unknown, files: u
   let count = 0;
   for (const item of Array.isArray(files) ? files : []) {
     if (!isRecord(item)) continue;
-    const source = String(item.source ?? '');
-    if (!isFile(source)) continue;
+    // 迁到对象存储的素材只有公网地址：导出前先取回真实字节，取不到就按原有规则跳过。
+    const source = await resolveMediaSource(String(item.source ?? ''), appDataDir).catch(() => '');
+    if (!source || !isFile(source)) continue;
     const archiveName = String(item.archiveName ?? '').replace(/\\/g, '/');
     if (!archiveName.startsWith('files/') || archiveName.includes('../')) continue;
     entries[archiveName] = [await readFile(source), { level: 0 }];
@@ -1150,6 +1155,11 @@ async function importResourcePackage(source: string, targetDirectory: string): P
   }
   return parsed;
 }
+
+defineCommand('file_delete_local', async (args) => {
+  const roots = Array.isArray(args.roots) ? args.roots.map((item) => String(item)) : [];
+  return deleteLocalFileWithinRoots(String(args.path ?? ''), roots);
+});
 
 defineCommand('file_export_resource_package', (args) =>
   exportResourcePackage(String(args.target ?? ''), args.manifest, args.files),

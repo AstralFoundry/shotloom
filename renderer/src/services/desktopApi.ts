@@ -7,6 +7,7 @@ import { withBuiltInSkills, withoutBuiltInSkills } from './builtInSkills';
 import { withBuiltInRecipes, withoutBuiltInRecipes } from './builtInRecipes';
 import { defaultGenerationModel } from '@/config/defaultGenerationModels';
 import shotloomDefaults from '@/config/shotloom-defaults.generated.json';
+import { defaultObjectStorageConfig } from '../../../shared/objectStorage.ts';
 
 // 浏览器替身把项目、素材和设置都存成 localStorage 里的 JSON，结构与桌面实现
 // 一样是松散记录；项目树节点按 kind 区分，形状不固定，只按键值记录传递。
@@ -512,6 +513,7 @@ function createBrowserFallback() {
             fitView: { type: 'mouse', button: 'middle', gesture: 'singleClick' },
             autoLayout: { type: 'mouse', button: 'middle', gesture: 'doubleClick' },
           },
+          objectStorage: defaultObjectStorageConfig(),
           layoutAlgorithm: shotloomDefaults.appSettings.layoutAlgorithm,
           updatedAt: new Date().toISOString(),
         },
@@ -544,6 +546,7 @@ function createBrowserFallback() {
           agentPreferredImageModel: current.agentPreferredImageModel || defaultGenerationModel('imageGeneration'),
           agentPreferredVideoModel: current.agentPreferredVideoModel || defaultGenerationModel('videoGeneration'),
           runtimeProtection: current.runtimeProtection || { ...shotloomDefaults.appSettings.runtimeProtection },
+          objectStorage: current.objectStorage || defaultObjectStorageConfig(),
           updatedAt: new Date().toISOString(),
         };
         localStorage.setItem('shotloom-settings', JSON.stringify(next));
@@ -576,6 +579,16 @@ function createBrowserFallback() {
     diagnostics: {
       build: async () => {
         throw new Error(t('browser.unsupported.diagnostics'));
+      },
+    },
+    objectStorage: {
+      deleteLocal: async () => ({ deleted: false }),
+      replaceMediaPath: async () => 0,
+      test: async () => {
+        throw new Error(t('browser.unsupported.objectStorage'));
+      },
+      upload: async () => {
+        throw new Error(t('browser.unsupported.objectStorage'));
       },
     },
     update: {

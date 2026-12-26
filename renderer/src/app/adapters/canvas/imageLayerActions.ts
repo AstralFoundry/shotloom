@@ -6,7 +6,7 @@ import { addCanvasEdge } from '@/store/canvasGraphStore';
 import { recordCanvasHistory } from '@/store/canvasHistoryStore';
 import { addNode, setSelectedNodeIds } from '@/store/nodeStore';
 import { store, touchProject } from '@/store/projectStore';
-import { localMediaPath, selectedNodeMedia } from '@/utils/nodeMedia';
+import { mediaSourcePath, selectedNodeMedia } from '@/utils/nodeMedia';
 
 export type ImageLayer = { id: number; name: string; selected: boolean };
 export type LayerMap = { width: number; height: number; labels: Uint16Array };
@@ -43,7 +43,7 @@ export async function saveImageLayers(
       !source ||
       source.archived ||
       !project.nodes.includes(source) ||
-      localMediaPath(selectedNodeMedia(source, project)) !== path
+      mediaSourcePath(selectedNodeMedia(source, project)) !== path
     ) {
       throw new Error(t('imageEdit.error.source'));
     }

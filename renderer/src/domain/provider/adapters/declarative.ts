@@ -66,6 +66,8 @@ async function collectProtocolResourceValues(
       const direct = pickStr(ref.remoteUrl || ref.url || ref.previewUrl);
       const remotelyUsable = /^(https?:|data:)/i.test(direct);
       if (direct && !preferDataUrl && (remotelyUsable || !ref.filePath)) return direct;
+      // 已迁移到对象存储的素材把公网地址写在路径字段里，直接作为远端值发送。
+      if (!preferDataUrl && /^https?:\/\//i.test(String(ref.filePath || ''))) return String(ref.filePath);
       if (ref.filePath) {
         try {
           const buffer = await desktopApi.file.readArrayBuffer?.(ref.filePath);

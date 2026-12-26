@@ -1,6 +1,6 @@
 import { t } from '@/i18n';
 import { isActiveTaskStatus } from '../../domain/tasks/TaskStatus';
-import { createNodeMediaCatalog, localMediaPath } from '../../utils/nodeMedia.ts';
+import { createNodeMediaCatalog, mediaSourcePath, localMediaPath } from '../../utils/nodeMedia.ts';
 import {
   getGenerationInputModes,
   getModelInfo,
@@ -131,6 +131,7 @@ export function generationNodeState(
     Boolean(uploaded) &&
     uploadedResourceSourceTypes.has(String(node.sourceType || uploaded?.source || ''));
   const activeFilePath = localMediaPath(active);
+  const activeSourcePath = mediaSourcePath(active);
   const activeFileName = String(
     selectedOutput?.fileName || uploaded?.name || node.title || (activeKind === 'video' ? 'video.mp4' : 'image.png'),
   );
@@ -195,6 +196,7 @@ export function generationNodeState(
     active,
     activeKind,
     activeFilePath,
+    activeSourcePath,
     activeFileName,
     previewItem,
     kind,

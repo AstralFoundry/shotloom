@@ -1360,4 +1360,19 @@ export interface MessageParameters {
   "videoPrompt.validation.timelineEnd": Record<"end" | "duration", string | number>;
   "videoPrompt.validation.overBudget": Record<"chars" | "maxChars", string | number>;
   "tool.feedback.canvas.condenseSummary": Record<"count", string | number>;
+  "native.objectStorage.denied": Record<"detail", string | number>;
+  "native.objectStorage.credentials": Record<"detail", string | number>;
+  "native.objectStorage.bucket": Record<"detail", string | number>;
+  "native.objectStorage.region": Record<"detail", string | number>;
+  "native.objectStorage.failed": Record<"detail", string | number>;
+  "native.objectStorage.publicRead": Record<"status", string | number>;
+  "native.objectStorage.publicUnreachable": Record<"detail", string | number>;
+  "native.objectStorage.network": Record<"detail", string | number>;
+  "native.objectStorage.tooLarge": Record<"size", string | number>;
+  "settings.objectStorage.syncPhase.running": Record<"processed" | "total" | "uploaded" | "failed", string | number>;
+  "settings.objectStorage.syncPhase.completed": Record<"uploaded", string | number>;
+  "settings.objectStorage.syncPhase.failed": Record<"failed", string | number>;
+  "settings.objectStorage.syncDone": Record<"count", string | number>;
+  "native.remoteMedia.network": Record<"error", string | number>;
+  "native.remoteMedia.status": Record<"status", string | number>;
 }

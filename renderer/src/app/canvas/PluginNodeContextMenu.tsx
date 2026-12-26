@@ -6,7 +6,7 @@ import { PluginActionDialog } from './PluginActionDialog';
 import { Dropdown } from 'antd';
 import { creativeToolbar } from '../../store/creativePluginStore';
 import { nodeToolbarScope } from '../../utils/canvasNodeToolbar';
-import { localMediaPath, selectedNodeMedia } from '../../utils/nodeMedia';
+import { mediaSourcePath, selectedNodeMedia } from '../../utils/nodeMedia';
 import { CreativeToolbar } from './CreativeToolbar';
 import type { WorkflowNodeActions } from './WorkflowCanvas';
 
@@ -56,7 +56,7 @@ export function PluginNodeContextMenu({
         actions={actions}
         nodeId={nodeId}
         scope={scope ?? ''}
-        path={localMediaPath(selectedNodeMedia(node))}
+        path={mediaSourcePath(selectedNodeMedia(node))}
         showLabels={false}
         menuKey={key}
         onClose={onClose}

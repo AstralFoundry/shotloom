@@ -711,3 +711,60 @@
 .theme-switch .ant-segmented-item-label { min-height: 30px; padding: 0 8px; }
 .theme-switch .theme-switch-icon { display: flex; align-items: center; justify-content: center; height: 30px; }
 .theme-switch .theme-switch-icon svg { width: 18px; height: 18px; flex: 0 0 18px; }
+
+/* 对象存储设置：字段网格与状态操作 */
+.object-storage-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  padding: 14px 2px 6px;
+}
+.object-storage-fields > label {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  color: var(--type-primary);
+  font-size: var(--text-body-12);
+}
+.object-storage-fields .ant-input,
+.object-storage-fields .ant-input-affix-wrapper {
+  min-height: 34px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-body-13);
+}
+.object-storage-note {
+  margin: 4px 2px 0;
+  color: var(--muted);
+  font-size: var(--text-body-12);
+  line-height: var(--text-body-13--line-height);
+}
+.object-storage-alert { margin: 12px 2px 0; }
+.object-storage-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 2px 2px;
+}
+@media (max-width: 760px) {
+  .object-storage-fields { grid-template-columns: 1fr; }
+}
+.object-storage-sync {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 2px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--type-primary);
+  font-size: var(--text-body-12);
+}
+.object-storage-sync small {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

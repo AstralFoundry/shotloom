@@ -1,17 +1,22 @@
 import { textNodeContent } from '../../../utils/textNodeContent.ts';
 import { t } from '@/i18n';
-import { createNodeMediaCatalog, localMediaPath, selectedNodeMedia } from '../../../utils/nodeMedia.ts';
+import {
+  createNodeMediaCatalog,
+  localMediaPath,
+  mediaSourcePath,
+  selectedNodeMedia,
+} from '../../../utils/nodeMedia.ts';
 
 /** Resolve real media identity; names can be duplicated or edited. */
 export function findMaterialCanvasTarget(project: Record<string, any>, material: Record<string, any>) {
   const materialId = String(material.materialId || material.id || '');
-  const path = localMediaPath(material);
+  const path = mediaSourcePath(material);
   const url = String(material.url || material.resourceUrl || '');
   const matches = (media: Record<string, any> | undefined) =>
     Boolean(
       media &&
         ((materialId && (String(media.materialId || '') === materialId || String(media.id || '') === materialId)) ||
-          (path && localMediaPath(media) === path) ||
+          (path && mediaSourcePath(media) === path) ||
           (url && [media.url, media.resourceUrl].includes(url))),
     );
   const catalog = createNodeMediaCatalog(project);
@@ -27,6 +32,7 @@ export function findMaterialCanvasTarget(project: Record<string, any>, material:
 }
 export interface SelectedCanvasMedia {
   path: string;
+  sourcePath: string;
   material: Record<string, any> | null;
   asset: Record<string, any>;
 }
@@ -34,19 +40,21 @@ export interface SelectedCanvasMedia {
 export function selectedNodeLocalMedia(project: Record<string, any>, node: Record<string, any>): SelectedCanvasMedia {
   const selectedOutput = selectedNodeMedia(node, project);
   const path = localMediaPath(selectedOutput);
-  let material = (project.materials || []).find((item: any) => path && localMediaPath(item) === path) || null;
+  const sourcePath = mediaSourcePath(selectedOutput) || path;
+  let material =
+    (project.materials || []).find((item: any) => sourcePath && mediaSourcePath(item) === sourcePath) || null;
   const uploaded = node?.uploadedFile;
-  if (!material && path) {
+  if (!material && sourcePath) {
     material = {
       id: String(selectedOutput?.id || uploaded?.materialId || node?.materialId || ''),
-      path,
-      filePath: path,
+      path: sourcePath,
+      filePath: sourcePath,
       name: String(
         selectedOutput?.fileName ||
           selectedOutput?.title ||
           uploaded?.name ||
           node?.title ||
-          path.split(/[\\/]/).pop() ||
+          sourcePath.split(/[\\/]/).pop() ||
           t('ui.canvasMediaSelection.text.b61b7f74'),
       ),
       size: Number(selectedOutput?.size || uploaded?.size || 0),
@@ -56,7 +64,7 @@ export function selectedNodeLocalMedia(project: Record<string, any>, node: Recor
     };
   }
   const asset = material ? (project.assets || []).find((item: any) => item.materialId === material.id) || {} : {};
-  return { path, material, asset };
+  return { path, sourcePath, material, asset };
 }
 
 /** Lookup the selected result, never a node-wide "saved" flag. */

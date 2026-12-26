@@ -16,6 +16,8 @@ export async function restoreMissingGeneratedFiles(
   await Promise.all(
     candidates.map(async (material: AnyRecord) => {
       const recordedPath = material.path || material.filePath;
+      // 已迁移到对象存储（或任意公网地址）的素材无需也不应再下载回本地。
+      if (/^https?:\/\//i.test(String(recordedPath))) return;
       const exists = await fileApi.pathExists(recordedPath).catch(() => false);
       if (exists) return;
       try {

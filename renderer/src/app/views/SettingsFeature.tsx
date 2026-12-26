@@ -2,7 +2,8 @@ import { changeAppTheme } from '../../services/appTheme';
 import { LOCALE_STORAGE_KEY, normalizeLocale } from '@/i18n';
 import { flushAutoSave, hasOpenProject } from '../../store/projectStore';
 import { t } from '@/i18n';
-import { useEffect, useMemo, useReducer } from 'react';
+import { useEffect, useMemo, useReducer, useSyncExternalStore } from 'react';
+import { getDomainRevision, subscribeDomain } from '../../store/domainReactivity';
 import { getModelInfo } from '../../domain/catalog/ModelCatalog';
 import { findProviderAdapter } from '../../domain/provider/adapters';
 import { resolveProviderIconId } from '../../domain/provider/ProviderBrandIcons.ts';
@@ -22,6 +23,23 @@ import { confirmAction } from '../ui/confirm/confirmService';
 import { exportDiagnosticsBundle, previewDiagnostics } from '../../services/diagnosticsService';
 import { repairUnconfiguredNodeModels } from '../../services/nodeModelRepairService';
 import { type SettingsController, type SettingsData, SettingsPanel } from './SettingsPanel';
+import {
+  objectStorageErrorKey,
+  type ObjectStorageFormValue,
+  type ObjectStorageTestOutcome,
+} from './ObjectStorageSettings';
+import {
+  normalizeObjectStorageConfig,
+  objectStorageConfigErrors,
+  objectStoragePublicConfig,
+} from '../../../../shared/objectStorage';
+import {
+  objectStorageSyncReady,
+  resetObjectStorageSyncFailures,
+  retryObjectStorageSync,
+  startObjectStorageSync,
+} from '../../services/objectStorageSyncService';
+import { objectStorageSyncStore } from '../../store/objectStorageSyncStore';
 
 const message = (cause: unknown) =>
   cause instanceof Error ? cause.message : String(cause || t('ui.SettingsFeature.text.09e424b5'));
@@ -34,6 +52,8 @@ export function SettingsFeature() {
       .then(refresh)
       .catch((cause) => showErrorMessage(message(cause), t('ui.SettingsFeature.text.f29f933e')));
   }, []);
+
+  const domainRevision = useSyncExternalStore(subscribeDomain, getDomainRevision, getDomainRevision);
 
   const data = useMemo<SettingsData>(() => {
     const availableModels = Object.fromEntries(
@@ -65,6 +85,8 @@ export function SettingsFeature() {
         agentPreferredImageModel: settingsStore.agentPreferredImageModel,
         agentPreferredVideoModel: settingsStore.agentPreferredVideoModel,
       },
+      objectStorage: objectStoragePublicConfig(settingsStore.objectStorage),
+      objectStorageSync: { ...objectStorageSyncStore },
       availableModels,
       agentToggles: {
         agentCanRunNodes: settingsStore.agentCanRunNodes,
@@ -76,7 +98,7 @@ export function SettingsFeature() {
         autoLayout: canvasActionShortcutLabel(settingsStore.canvasActionShortcuts.autoLayout),
       },
     };
-  }, [revision]);
+  }, [revision, domainRevision]);
 
   async function run(action: () => void | Promise<void>, success?: string) {
     try {
@@ -116,6 +138,21 @@ export function SettingsFeature() {
       void updateShortcut(action, shortcut);
     };
     window.addEventListener('keydown', listener, true);
+  }
+
+  async function saveObjectStorageConfig(value: ObjectStorageFormValue, options: { startSync?: boolean } = {}) {
+    const current = settingsStore.objectStorage;
+    const next = normalizeObjectStorageConfig({
+      ...value,
+      secretAccessKey: value.secretAccessKey.trim() || current.secretAccessKey,
+      region: value.region.trim() || 'auto',
+    });
+    const errors = objectStorageConfigErrors(next);
+    if (errors.length) throw new Error(t(objectStorageErrorKey(errors[0]!)));
+    await saveAppSettings({ objectStorage: next });
+    resetObjectStorageSyncFailures();
+    refresh();
+    if (options.startSync !== false && objectStorageSyncReady()) void startObjectStorageSync();
   }
 
   const controller: SettingsController = {
@@ -192,6 +229,31 @@ export function SettingsFeature() {
         } else {
           showErrorMessage(t('settings.diagnostics.failed'), t('settings.diagnostics.failedTitle'));
         }
+      }),
+    saveObjectStorage: (value: ObjectStorageFormValue) =>
+      run(async () => {
+        await saveObjectStorageConfig(value);
+        showToast(t('settings.objectStorage.saved'), 'success');
+      }),
+    testObjectStorage: async (value: ObjectStorageFormValue): Promise<ObjectStorageTestOutcome> => {
+      try {
+        // 测试通过前不开始迁移，避免连不通的配置触发一轮必然失败的同步。
+        await saveObjectStorageConfig(value, { startSync: false });
+      } catch (cause) {
+        return { ok: false, message: message(cause) };
+      }
+      try {
+        await desktopApi.objectStorage.test();
+      } catch (cause) {
+        return { ok: false, message: message(cause) };
+      }
+      refresh();
+      if (objectStorageSyncReady()) void startObjectStorageSync();
+      return { ok: true, message: t('settings.objectStorage.testPassedDetail') };
+    },
+    retryObjectStorageSync: () =>
+      run(async () => {
+        await retryObjectStorageSync();
       }),
     setAgentModel: (key, value) =>
       run(async () => {

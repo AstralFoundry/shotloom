@@ -6,6 +6,7 @@ import { join, relative, isAbsolute } from 'node:path';
 import { defineCommand } from '../registry';
 import { localizedError } from '../../core/errors';
 import { appDataDir } from '../../core/paths';
+import { resolveMediaSource } from '../../core/remoteMedia';
 import {
   copyFileResult,
   fileChecksum,
@@ -86,17 +87,23 @@ defineCommand('file_open_path', async (args) => {
   return { ok: true, path: target };
 });
 
-defineCommand('file_read_array_buffer', (args) => readArrayBufferBase64(String(args.path ?? '')));
+defineCommand('file_read_array_buffer', async (args) =>
+  readArrayBufferBase64(await resolveMediaSource(String(args.path ?? ''), appDataDir)),
+);
 
 defineCommand('file_write', (args) =>
   writeBase64(String(args.path ?? ''), String(args.data ?? ''), Boolean(args.append)),
 );
 
-defineCommand('file_copy', (args) => copyFileResult(String(args.source ?? ''), String(args.target ?? '')));
+defineCommand('file_copy', async (args) =>
+  copyFileResult(await resolveMediaSource(String(args.source ?? ''), appDataDir), String(args.target ?? '')),
+);
 
 defineCommand('file_path_exists', async (args) => exists(String(args.path ?? '')));
 
-defineCommand('file_checksum', (args) => fileChecksum(String(args.path ?? '')));
+defineCommand('file_checksum', async (args) =>
+  fileChecksum(await resolveMediaSource(String(args.path ?? ''), appDataDir)),
+);
 
 defineCommand('file_resolve_unique_path', (args) =>
   uniqueFilePath(String(args.directory ?? ''), String(args.name ?? '')),

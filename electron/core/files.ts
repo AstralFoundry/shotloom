@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, statSync } from 'node:fs';
-import { copyFile, mkdir, readFile, readdir, writeFile, stat } from 'node:fs/promises';
-import { basename, dirname, extname, join } from 'node:path';
+import { copyFile, mkdir, readFile, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises';
+import { basename, dirname, extname, join, sep } from 'node:path';
 import { localizedError } from './errors';
 import { backupDatabase } from './db';
 
@@ -160,4 +160,39 @@ export async function fileChecksum(
     stream.on('end', resolve);
   });
   return { checksum: digest.digest('hex'), checksumAlgorithm: 'sha256', size };
+}
+
+/**
+ * 删除调用方明确指定的素材根目录内的单个文件（对象存储迁移后清理本地副本）。
+ * 只接受真实存在且解析符号链接后仍位于某个根目录之下的普通文件，其余一律不删。
+ */
+export async function deleteLocalFileWithinRoots(
+  requested: string,
+  roots: string[],
+): Promise<{ deleted: boolean; path?: string }> {
+  if (!requested) return { deleted: false };
+  let target: string;
+  try {
+    target = await realpath(requested);
+  } catch {
+    return { deleted: false };
+  }
+  let allowed = false;
+  for (const root of roots) {
+    if (!root) continue;
+    try {
+      const resolvedRoot = await realpath(root);
+      if (target.startsWith(resolvedRoot + sep) || target.startsWith(resolvedRoot + '/')) {
+        allowed = true;
+        break;
+      }
+    } catch {
+      /* 不存在的根目录跳过 */
+    }
+  }
+  if (!allowed) return { deleted: false };
+  const info = await stat(target).catch(() => null);
+  if (!info?.isFile()) return { deleted: false };
+  await rm(target, { force: true });
+  return { deleted: true, path: target };
 }

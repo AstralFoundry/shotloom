@@ -29,7 +29,7 @@ import { store, touchProject, saveProject, exportProjectPackage } from '../store
 import { getAgentCanvasSnapshot } from './agent/agentCanvasExecutor';
 import { activeProductionPlanSummary } from '../store/productionPlanStore';
 import { canvasArtifactType } from './agentTypes';
-import { createNodeMediaCatalog, selectedNodeMedia, localMediaPath } from '../utils/nodeMedia';
+import { createNodeMediaCatalog, selectedNodeMedia, mediaSourcePath } from '../utils/nodeMedia';
 import { inferMediaType } from '../utils/mediaType';
 import { prepareVideoEditor, WORKSPACE_VIDEO_EDITOR_ID } from './videoEditorSession';
 import { boundHarnessNodeId } from './harnessSessionStore';
@@ -346,7 +346,7 @@ export async function readHarnessCanvasReference(sessionId: string, nodeId?: str
     if (result.success !== true) throw new Error(String(result.error || t('agent.reference.frameFailed')));
     images = result.__toolAttachments;
     const media = selectedNodeMedia(node, store.project) || node;
-    const source = localMediaPath(media);
+    const source = mediaSourcePath(media);
     if (source) {
       try {
         const probe = await desktopApi.file.probeMedia(source);

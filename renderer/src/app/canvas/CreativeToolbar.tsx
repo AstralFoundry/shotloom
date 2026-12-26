@@ -8,7 +8,7 @@ import { subscribeDomain, getDomainRevision } from '../../store/domainReactivity
 import { store } from '../../store/projectStore';
 import { desktopApi } from '../../services/desktopApi';
 import { createCreativeHostSession } from '../../services/creativePluginHost';
-import { localMediaPath, selectedNodeMedia } from '../../utils/nodeMedia';
+import { mediaSourcePath as localMediaPath, selectedNodeMedia } from '../../utils/nodeMedia';
 import { useWorkbenchSurfaceRoot } from '../layout/workbenchSurface';
 import { IconSymbol } from '../components/IconSymbol';
 import type { WorkflowNodeActions } from './WorkflowCanvas';

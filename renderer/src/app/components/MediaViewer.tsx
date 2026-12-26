@@ -244,6 +244,10 @@ export function MediaViewer() {
     event.currentTarget.releasePointerCapture(event.pointerId);
   }
   async function showFile() {
+    if (/^https?:\/\//i.test(media.filePath)) {
+      showToast(media.filePath);
+      return;
+    }
     try {
       const result = await desktopApi.file.showItemInFolder?.(media.filePath);
       showToast(

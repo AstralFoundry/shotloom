@@ -2,7 +2,7 @@ import { CANVAS_ARTIFACT_TYPES } from '@/services/agentTypes';
 import { formatToolCount } from '@/utils/format';
 import { t } from '@/i18n/index';
 import { inferMediaType } from '../../utils/mediaType.ts';
-import { selectedNodeMedia, localMediaPath } from '../../utils/nodeMedia.ts';
+import { selectedNodeMedia, mediaSourcePath } from '../../utils/nodeMedia.ts';
 import {
   executeAgentActions,
   getAgentCanvasSnapshot,
@@ -266,7 +266,7 @@ export function registerCanvasTools(): void {
           | undefined;
         if (!node || node.archived) return { success: false, error: t('tool.feedback.canvas.missingVideoNode') };
         const candidate = selectedNodeMedia(node, projectStore.project) || node;
-        source = localMediaPath(candidate);
+        source = mediaSourcePath(candidate);
         if (!source) return { success: false, error: t('tool.feedback.canvas.noVideoFile') };
         if (inferMediaType(candidate) !== 'video') return { success: false, error: t('tool.feedback.canvas.notVideo') };
         displayName = String(node.title || node.fileName || nodeId);
@@ -395,7 +395,7 @@ export function registerCanvasTools(): void {
           continue;
         }
         const candidate = selectedNodeMedia(node, projectStore.project) || node;
-        const source = localMediaPath(candidate);
+        const source = mediaSourcePath(candidate);
         if (!source) {
           images.push({ nodeId, error: t('tool.feedback.canvas.noImageFile') });
           continue;

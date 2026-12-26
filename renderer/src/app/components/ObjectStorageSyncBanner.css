@@ -1,0 +1,42 @@
+.object-storage-banner {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 940;
+  width: min(340px, calc(100vw - 40px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-lift);
+  color: var(--type-primary);
+}
+.object-storage-banner-text {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.object-storage-banner-text strong {
+  font-size: var(--text-body-12);
+  font-weight: 500;
+  line-height: var(--text-body-13--line-height);
+}
+.object-storage-banner-text small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-body-12);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.object-storage-banner-text .ant-progress {
+  margin: 0;
+}
+.object-storage-banner-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

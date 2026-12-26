@@ -10,9 +10,18 @@ import { t } from '../i18n/index.ts';
  */
 
 import { getModelCredentialStatus } from '@/store/settingsStore';
+import { settingsStore } from '@/store/settingsStore';
 import { getProviderAdapter } from '@/domain/provider/adapters';
+import { desktopApi } from './desktopApi';
+import { objectStorageKeyPrefix } from '../../../shared/objectStorage.ts';
 import type { ModelRuntimeContract } from '@/domain/catalog/ModelCatalog';
-import type { CompileContext, ProviderTask, ProviderTaskState } from '@/domain/provider/ProviderAdapter';
+import type {
+  CompileContext,
+  ModelInputs,
+  ProviderTask,
+  ProviderTaskState,
+  ResourceRef,
+} from '@/domain/provider/ProviderAdapter';
 
 // 请求载荷是画布与任务记录里持久化的松散 JSON：字段是否出现取决于节点类型与厂商。
 type AnyRecord = Record<string, any>;
@@ -23,6 +32,41 @@ function requireModelContract(payload: AnyRecord = {}): ModelRuntimeContract {
     throw new Error(t('errors.980e7976d6', { value0: payload.model || t('errors.8b2303608f') }));
   }
   return contract as ModelRuntimeContract;
+}
+
+/**
+ * 启用对象存储时，先把本地参考素材上传到用户配置的 S3 桶并改用公网地址；
+ * 要求内嵌 data URL 的模型（google-inline / inline-data）、已有公网地址的引用与
+ * 模块插件（自行上传）保持原样。上传失败直接抛错，不退回体积巨大的内嵌数据。
+ */
+async function withObjectStorageInputs(
+  contract: ModelRuntimeContract,
+  modelInputs: ModelInputs | undefined,
+): Promise<ModelInputs | undefined> {
+  if (!modelInputs || settingsStore.objectStorage.enabled !== true) return modelInputs;
+  if (contract.pluginRef && resolvePluginProvider(contract.pluginRef)?.engine === 'module') return modelInputs;
+  const upload = async (ref: ResourceRef, inline: boolean): Promise<ResourceRef> => {
+    if (inline || !ref?.filePath) return ref;
+    // 已迁移到公网地址（本地路径已被替换）或已上传过的对象直接复用。
+    if (/^https?:\/\//i.test(ref.filePath)) return ref;
+    const existing = String(ref.remoteUrl || ref.url || '');
+    if (existing.includes(`/${objectStorageKeyPrefix()}/`)) return ref;
+    const result = await desktopApi.objectStorage.upload({
+      filePath: ref.filePath,
+      ...(ref.fileName ? { fileName: ref.fileName } : {}),
+      ...(ref.mimeType ? { mimeType: ref.mimeType } : {}),
+    });
+    if (!result?.url) throw new Error(t('errors.objectStorageUploadMissing'));
+    return { ...ref, remoteUrl: result.url, url: result.url };
+  };
+  const imageInline = contract.requestFields?.imageContentFormat === 'google-inline';
+  const audioInline = contract.requestFields?.audioContentFormat === 'inline-data';
+  const [images, videos, audios] = await Promise.all([
+    Promise.all((modelInputs.images || []).map((ref: ResourceRef) => upload(ref, imageInline))),
+    Promise.all((modelInputs.videos || []).map((ref: ResourceRef) => upload(ref, false))),
+    Promise.all((modelInputs.audios || []).map((ref: ResourceRef) => upload(ref, audioInline))),
+  ]);
+  return { ...modelInputs, images, videos, audios };
 }
 
 /**
@@ -54,6 +98,7 @@ export async function submitRemoteGenerationTask({
     throw new Error(t('errors.1c827b494a', { value0: credentialStatus.message }));
   }
   const adapter = getProviderAdapter(contract.provider, contract.pluginRef);
+  const modelInputs = await withObjectStorageInputs(contract, payload.modelInputs);
 
   const context = {
     submissionId: String(task.id || crypto.randomUUID()),
@@ -61,7 +106,7 @@ export async function submitRemoteGenerationTask({
     model: payload.model,
     prompt: payload.prompt || payload.content || '',
     modelContract: contract,
-    modelInputs: payload.modelInputs,
+    ...(modelInputs ? { modelInputs } : {}),
     params: payload,
     signal,
     timeoutMs: task.timeoutMs,

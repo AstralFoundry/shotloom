@@ -16,6 +16,11 @@ import { getModelIdsByType } from '@/domain/catalog/ModelCatalog';
 import { normalizeProviderConfigs } from '@/domain/provider/ProviderConfig';
 import type { ProviderConfigs } from '@/domain/provider/ProviderConfig';
 import {
+  defaultObjectStorageConfig,
+  normalizeObjectStorageConfig,
+  type ObjectStorageConfig,
+} from '../../../shared/objectStorage.ts';
+import {
   getConfiguredAgentModelCatalog,
   getConfiguredModelIdsByType,
   getModelCredentialStatus as resolveModelCredentialStatus,
@@ -66,6 +71,7 @@ export const settingsStore = reactive({
   agentPreferredTextModel: defaultGenerationModel('textGeneration'),
   agentPreferredImageModel: defaultGenerationModel('imageGeneration'),
   agentPreferredVideoModel: defaultGenerationModel('videoGeneration'),
+  objectStorage: defaultObjectStorageConfig() as ObjectStorageConfig,
   canvasActionShortcuts: normalizeCanvasActionShortcuts(),
   canvasToolbarCustomization: defaultCanvasToolbarCustomization(),
   canvasAppearance: normalizeCanvasAppearance(),
@@ -143,6 +149,7 @@ function toPlainSettings(patch: AnyRecord = {}) {
     agentPreferredTextModel: rawStore.agentPreferredTextModel,
     agentPreferredImageModel: rawStore.agentPreferredImageModel,
     agentPreferredVideoModel: rawStore.agentPreferredVideoModel,
+    objectStorage: normalizeObjectStorageConfig(rawStore.objectStorage),
     canvasActionShortcuts: normalizeCanvasActionShortcuts(rawStore.canvasActionShortcuts),
     canvasToolbarCustomization: normalizeCanvasToolbarCustomization(rawStore.canvasToolbarCustomization),
     canvasAppearance: normalizeCanvasAppearance(rawStore.canvasAppearance),
@@ -189,6 +196,7 @@ function applySettings(settings: AnyRecord) {
   settingsStore.agentPreferredTextModel = normalizePreferredTextModel(settings.agentPreferredTextModel);
   settingsStore.agentPreferredImageModel = normalizePreferredImageModel(settings.agentPreferredImageModel);
   settingsStore.agentPreferredVideoModel = normalizePreferredVideoModel(settings.agentPreferredVideoModel);
+  settingsStore.objectStorage = normalizeObjectStorageConfig(settings.objectStorage);
   settingsStore.canvasActionShortcuts = normalizeCanvasActionShortcuts(settings.canvasActionShortcuts);
   settingsStore.canvasToolbarCustomization = normalizeCanvasToolbarCustomization(settings.canvasToolbarCustomization);
   settingsStore.canvasAppearance = normalizeCanvasAppearance(settings.canvasAppearance);

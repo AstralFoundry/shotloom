@@ -59,6 +59,7 @@ import { taskController, taskViewData } from './adapters/taskAdapter';
 import { updateDialogController, updateDialogData } from './adapters/updateAdapter';
 import { MediaViewer } from './components/MediaViewer';
 import { ToastHost } from './components/ToastHost';
+import { ObjectStorageSyncBanner } from './components/ObjectStorageSyncBanner';
 import { ProjectSearch } from './components/ProjectSearch';
 import { UpdateDialog } from './components/UpdateDialog';
 import { CanvasStartup } from './canvas/CanvasStartup';
@@ -147,6 +148,10 @@ export function ReactWorkbench() {
         initializeResourceLibraries(),
       ]);
       await loadBoundWindowProject();
+      // 已启用对象存储时，即使当前没有打开工程也要迁移全局素材库里的本地资源。
+      void import('../services/objectStorageSyncService.ts')
+        .then((module) => module.scheduleObjectStorageSync(500))
+        .catch(() => undefined);
       if (cancelled) return;
       if (desktopApi.platform !== 'browser') {
         const recovery = await invoke<any>('recovery_status').catch(() => null);
@@ -445,6 +450,7 @@ export function ReactWorkbench() {
       )}
       {update.open && <UpdateDialog data={update} controller={updateDialogController} />}
       <MediaViewer />
+      <ObjectStorageSyncBanner onOpenSettings={() => setSettingsOpen(true)} />
       <ToastHost />
       <ConfirmHost />
     </AgentPetWorkspace>

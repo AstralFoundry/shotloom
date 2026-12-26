@@ -222,6 +222,35 @@ export function useOpenReelBridge({
     };
   }, [nodeId, projectDir]);
 
+  // 素材迁到对象存储后，工程记录里的 sourceFile 已换成公网地址；编辑器内存摘要可能还留着
+  // 旧本地路径，落盘前用当前工程的真实来源覆盖，避免把已删除的本地路径写回工程。
+  const summaryWithLiveSources = useCallback(
+    (summary: VideoEditorProject): VideoEditorProject => {
+      const liveNode = canvasNode
+        ? store.project.nodes.find((item: any) => item.id === nodeId)
+        : workspaceVideoEditorNode();
+      const liveAssets = new Map<string, VideoEditorAsset>(
+        (((liveNode?.videoEditProject as Record<string, any> | null)?.assets || []) as VideoEditorAsset[]).map(
+          (asset) => [String(asset.id), asset],
+        ),
+      );
+      if (!liveAssets.size) return summary;
+      let changed = false;
+      const assets = summary.assets.map((asset) => {
+        const live = liveAssets.get(String(asset.id));
+        if (!live) return asset;
+        const liveSourceFile = String(live.sourceFile || '');
+        const sourceFile = /^https?:\/\//i.test(liveSourceFile) ? liveSourceFile : asset.sourceFile;
+        const sourceUrl = /^https?:\/\//i.test(String(live.sourceUrl || '')) ? live.sourceUrl : asset.sourceUrl;
+        if (sourceFile === asset.sourceFile && sourceUrl === asset.sourceUrl) return asset;
+        changed = true;
+        return { ...asset, ...(sourceFile === undefined ? {} : { sourceFile }), sourceUrl };
+      });
+      return changed ? { ...summary, assets } : summary;
+    },
+    [canvasNode, nodeId],
+  );
+
   const persistNow = useCallback(
     (summary: VideoEditorProject = summaryRef.current) => {
       if (persistTimerRef.current) {
@@ -229,12 +258,12 @@ export function useOpenReelBridge({
         persistTimerRef.current = null;
       }
       try {
-        controller.persist({ ...summary });
+        controller.persist({ ...summaryWithLiveSources(summary) });
       } catch (cause) {
         showToast(cause instanceof Error ? cause.message : t('ui.useOpenReelBridge.text.b42f057a'));
       }
     },
-    [controller, nodeId],
+    [controller, summaryWithLiveSources],
   );
 
   const schedulePersist = useCallback(
@@ -243,13 +272,13 @@ export function useOpenReelBridge({
       persistTimerRef.current = window.setTimeout(() => {
         persistTimerRef.current = null;
         try {
-          controller.persist({ ...summary });
+          controller.persist({ ...summaryWithLiveSources(summary) });
         } catch (cause) {
           showToast(cause instanceof Error ? cause.message : t('ui.useOpenReelBridge.text.b42f057a'));
         }
       }, 250);
     },
-    [controller, nodeId],
+    [controller, summaryWithLiveSources],
   );
 
   const applyState = useCallback(

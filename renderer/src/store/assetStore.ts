@@ -274,6 +274,8 @@ export async function copyFileIntoProjectAssets(file: AnyRecord = {}): Promise<A
   }
   const sourcePath = source.path || source.filePath || '';
   if (!sourcePath) return file;
+  // 已在对象存储的远端素材不再复制回项目本地目录。
+  if (/^https?:\/\//i.test(sourcePath)) return source;
   if (isProjectAssetPath(sourcePath)) return source;
   try {
     if (!root) throw new Error(t('errors.c2fc00e90d'));
@@ -302,6 +304,7 @@ export async function copyFileIntoProjectAssets(file: AnyRecord = {}): Promise<A
 }
 
 export async function ensureMaterialStoredInProjectAssets(material: AnyRecord = {}): Promise<AnyRecord> {
+  if (/^https?:\/\//i.test(String(material.path || material.filePath || ''))) return material;
   const archived = await copyFileIntoProjectAssets(material);
   const nextPath = archived.path || archived.filePath || '';
   if (!nextPath || !isProjectAssetPath(nextPath)) {

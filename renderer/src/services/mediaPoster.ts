@@ -25,6 +25,7 @@ export interface MediaPosterSource {
  */
 export function mediaSourceUrl(source: MediaPosterSource): string {
   const local = String(source?.sourceFile || '');
+  if (/^https?:\/\//i.test(local)) return local;
   if (local) {
     try {
       return convertFileSrc(local);

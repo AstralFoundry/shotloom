@@ -25,6 +25,7 @@ import { arrangeCanvasSection } from '@/domain/graph/CanvasSections';
 import { extractGeneratedFiles, extractGeneratedText } from '@/utils/generatedOutputParsing.ts';
 import { extensionForGeneratedFile, semanticOutputFileName } from '@/utils/generatedOutputNaming.ts';
 import { restoreMissingGeneratedFiles as restoreMissingFiles } from '@/services/generatedFileRestoration.ts';
+import { scheduleObjectStorageSync } from '@/services/objectStorageSyncService';
 
 export { extractGeneratedFiles, extractGeneratedText } from '@/utils/generatedOutputParsing.ts';
 
@@ -272,6 +273,7 @@ export async function archiveGeneratedOutput({
     node.selectedOutputNodeId = `material:${material.id}`;
     node.selectedOutputTaskId = task.id;
   }
+  if (pendingMaterials.length) scheduleObjectStorageSync(400);
 
   if (section && resultNodes.length)
     arrangeCanvasSection(

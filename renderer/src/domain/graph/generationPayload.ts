@@ -933,7 +933,7 @@ export function generationUpstreamReadiness(
         issues.push(t('ui.generationPayload.text.e4637eec', { value0: String(input.title) }));
       if (
         capability.imageValueFormat === 'http-url' &&
-        !String(selectedImage.remoteUrl || selectedImage.url || '').startsWith('http')
+        !/^https?:\/\//i.test(String(selectedImage.remoteUrl || selectedImage.url || selectedImage.filePath || ''))
       ) {
         issues.push(t('ui.generationPayload.text.e6c8d8bf', { value0: String(input.title) }));
       }

@@ -4,7 +4,7 @@ import { t } from '@/i18n';
 import { canvasNodeDimensions } from '../../domain/graph/CanvasNodeDimensions';
 import { nodeTypes } from '../constants/navigation';
 import { useMediaPreviewCache } from '../canvas/useMediaPreviewCache';
-import { createNodeMediaCatalog, localMediaPath } from '../../utils/nodeMedia';
+import { createNodeMediaCatalog, mediaSourcePath } from '../../utils/nodeMedia';
 import '@xyflow/react/dist/style.css';
 
 type SnapshotNode = Node<{ title: string; text: string; imagePath: string; imageUrl: string; kind: string }>;
@@ -55,7 +55,7 @@ export function snapshotCanvasGraph(payload: Record<string, unknown>) {
         title: String(node.title || node.name || type),
         kind: nodeTypes.find((item) => item.id === type)?.label || type,
         text: String(node.textContent || media.content || node.prompt || '').slice(0, 1000),
-        imagePath: image ? localMediaPath(media) : '',
+        imagePath: image ? mediaSourcePath(media) : '',
         imageUrl: image ? String(media.previewUrl || media.url || media.content || '') : '',
       },
     };

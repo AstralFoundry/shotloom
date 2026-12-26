@@ -5,7 +5,7 @@ import { getLocale, t } from '@/i18n';
 import { desktopApi } from '../../services/desktopApi';
 import { formatSize } from '../../utils/format';
 import { mediaExtension } from '../../utils/mediaType';
-import { createNodeMediaCatalog, localMediaPath } from '../../utils/nodeMedia';
+import { createNodeMediaCatalog, mediaSourcePath } from '../../utils/nodeMedia';
 import { markdownToRichHtml } from '../../utils/richTextMarkdown';
 import { textNodeContent } from '../../utils/textNodeContent';
 import { IconSymbol } from '../components/IconSymbol';
@@ -44,7 +44,7 @@ interface CanvasAsset {
 }
 
 function readVersion(media: Record<string, unknown>, id: string, label: string, text?: string): AssetVersion {
-  const path = localMediaPath(media);
+  const path = mediaSourcePath(media);
   return {
     id,
     label,

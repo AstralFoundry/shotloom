@@ -18,7 +18,7 @@ import { showToast } from '@/store/notificationStore';
 import { store, touchProject } from '@/store/projectStore';
 import { isModelAvailable, saveAppSettings, settingsStore } from '@/store/settingsStore';
 import { normalizeCustomImageStyle } from '@/utils/imageStylePresets';
-import { createNodeMediaCatalog, localMediaPath, selectedNodeMedia } from '@/utils/nodeMedia';
+import { createNodeMediaCatalog, localMediaPath, mediaSourcePath, selectedNodeMedia } from '@/utils/nodeMedia';
 import { videoContactSheet, type VideoFramePreview } from '@/utils/videoContactSheet';
 import { captureVideoFrame } from './canvasMediaActions';
 
@@ -62,7 +62,7 @@ export function videoReviewSource(nodeId: string) {
     edges.find((edge) => edge.target === evidence.source && edge.data?.derivation === 'video-reverse-prompt');
   const source =
     origin && nodes.find((node) => node.id === origin.source && node.type === 'videoGeneration' && !node.archived);
-  const path = localMediaPath(selectedNodeMedia(source, project));
+  const path = mediaSourcePath(selectedNodeMedia(source, project));
   return source && path ? { id: source.id, title: source.title || '', path, verified: false } : null;
 }
 
@@ -79,7 +79,7 @@ export async function captureVideoReviewFrame(nodeId: string, seconds: number | 
 export async function createVideoReversePromptNode(nodeId: string): Promise<void> {
   const { project, projectDir } = store;
   const source = project.nodes.find((node) => node.id === nodeId && node.type === 'videoGeneration' && !node.archived);
-  const path = localMediaPath(selectedNodeMedia(source, project));
+  const path = mediaSourcePath(selectedNodeMedia(source, project));
   if (!source || !path) return showToast(t('videoReverse.noVideo'));
   if (!projectDir) return showToast(t('videoReverse.noProject'));
 
@@ -98,7 +98,7 @@ export async function createVideoReversePromptNode(nodeId: string): Promise<void
     store.projectDir === projectDir &&
     project.nodes.includes(source) &&
     !source.archived &&
-    localMediaPath(selectedNodeMedia(source, project)) === path;
+    mediaSourcePath(selectedNodeMedia(source, project)) === path;
 
   const temporaryPaths: string[] = [];
   try {

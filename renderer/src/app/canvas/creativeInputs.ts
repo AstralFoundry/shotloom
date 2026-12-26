@@ -1,7 +1,7 @@
 import { desktopApi } from '../../services/desktopApi';
 import { store } from '../../store/projectStore';
 import { nodeToolbarScope } from '../../utils/canvasNodeToolbar';
-import { localMediaPath, selectedNodeMedia } from '../../utils/nodeMedia';
+import { mediaSourcePath as localMediaPath, selectedNodeMedia } from '../../utils/nodeMedia';
 import type { WorkflowNodeData } from './WorkflowCanvas';
 
 export function creativeSelection(project: typeof store.project, nodeId: string) {

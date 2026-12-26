@@ -17,7 +17,7 @@ import {
 } from '@/services/storyboardScriptService';
 import { getDomainRevision, subscribeDomain } from '@/store/domainReactivity';
 import { store } from '@/store/projectStore';
-import { selectedNodeMedia } from '@/utils/nodeMedia';
+import { mediaSourcePath, selectedNodeMedia } from '@/utils/nodeMedia';
 import { IconSymbol } from '../components/IconSymbol';
 import { NodeThumb } from './NodeThumb';
 import { useMediaPreviewCache } from './useMediaPreviewCache';
@@ -50,7 +50,7 @@ export function StoryboardAssetPreview({ node, onClose }: { node: AssetNode; onC
   const media = selectedNodeMedia(node, store.project);
   const type = storyboardAssetMedia(node);
   const { url, retryBuffered } = useMediaPreviewCache({
-    path: String(media?.filePath || media?.path || ''),
+    path: mediaSourcePath(media),
     kind: type || '',
     mimeType: String(media?.mimeType || ''),
     fallbackUrl: String(media?.url || media?.previewUrl || ''),

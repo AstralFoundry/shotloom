@@ -13,7 +13,7 @@ import type { ProviderTask } from '@/domain/provider/ProviderAdapter';
 import type { ResourceRef } from '@/domain/provider/ProviderAdapter';
 import { getModelCredentialStatus, settingsStore } from '@/store/settingsStore';
 import { store } from '@/store/projectStore';
-import { localMediaPath, selectedNodeMedia } from '@/utils/nodeMedia';
+import { mediaSourcePath, selectedNodeMedia } from '@/utils/nodeMedia';
 import { extractGeneratedFiles, extractGeneratedText } from '@/utils/generatedOutputParsing';
 import { t } from '../i18n/index.ts';
 import { desktopApi } from './desktopApi';
@@ -117,7 +117,7 @@ function imageSource(nodeId: string) {
       node.type
     ] || String(media.resourceType || media.type || '');
   if (type !== 'image') throw new Error('层拆分需要一个图片节点');
-  const filePath = localMediaPath(media);
+  const filePath = mediaSourcePath(media);
   const url = String(media.url || media.remoteUrl || media.previewUrl || '');
   if (!filePath && !url) throw new Error('Selected node has no image source');
   const reference: ResourceRef = {

@@ -63,3 +63,9 @@ export function localMediaPath(media: MediaRecord | null | undefined): string {
   const path = String(media?.filePath || media?.path || '');
   return /^(?:https?:|blob:|data:)/i.test(path) ? '' : path;
 }
+
+/** 可用于读取/转码的素材地址：本地路径或对象存储公网 http(s) 地址；data:/blob: 不算。 */
+export function mediaSourcePath(media: MediaRecord | null | undefined): string {
+  const path = String(media?.filePath || media?.path || media?.remoteUrl || media?.url || '');
+  return path && !/^(?:blob:|data:)/i.test(path) ? path : '';
+}

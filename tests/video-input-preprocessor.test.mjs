@@ -8,7 +8,9 @@ const taskService = readSource('renderer/src/services/modelTaskService.ts');
 test('视频任务直接提交用户连接或上传的原始图片输入', () => {
   assert.doesNotMatch(taskService, /preprocessVideoModelInputs|videoInputPreprocessing/);
   assert.doesNotMatch(taskService, /applyColoredPencil|colored.?pencil|彩铅/i);
-  assert.match(taskService, /modelInputs: payload\.modelInputs/);
+  // 原始模型输入只经过对象存储上传替换公网地址，不交给任何视频预处理。
+  assert.match(taskService, /withObjectStorageInputs\(contract, payload\.modelInputs\)/);
+  assert.match(taskService, /modelInputs,/);
   assert.ok(
     taskService.indexOf('const contract = requireModelContract(payload)') <
       taskService.indexOf('adapter.compileRequest(context)'),

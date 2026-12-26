@@ -94,7 +94,11 @@ type CommandChannel =
   | 'harness:archive-sessions'
   | 'file:path-exists'
   | 'file:checksum'
-  | 'file:resolve-unique-path';
+  | 'file:resolve-unique-path'
+  | 'objectStorage:test'
+  | 'objectStorage:upload'
+  | 'file:delete-local'
+  | 'project:replace-media-path';
 
 /**
  * 原生返回值里本文件需要按结构读取的字段。IPC 返回的是未知 JSON，这里只声明
@@ -444,6 +448,17 @@ const command = (channel: CommandChannel, ...args: unknown[]): Promise<unknown> 
       return invoke('file_checksum', { path: args[0] });
     case 'file:resolve-unique-path':
       return invoke('file_resolve_unique_path', { directory: args[0], name: args[1] });
+    case 'objectStorage:test':
+      return invoke('object_storage_test');
+    case 'objectStorage:upload':
+      return invoke('object_storage_upload', args[0] as Record<string, unknown>);
+    case 'file:delete-local':
+      return invoke('file_delete_local', {
+        path: args[0],
+        roots: Array.isArray(args[1]) ? args[1] : [],
+      });
+    case 'project:replace-media-path':
+      return invoke('project_replace_media_path', { directory: args[0], oldPath: args[1], newUrl: args[2] });
     default:
       return Promise.reject(new Error(t('ui.electronApi.text.0de5a0f2', { value0: channel })));
   }
@@ -663,13 +678,17 @@ function generationResource(
   fallbackName = 'input.bin',
 ): GenerationResourcePayload {
   const source = asRecord(resource);
-  const filePath = String(source.filePath || source.path || '');
+  const rawPath = String(source.filePath || source.path || '');
+  // 已迁移到对象存储的素材路径字段是公网地址：multipart 资源要作为 url 交给网关下载，
+  // 不能让原生层把它当成不存在的本地文件去 realpath。
+  const remotePath = /^https?:\/\//i.test(rawPath);
+  const filePath = remotePath ? '' : rawPath;
   return {
     fieldName: String(source.fieldName || fieldName),
     filePath: filePath || undefined,
-    url: String(source.url || source.previewUrl || source.dataUrl || '') || undefined,
-    fileName: String(source.name || source.fileName || basename(filePath) || fallbackName),
-    mimeType: String(source.mimeType || mimeType(filePath)),
+    url: String(source.url || source.previewUrl || source.dataUrl || (remotePath ? rawPath : '')) || undefined,
+    fileName: String(source.name || source.fileName || basename(rawPath) || fallbackName),
+    mimeType: String(source.mimeType || mimeType(rawPath)),
   };
 }
 
@@ -1317,6 +1336,15 @@ export function createElectronApi(browserFallback: BrowserFallback): BrowserFall
         }),
       setGlobal: async (storage: GlobalStorageRecord) =>
         await commandJson<GlobalStorageRecord>('storage:set', 'groupTemplates', storage),
+    },
+    objectStorage: {
+      deleteLocal: (path: string, roots: string[] = []) =>
+        commandJson<{ deleted: boolean; path?: string }>('file:delete-local', path, roots),
+      replaceMediaPath: (directory: string, oldPath: string, newUrl: string) =>
+        commandJson<number>('project:replace-media-path', directory, oldPath, newUrl),
+      test: () => commandJson<{ key: string; url: string }>('objectStorage:test'),
+      upload: (input: { filePath: string; fileName?: string; mimeType?: string }) =>
+        commandJson<{ url: string; key: string }>('objectStorage:upload', input),
     },
     settings: {
       // Desktop settings must be sourced exclusively from the native store. Merging the

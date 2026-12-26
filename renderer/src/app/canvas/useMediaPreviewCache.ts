@@ -19,11 +19,13 @@ export function useMediaPreviewCache(input: {
   const [bufferedPath, setBufferedPath] = useState('');
   const path = input.path;
   const kind = input.kind as CachedMediaKind;
+  const remote = /^https?:\/\//i.test(path);
   const buffered = Boolean(path && bufferedPath === path);
   const streamUrl = useMemo(
     () =>
       input.enabled !== false &&
       path &&
+      !remote &&
       (kind === 'video' || kind === 'audio') &&
       desktopApi.platform !== 'browser' &&
       !buffered
@@ -37,7 +39,7 @@ export function useMediaPreviewCache(input: {
     let lease: CachedMediaLease | null = null;
     let cancelLoad = () => {};
     setCachedUrl('');
-    if (input.enabled !== false && path && supportedKinds.has(kind) && (!streamUrl || buffered)) {
+    if (input.enabled !== false && path && !remote && supportedKinds.has(kind) && (!streamUrl || buffered)) {
       cancelLoad = schedulePreviewLoad(async () => {
         try {
           const acquired = await acquireMediaPreview({
@@ -64,12 +66,12 @@ export function useMediaPreviewCache(input: {
       cancelLoad();
       lease?.release();
     };
-  }, [buffered, input.enabled, input.maxSize, input.mimeType, input.revision, kind, path, streamUrl]);
+  }, [buffered, input.enabled, input.maxSize, input.mimeType, input.revision, kind, path, remote, streamUrl]);
 
   const raw = String(input.fallbackUrl || '');
   const fallbackUrl = /^(https?:|blob:|data:|file:)/i.test(raw) ? raw : '';
   return {
-    url: cachedUrl || streamUrl || fallbackUrl,
+    url: remote ? path : cachedUrl || streamUrl || fallbackUrl,
     buffered,
     retryBuffered() {
       if (path && (kind === 'video' || kind === 'audio') && !buffered) {

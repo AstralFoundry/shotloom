@@ -29,6 +29,7 @@ function canvasPreviewMaxSize(semanticZoom: number) {
 export function useGenerationLocalPreview(item: Record<string, unknown> | null, kind: string, previewZoom: number) {
   const path = String(item?.filePath || item?.path || '');
   const raw = String(item?.previewUrl || item?.url || item?.content || '');
+  // 已迁移到对象存储的素材路径是 http(s) 地址，直接作为预览源。
   return useMediaPreviewCache({
     path,
     kind,

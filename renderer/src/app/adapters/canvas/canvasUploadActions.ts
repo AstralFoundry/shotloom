@@ -9,6 +9,7 @@ import {
 } from '../../../store/assetStore.ts';
 import { addNode } from '../../../store/nodeStore.ts';
 import { store, touchProject } from '../../../store/projectStore.ts';
+import { scheduleObjectStorageSync } from '../../../services/objectStorageSyncService.ts';
 import { showToast } from '../../../store/notificationStore';
 
 export async function createUploadedNode(rawFile: any, position = { x: 120, y: 90 }, requireProjectCopy = false) {
@@ -72,5 +73,6 @@ export async function createUploadedNode(rawFile: any, position = { x: 120, y: 9
   };
   node.canvasSectionId = canvasSectionDropTarget(node, store.project.nodes)?.id ?? null;
   touchProject();
+  scheduleObjectStorageSync();
   return node;
 }

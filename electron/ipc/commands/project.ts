@@ -20,6 +20,7 @@ import {
   listProjectSnapshots,
   loadProjectFile,
   readProjectSnapshot,
+  replaceProjectMediaPath,
   saveProject,
   setEditorRecord,
   saveEditorSnapshot,
@@ -459,6 +460,14 @@ defineCommand('editor_snapshot_get', (args) =>
   editorSnapshot(projectDatabase(String(args.directory ?? '')), String(args.nodeId ?? '')),
 );
 defineCommand('editor_media_state', (args) => editorMediaState(projectDatabase(String(args.directory ?? ''))));
+defineCommand('project_replace_media_path', (args) =>
+  replaceProjectMediaPath(
+    projectDatabase(String(args.directory ?? '')),
+    String(args.oldPath ?? ''),
+    String(args.newUrl ?? ''),
+  ),
+);
+
 defineCommand('editor_snapshot_set', (args) => {
   const directory = String(args.directory ?? '');
   const nodeId = String(args.nodeId ?? '');

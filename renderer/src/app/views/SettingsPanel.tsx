@@ -6,6 +6,13 @@ import { useState } from 'react';
 import { type IconName, IconSymbol } from '../components/IconSymbol';
 import { AgentPetSettings } from '../agent-chat/AgentPetSettings';
 import { ProviderBrandIcon } from '../components/ProviderBrandIcon';
+import {
+  ObjectStorageSettings,
+  type ObjectStorageFormValue,
+  type ObjectStorageTestOutcome,
+} from './ObjectStorageSettings';
+import type { ObjectStoragePublicConfig } from '../../../../shared/objectStorage';
+import type { ObjectStorageSyncState as ObjectStorageSyncSnapshot } from '../../store/objectStorageSyncStore';
 
 export interface SettingsModel {
   id: string;
@@ -20,6 +27,8 @@ export interface SettingsData {
   pollInterval: number;
   projectModels: Record<string, string>;
   agentModels: Record<string, string>;
+  objectStorage: ObjectStoragePublicConfig;
+  objectStorageSync?: ObjectStorageSyncSnapshot;
   availableModels: Record<string, SettingsModel[]>;
   agentToggles: Record<string, boolean | string>;
   shortcutLabels: Record<string, string>;
@@ -38,9 +47,12 @@ export interface SettingsController {
   setAgentToggle: (key: string, value: boolean | string) => void | Promise<void>;
   recordShortcut: (key: string) => void;
   resetShortcuts: () => void | Promise<void>;
+  saveObjectStorage: (value: ObjectStorageFormValue) => void | Promise<void>;
+  testObjectStorage: (value: ObjectStorageFormValue) => Promise<ObjectStorageTestOutcome>;
+  retryObjectStorageSync?: () => void | Promise<void>;
 }
 
-type Tab = 'general' | 'canvas' | 'agent';
+type Tab = 'general' | 'storage' | 'canvas' | 'agent';
 const groups: Array<{
   label: string;
   items: Array<{ id: Tab; label: string; icon: IconName; description: string }>;
@@ -53,6 +65,12 @@ const groups: Array<{
         label: t('settings.general'),
         icon: 'sliders',
         description: t('ui.SettingsPanel.description.0d86daf6'),
+      },
+      {
+        id: 'storage',
+        label: t('settings.objectStorage.tab'),
+        icon: 'archive',
+        description: t('settings.objectStorage.tabHint'),
       },
       {
         id: 'canvas',
@@ -315,6 +333,15 @@ export function SettingsPanel({ data, controller }: { data: SettingsData; contro
                 </div>
               </section>
             </>
+          )}
+          {tab === 'storage' && (
+            <ObjectStorageSettings
+              value={data.objectStorage}
+              sync={data.objectStorageSync}
+              onSave={(next) => controller.saveObjectStorage(next)}
+              onTest={(next) => controller.testObjectStorage(next)}
+              onRetrySync={() => controller.retryObjectStorageSync?.()}
+            />
           )}
           {tab === 'canvas' && (
             <section className="settings-section">

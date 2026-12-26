@@ -282,4 +282,62 @@ export function setEditorRecord(path: string, nodeId: string, key: string, paylo
   );
 }
 
+/**
+ * 素材搬到对象存储后，历史快照与剪辑器快照仍保存着旧的本地路径。
+ * 只把与旧路径逐字相同的 JSON 字符串（含 shotloom://asset/、file:// 两种等价写法）
+ * 替换成新的公网地址，不触碰其他字段。
+ */
+export function replaceProjectMediaPath(path: string, oldPath: string, newUrl: string): number {
+  if (!oldPath || !newUrl || oldPath === newUrl) return 0;
+  const variants = new Set([
+    oldPath,
+    `shotloom://asset/${encodeURIComponent(oldPath)}`,
+    ...(oldPath.startsWith('/') ? [`file://${oldPath}`] : []),
+  ]);
+  const fromValues = [...variants].map((value) => JSON.stringify(value));
+  const to = JSON.stringify(newUrl);
+  const replace = (payload: string) => {
+    let next = payload;
+    for (const from of fromValues) next = next.replaceAll(from, to);
+    return next;
+  };
+  const changed = (payload: string | null) => Boolean(payload && fromValues.some((from) => payload.includes(from)));
+  return withDatabase(path, (db) =>
+    transaction(db, () => {
+      let updated = 0;
+      const snapshots = orm(db).select().from(models.project_snapshots).all();
+      for (const row of snapshots) {
+        if (!changed(row.payload)) continue;
+        orm(db)
+          .update(models.project_snapshots)
+          .set({ payload: replace(row.payload!) })
+          .where(eq(models.project_snapshots.id, row.id))
+          .run();
+        updated += 1;
+      }
+      const editorSnapshots = orm(db).select().from(models.editor_snapshots).all();
+      for (const row of editorSnapshots) {
+        if (!changed(row.payload)) continue;
+        orm(db)
+          .update(models.editor_snapshots)
+          .set({ payload: replace(row.payload) })
+          .where(eq(models.editor_snapshots.node_id, row.node_id))
+          .run();
+        updated += 1;
+      }
+      const editorRecords = orm(db).select().from(models.editor_records).all();
+      for (const row of editorRecords) {
+        if (!changed(row.payload)) continue;
+        orm(db)
+          .update(models.editor_records)
+          .set({ payload: replace(row.payload) })
+          .where(and(eq(models.editor_records.node_id, row.node_id), eq(models.editor_records.key, row.key)))
+          .run();
+        updated += 1;
+      }
+      return updated;
+    }),
+  );
+}
+
 export { metadataValue, setMetadataValue };

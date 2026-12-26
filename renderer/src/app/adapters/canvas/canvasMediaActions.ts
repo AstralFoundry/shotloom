@@ -105,7 +105,7 @@ export async function cropImage(id: string, crop: ImageCropRect) {
   const source: any = (store.project.nodes || []).find(
     (item: any) => item.id === id && item.type === 'imageGeneration' && !item.archived,
   );
-  const { path } = selectedNodeLocalMedia(store.project, source);
+  const { sourcePath: path } = selectedNodeLocalMedia(store.project, source);
   if (!source || !path) throw new Error(t('ui.canvasMediaActions.text.e6b02cb4'));
   const stem = String(source.title || path.split(/[\\/]/).pop() || t('ui.canvasMediaActions.text.be8da62e'))
     .replace(/\.[a-z0-9]{1,10}$/i, '')
@@ -283,7 +283,7 @@ export async function splitImageGrid(id: string, rows: number, cols: number, sel
   const source: any = (store.project.nodes || []).find(
     (item: any) => item.id === id && item.type === 'imageGeneration' && !item.archived,
   );
-  const { path } = selectedNodeLocalMedia(store.project, source);
+  const { sourcePath: path } = selectedNodeLocalMedia(store.project, source);
   if (!source || !path) throw new Error(t('ui.canvasMediaActions.text.b57d646b'));
   if (!Number.isInteger(rows) || !Number.isInteger(cols) || rows < 1 || cols < 1 || rows > 5 || cols > 5) {
     throw new Error(t('ui.canvasMediaActions.text.3d072486'));
@@ -384,7 +384,7 @@ export async function captureVideoFrame(
   const source: any = (project.nodes || []).find(
     (item: any) => item.id === id && item.type === 'videoGeneration' && !item.archived,
   );
-  const path = review?.path || selectedNodeLocalMedia(project, source).path;
+  const path = review?.path || selectedNodeLocalMedia(project, source).sourcePath;
   if (!source || !path) throw new Error(t('ui.canvasMediaActions.text.49c2f9a6'));
   if (seconds !== 'last' && (!Number.isFinite(seconds) || seconds < 0))
     throw new Error(t('ui.canvasMediaActions.text.3f51b31f'));
@@ -456,7 +456,7 @@ export async function captureVideoFrame(
 
 export async function extractAudio(id: string) {
   const source = (store.project.nodes || []).find((item: any) => item.id === id && !item.archived);
-  const { path } = selectedNodeLocalMedia(store.project, source);
+  const { sourcePath: path } = selectedNodeLocalMedia(store.project, source);
   if (!source || source.type !== 'videoGeneration' || !path) {
     return showToast(t('ui.canvasMediaActions.text.0072ae07'));
   }

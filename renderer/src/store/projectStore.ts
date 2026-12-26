@@ -364,7 +364,27 @@ async function writeProjectFile({ updateRecent = false }: { updateRecent?: boole
     });
   }
   persistSession();
+  // 资源可能刚落到项目 assets：配置了对象存储时后台迁移到桶并替换路径。
+  void import('../services/objectStorageSyncService')
+    .then((module) => module.scheduleObjectStorageSync(800))
+    .catch(() => undefined);
   return result;
+}
+
+/** 不依赖自动保存开关，立即把当前工程写入磁盘；用于对象存储迁移等必须落盘的流程。 */
+export async function writeProjectNow(): Promise<boolean> {
+  if (!store.projectDir) return false;
+  if (autoSaveTimer) {
+    window.clearTimeout(autoSaveTimer);
+    autoSaveTimer = null;
+  }
+  try {
+    await writeProjectFile({ updateRecent: false });
+    autoSaveQueuedAt = 0;
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function flushAutoSave() {
@@ -947,6 +967,12 @@ async function applyOpenedProject(result: AnyRecord) {
   });
   await loadRecentProjects();
   persistSession();
+  void import('../services/objectStorageSyncService')
+    .then((module) => {
+      module.resetObjectStorageSyncFailures();
+      module.scheduleObjectStorageSync(1500);
+    })
+    .catch(() => undefined);
   showToast(t('project.opened'), 'success');
   return true;
 }

@@ -37,7 +37,7 @@ import { IconSymbol, type IconName } from '../components/IconSymbol';
 import { recordCanvasHistory } from '../../store/canvasHistoryStore';
 import { assetCategories, assetCategoryFor } from '../../domain/asset/assetCategories';
 import { openMediaViewer } from '../store/overlayStore';
-import { localMediaPath as mediaFilePath, selectedNodeMedia } from '../../utils/nodeMedia.ts';
+import { mediaSourcePath as mediaFilePath, selectedNodeMedia } from '../../utils/nodeMedia.ts';
 import { copyTextNodeVersion, renameTextNodeVersion } from '../adapters/canvasAdapter';
 import { CanvasToolbarCustomizeDialog } from './CanvasToolbarCustomizeDialog';
 import { VideoReverseResultDialog } from './VideoReverseResultDialog';

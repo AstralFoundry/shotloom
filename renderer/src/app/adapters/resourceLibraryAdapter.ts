@@ -103,7 +103,9 @@ const preview = (item: MaterialItem, src: string, kind: 'image' | 'video', porta
     ...(portalTarget && { portalTarget }),
   });
 const showFile = async (item: MaterialItem) => {
-  if (item.path) await desktopApi.file.showItemInFolder(item.path);
+  if (!item.path) return;
+  if (/^https?:\/\//i.test(item.path)) return showToast(item.path);
+  await desktopApi.file.showItemInFolder(item.path);
 };
 
 export const materialsController: MaterialsController = {

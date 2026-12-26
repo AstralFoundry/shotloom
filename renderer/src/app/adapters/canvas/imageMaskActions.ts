@@ -13,7 +13,7 @@ import { addNode, ensureGenerationConfig, setSelectedNodeIds } from '@/store/nod
 import { showToast } from '@/store/notificationStore';
 import { store, touchProject } from '@/store/projectStore';
 import { runNode } from '@/store/taskStore';
-import { localMediaPath, selectedNodeMedia } from '@/utils/nodeMedia';
+import { mediaSourcePath, selectedNodeMedia } from '@/utils/nodeMedia';
 
 type AnyNode = Record<string, any>;
 
@@ -57,7 +57,7 @@ function findImageNode(nodeId: string): AnyNode | null {
  */
 export function createMaskedEditNode(nodeId: string, input: MaskedEditNodeInput): boolean {
   const source = findImageNode(nodeId);
-  const sourcePath = source ? localMediaPath(selectedNodeMedia(source, store.project)) : '';
+  const sourcePath = source ? mediaSourcePath(selectedNodeMedia(source, store.project)) : '';
   if (!source || !sourcePath) {
     showToast(t('imageEdit.error.source'));
     return false;

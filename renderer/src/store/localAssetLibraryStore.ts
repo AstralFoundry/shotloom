@@ -48,6 +48,11 @@ async function persistCatalog() {
   localAssetLibrary.catalog = normalizeCatalog(await desktopApi.localAssets.setCatalog(snapshot));
 }
 
+/** 供对象存储同步等外部流程在改写本地素材库后落盘。 */
+export async function saveLocalAssetLibrary() {
+  await persistCatalog();
+}
+
 export async function loadLocalAssetLibrary(force = false) {
   if (localAssetLibrary.loaded && !force) return localAssetLibrary.catalog;
   if (localAssetLibrary.loading) return localAssetLibrary.catalog;
@@ -104,9 +109,53 @@ export const localAssetCards = computed(() => {
     .filter((item: AnyRecord) => item.path);
 });
 
+/** 已位于对象存储的素材直接记入全局素材库条目，不再下载或复制本地文件。 */
+async function migrateRemoteMaterialToLibrary(material: AnyRecord, asset: AnyRecord = {}) {
+  await loadLocalAssetLibrary();
+  let libraryMaterial = localAssetLibrary.catalog.materials.find(
+    (item: AnyRecord) =>
+      item.storageUrl === material.path || (material.checksum && item.checksum === material.checksum),
+  );
+  if (!libraryMaterial) {
+    libraryMaterial = {
+      ...JSON.parse(JSON.stringify(material)),
+      id: uid(),
+      path: material.path,
+      filePath: material.path,
+      storageScope: 'library',
+      sourceProjectName: store.project?.name || '',
+      importedAt: new Date().toISOString(),
+    } as AnyRecord;
+    localAssetLibrary.catalog.materials.unshift(libraryMaterial);
+  }
+  let libraryAsset = localAssetLibrary.catalog.assets.find(
+    (item: AnyRecord) => item.materialId === libraryMaterial!.id,
+  );
+  if (!libraryAsset) {
+    libraryAsset = {
+      id: uid(),
+      materialId: libraryMaterial.id,
+      name: asset.name || material.name || t('ui.canvasMediaSelection.text.b61b7f74'),
+      category: assetCategoryFor(asset.category).id,
+      note: asset.note || '',
+      tags: Array.isArray(asset.tags) ? [...asset.tags] : [],
+      resourceType: asset.resourceType || material.resourceType || 'file',
+      nodeType: asset.nodeType || material.nodeType || '',
+      createdAt: new Date().toISOString(),
+    };
+    localAssetLibrary.catalog.assets.unshift(libraryAsset);
+  }
+  material.localLibraryMaterialId = libraryMaterial.id;
+  await persistCatalog();
+  return cardFor(libraryAsset, libraryMaterial);
+}
+
 export async function promoteMaterialToLocalLibrary(material: AnyRecord, asset: AnyRecord = {}) {
   await loadLocalAssetLibrary(true);
   if (!material?.path) throw new Error(t('errors.a99eef2189'));
+  if (/^https?:\/\//i.test(String(material.path))) {
+    return migrateRemoteMaterialToLibrary(material, asset);
+  }
   const checked = await sha256For(material);
   let libraryMaterial = localAssetLibrary.catalog.materials.find(
     (item: AnyRecord) => item.checksum === checked.checksum,
@@ -193,18 +242,22 @@ export async function useLocalAssetInProject(card: AnyRecord, _options: { copy?:
     (item: AnyRecord) => item.id === libraryAsset?.materialId || item.id === card.localLibraryMaterialId,
   );
   if (!libraryAsset || !libraryMaterial?.path) throw new Error(t('errors.5f966e3392'));
-  if (!(await desktopApi.file.pathExists(libraryMaterial.path))) throw new Error(t('errors.34998ab5e0'));
+  const remoteLibrary = /^https?:\/\//i.test(String(libraryMaterial.path));
+  if (!remoteLibrary && !(await desktopApi.file.pathExists(libraryMaterial.path)))
+    throw new Error(t('errors.34998ab5e0'));
   // Existing references remain intact for old nodes and historical versions.
   let projectMaterial = project.materials.find(
     (item) =>
       item.localLibraryMaterialId === libraryMaterial.id &&
       item.storageScope === 'project' &&
-      isPathInsideAssetRoot(item.path, root),
+      (remoteLibrary ? item.path === libraryMaterial.path : isPathInsideAssetRoot(item.path, root)),
   );
   if (!projectMaterial) {
-    const copied = await desktopApi.file.copyToDirectory(libraryMaterial.path, root, libraryMaterial.name);
+    const copied = remoteLibrary
+      ? { path: libraryMaterial.path, filePath: libraryMaterial.path }
+      : await desktopApi.file.copyToDirectory(libraryMaterial.path, root, libraryMaterial.name);
     const path = copied.path || copied.filePath;
-    if (!isPathInsideAssetRoot(path, root)) throw new Error(t('errors.6a02cb5c9d'));
+    if (!remoteLibrary && !isPathInsideAssetRoot(path, root)) throw new Error(t('errors.6a02cb5c9d'));
     if (store.project !== project || store.projectDir !== directory)
       throw new Error('Project changed during asset copy');
     const created: ProjectMaterialRecord = {
