@@ -4,6 +4,14 @@ import { App, Button, Dropdown, Input, Modal, type InputRef, type MenuProps } fr
 import { ContextMenu } from '../components/ContextMenu';
 import { IconSymbol } from '../components/IconSymbol';
 import type { MaterialItem } from '../components/MaterialGrid';
+import { EntityCardModal } from '../components/EntityCardModal';
+import { CreativeBiblePanel } from '../components/CreativeBiblePanel';
+import { entityCardOfAsset, entityCardCategoryLabel, entityCardFieldCount } from '../../domain/asset/EntityCard';
+import { deleteAssetFromLibrary } from '../../store/assetStore';
+import { detachEntityCard } from '../../store/entityCardStore';
+import { store } from '../../store/projectStore';
+import { subscribeDomain, getDomainRevision } from '../../store/domainReactivity';
+import { useSyncExternalStore } from 'react';
 import {
   AssetLibraryBrowser,
   type AssetLibraryScope,
@@ -45,6 +53,13 @@ export function AssetsView({
   const [renameDraft, setRenameDraft] = useState('');
   const renameInput = useRef<InputRef>(null);
   const setRoute = useAppStore((state) => state.setRoute);
+  useSyncExternalStore(subscribeDomain, getDomainRevision, getDomainRevision);
+  const [entityModal, setEntityModal] = useState<{ assetId?: string } | null>(null);
+  const entityCards = (store.project.assets || [])
+    .map((asset: Record<string, any>) => ({ asset, card: entityCardOfAsset(asset) }))
+    .filter((entry): entry is { asset: Record<string, any>; card: NonNullable<ReturnType<typeof entityCardOfAsset>> } =>
+      Boolean(entry.card),
+    );
   async function confirmRename() {
     if (!renameItem) return;
     if ((await controller.rename(renameItem, renameDraft)) !== false) setRenameItem(null);
@@ -90,9 +105,67 @@ export function AssetsView({
     event.preventDefault();
     setMenu({ x: event.clientX, y: event.clientY });
   }
+  function openEntityCard(entry: { asset: Record<string, any> }) {
+    setEntityModal({ assetId: String(entry.asset.id || '') });
+  }
+
   return (
     <>
       <div className="asset-library-page" onContextMenu={openMenu}>
+        <section className="assets-entity-workbench" aria-label={t('entityCard.workbenchTitle')}>
+          <CreativeBiblePanel />
+          <div className="assets-entity-section">
+            <header>
+              <strong>{t('entityCard.cardsTitle')}</strong>
+              <Button type="primary" size="small" icon={<IconSymbol name="plus" />} onClick={() => setEntityModal({})}>
+                {t('entityCard.create')}
+              </Button>
+            </header>
+            {!entityCards.length ? (
+              <p className="assets-entity-empty">{t('entityCard.empty')}</p>
+            ) : (
+              <div className="assets-entity-grid">
+                {entityCards.map((entry) => (
+                  <article key={String(entry.asset.id)} className="assets-entity-card">
+                    <button type="button" className="assets-entity-card-main" onClick={() => openEntityCard(entry)}>
+                      <span className="assets-entity-card-category">
+                        {entityCardCategoryLabel(entry.card!.category)}
+                      </span>
+                      <strong>{entry.asset.name}</strong>
+                      <small>
+                        {t('entityCard.cardSummary', {
+                          version: entry.card!.version,
+                          references: entry.card!.references.length,
+                          fields: entityCardFieldCount(entry.card!),
+                        })}
+                      </small>
+                    </button>
+                    <footer>
+                      <Button
+                        size="small"
+                        type="text"
+                        onClick={() => setEntityModal({ assetId: String(entry.asset.id) })}
+                      >
+                        {t('entityCard.edit')}
+                      </Button>
+                      <Button
+                        size="small"
+                        type="text"
+                        danger
+                        onClick={() => {
+                          detachEntityCard(String(entry.asset.id));
+                          deleteAssetFromLibrary(String(entry.asset.id));
+                        }}
+                      >
+                        {t('entityCard.delete')}
+                      </Button>
+                    </footer>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
         <AssetLibraryBrowser
           sources={[
             { id: 'library', label: t('ui.ProjectSearch.text.96cb64ae'), icon: 'folder', items: projectAssets },
@@ -164,6 +237,13 @@ export function AssetsView({
           </div>
         )}
       </Modal>
+      {entityModal && (
+        <EntityCardModal
+          open
+          {...(entityModal.assetId ? { assetId: entityModal.assetId } : {})}
+          onClose={() => setEntityModal(null)}
+        />
+      )}
     </>
   );
 }

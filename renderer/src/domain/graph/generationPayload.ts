@@ -30,6 +30,14 @@ import { textNodeContent } from '@/utils/textNodeContent.ts';
 import { isStoryboardScriptNode, storyboardScriptInstruction, STORYBOARD_SCRIPT_SUBTASK } from './StoryboardScript.ts';
 import { applyVideoMotions } from './VideoComposerPresets.ts';
 import { applyImageCompositionPreset, getImageCompositionPreset } from './ImageCompositionPresets.ts';
+import {
+  compileEntityCardPrompt,
+  entityCardCategoryLabel,
+  entityCardOfAsset,
+  isEntityCardEdgeStale,
+  normalizeEntityCardCategory,
+} from '@/domain/asset/EntityCard.ts';
+import { compileCreativeBiblePrompt, normalizeCreativeBible } from '@/domain/asset/CreativeBible.ts';
 
 // 节点、任务与素材记录来自尚未类型化的 store/JS 调用方，这里按本文件真实读取的字段建模；
 // 可选字段一律显式允许 undefined，避免为了通过检查而使用 any 或非空断言。
@@ -152,6 +160,8 @@ export interface CanvasProject {
   nodes?: CanvasNode[];
   tasks?: TaskRecord[];
   materials?: MaterialRecord[];
+  assets?: Array<Record<string, unknown>>;
+  creativeBible?: unknown;
   [key: string]: unknown;
 }
 
@@ -215,6 +225,17 @@ export interface UpstreamInput {
   result?: TaskResultLike | undefined;
   selectedOutputNodeId?: string | undefined;
   selectedOutput?: SelectedOutputSummary | null;
+  // 主体卡引用：上游节点绑定了项目素材库里的角色 / 场景 / 道具卡
+  entityCard?: EntityCardSummary | undefined;
+}
+
+export interface EntityCardSummary {
+  id: string;
+  name: string;
+  category: string;
+  version: number;
+  prompt: string;
+  stale: boolean;
 }
 
 interface GenerationInputs {
@@ -369,6 +390,20 @@ function basePayload(
     inputStrategy: config.inputStrategy || 'auto',
   });
   const ownPrompt = resolvePromptMentions(rawPrompt, refs, modelInputs, mentionedText);
+  // 主体卡设定独立成块注入：不改写用户输入框，也不依赖模型从媒体里猜测外观。
+  const entityBlock = modelInputs.images
+    .flatMap((image, index) => {
+      const card = inputs.find((input) => input.nodeId === image.nodeId)?.entityCard;
+      if (!card) return [];
+      const header = `@图片${index + 1}：${card.name}（${card.category}${card.stale ? `，${t('entityCard.staleTag')}` : ''}）`;
+      return card.prompt ? [header, card.prompt] : [header];
+    })
+    .join('\n');
+  const entityManifest = entityBlock ? `【角色与参考素材】\n${entityBlock}` : '';
+  const bibleManifest =
+    node.type === 'imageGeneration' || node.type === 'videoGeneration'
+      ? compileCreativeBiblePrompt(normalizeCreativeBible(project?.creativeBible))
+      : '';
   const mediaManifest =
     modelInputs.images.length + modelInputs.videos.length + modelInputs.audios.length > 1 || refs.length
       ? [
@@ -384,9 +419,10 @@ function basePayload(
           ),
         ].join('\n')
       : '';
-  const promptWithReferences = mediaManifest
-    ? `实际传入的参考素材顺序（编号按本次请求的媒体输入排列，身份以对应上游节点为准）：\n${mediaManifest}\n\n${ownPrompt}`
-    : ownPrompt;
+  const mediaBlock = mediaManifest
+    ? `实际传入的参考素材顺序（编号按本次请求的媒体输入排列，身份以对应上游节点为准）：\n${mediaManifest}`
+    : '';
+  const promptWithReferences = [entityManifest, bibleManifest, mediaBlock, ownPrompt].filter(Boolean).join('\n\n');
   return {
     nodeId: node.id,
     nodeType: node.type,
@@ -534,6 +570,7 @@ function collectUpstreamInputs(node: CanvasNode, project: CanvasProject | null |
         required: edge.data?.required !== false,
       };
       const latestTask = latestTaskForNode(project, source.id);
+      const entityCard = entityCardSummaryForEdge(project, edge, source);
       if (source.type === 'resource') {
         return {
           ...inputMeta,
@@ -553,6 +590,7 @@ function collectUpstreamInputs(node: CanvasNode, project: CanvasProject | null |
           mimeType: source.mimeType || '',
           size: source.size || 0,
           duration: source.duration || 0,
+          ...(entityCard ? { entityCard } : {}),
         };
       }
       if (source.type === 'threeDDirector') {
@@ -579,9 +617,34 @@ function collectUpstreamInputs(node: CanvasNode, project: CanvasProject | null |
         result: latestTask?.result,
         selectedOutputNodeId: source.selectedOutputNodeId || '',
         selectedOutput: selectedOutputSummary(project, source),
+        ...(entityCard ? { entityCard } : {}),
       };
     })
     .sort((a, b) => inputSlotOrder(a.inputSlot) - inputSlotOrder(b.inputSlot));
+}
+
+function entityCardSummaryForEdge(
+  project: CanvasProject | null | undefined,
+  edge: CanvasEdge,
+  source: CanvasNode,
+): EntityCardSummary | undefined {
+  const assetId = String((edge.data as Record<string, unknown> | undefined)?.entityCardId || source.entityCardId || '');
+  if (!assetId) return undefined;
+  const asset = (project?.assets || []).find((item) => String(item?.id) === assetId);
+  const card = entityCardOfAsset(asset);
+  if (!asset || !card) return undefined;
+  const name = String(asset.name || source.title || '');
+  const prompt = compileEntityCardPrompt(asset, name);
+  const category = normalizeEntityCardCategory(card.category);
+  const recorded = (edge.data as Record<string, unknown> | undefined)?.entityCardVersion ?? source.entityCardVersion;
+  return {
+    id: assetId,
+    name,
+    category: entityCardCategoryLabel(category),
+    version: card.version,
+    prompt,
+    stale: isEntityCardEdgeStale(recorded, card.version),
+  };
 }
 
 function latestTaskForNode(project: CanvasProject | null | undefined, nodeId: string | undefined): TaskRecord | null {
@@ -1096,6 +1159,17 @@ export function summarizeGenerationPayload(payload: GenerationPayload | null | u
     taskId: input.taskId || '',
     uploadedFile: input.uploadedFile ? compactResource(input.uploadedFile) : null,
     selectedOutput: input.selectedOutput ? compactResource(input.selectedOutput) : null,
+    ...(input.entityCard
+      ? {
+          entityCard: {
+            id: input.entityCard.id,
+            name: input.entityCard.name,
+            category: input.entityCard.category,
+            version: input.entityCard.version,
+            stale: input.entityCard.stale,
+          },
+        }
+      : {}),
   }));
   if (payload?.modelInputs) {
     summarized.modelInputs = {

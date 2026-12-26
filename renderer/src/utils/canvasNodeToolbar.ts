@@ -52,6 +52,7 @@ export const NODE_TOOLBAR_TOOLS: Record<NodeToolbarScope, NodeToolDefinition[]> 
     },
   ],
   image: [
+    { id: 'save-entity-card', label: t('entityCard.saveAsCard'), icon: 'user', interaction: 'opens_dialog' },
     { id: 'collect-asset', label: t('assets.collection.collect'), icon: 'archive', interaction: 'opens_panel' },
     { id: 'crop', label: t('ui.ImageCropEditor.text.f06f360f'), icon: 'crop', interaction: 'opens_mode' },
     { id: 'annotate', label: t('ui.canvasMediaActions.suffix.c57f2cf0'), icon: 'pencil', interaction: 'opens_mode' },

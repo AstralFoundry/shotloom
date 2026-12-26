@@ -14,6 +14,8 @@ import { summarizeGenerationPayload, type GenerationPayload } from '@/domain/gra
 import { ensureHarnessSessions } from '@/services/harnessSessionStore.ts';
 import { CANVAS_NODE_SIZE_SCALE, CANVAS_NODE_SIZING_VERSION } from '@/domain/graph/CanvasNodeDimensions';
 import type { ProjectDocument } from '@/domain/project/ProjectDocument';
+import { normalizeEntityCard } from '@/domain/asset/EntityCard';
+import { normalizeCreativeBible } from '@/domain/asset/CreativeBible';
 
 const MAX_CANVAS_HISTORY = 8;
 const PROJECT_SCHEMA_VERSION = 2;
@@ -219,9 +221,14 @@ export function normalizeProject(input: unknown): ProjectDocument {
     ...project,
     id: String(project?.id || base.id),
     assets: (Array.isArray(project?.assets) ? project?.assets : []).map((asset: AnyRecord) => {
-      if (!asset?.scope) return asset;
-      const next = { ...asset };
-      delete next.scope;
+      let next = asset;
+      if (asset?.scope) {
+        next = { ...asset };
+        delete next.scope;
+      }
+      if (next?.entityCard) {
+        next = { ...next, entityCard: normalizeEntityCard(next.entityCard, next.category) };
+      }
       return next;
     }),
     materials: Array.isArray(project?.materials) ? project?.materials : [],
@@ -277,6 +284,7 @@ export function normalizeProject(input: unknown): ProjectDocument {
           )
           .slice(0, MAX_CANVAS_HISTORY)
       : [],
+    creativeBible: normalizeCreativeBible(project?.creativeBible),
     settings: {
       autoSave:
         typeof project?.settings?.autoSave === 'boolean'

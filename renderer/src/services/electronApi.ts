@@ -1309,6 +1309,15 @@ export function createElectronApi(browserFallback: BrowserFallback): BrowserFall
           await commandJson<GlobalStorageRecord>('storage:set', 'recipes', withoutBuiltInRecipes(storage)),
         ),
     },
+    groupTemplates: {
+      getGlobal: async () =>
+        await commandJson<GlobalStorageRecord>('storage:get', 'groupTemplates', {
+          storageVersion: 1,
+          templates: [],
+        }),
+      setGlobal: async (storage: GlobalStorageRecord) =>
+        await commandJson<GlobalStorageRecord>('storage:set', 'groupTemplates', storage),
+    },
     settings: {
       // Desktop settings must be sourced exclusively from the native store. Merging the
       // browser fallback here used to leak values such as `browser/projects` into the

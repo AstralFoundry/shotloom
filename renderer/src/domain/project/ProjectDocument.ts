@@ -56,6 +56,19 @@ export interface ProjectNode {
   canvasHeight?: number;
   canvasSectionId?: string | null;
   canvasSectionAutoLayout?: boolean;
+  /** 分区折叠后只在画布显示封面卡，成员节点保留原坐标。 */
+  canvasSectionCollapsed?: boolean;
+  /** 主体卡绑定：节点是该卡主图在画布上的引用。 */
+  entityCardId?: string;
+  entityCardVersion?: number;
+  entityCardRole?: string;
+  /** 分组模板里的待替换输入槽；填好媒体后才允许运行分组。 */
+  templateSlot?: {
+    slotKind: 'media' | 'entity';
+    title?: string;
+    entityCategory?: string;
+    inputRole?: string;
+  };
   archived?: boolean;
   selected?: boolean;
   status?: string;
@@ -268,7 +281,17 @@ export interface ProjectAssetRecord {
   createdAt?: string;
   updatedAt?: string;
   localLibraryAssetId?: string;
+  /** 主体卡（角色 / 场景 / 道具）的设定、参考图与版本。 */
+  entityCard?: import('../asset/EntityCard').EntityCard;
   [key: string]: unknown;
+}
+
+/** 项目级创作设定集。 */
+export interface ProjectCreativeBible {
+  style: string;
+  color: string;
+  notes: string;
+  updatedAt: string;
 }
 
 /** 画布历史中一次结构性快照（撤销/重做以本条目还原节点、连线与素材）。 */
@@ -354,6 +377,7 @@ export interface ProjectDocument {
   pendingDirectorSessionDeletes?: Array<{ nodeId: string; conversationId: string }>;
   pendingAssetCleanup?: Array<Record<string, unknown>>;
   clipExportDeliveries?: ClipExportDeliveryRecord[];
+  creativeBible?: ProjectCreativeBible;
   storageRevision?: number;
   [key: string]: unknown;
 }

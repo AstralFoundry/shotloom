@@ -80,8 +80,8 @@ const CATALOG_COLLECTIONS = [
 ] as const;
 
 export function loadCatalog(db: DatabaseSync, kind: string): unknown {
-  // 厂商插件目录是纯元数据目录，没有集合表；和 Rust catalog() 的 metadata 分支一致。
-  if (kind === 'provider-plugins' || kind === 'provider-plugin-submissions') {
+  // 厂商插件目录与分组模板是纯元数据目录，没有集合表；和 Rust catalog() 的 metadata 分支一致。
+  if (kind === 'provider-plugins' || kind === 'provider-plugin-submissions' || kind === 'groupTemplates') {
     return metadataValue(db, kind);
   }
   const collection = CATALOG_COLLECTIONS.find((item) => item.kind === kind);
@@ -104,7 +104,7 @@ export function loadCatalog(db: DatabaseSync, kind: string): unknown {
 }
 
 export function saveCatalog(db: DatabaseSync, kind: string, value: unknown): void {
-  if (kind === 'provider-plugins' || kind === 'provider-plugin-submissions') {
+  if (kind === 'provider-plugins' || kind === 'provider-plugin-submissions' || kind === 'groupTemplates') {
     if (!isRecord(value)) throw new Error(localizedError('native.storage.1f02fc7c88', {}, '目录必须是对象'));
     setMetadataValue(db, kind, value);
     return;

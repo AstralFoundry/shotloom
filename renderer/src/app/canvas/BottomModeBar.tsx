@@ -40,22 +40,37 @@ export function BottomModeBar({
 }: BottomModeBarProps) {
   const [help, setHelp] = useState(false);
   const [openMenu, setOpenMenu] = useState<'add' | 'more' | null>(null);
-  const shortcuts = [
-    { label: t('canvas.gesture.pan'), keys: t('canvas.gesture.panKeys') },
-    { label: t('canvas.gesture.zoom'), keys: t('canvas.gesture.zoomKeys') },
-    { label: t('canvas.gesture.select'), keys: t('canvas.gesture.selectKeys') },
-    { label: t('ui.BottomModeBar.label.a187522f'), keys: shortcutLabels.fitView },
-    { label: t('ui.canvasAdapter.text.7ea05931'), keys: shortcutLabels.autoLayout },
-    { label: t('ui.BottomModeBar.label.d4e529ba'), keys: '⌘/Ctrl Z · ⇧⌘/Ctrl Z' },
-    { label: t('ui.BottomModeBar.label.b3222c83'), keys: '⌘/Ctrl C · ⌘/Ctrl V' },
-    { label: t('ui.BottomModeBar.label.97d81e5f'), keys: '⌘/Ctrl V' },
-    { label: t('ui.BottomModeBar.label.49294c14'), keys: '⇧⌘/Ctrl C' },
-    { label: t('ui.BottomModeBar.label.312a774f'), keys: t('ui.BottomModeBar.keys.dec115af') },
-    { label: t('ui.BottomModeBar.label.602f4575'), keys: '⌘/Ctrl L' },
-    { label: t('ui.BottomModeBar.label.156b0106'), keys: '⌘/Ctrl A · ⇧⌘/Ctrl A' },
-    { label: t('ui.BottomModeBar.label.9649c108'), keys: '⌘/Ctrl Enter · ⇧⌘/Ctrl Enter' },
-    { label: t('ui.BottomModeBar.label.96ae473a'), keys: t('ui.BottomModeBar.keys.8ce999e3') },
-    { label: t('ui.BottomModeBar.label.600601f7'), keys: 'Delete · Esc' },
+  const shortcuts: Array<{ group: string; rows: Array<{ label: string; keys: string }> }> = [
+    {
+      group: t('canvas.shortcuts.group.canvas'),
+      rows: [
+        { label: t('canvas.gesture.pan'), keys: t('canvas.gesture.panKeys') },
+        { label: t('canvas.gesture.zoom'), keys: t('canvas.gesture.zoomKeys') },
+        { label: t('canvas.gesture.select'), keys: t('canvas.gesture.selectKeys') },
+        { label: t('ui.BottomModeBar.label.a187522f'), keys: shortcutLabels.fitView },
+        { label: t('ui.canvasAdapter.text.7ea05931'), keys: shortcutLabels.autoLayout },
+        { label: t('ui.BottomModeBar.label.602f4575'), keys: '⌘/Ctrl L' },
+      ],
+    },
+    {
+      group: t('canvas.shortcuts.group.edit'),
+      rows: [
+        { label: t('ui.BottomModeBar.label.d4e529ba'), keys: '⌘/Ctrl Z · ⇧⌘/Ctrl Z' },
+        { label: t('ui.BottomModeBar.label.b3222c83'), keys: '⌘/Ctrl C · ⌘/Ctrl V' },
+        { label: t('ui.BottomModeBar.label.97d81e5f'), keys: '⌘/Ctrl V' },
+        { label: t('ui.BottomModeBar.label.49294c14'), keys: '⇧⌘/Ctrl C' },
+        { label: t('ui.BottomModeBar.label.312a774f'), keys: t('ui.BottomModeBar.keys.dec115af') },
+        { label: t('ui.BottomModeBar.label.96ae473a'), keys: t('ui.BottomModeBar.keys.8ce999e3') },
+      ],
+    },
+    {
+      group: t('canvas.shortcuts.group.selection'),
+      rows: [
+        { label: t('ui.BottomModeBar.label.156b0106'), keys: '⌘/Ctrl A · ⇧⌘/Ctrl A' },
+        { label: t('ui.BottomModeBar.label.9649c108'), keys: '⌘/Ctrl Enter · ⇧⌘/Ctrl Enter' },
+        { label: t('ui.BottomModeBar.label.600601f7'), keys: 'Delete · Esc' },
+      ],
+    },
   ];
   const selectLabel = t('canvas.gesture.select');
   const panLabel = t('canvas.gesture.pan');
@@ -211,16 +226,31 @@ export function BottomModeBar({
           onCloseShortcuts?.();
         }}
         footer={null}
-        width={400}
+        width={900}
+        className="canvas-shortcut-dialog"
       >
-        <dl className="canvas-shortcut-help">
-          {shortcuts.map((item) => (
-            <div key={item.label}>
-              <dt>{item.label}</dt>
-              <dd>{item.keys}</dd>
-            </div>
+        <div className="canvas-shortcut-groups">
+          {shortcuts.map((group) => (
+            <section key={group.group} className="canvas-shortcut-group" aria-label={group.group}>
+              <h3>{group.group}</h3>
+              <dl className="canvas-shortcut-help">
+                {group.rows.map((item) => (
+                  <div key={item.label}>
+                    <dt>{item.label}</dt>
+                    <dd>
+                      {item.keys
+                        .split(' · ')
+                        .filter(Boolean)
+                        .map((keys, index) => (
+                          <kbd key={`${item.label}-${index}`}>{keys}</kbd>
+                        ))}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
           ))}
-        </dl>
+        </div>
       </Modal>
     </>
   );

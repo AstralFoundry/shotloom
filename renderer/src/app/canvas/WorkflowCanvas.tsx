@@ -9,10 +9,12 @@ import { canvasInputIndex } from './canvasInputIndex';
 import { createCanvasWheelZoom, zoomViewportAt } from './canvasWheelZoom';
 import { CanvasConnectionDraft, canvasEdgeTypes } from './CanvasConnection';
 import { CANVAS_WHEEL_IDLE_MS, createCanvasWheelOwnership, createCanvasWheelPan } from './canvasWheelPan';
-import { CircleDashed, Search, Map as MapIcon, CircleHelp } from 'lucide-react';
+import { CircleDashed, Search, Map as MapIcon, CircleHelp, ListTree, Library } from 'lucide-react';
 import { Button, Dropdown, Popover, Slider } from 'antd';
 import { alignCanvasSelection, type CanvasAlignment } from '../../utils/canvasSelectionLayout';
 import { CanvasMinimap } from './CanvasMinimap';
+import { CanvasOutlinePanel } from './CanvasOutlinePanel';
+import { GroupTemplateDialog } from './GroupTemplateDialog';
 import { CanvasDisplaySettings } from './CanvasDisplaySettings';
 import { canvasEdgeVisible, type CanvasAppearance } from '../../utils/canvasAppearance';
 import { settingsStore, saveAppSettings } from '../../store/settingsStore';
@@ -79,6 +81,7 @@ import {
   CanvasSectionNodesContext,
   type SectionDragFeedback,
 } from './CanvasSectionNode';
+import { collapsedCanvasSectionIds, nodeHiddenByCollapsedSection } from '../../domain/graph/CanvasSections';
 import { canvasSectionMembers, canvasSectionDropTarget } from '../../domain/graph/CanvasSections.ts';
 import { ARTIFACT_DRAG_TYPE } from '../agent-chat/artifactHelpers';
 import {
@@ -191,6 +194,12 @@ export interface WorkflowNodeActions {
   ) => Promise<{ sectionId: string; nodeIds: string[] }>;
   selectSectionContents?: (id: string) => void;
   arrangeSection?: (id: string) => void;
+  runSection?: (id: string) => void;
+  saveSectionTemplate?: (id: string) => void;
+  exportSectionTemplate?: (id: string) => void;
+  saveNodeAsEntityCard?: (id: string, category: 'character' | 'scene' | 'prop') => void | Promise<void>;
+  acknowledgeEntityCard?: (id: string) => void;
+  regenerateForEntityCard?: (id: string) => void;
   createClipNode: (id: string) => void | Promise<void>;
   update: (id: string, patch: Record<string, unknown>) => void;
   updateDirectorScene: (
@@ -311,6 +320,7 @@ export interface WorkflowCanvasController {
   undo?: () => void;
   redo?: () => void;
   runSelection?: (stop?: boolean) => void;
+  runSection?: (sectionId: string) => void;
   registerFitView?: (handler: (() => void) | null) => void;
   registerFocusNodes?: (handler: ((nodeIds: string[], options?: { keepZoom?: boolean }) => void) | null) => void;
 }
@@ -783,13 +793,14 @@ type CanvasMenuActions = {
   onOpenUpload?: ((position: { x: number; y: number }, files?: File[]) => void) | undefined;
   onOpenAssetLibrary?: ((position: { x: number; y: number }) => void) | undefined;
   onOpenPoseLibrary?: (() => void) | undefined;
+  onOpenGroupTemplates?: ((position: { x: number; y: number }) => void) | undefined;
   canUndo: boolean;
   canRedo: boolean;
 };
 
 const CanvasMenuLayer = memo(
   forwardRef<CanvasMenuLayerHandle, CanvasMenuActions>(function CanvasMenuLayer(
-    { controller, onOpenPoseLibrary, onOpenUpload, onOpenAssetLibrary, canUndo, canRedo },
+    { controller, onOpenPoseLibrary, onOpenUpload, onOpenAssetLibrary, onOpenGroupTemplates, canUndo, canRedo },
     ref,
   ) {
     const [menu, setMenu] = useState<CanvasMenuState | null>(null);
@@ -840,6 +851,9 @@ const CanvasMenuLayer = memo(
           else await controller.createNodeAt(type, position);
         }}
         onOpenPoseLibrary={onOpenPoseLibrary ? () => closeBefore(onOpenPoseLibrary) : undefined}
+        onOpenGroupTemplates={
+          onOpenGroupTemplates ? () => closeBefore(() => onOpenGroupTemplates(position)) : undefined
+        }
       />
     );
   }),
@@ -951,6 +965,8 @@ export function WorkflowCanvas({
     setDisplayRequest((current) => ({ panel, revision: (current?.revision || 0) + 1 }));
   const [zoomMenuOpen, setZoomMenuOpen] = useState(false);
   const [minimapVisible, setMinimapVisible] = useState(false);
+  const [outlineVisible, setOutlineVisible] = useState(false);
+  const [templateDialog, setTemplateDialog] = useState<{ x: number; y: number } | null>(null);
   const [historyNodeId, setHistoryNodeId] = useState<string | null>(null);
   const [zoomPercent, setZoomPercent] = useState(() => Math.round(initialZoom * 100));
   const draggingNodeIds = useRef(new Set<string>());
@@ -996,7 +1012,12 @@ export function WorkflowCanvas({
   const [canvasOverlayRoot, setCanvasOverlayRoot] = useState<HTMLElement | null>(null);
   const menuLayer = useRef<CanvasMenuLayerHandle>(null);
   const [pluginContext, setPluginContext] = useState<{ nodeId: string; x: number; y: number } | null>(null);
-  const visible = useMemo(() => nodes.filter((node) => !node.archived), [nodes]);
+  const allVisible = useMemo(() => nodes.filter((node) => !node.archived), [nodes]);
+  const collapsedSections = useMemo(() => collapsedCanvasSectionIds(allVisible), [allVisible]);
+  const visible = useMemo(
+    () => allVisible.filter((node) => !nodeHiddenByCollapsedSection(node, collapsedSections)),
+    [allVisible, collapsedSections],
+  );
   const canonicalNodes = useMemo(() => toFlowNodes(visible, edges, flowNodeCache.current), [edges, visible]);
   useEffect(() => {
     traceCanvasEvent('external-sync', {
@@ -1105,7 +1126,7 @@ export function WorkflowCanvas({
     [applyFlowNodeChanges, controller],
   );
   const sectionIndex = useMemo(() => {
-    const sections = visible.filter((node) => node.type === 'canvasSection');
+    const sections = visible.filter((node) => node.type === 'canvasSection' && node.canvasSectionCollapsed !== true);
     const owners = new Map<string, string>();
     for (const section of sections) {
       for (const member of canvasSectionMembers(section, visible)) owners.set(member.id, section.id);
@@ -1627,7 +1648,7 @@ export function WorkflowCanvas({
               <CanvasFocusNodesContext.Provider value={focusNodesFromCanvas}>
                 <CanvasHistoryContext.Provider value={setHistoryNodeId}>
                   <SectionDragFeedbackContext.Provider value={sectionFeedback}>
-                    <CanvasSectionNodesContext.Provider value={visible}>
+                    <CanvasSectionNodesContext.Provider value={allVisible}>
                       <CanvasPortMenuContext.Provider value={openPortMenu}>
                         <section
                           ref={bindCanvasRoot}
@@ -1888,9 +1909,36 @@ export function WorkflowCanvas({
                             onOpenPoseLibrary={onOpenPoseLibrary}
                             onOpenUpload={onOpenUpload}
                             onOpenAssetLibrary={onOpenAssetLibrary}
+                            onOpenGroupTemplates={(position) =>
+                              setTemplateDialog({ x: Math.round(position.x), y: Math.round(position.y) })
+                            }
                             canUndo={canUndo}
                             canRedo={canRedo}
                           />
+                          {outlineVisible && (
+                            <CanvasOutlinePanel
+                              nodes={allVisible}
+                              selectedIds={renderedNodes.filter((node) => node.selected).map((node) => node.id)}
+                              onLocate={(nodeId) => {
+                                controller.selectNodes([nodeId]);
+                                minimapNodeClick.current(nodeId);
+                              }}
+                              onSelectMany={(nodeIds) => controller.selectNodes(nodeIds)}
+                              onReference={addNodeMention}
+                              onClose={() => setOutlineVisible(false)}
+                            />
+                          )}
+                          {templateDialog && (
+                            <GroupTemplateDialog
+                              open
+                              position={templateDialog}
+                              onClose={() => setTemplateDialog(null)}
+                              onInserted={(sectionId) => {
+                                controller.selectNodes([sectionId]);
+                                focusNodesRef.current([sectionId]);
+                              }}
+                            />
+                          )}
                           {layoutSelection.length > 1 && (
                             <div className="canvas-selection-layout" onPointerDown={(event) => event.stopPropagation()}>
                               <Dropdown
@@ -2027,6 +2075,35 @@ export function WorkflowCanvas({
                                 onClick={() => setMinimapVisible((visible) => !visible)}
                               >
                                 <MapIcon />
+                              </button>
+                              <button
+                                className={`canvas-corner-map${outlineVisible ? ' active' : ''}`}
+                                type="button"
+                                title={t('canvas.outline.title')}
+                                aria-label={t('canvas.outline.title')}
+                                aria-pressed={outlineVisible}
+                                onClick={() => setOutlineVisible((visible) => !visible)}
+                              >
+                                <ListTree />
+                              </button>
+                              <button
+                                className="canvas-corner-map"
+                                type="button"
+                                title={t('canvas.template.libraryTitle')}
+                                aria-label={t('canvas.template.libraryTitle')}
+                                onClick={() => {
+                                  const bounds = canvasRoot.current?.getBoundingClientRect();
+                                  const center =
+                                    instance && bounds
+                                      ? instance.screenToFlowPosition({
+                                          x: bounds.left + bounds.width / 2,
+                                          y: bounds.top + bounds.height / 2,
+                                        })
+                                      : { x: 120, y: 90 };
+                                  setTemplateDialog({ x: Math.round(center.x), y: Math.round(center.y) });
+                                }}
+                              >
+                                <Library />
                               </button>
                             </div>
                             <button

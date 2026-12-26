@@ -113,6 +113,18 @@ import {
 } from '@/services/storyboardScriptService';
 import { batchTableData, isCanvasImageNode, setBatchCellReference } from '@/services/batchTableService';
 import { batchColumnHandle, parseBatchCellEdgeId, parseBatchCellHandle } from '@/domain/graph/BatchTable';
+import {
+  acknowledgeEntityCardEdges,
+  createEntityCard,
+  ensureEntityCardForAsset,
+  ensureEntityCardNode,
+  entityCardForNode,
+  listEntityCards,
+  staleEntityCardEdges,
+  syncEntityCardToNodes,
+} from '@/store/entityCardStore';
+import { exportSectionTemplate, saveSectionAsTemplate } from '@/services/groupTemplateService';
+import { planSection, planSelection, runCanvasSection, runPlan } from './canvas/sectionRunActions';
 
 const store: any = rawStore;
 // 画布挂载后到布局稳定之间的一小段，跨路由定位要等它过去再推视口。
@@ -205,7 +217,27 @@ function referenceCandidates(targetId: string): WorkflowReferenceCandidate[] {
     const name = String(material.name || material.fileName || path.split(/[\\/]/).pop() || '').trim();
     return [{ id: String(material.id), name, kind, group: 'asset', media: material }];
   });
-  return [...nodes, ...materials];
+  // 主体卡作为 @ 引用候选：选择后自动创建/复用画布上的主体卡节点并连线。
+  const entityCandidates: WorkflowReferenceCandidate[] = capacity('image')
+    ? listEntityCards()
+        .flatMap((asset: any): WorkflowReferenceCandidate[] => {
+          const card = asset.entityCard;
+          const materialId = String(card?.references?.[0]?.materialId || asset.materialId || '');
+          const material = (store.project.materials || []).find((item: any) => item.id === materialId);
+          if (!material) return [];
+          return [
+            {
+              id: `entity:${asset.id}`,
+              name: String(asset.name || material.name || '').trim(),
+              kind: 'image',
+              group: 'asset',
+              media: { ...material, entityCardId: String(asset.id), entityCardVersion: Number(card?.version || 1) },
+            },
+          ];
+        })
+        .slice(0, 8)
+    : [];
+  return [...nodes, ...materials, ...entityCandidates];
 }
 
 /** 素材库条目还没有画布身份：引用时先复用同素材的节点，没有才在目标左侧新建一个。 */
@@ -213,6 +245,17 @@ async function referenceSourceNode(targetId: string, candidateId: string) {
   const existing = store.project.nodes.find((item: WorkflowNodeData) => item.id === candidateId && !item.archived);
   if (existing) return existing;
   const target = store.project.nodes.find((item: WorkflowNodeData) => item.id === targetId);
+  const entityAssetId = candidateId.startsWith('entity:') ? candidateId.slice('entity:'.length) : '';
+  if (entityAssetId) {
+    const incoming = (store.project.edges || []).filter(
+      (edge: WorkflowEdge) => edge.target === targetId && edge.data?.skipTaskInput !== true,
+    ).length;
+    recordCanvasHistory(t('ui.canvasAdapter.text.51d6e89f'));
+    return ensureEntityCardNode(entityAssetId, {
+      x: Number(target?.x || 0) - 340,
+      y: Number(target?.y || 0) + incoming * 36,
+    });
+  }
   const material = (store.project.materials || []).find((item: WorkflowNodeData) => String(item.id) === candidateId);
   if (!target || !material) return null;
   // 素材变成画布引用会连带建节点、连线和写引用，撤销要一起回到引用前的画布。
@@ -489,6 +532,10 @@ export const canvasController: WorkflowCanvasController = {
       validation.role === 'textContext'
         ? undefined
         : defaultInputSlot((activeMode?.value || 'reference') as GenerationInputMode, validation.role, occupied);
+    const entityAsset = entityCardForNode(source);
+    const entityCard = entityAsset
+      ? { entityCardId: String(entityAsset.id), entityCardVersion: Number(entityAsset.entityCard?.version || 1) }
+      : {};
     const result = addCanvasEdge(store.project, connection.source, connection.target, {
       edge: {
         sourceHandle: connection.sourceHandle,
@@ -499,6 +546,7 @@ export const canvasController: WorkflowCanvasController = {
           ...(inputSlot ? { inputSlot } : {}),
           required: true,
           creationSource: 'manual',
+          ...entityCard,
         },
       },
     });
@@ -732,12 +780,33 @@ export const canvasController: WorkflowCanvasController = {
   undo: undoCanvas,
   redo: redoCanvas,
   runSelection() {
+    if (
+      store.selectedNodeIds?.some((id: string) =>
+        store.project.nodes.some((node: WorkflowNodeData) => node.id === id && node.type === 'canvasSection'),
+      )
+    ) {
+      // 选中分区时按分区波次运行整组节点，未填槽位会被拦截。
+      const selectedIds = (store.project.nodes || [])
+        .filter(
+          (node: WorkflowNodeData) => (store.selectedNodeIds || []).includes(node.id) && node.type === 'canvasSection',
+        )
+        .map((node: WorkflowNodeData) => node.id);
+      for (const sectionId of selectedIds) void runPlan(planSection(String(sectionId)));
+      return;
+    }
     const ids = new Set(store.selectedNodeIds || []);
     const nodes = (store.project.nodes || []).filter(
       (node: WorkflowNodeData) => ids.has(node.id) && /Generation$/.test(node.type),
     );
     if (!nodes.length) return showToast(t('ui.canvasAdapter.text.637a5e4c'));
-    nodes.forEach((node: WorkflowNodeData) => runNode(node));
+    if (ids.size === 1) {
+      nodes.forEach((node: WorkflowNodeData) => runNode(node));
+      return;
+    }
+    void runPlan(planSelection(nodes.map((node: WorkflowNodeData) => String(node.id))));
+  },
+  runSection(sectionId) {
+    void runCanvasSection(sectionId);
   },
   registerFitView(handler) {
     fitViewHandler = handler;
@@ -1086,6 +1155,95 @@ export const nodeActions: WorkflowNodeActions = {
     arrangeCanvasSection(section, store.project.nodes);
     touchProject();
   },
+  runSection(id) {
+    void runCanvasSection(id);
+  },
+  saveSectionTemplate(id) {
+    void saveSectionAsTemplate(id);
+  },
+  exportSectionTemplate(id) {
+    void exportSectionTemplate(id);
+  },
+  async saveNodeAsEntityCard(id, category) {
+    const node = store.project.nodes.find((item: WorkflowNodeData) => item.id === id);
+    if (!node) return;
+    const media = selectedNodeMedia(node, store.project) || node;
+    const materialId = String(media.materialId || node.materialId || '');
+    let assetId = String(node.entityCardId || '');
+    try {
+      if (assetId) {
+        ensureEntityCardForAsset(assetId, category);
+      } else {
+        // 先把真实文件加入项目素材库，再把该库条目升级为主体卡。
+        const material = (store.project.materials || []).find((item: any) => String(item.id) === materialId);
+        const path = String(material?.path || material?.filePath || node.filePath || '');
+        if (!material && !path) {
+          showToast(t('entityCard.noMedia'));
+          return;
+        }
+        let asset = (store.project.assets || []).find((item: any) => String(item.materialId) === materialId);
+        if (!asset) {
+          recordCanvasHistory(t('entityCard.create'));
+          asset = createEntityCard({
+            name: String(
+              node.title ||
+                material?.name ||
+                t('entityCard.defaultName', { category: t(`assets.purpose.${category}`) }),
+            ),
+            category,
+            materialId,
+            definition: { description: String(node.prompt || '').trim() },
+          });
+        } else {
+          asset = ensureEntityCardForAsset(String(asset.id), category) || asset;
+        }
+        assetId = String(asset.id);
+        node.entityCardId = assetId;
+        node.entityCardRole = category;
+        const card = (asset as any).entityCard;
+        node.entityCardVersion = Number(card?.version || 1);
+        syncEntityCardToNodes(asset);
+        touchProject();
+      }
+      showToast(
+        t('entityCard.saved', {
+          name: String(store.project.assets.find((item: any) => String(item.id) === assetId)?.name || node.title || ''),
+        }),
+      );
+    } catch (cause) {
+      showToast(cause instanceof Error ? cause.message : String(cause));
+    }
+  },
+  acknowledgeEntityCard(id) {
+    const stale = staleEntityCardEdges(id);
+    if (!stale.length) return;
+    acknowledgeEntityCardEdges(
+      stale.map((item) => item.edgeId),
+      new Map(stale.map((item) => [item.assetId, item.version])),
+    );
+    touchProject();
+  },
+  regenerateForEntityCard(id) {
+    const stale = staleEntityCardEdges(id);
+    if (stale.length) {
+      acknowledgeEntityCardEdges(
+        stale.map((item) => item.edgeId),
+        new Map(stale.map((item) => [item.assetId, item.version])),
+      );
+    }
+    // 直接用主体卡当前版本对应的节点替换旧连线不影响生成：仅重新提交真实节点。
+    const node = store.project.nodes.find((item: WorkflowNodeData) => item.id === id);
+    if (!node) return;
+    // 旧版主体卡节点若存在则同步到新版本；随后按原有生成流程重跑。
+    const assets = new Map<string, Record<string, any>>(
+      (store.project.assets || []).map((asset: Record<string, any>) => [String(asset.id), asset]),
+    );
+    for (const card of stale) {
+      const cardAsset = assets.get(card.assetId);
+      if (cardAsset) syncEntityCardToNodes(cardAsset);
+    }
+    runNode(node);
+  },
   selectSectionContents(id) {
     const section = store.project.nodes.find(
       (node: WorkflowNodeData) => node.id === id && node.type === 'canvasSection',
@@ -1294,10 +1452,17 @@ export const nodeActions: WorkflowNodeActions = {
     const inserted = `@${alias} `;
     const prompt = `${draft.slice(0, safeStart)}${inserted}${draft.slice(safeEnd)}`;
     if (referenceId === sourceId) recordCanvasHistory(t('ui.canvasAdapter.text.51d6e89f'));
+    const entityAsset = entityCardForNode(source);
+    const entityCard = entityAsset
+      ? { entityCardId: String(entityAsset.id), entityCardVersion: Number(entityAsset.entityCard?.version || 1) }
+      : {};
     const result = addCanvasEdge(store.project, referenceId, id, {
       touch: false,
       updateExisting: true,
-      edge: { kind: 'typed-input', data: { inputRole: validation.role, inputSlot: slot, required: true } },
+      edge: {
+        kind: 'typed-input',
+        data: { inputRole: validation.role, inputSlot: slot, required: true, ...entityCard },
+      },
     });
     if (!result.ok) {
       showToast(result.error || t('ui.canvasAdapter.text.34f1740b'));

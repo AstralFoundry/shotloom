@@ -62,6 +62,7 @@ export function CanvasContextMenu({
   onCreate,
   onClose,
   onOpenPoseLibrary,
+  onOpenGroupTemplates,
 }: {
   x: number;
   y: number;
@@ -71,6 +72,7 @@ export function CanvasContextMenu({
   onClose: () => void;
   onCreate: (type: string) => void | Promise<void>;
   onOpenPoseLibrary?: (() => void) | undefined;
+  onOpenGroupTemplates?: (() => void) | undefined;
 }) {
   useSyncExternalStore(subscribeDomain, getDomainRevision, getDomainRevision);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -255,6 +257,12 @@ export function CanvasContextMenu({
                   <FolderOpen />
                   <span>{t('assets.browser.title')}</span>
                 </button>
+                {onOpenGroupTemplates && (
+                  <button type="button" role="menuitem" onClick={onOpenGroupTemplates}>
+                    <Layers3 />
+                    <span>{t('canvas.template.libraryTitle')}</span>
+                  </button>
+                )}
                 {onOpenPoseLibrary && (
                   <button type="button" role="menuitem" onClick={onOpenPoseLibrary}>
                     <PersonStanding />

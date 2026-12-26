@@ -114,6 +114,10 @@ test('ORM round-trips settings, catalogs and native records without interpreting
       const assets = { assets: [{ id: 'a', materialId: 'm' }], materials: [{ id: 'm', filePath: hostile }] };
       api.saveCatalog(db, 'assets', assets);
       assert.deepEqual(api.loadCatalog(db, 'assets'), assets);
+      const groupTemplates = { storageVersion: 1, templates: [{ id: 'tpl', title: hostile }] };
+      api.saveCatalog(db, 'groupTemplates', groupTemplates);
+      assert.deepEqual(api.loadCatalog(db, 'groupTemplates'), groupTemplates);
+      assert.throws(() => api.loadCatalog(db, 'unknown-kind'), /未知目录|native\.storage\.46f6ec5e08|unknown-kind/);
       api.saveRecovery(db, hostile, { error: hostile });
       api.saveRecovery(db, hostile, { updated: true });
       assert.deepEqual(api.loadRecovery(db, hostile), { updated: true });

@@ -43,6 +43,8 @@ import { CanvasToolbarCustomizeDialog } from './CanvasToolbarCustomizeDialog';
 import { VideoReverseResultDialog } from './VideoReverseResultDialog';
 import { ImageLayersDialog } from './ImageLayersDialog';
 import { VIDEO_REVERSE_SCHEMA } from '@/domain/graph/VideoReverseFacts';
+import { EntityCardModal } from '../components/EntityCardModal';
+import { findEntityCardAsset, staleEntityCardEdges } from '../../store/entityCardStore';
 import type { WorkflowNodeActions, WorkflowNodeData } from './WorkflowCanvas';
 
 /** Share the canvas stacking context with the detached clip editor and menus. */
@@ -319,6 +321,7 @@ export function CanvasNodeToolbar({
   const [dragReleaseSettling, setDragReleaseSettling] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [layerSource, setLayerSource] = useState('');
+  const [entityCardOpen, setEntityCardOpen] = useState(false);
   const [creativePanel, setCreativePanel] = useState<{ owner: string; key: string } | null>(null);
   const assetTriggerRef = useRef<HTMLButtonElement>(null);
   const assetMenuRef = useRef<HTMLDivElement>(null);
@@ -585,6 +588,16 @@ export function CanvasNodeToolbar({
               onClick: openTextDetail,
             }
           : null;
+      case 'save-entity-card':
+        return isLocalImage
+          ? {
+              title: t('entityCard.saveAsCard'),
+              onClick: () => {
+                setOpenMenu(null);
+                setEntityCardOpen(true);
+              },
+            }
+          : null;
       case 'collect-asset':
         return canSaveToAssets
           ? {
@@ -759,9 +772,30 @@ export function CanvasNodeToolbar({
       actions.update(node.id, { artifactType: category.purpose });
     },
   }));
+  const staleCards = staleEntityCardEdges(node.id);
+  const entityStaleItems: ToolbarMenuItem[] = staleCards.length
+    ? [
+        { id: 'entity-stale-separator', separator: true },
+        ...staleCards.flatMap((item) => [
+          {
+            id: `entity-ignore-${item.assetId}`,
+            label: t('entityCard.ignoreUpdate', { name: item.name }),
+            icon: 'check' as const,
+            onSelect: () => actions.acknowledgeEntityCard?.(node.id),
+          },
+          {
+            id: `entity-regenerate-${item.assetId}`,
+            label: t('entityCard.regenerate', { name: item.name }),
+            icon: 'refresh' as const,
+            onSelect: () => actions.regenerateForEntityCard?.(node.id),
+          },
+        ]),
+      ]
+    : [];
   const moreItems: ToolbarMenuItem[] = scope
     ? [
         ...overflowItems,
+        ...entityStaleItems,
         ...(overflowItems.length ? [{ id: 'customize-separator', separator: true } as const] : []),
         customizeItem,
         { id: 'category-separator', separator: true },
@@ -969,6 +1003,25 @@ export function CanvasNodeToolbar({
                 )}
             </div>
           )}
+          {staleEntityCardEdges(node.id).length > 0 && (
+            <button
+              className="canvas-node-entity-stale"
+              type="button"
+              title={t('entityCard.staleHint', {
+                names: staleEntityCardEdges(node.id)
+                  .map((item) => item.name)
+                  .join('、'),
+              })}
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={(event) => {
+                event.stopPropagation();
+                setOpenMenu('more');
+              }}
+            >
+              <IconSymbol name="refresh" />
+              <span>{t('entityCard.staleTag')}</span>
+            </button>
+          )}
           {!isTextNode && mentionNode && (
             <button
               className="canvas-node-toolbar-icon"
@@ -1017,6 +1070,29 @@ export function CanvasNodeToolbar({
         <VideoReverseResultDialog nodeId={node.id} content={textContent} onClose={() => setVideoReverseResult(null)} />
       )}
       {layerSource && <ImageLayersDialog path={layerSource} nodeId={node.id} onClose={() => setLayerSource('')} />}
+      {entityCardOpen && (
+        <EntityCardModal
+          open
+          {...(node.entityCardId ? { assetId: String(node.entityCardId) } : {})}
+          initialName={String(node.title || '')}
+          initialCategory={((): 'character' | 'scene' | 'prop' => {
+            if (node.artifactType === 'scene' || node.artifactType === 'prop') return node.artifactType;
+            return 'character';
+          })()}
+          initialMaterialId={String((selectedNodeMedia(node) as any)?.materialId || node.materialId || '')}
+          onClose={() => setEntityCardOpen(false)}
+          onSaved={(savedId) => {
+            const asset = findEntityCardAsset(savedId);
+            const card = asset?.entityCard;
+            actions.update(node.id, {
+              entityCardId: savedId,
+              entityCardVersion: Number(card?.version || 1),
+              entityCardRole: card?.category || 'character',
+              artifactType: card?.category || 'character',
+            });
+          }}
+        />
+      )}
       <CanvasToolbarCustomizeDialog
         open={customizeOpen}
         initialScope={scope || 'image'}

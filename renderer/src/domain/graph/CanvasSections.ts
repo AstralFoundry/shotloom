@@ -10,6 +10,7 @@ export interface SectionNode {
   archived?: boolean;
   canvasSectionId?: string | null;
   canvasSectionAutoLayout?: boolean;
+  canvasSectionCollapsed?: boolean;
 }
 
 /** Legacy projects infer ownership once; saved membership survives size changes. */
@@ -52,6 +53,22 @@ export function canvasSectionMembers<T extends SectionNode>(section: SectionNode
         ? containingSection(node, nodes)?.id === section.id
         : node.canvasSectionId === section.id),
   );
+}
+
+/** Sections whose cover card is folded: content nodes stay stored but are not rendered. */
+export function collapsedCanvasSectionIds(nodes: SectionNode[]): Set<string> {
+  return new Set(
+    nodes
+      .filter((node) => node.type === 'canvasSection' && node.canvasSectionCollapsed === true && !node.archived)
+      .map((node) => node.id),
+  );
+}
+
+export function nodeHiddenByCollapsedSection(
+  node: { canvasSectionId?: string | null },
+  collapsed: Set<string>,
+): boolean {
+  return Boolean(node.canvasSectionId && collapsed.has(node.canvasSectionId));
 }
 
 export function retainCanvasSectionMembership(nodes: SectionNode[]): void {
@@ -104,7 +121,13 @@ export function arrangeCanvasSection(
  * may still be waiting for its final canvas position at this point. */
 export function arrangeAutomaticCanvasSections(nodes: SectionNode[]): void {
   for (const section of nodes) {
-    if (section.type !== 'canvasSection' || section.archived || !section.canvasSectionAutoLayout) continue;
+    if (
+      section.type !== 'canvasSection' ||
+      section.archived ||
+      section.canvasSectionCollapsed === true ||
+      !section.canvasSectionAutoLayout
+    )
+      continue;
     arrangeCanvasSection(
       section,
       nodes.filter((node) => node.canvasSectionId === section.id),
@@ -116,6 +139,7 @@ export function arrangeAutomaticCanvasSections(nodes: SectionNode[]): void {
 /** Resizing a frame or its content must not silently lose an existing member. */
 export function fitCanvasSectionsToMembers(nodes: SectionNode[]): void {
   for (const section of nodes.filter((node) => node.type === 'canvasSection' && !node.archived)) {
+    if (section.canvasSectionCollapsed === true) continue;
     if (section.canvasSectionAutoLayout) {
       arrangeCanvasSection(section, nodes, { fitHeight: false });
       continue;

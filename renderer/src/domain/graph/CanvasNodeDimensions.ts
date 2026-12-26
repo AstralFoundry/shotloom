@@ -115,7 +115,10 @@ function configuredMediaDimensions(node: CanvasSizedNode) {
   return mediaCanvasNodeDimensions(width * scale, height * scale, node.type);
 }
 
-export function canvasNodeDimensions(node: CanvasSizedNode) {
+export const COLLAPSED_SECTION_SIZE = { width: 280, height: 180 };
+
+export function canvasNodeDimensions(node: CanvasSizedNode & { canvasSectionCollapsed?: unknown }) {
+  if (node.type === 'canvasSection' && node.canvasSectionCollapsed === true) return { ...COLLAPSED_SECTION_SIZE };
   const storedWidth = Number(node.canvasWidth);
   const storedHeight = Number(node.canvasHeight);
   if (

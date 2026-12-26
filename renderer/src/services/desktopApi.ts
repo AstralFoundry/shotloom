@@ -470,6 +470,17 @@ function createBrowserFallback() {
         return withBuiltInRecipes(storage);
       },
     },
+    groupTemplates: {
+      getGlobal: async () =>
+        JSON.parse(localStorage.getItem('shotloom-global-group-templates') || 'null') || {
+          storageVersion: 1,
+          templates: [],
+        },
+      setGlobal: async (storage: AnyRecord) => {
+        localStorage.setItem('shotloom-global-group-templates', JSON.stringify(storage));
+        return storage;
+      },
+    },
     creativePlugins: {
       supported: false,
       manage: async (_operation: string, _id?: string): Promise<unknown> => [],

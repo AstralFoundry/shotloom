@@ -25,6 +25,7 @@ import {
 } from '../store/projectStore.ts';
 import { loadAppSettings, settingsStore } from '../store/settingsStore.ts';
 import { loadGlobalRecipes } from '../store/recipesStore.ts';
+import { loadGlobalGroupTemplates } from '../store/groupTemplateStore.ts';
 import { loadGlobalSkills } from '../store/skillsStore.ts';
 import { resumeRemoteTasks } from '../store/taskStore.ts';
 import { getDomainRevision, subscribeDomain } from '../store/domainReactivity.ts';
@@ -138,7 +139,13 @@ export function ReactWorkbench() {
         return;
       }
       document.documentElement.lang = settingsStore.locale;
-      await Promise.all([loadGlobalSkills(), loadGlobalRecipes(), loadRecentProjects(), initializeResourceLibraries()]);
+      await Promise.all([
+        loadGlobalSkills(),
+        loadGlobalRecipes(),
+        loadGlobalGroupTemplates(),
+        loadRecentProjects(),
+        initializeResourceLibraries(),
+      ]);
       await loadBoundWindowProject();
       if (cancelled) return;
       if (desktopApi.platform !== 'browser') {
