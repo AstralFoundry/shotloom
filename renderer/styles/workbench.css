@@ -141,7 +141,6 @@
 }
 
 .forge-lite-main {
-  --agent-reopen-width: 104px;
   position: relative;
   height: 100%;
   min-height: 0;
@@ -390,28 +389,6 @@
 .canvas-layout-confirm span { margin-right: 3px; color: var(--muted); font-size: var(--text-caption-11); }
 .bottom-mode-switch .canvas-layout-confirm button { width: auto; height: 27px; border-radius: var(--radius-sm); padding: 0 8px; font-size: var(--text-caption-10); }
 
-.forge-agent-reopen {
-  position: absolute;
-  top: 10px;
-  right: 16px;
-  z-index: 80;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: var(--agent-reopen-width);
-  height: var(--canvas-toolbar-height-compact);
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  padding: 0 12px;
-  color: var(--type-primary);
-  background: var(--float-surface);
-  box-shadow: var(--shadow-float);
-  font-size: var(--text-body-12);
-  font-weight: 600;
-}
-
-.forge-agent-reopen svg { width: var(--icon-sm); height: var(--icon-sm); }
 .bottom-mode-group > button { transition: background-color var(--duration-fast) var(--ease-std), color var(--duration-fast) var(--ease-std); }
 @media (pointer: coarse) {
   .bottom-mode-group > button { width: 40px; height: 40px; }

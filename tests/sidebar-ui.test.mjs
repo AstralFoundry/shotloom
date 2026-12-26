@@ -182,11 +182,12 @@ test('创作画布保留窄窗口操作边界且不恢复厚标题栏', () => {
   assert.doesNotMatch(styles, /\.creation-shell \.content/);
 });
 
-test('助手默认收起，视图工具独立放在左下角', () => {
-  assert.match(workbenchStyles, /--agent-reopen-width:\s*104px/);
+test('助手默认收起，隐藏宠物时入口位于画布头部操作区', () => {
+  assert.doesNotMatch(workbenchStyles, /\.forge-agent-reopen/);
+  assert.match(readSource('renderer/src/app/canvas/CanvasHeader.tsx'), /onOpenAgent[\s\S]*打开助手/);
   assert.match(
-    workbenchStyles,
-    /\.forge-agent-reopen \{[^}]*width:\s*var\(--agent-reopen-width\)[^}]*height:\s*var\(--canvas-toolbar-height-compact\)/,
+    readSource('renderer/src/app/views/CreationView.tsx'),
+    /!agentPanelVisible && !petVisible && \{ onOpenAgent: openAgentPanel \}/,
   );
   assert.match(
     reactMigrationStyles,

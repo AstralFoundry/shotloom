@@ -10,7 +10,6 @@ import type { ProjectSaveStatus } from '../../store/projectStore';
 import { CanvasStartup } from '../canvas/CanvasStartup';
 import { CanvasUploadDialog, type CanvasUploadEntry, type CanvasUploadFailure } from '../canvas/CanvasUploadDialog';
 import { CanvasAssetView } from '../canvas/CanvasAssetView';
-import { IconSymbol } from '../components/IconSymbol';
 import { BottomModeBar } from '../canvas/BottomModeBar';
 import { CanvasCreativeToolbar } from '../canvas/CreativeToolbar';
 import { PoseLibraryModal } from '../canvas/PoseLibraryModal';
@@ -278,6 +277,7 @@ function CreationCanvas({ data, controller }: { data: CreationViewData; controll
             onSearch={controller.openSearch}
             onUndo={controller.undo}
             onRedo={controller.redo}
+            {...(!agentPanelVisible && !petVisible && { onOpenAgent: openAgentPanel })}
           >
             <ConfigProvider
               theme={{
@@ -347,12 +347,6 @@ function CreationCanvas({ data, controller }: { data: CreationViewData; controll
             {...(petVisible && { onActivityChange: setPetPhase })}
             onClose={closeAgentPanel}
           />
-        )}
-        {!agentPanelVisible && !petVisible && (
-          <button type="button" className="forge-agent-reopen" aria-expanded={false} onClick={openAgentPanel}>
-            <IconSymbol name="chat" />
-            {t('ui.CreationView.text.e178fa71')}
-          </button>
         )}
         <ProjectVersionHistory open={versionHistoryOpen} onClose={() => setVersionHistoryOpen(false)} />
         {picker && (

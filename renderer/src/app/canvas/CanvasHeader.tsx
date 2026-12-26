@@ -9,6 +9,7 @@ import {
   History,
   LoaderCircle,
   Menu,
+  MessageSquare,
   Pencil,
   Redo2,
   Save,
@@ -39,6 +40,7 @@ export function CanvasHeader({
   onSearch,
   onUndo,
   onRedo,
+  onOpenAgent,
   children,
 }: {
   name: string;
@@ -52,6 +54,7 @@ export function CanvasHeader({
   onSearch: () => void;
   onUndo: () => void;
   onRedo: () => void;
+  onOpenAgent?: () => void;
   children: ReactNode;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -161,6 +164,18 @@ export function CanvasHeader({
             <span className="canvas-workspace-action-label">{t('canvas.header.versions')}</span>
           </Button>
         </Tooltip>
+        {onOpenAgent && (
+          <Tooltip title={t('ui.CreationView.text.e178fa71')}>
+            <Button
+              type="text"
+              aria-label={t('ui.CreationView.text.e178fa71')}
+              icon={<MessageSquare />}
+              onClick={onOpenAgent}
+            >
+              <span className="canvas-workspace-action-label">{t('ui.CreationView.text.e178fa71')}</span>
+            </Button>
+          </Tooltip>
+        )}
       </div>
     </div>
   );
