@@ -20,7 +20,9 @@ test('模型类型使用面向用户的中文名称', () => {
 
 test('供应商 size 参数可以按统一比例控件展示', () => {
   const param = {
-    key: 'size', label: '比例', presentation: 'aspectRatio',
+    key: 'size',
+    label: '比例',
+    presentation: 'aspectRatio',
     options: ['1024x1024', '1536x864'],
     optionLabels: { '1024x1024': '1:1', '1536x864': '16:9' },
   };
@@ -40,11 +42,15 @@ test('模型说明的厂商与接口逐字段取自目录，只有观感文案�
     // openai.json 里的 gpt-image 系列曾被按模型 ID 猜厂商的关键字表说成 StarRouter
     const sunburst = generationModelDescription('gpt-image-2.5-sunburst', 'imageGeneration');
     assert.equal(sunburst, 'OpenAI /images/generations');
-    assert.equal(generationModelDescription('kling-3.0', 'videoGeneration'),
-      'Kling AI（可灵） /text-to-video/kling-3.0 · 图生视频与镜头运动表现好');
+    assert.equal(
+      generationModelDescription('kling-3.0', 'videoGeneration'),
+      'Kling AI（可灵） /text-to-video/kling-3.0 · 图生视频与镜头运动表现好',
+    );
     // 中转站的同名模型走的是它自己的登记，不会因为 ID 里有 gpt-image 就串到官方条目上
-    assert.equal(generationModelDescription('starrouter-gpt-image-2.5-sunburst', 'imageGeneration'),
-      'StarRouter /images/generations');
+    assert.equal(
+      generationModelDescription('starrouter-gpt-image-2.5-sunburst', 'imageGeneration'),
+      'StarRouter /images/generations',
+    );
     assert.equal(generationModelDescription('not-in-catalog', 'imageGeneration'), '图片生成模型');
     assert.equal(modelTraitNote('not-in-catalog'), '');
   } finally {

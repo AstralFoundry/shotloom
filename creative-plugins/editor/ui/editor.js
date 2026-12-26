@@ -26,11 +26,12 @@ window.addEventListener('message', (event) => {
   const port = event.ports[0];
   const { method, args } = event.data;
   const pending = new Map();
-  const callHost = (name, payload) => new Promise((resolve, reject) => {
-    const id = ++hostSequence;
-    pending.set(id, { resolve, reject });
-    port.postMessage({ type: 'host-call', id, method: name, args: payload });
-  });
+  const callHost = (name, payload) =>
+    new Promise((resolve, reject) => {
+      const id = ++hostSequence;
+      pending.set(id, { resolve, reject });
+      port.postMessage({ type: 'host-call', id, method: name, args: payload });
+    });
   port.onmessage = ({ data }) => {
     if (data?.type !== 'host-result') return;
     const request = pending.get(data.id);
@@ -38,14 +39,17 @@ window.addEventListener('message', (event) => {
     if (data.ok) request?.resolve(data.result);
     else request?.reject(new Error(String(data.error || 'Host capability failed')));
   };
-  Promise.resolve().then(async () => {
-    await runtimeReady;
-    if (!runtime || typeof runtime.invokeAgentTool !== 'function') throw new Error('Editor runtime is not ready');
-    return runtime.invokeAgentTool(method, Array.isArray(args) ? args : [], { callHost });
-  }).then(
-    result => port.postMessage({ ok: true, result }),
-    error => port.postMessage({ ok: false, error: error instanceof Error ? error.message : String(error) }),
-  ).finally(() => port.close());
+  Promise.resolve()
+    .then(async () => {
+      await runtimeReady;
+      if (!runtime || typeof runtime.invokeAgentTool !== 'function') throw new Error('Editor runtime is not ready');
+      return runtime.invokeAgentTool(method, Array.isArray(args) ? args : [], { callHost });
+    })
+    .then(
+      (result) => port.postMessage({ ok: true, result }),
+      (error) => port.postMessage({ ok: false, error: error instanceof Error ? error.message : String(error) }),
+    )
+    .finally(() => port.close());
 });
 
 function connect(event) {
@@ -53,7 +57,9 @@ function connect(event) {
   if (!allowedOrigin(event.origin)) return;
   window.removeEventListener('message', connect);
   let settleReady;
-  runtimeReady = new Promise(resolve => { settleReady = resolve; });
+  runtimeReady = new Promise((resolve) => {
+    settleReady = resolve;
+  });
   const port = event.ports[0];
   const { options } = event.data;
   const listeners = new Set();
@@ -67,17 +73,25 @@ function connect(event) {
       pending.set(id, { resolve, reject });
     });
   }
-  const group = (prefix, methods) => Object.fromEntries(methods.map(name => [
-    name, (...args) => call(`${prefix}.${name}`, ...args),
-  ]));
+  const group = (prefix, methods) =>
+    Object.fromEntries(methods.map((name) => [name, (...args) => call(`${prefix}.${name}`, ...args)]));
   const shadowRoot = document.querySelector('#editor').attachShadow({ mode: 'open' });
   const root = document.createElement('div');
   root.className = 'clip-studio-root';
   shadowRoot.append(root);
-  const app = { ...options.app, onChange(listener) { listeners.add(listener); return () => listeners.delete(listener); } };
+  const app = {
+    ...options.app,
+    onChange(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
   const project = {
     changed: () => call('project.changed'),
-    bindFlush(flush) { flushers.add(flush); return () => flushers.delete(flush); },
+    bindFlush(flush) {
+      flushers.add(flush);
+      return () => flushers.delete(flush);
+    },
   };
   const base = {
     ready: Promise.resolve(),
@@ -98,12 +112,14 @@ function connect(event) {
     }
     try {
       let value;
-      if (method === 'theme') listeners.forEach(listener => listener(args[0]));
+      if (method === 'theme') listeners.forEach((listener) => listener(args[0]));
       else if (method === 'flush') {
         for (const flush of flushers) await flush();
       } else value = await runtime[method](...args);
       port.postMessage({ id, result: value });
-    } catch (cause) { port.postMessage({ id, error: String(cause) }); }
+    } catch (cause) {
+      port.postMessage({ id, error: String(cause) });
+    }
   };
   // Hosts before the generic SDK capability channel exposed storage and media on the legacy port.
   function legacyHost() {
@@ -127,22 +143,24 @@ function connect(event) {
       nativeExport: options.nativeExport ? sdk.nativeExport : undefined,
     };
   }
-  Promise.resolve().then(async () => {
-    const [host, agentTools] = await Promise.all([
-      Promise.race([
-        connectSdk().then(sdkHost),
-        new Promise(resolve => setTimeout(() => resolve(legacyHost()), 500)),
-      ]),
-      loadAgentCatalog(),
-    ]);
-    runtime = createRuntime({ ...options, host, root, shadowRoot, events, agentTools });
-    await runtime.ready;
-    settleReady();
-    port.postMessage({ id: 0, result: runtime.getActionCatalog() });
-  }).catch(error => {
-    runtime = null;
-    settleReady();
-    port.postMessage({ id: 0, error: String(error) });
-  });
+  Promise.resolve()
+    .then(async () => {
+      const [host, agentTools] = await Promise.all([
+        Promise.race([
+          connectSdk().then(sdkHost),
+          new Promise((resolve) => setTimeout(() => resolve(legacyHost()), 500)),
+        ]),
+        loadAgentCatalog(),
+      ]);
+      runtime = createRuntime({ ...options, host, root, shadowRoot, events, agentTools });
+      await runtime.ready;
+      settleReady();
+      port.postMessage({ id: 0, result: runtime.getActionCatalog() });
+    })
+    .catch((error) => {
+      runtime = null;
+      settleReady();
+      port.postMessage({ id: 0, error: String(error) });
+    });
 }
 window.addEventListener('message', connect);

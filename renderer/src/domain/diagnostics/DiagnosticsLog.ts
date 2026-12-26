@@ -9,14 +9,7 @@
 import { utf8ByteLength } from '@/utils/stableJson';
 
 export type DiagnosticLevel = 'debug' | 'info' | 'warn' | 'error';
-export type DiagnosticCategory =
-  | 'navigation'
-  | 'action'
-  | 'request'
-  | 'runtime'
-  | 'task'
-  | 'plugin'
-  | 'environment';
+export type DiagnosticCategory = 'navigation' | 'action' | 'request' | 'runtime' | 'task' | 'plugin' | 'environment';
 
 export interface DiagnosticEvent {
   id: string;

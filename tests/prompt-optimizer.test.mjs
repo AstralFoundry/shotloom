@@ -44,13 +44,15 @@ test('空提示词也能构造指令，不抛错', () => {
 });
 
 test('解析结构化 JSON：正向、规避、说明、假设、备选', () => {
-  const result = optimizer.parseOptimizerResult(JSON.stringify({
-    prompt: '雨夜街道，霓虹倒映，35mm 低机位',
-    avoid: ['人物正脸', '文字'],
-    notes: '补充了镜头与光线',
-    assumptions: ['主角为男性'],
-    alternatives: ['俯拍版本'],
-  }));
+  const result = optimizer.parseOptimizerResult(
+    JSON.stringify({
+      prompt: '雨夜街道，霓虹倒映，35mm 低机位',
+      avoid: ['人物正脸', '文字'],
+      notes: '补充了镜头与光线',
+      assumptions: ['主角为男性'],
+      alternatives: ['俯拍版本'],
+    }),
+  );
 
   assert.equal(result.structured, true);
   assert.equal(result.prompt, '雨夜街道，霓虹倒映，35mm 低机位');
@@ -78,7 +80,12 @@ test('纯文本输出退化为未结构化提示词，交给界面提示', () =>
 
 test('空输出得到空提示词而不是抛错', () => {
   assert.deepEqual(optimizer.parseOptimizerResult('   '), {
-    prompt: '', avoid: [], notes: [], assumptions: [], alternatives: [], structured: false,
+    prompt: '',
+    avoid: [],
+    notes: [],
+    assumptions: [],
+    alternatives: [],
+    structured: false,
   });
 });
 
@@ -109,7 +116,7 @@ test('编辑器入口：优化结果只有「采用」才回填，并记录一�
   const en = JSON.parse(readSource('renderer/src/i18n/locales/en-US.json'));
 
   assert.match(composer, /optimizePrompt\(\{/);
-  assert.match(composer, /recordCanvasHistory\(t\("canvas\.optimizer\.title"\)\)/);
+  assert.match(composer, /recordCanvasHistory\(t\(["']canvas\.optimizer\.title["']\)\)/);
   assert.match(composer, /actions\.update\(node\.id, \{ prompt: optimizer\.draft \}\)/);
   assert.match(composer, /optimizerAbort\.current\?\.abort\(\)/);
   assert.match(composer, /disabled=\{optimizer\.busy \|\| !optimizer\.draft\.trim\(\)\}/);
@@ -129,7 +136,10 @@ test('打开或切换方式都不发请求，必须点「开始优化」才发�
   assert.doesNotMatch(openBody, /runOptimizer\(/);
 
   // 切换优化方式只改状态。
-  assert.match(composer, /onChange=\{\(value\) => setOptimizer\(\(current\) => \(\{ \.\.\.current, mode: value as OptimizerMode \}\)\)\}/);
+  assert.match(
+    composer,
+    /onChange=\{\(value\) => setOptimizer\(\(current\) => \(\{ \.\.\.current, mode: value as OptimizerMode \}\)\)\}/,
+  );
   assert.doesNotMatch(composer, /onChange=\{\(value\) => void runOptimizer/);
 
   // 显式的开始按钮才发送请求。

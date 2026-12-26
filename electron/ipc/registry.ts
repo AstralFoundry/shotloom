@@ -43,7 +43,9 @@ export function isTrustedPage(value: string): boolean {
     const devUrl = process.env.SHOTLOOM_DEV_URL;
     if (devUrl) return url.origin === new URL(devUrl).origin;
     return url.protocol === 'shotloom:' && url.hostname === 'app';
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
 export function registerCommandChannel(): void {
@@ -53,7 +55,7 @@ export function registerCommandChannel(): void {
     const handler = handlers.get(name);
     if (!handler) return { ok: false, error: `Unknown desktop command: ${name}` };
     try {
-      const value = await handler(args && typeof args === 'object' ? args as CommandArgs : {}, event.sender);
+      const value = await handler(args && typeof args === 'object' ? (args as CommandArgs) : {}, event.sender);
       return { ok: true, value };
     } catch (error) {
       return { ok: false, error: toError(error) };

@@ -9,17 +9,21 @@ defineCommand('recent_list', () => {
 });
 
 defineCommand('recent_add', (args) => {
-  return withDatabase(appDataFile('app.sqlite'), (db) => transaction(db, () => {
-    addRecent(db, args.project);
-    return recentList(db);
-  }));
+  return withDatabase(appDataFile('app.sqlite'), (db) =>
+    transaction(db, () => {
+      addRecent(db, args.project);
+      return recentList(db);
+    }),
+  );
 });
 
 defineCommand('recent_remove', (args) => {
   const path = typeof args.path === 'string' ? args.path : undefined;
   if (!path) throw new Error(localizedError('native.error.1c35fef9cd', {}, '项目路径无效'));
-  return withDatabase(appDataFile('app.sqlite'), (db) => transaction(db, () => {
-    removeRecent(db, path);
-    return recentList(db);
-  }));
+  return withDatabase(appDataFile('app.sqlite'), (db) =>
+    transaction(db, () => {
+      removeRecent(db, path);
+      return recentList(db);
+    }),
+  );
 });

@@ -59,7 +59,6 @@ beforeEach(() => {
   desktopApi.file.probeMedia = async () => ({ duration: 3.5, width: 1280, height: 720 });
 });
 
-
 test('同一个文件既是节点产物又是项目素材时只出一个候选', () => {
   store.project.materials = [
     {
@@ -76,7 +75,6 @@ test('同一个文件既是节点产物又是项目素材时只出一个候选',
   assert.equal(new Set(keys).size, keys.length, '候选不能出现重复项');
   assert.equal(keys.length, 1, `只留一条来源，实际是 ${keys.join(', ')}`);
 });
-
 
 test('本地上传的素材按真实文件路径认已添加', () => {
   const candidate = catalog.editorCanvasCandidate('cat');
@@ -106,9 +104,7 @@ test('标签来自素材库条目，不写死参考实现的标签名', () => {
   store.project.materials = [
     { id: 'm-9', name: '大殿.mp4', filePath: '/project/assets/hall.mp4', resourceType: 'video' },
   ];
-  store.project.assets = [
-    { id: 'a-9', materialId: 'm-9', category: '场景', tags: ['最终版'] },
-  ];
+  store.project.assets = [{ id: 'a-9', materialId: 'm-9', category: '场景', tags: ['最终版'] }];
   touchProject();
 
   const [material] = catalog.listEditorMediaCandidates().filter((item) => item.origin === 'material');
@@ -149,7 +145,13 @@ test('无来源的资产 id 按目录回查真实文件，查不到不猜', () =
   // 节点重新生成后旧产物不再是当前候选，但文件仍登记在素材库里。
   store.project.nodes = [];
   store.project.materials = [
-    { id: 'm-1', nodeId: 'cat', name: 'comfy_cat.mp4', path: '/project/assets/comfy_cat.mp4', remoteUrl: 'https://cdn/m-1.mp4' },
+    {
+      id: 'm-1',
+      nodeId: 'cat',
+      name: 'comfy_cat.mp4',
+      path: '/project/assets/comfy_cat.mp4',
+      remoteUrl: 'https://cdn/m-1.mp4',
+    },
   ];
   touchProject();
   assert.equal(catalog.findEditorMediaCandidate('canvas:cat:material:m-1'), null, '旧产物已经不在当前目录里');
@@ -187,7 +189,14 @@ test('重放快照时按 key 补回来源，不再写死空串', async () => {
     },
   };
   // base 里没有这条资产：正是「快照先落盘、导入没记下来源」那一幕。
-  const base = { schema: 'shotloom.video-edit', version: 2, name: 'x', settings: { width: 1920, height: 1080, fps: 30, backgroundColor: '#000' }, assets: [], tracks: [] };
+  const base = {
+    schema: 'shotloom.video-edit',
+    version: 2,
+    name: 'x',
+    settings: { width: 1920, height: 1080, fps: 30, backgroundColor: '#000' },
+    assets: [],
+    tracks: [],
+  };
   const [asset] = bridge.summaryFromNative(state, base).assets;
   assert.equal(asset.id, 'canvas:cat:out-1');
   assert.equal(asset.sourceFile, '/project/assets/comfy_cat.mp4', '必须从目录恢复真实路径');
@@ -199,22 +208,57 @@ test('重放快照时按 key 补回来源，不再写死空串', async () => {
  */
 test('原生变换使用像素偏移和角度，摘要往返保持居中与旋转', async () => {
   const bridge = await env.load('app/editor/openReel/projectBridge');
-  const base = { schema: 'shotloom.video-edit', version: 2, name: 'x', settings: { width: 640, height: 360, fps: 30 }, assets: [], tracks: [] };
+  const base = {
+    schema: 'shotloom.video-edit',
+    version: 2,
+    name: 'x',
+    settings: { width: 640, height: 360, fps: 30 },
+    assets: [],
+    tracks: [],
+  };
   const state = {
-    duration: 4, playhead: 0, selectedClipIds: [], canUndo: false, canRedo: false,
+    duration: 4,
+    playhead: 0,
+    selectedClipIds: [],
+    canUndo: false,
+    canRedo: false,
     native: {
       settings: { width: 640, height: 360, frameRate: 30 },
       mediaLibrary: { items: [{ id: 'm', type: 'image', name: 'cat.png', shotloomAssetId: 'a', metadata: {} }] },
-      timeline: { tracks: [{ id: 't', type: 'image', clips: [{ id: 'c', mediaId: 'm', startTime: 0, duration: 4, transform: { position: { x: 0, y: 0 }, scale: { x: 1, y: 1 }, rotation: 30 } }] }] },
+      timeline: {
+        tracks: [
+          {
+            id: 't',
+            type: 'image',
+            clips: [
+              {
+                id: 'c',
+                mediaId: 'm',
+                startTime: 0,
+                duration: 4,
+                transform: { position: { x: 0, y: 0 }, scale: { x: 1, y: 1 }, rotation: 30 },
+              },
+            ],
+          },
+        ],
+      },
     },
   };
   const summary = bridge.summaryFromNative(state, base);
-  const clip = summary.tracks.flatMap(track => track.clips)[0];
+  const clip = summary.tracks.flatMap((track) => track.clips)[0];
   assert.deepEqual([clip.transform.x, clip.transform.y, clip.transform.angle], [0, 0, 30]);
   const { payload } = await bridge.buildLoadPayload(summary);
   assert.equal(payload.tracks[0].type, 'image', '图片轨道必须实际送进原生编辑器');
   assert.equal(payload.tracks[0].clips[0].duration, 4);
-  assert.deepEqual(payload.tracks[0].clips[0].transform, { x: 0, y: 0, width: 640, height: 360, opacity: 1, angle: 30, fit: 'fit' });
+  assert.deepEqual(payload.tracks[0].clips[0].transform, {
+    x: 0,
+    y: 0,
+    width: 640,
+    height: 360,
+    opacity: 1,
+    angle: 30,
+    fit: 'fit',
+  });
 });
 
 test('同 id 的无来源记录会被这次真实导入的路径补回来', async () => {
@@ -227,7 +271,13 @@ test('同 id 的无来源记录会被这次真实导入的路径补回来', asyn
     assets: [{ id: 'canvas:cat:out-1', type: 'video', name: 'comfy_cat.mp4', sourceFile: '', sourceUrl: '' }],
     tracks: [],
   };
-  const fresh = { id: 'canvas:cat:out-1', type: 'video', name: 'comfy_cat.mp4', sourceFile: '/project/assets/comfy_cat.mp4', sourceUrl: 'asset://comfy' };
+  const fresh = {
+    id: 'canvas:cat:out-1',
+    type: 'video',
+    name: 'comfy_cat.mp4',
+    sourceFile: '/project/assets/comfy_cat.mp4',
+    sourceUrl: 'asset://comfy',
+  };
 
   const repaired = bridge.withSummaryAssets(broken, [fresh]);
   assert.equal(repaired.assets[0].sourceFile, '/project/assets/comfy_cat.mp4');
@@ -242,7 +292,16 @@ test('同 id 的无来源记录会被这次真实导入的路径补回来', asyn
 
 test('单条素材读不到只回 warning，不再抛掉整批导入', async () => {
   const bridge = await env.load('app/editor/openReel/projectBridge');
-  const asset = (id) => ({ id, type: 'video', name: `${id}.mp4`, sourceFile: `/project/assets/${id}.mp4`, sourceUrl: '', duration: 3, width: 1280, height: 720 });
+  const asset = (id) => ({
+    id,
+    type: 'video',
+    name: `${id}.mp4`,
+    sourceFile: `/project/assets/${id}.mp4`,
+    sourceUrl: '',
+    duration: 3,
+    width: 1280,
+    height: 720,
+  });
   const project = (ids, clipAsset) => ({
     schema: 'shotloom.video-edit',
     version: 2,
@@ -250,7 +309,19 @@ test('单条素材读不到只回 warning，不再抛掉整批导入', async () 
     settings: { width: 1920, height: 1080, fps: 30, backgroundColor: '#000' },
     assets: ids.map(asset),
     tracks: clipAsset
-      ? [{ id: 't1', type: 'video', name: '主画面', locked: false, hidden: false, muted: false, clips: [{ id: 'c1', type: 'video', assetId: clipAsset, timelineStart: 0, trimStart: 0, trimEnd: 3, duration: 3 }] }]
+      ? [
+          {
+            id: 't1',
+            type: 'video',
+            name: '主画面',
+            locked: false,
+            hidden: false,
+            muted: false,
+            clips: [
+              { id: 'c1', type: 'video', assetId: clipAsset, timelineStart: 0, trimStart: 0, trimEnd: 3, duration: 3 },
+            ],
+          },
+        ]
       : [],
   });
   const native = (keys) => ({
@@ -265,15 +336,27 @@ test('单条素材读不到只回 warning，不再抛掉整批导入', async () 
     throw new Error('文件不存在');
   };
   try {
-    const mediaOnly = await bridge.buildLoadPayload(project(['used', 'library-only'], null), [], native(['used', 'library-only']));
-    assert.deepEqual(mediaOnly.payload.assets.map((item) => item.key), [], '读不到的资产不进载荷');
+    const mediaOnly = await bridge.buildLoadPayload(
+      project(['used', 'library-only'], null),
+      [],
+      native(['used', 'library-only']),
+    );
+    assert.deepEqual(
+      mediaOnly.payload.assets.map((item) => item.key),
+      [],
+      '读不到的资产不进载荷',
+    );
     assert.equal(mediaOnly.warnings.length, 2, '每条被跳过的资产都要如实告诉用户');
     assert.match(mediaOnly.warnings.join(''), /library-only/);
 
     // 片段引用的素材同样只标占位：导入失败会让 loaded 永远不成立，节点就此砖化，
     // 用户在剪辑台里连删除或替换这个缺失片段的机会都没有。
     const referenced = await bridge.buildLoadPayload(project(['used'], 'used'), [], native(['used']));
-    assert.deepEqual(referenced.payload.tracks[0].clips.map((clip) => clip.mediaKey), ['used'], '片段本身必须保留');
+    assert.deepEqual(
+      referenced.payload.tracks[0].clips.map((clip) => clip.mediaKey),
+      ['used'],
+      '片段本身必须保留',
+    );
     assert.equal(referenced.warnings.length, 1);
   } finally {
     desktopApi.file.readArrayBuffer = realRead;
@@ -290,7 +373,7 @@ test('宿主选择器与插件 Agent 共用同一份媒体目录，添加媒体�
   assert.doesNotMatch(plugin, /generatedOutputs/, '插件 Agent 不得自己枚举节点产物');
   assert.match(host, /from '\.\/editorMediaCatalog'/, '宿主媒体目录由共享服务提供');
   assert.match(host, /method === 'media\.candidates'/);
-  assert.match(bridge, /requestImport: async \(\) => \{ callbacksRef\.current\.openMediaPicker\(\)/);
+  assert.match(bridge, /requestImport:\s+async\s+\(\)\s+=>\s+\{\s+callbacksRef\.current\.openMediaPicker\(\)/);
   assert.doesNotMatch(bridge, /controller\.importAssets\??\.\(/, '默认路径不再直接开原生文件框');
   assert.match(workspace, /<AssetPickerDialog/, '添加媒体由宿主资源选择器承接');
 });

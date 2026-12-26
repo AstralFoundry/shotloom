@@ -1,12 +1,14 @@
 export function normalizeAssetPath(value: unknown = '') {
-  return String(value || '').replace(/\\/g, '/').replace(/\/+$/, '');
+  return String(value || '')
+    .replace(/\\/g, '/')
+    .replace(/\/+$/, '');
 }
 
 export function joinAssetPath(root: unknown = '', ...parts: unknown[]) {
   const normalizedRoot = normalizeAssetPath(root);
   const joined = [normalizedRoot, ...parts]
     .filter(Boolean)
-    .map((part, index) => index ? String(part).replace(/^[/\\]+|[/\\]+$/g, '') : part)
+    .map((part, index) => (index ? String(part).replace(/^[/\\]+|[/\\]+$/g, '') : part))
     .join('/');
   if (/^[a-z]:\//i.test(normalizedRoot)) return joined.replace(/\//g, '\\');
   return joined;
@@ -14,10 +16,10 @@ export function joinAssetPath(root: unknown = '', ...parts: unknown[]) {
 
 export function projectAssetRoot(project: any = {}, projectDir: string | null = '') {
   return String(
-    (projectDir ? joinAssetPath(projectDir, 'assets') : '')
-    || project?.library?.assetRootDir
-    || project?.series?.assetRootDir
-    || '',
+    (projectDir ? joinAssetPath(projectDir, 'assets') : '') ||
+      project?.library?.assetRootDir ||
+      project?.series?.assetRootDir ||
+      '',
   );
 }
 

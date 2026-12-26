@@ -36,7 +36,12 @@ test('相机配置默认带镜头库 ID，旧配置仍回退到通用相机/镜�
   assert.match(camera.applyCameraConfigToPrompt('人物站在窗边', camera.DEFAULT_CAMERA_CONFIG), /ARRI Alexa 35/);
   assert.match(camera.applyCameraConfigToPrompt('人物站在窗边', camera.DEFAULT_CAMERA_CONFIG), /50mm focal length/);
 
-  const legacy = camera.normalizeCameraConfig({ camera: 'ARRI Alexa', lens: 'Zeiss Ultra Prime', focalLength: '50mm', aperture: 'f/2.8' });
+  const legacy = camera.normalizeCameraConfig({
+    camera: 'ARRI Alexa',
+    lens: 'Zeiss Ultra Prime',
+    focalLength: '50mm',
+    aperture: 'f/2.8',
+  });
   assert.equal(legacy.cameraProfileId, '');
   assert.match(camera.applyCameraConfigToPrompt('人物', legacy), /Camera: ARRI Alexa/);
 });
@@ -47,7 +52,7 @@ test('相机控制在独立弹窗调整参数，提交时才更新节点', () =>
   assert.match(panel, /<Modal[\s\S]*?onCancel=\{onClose\}/);
   assert.match(panel, /onApply\(draft, applyToGeneration\)/);
   assert.match(panel, /writeText\(applyCameraConfigToPrompt\('', draft\)\)/);
-  assert.match(composer, /aria-haspopup="dialog"[\s\S]*?onClick=\{\(\) => setOpenMenu\("camera"\)\}/);
+  assert.match(composer, /aria-haspopup=["']dialog["'][\s\S]*?onClick=\{\(\)\s+=>\s+setOpenMenu\(["']camera["']\)\}/);
   assert.match(composer, /onApply=\{\(cameraConfig, enabled\) => \{[\s\S]*?cameraControl: enabled, cameraConfig/);
 });
 

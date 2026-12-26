@@ -5,7 +5,9 @@ import type { ShotloomDesktopBridge } from './types.ts';
  */
 
 export type InvokeArgs = Record<string, unknown>;
-export interface InvokeOptions { headers?: Record<string, string> }
+export interface InvokeOptions {
+  headers?: Record<string, string>;
+}
 
 export function desktopBridge(): ShotloomDesktopBridge | undefined {
   return typeof window === 'undefined' ? undefined : window.shotloomDesktop;
@@ -31,7 +33,9 @@ export class Channel<T = unknown> {
   constructor() {
     channelSequence += 1;
     this.id = `channel-${Date.now()}-${channelSequence}`;
-    desktopBridge()?.createChannel(this.id, (payload) => { this.onmessage?.(payload as T); });
+    desktopBridge()?.createChannel(this.id, (payload) => {
+      this.onmessage?.(payload as T);
+    });
   }
 }
 
@@ -40,7 +44,8 @@ function serializeArgs(value: unknown): unknown {
   if (value instanceof Channel) return { __shotloomChannelId: value.id };
   if (Array.isArray(value)) return value.map(serializeArgs);
   if (value && typeof value === 'object') {
-    if ((value as Record<string, unknown>)[channelMarker]) return { __shotloomChannelId: (value as unknown as Channel).id };
+    if ((value as Record<string, unknown>)[channelMarker])
+      return { __shotloomChannelId: (value as unknown as Channel).id };
     const result: Record<string, unknown> = {};
     for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
       if (typeof entry === 'function' || entry === undefined) continue;
@@ -54,7 +59,7 @@ function serializeArgs(value: unknown): unknown {
 export async function invoke<T>(command: string, args?: InvokeArgs, _options?: InvokeOptions): Promise<T> {
   const bridge = desktopBridge();
   if (!bridge) throw new Error('desktop bridge is not available');
-  return await bridge.invoke(command, serializeArgs(args ?? {}) as InvokeArgs) as T;
+  return (await bridge.invoke(command, serializeArgs(args ?? {}) as InvokeArgs)) as T;
 }
 
 /** 本地文件 -> 可直接放进 img/video 的地址。浏览器预览里没有原生桥，返回原值。 */

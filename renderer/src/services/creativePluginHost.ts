@@ -90,7 +90,7 @@ export function createCreativeHostSession(options: CreativeHostSessionOptions): 
   };
 
   const storage: CreativeHostStorage = {
-    get: async key => {
+    get: async (key) => {
       assertActive();
       return desktopApi.project.getEditorRecord(directory(), nodeId, requireString(key, 'storage key'));
     },
@@ -98,7 +98,7 @@ export function createCreativeHostSession(options: CreativeHostSessionOptions): 
       assertActive();
       await desktopApi.project.setEditorRecord(directory(), nodeId, requireString(key, 'storage key'), value);
     },
-    delete: async key => {
+    delete: async (key) => {
       assertActive();
       await desktopApi.project.setEditorRecord(directory(), nodeId, requireString(key, 'storage key'), null);
     },
@@ -109,11 +109,11 @@ export function createCreativeHostSession(options: CreativeHostSessionOptions): 
       assertActive();
       return listEditorMediaCandidates();
     },
-    read: async candidate => {
+    read: async (candidate) => {
       assertActive();
       return (await buildAssetPayload(await resolveEditorMediaAsset(candidate as EditorMediaCandidate))).bytes;
     },
-    fetch: async url => {
+    fetch: async (url) => {
       assertActive();
       const parsed = new URL(requireString(url, 'media url'));
       if (parsed.protocol === 'data:' && url.startsWith('data:image/')) {
@@ -122,7 +122,10 @@ export function createCreativeHostSession(options: CreativeHostSessionOptions): 
       }
       if (!['https:', 'http:'].includes(parsed.protocol)) throw new Error(t('ui.ClipStudioRuntimeHost.text.19787dca'));
       if (desktopApi.platform === 'browser') throw new Error(t('ui.ClipStudioRuntimeHost.text.21e6d8eb'));
-      const downloaded = await desktopApi.file.downloadUrlToProject(url, parsed.pathname.split('/').pop() || 'media.bin');
+      const downloaded = await desktopApi.file.downloadUrlToProject(
+        url,
+        parsed.pathname.split('/').pop() || 'media.bin',
+      );
       assertActive();
       const path = downloaded?.filePath || downloaded?.path;
       if (!path) throw new Error(t('ui.ClipStudioRuntimeHost.text.ccbd7543'));
@@ -134,11 +137,16 @@ export function createCreativeHostSession(options: CreativeHostSessionOptions): 
       assertActive();
       if (desktopApi.platform === 'browser') throw new Error(t('ui.ClipStudioRuntimeHost.text.458e1a76'));
       if (!bytes.byteLength) throw new Error(t('ui.ClipStudioRuntimeHost.text.3422628d'));
-      const safeName = String(filename).split(/[\\/]/).pop()?.replace(/[\\/:*?"<>|]/g, '-') || 'export.bin';
+      const safeName =
+        String(filename)
+          .split(/[\\/]/)
+          .pop()
+          ?.replace(/[\\/:*?"<>|]/g, '-') || 'export.bin';
       const path = `${directory().replace(/[\\/]$/, '')}/assets/${crypto.randomUUID()}-${safeName}`;
       const result = await desktopApi.file.writeFileToPath(path, bytes);
       assertActive();
-      if (!result || result.filePath !== path || Number(result.size) !== bytes.byteLength) throw new Error(t('ui.ClipStudioRuntimeHost.text.d3f1ae3a'));
+      if (!result || result.filePath !== path || Number(result.size) !== bytes.byteLength)
+        throw new Error(t('ui.ClipStudioRuntimeHost.text.d3f1ae3a'));
       return { filePath: result.filePath, filename: safeName, size: Number(result.size) };
     },
     removeOwned: async () => {
@@ -159,35 +167,54 @@ export function createCreativeHostSession(options: CreativeHostSessionOptions): 
     if (!permissions.includes(permission)) throw new Error(`Missing plugin permission: ${permission}`);
     assertActive();
     switch (method) {
-      case 'storage.get': return storage.get(requireString(payload.key, 'storage key'));
-      case 'storage.set': return storage.set(requireString(payload.key, 'storage key'), payload.value);
-      case 'storage.delete': return storage.delete(requireString(payload.key, 'storage key'));
-      case 'media.listIncoming': return media.listIncoming();
-      case 'media.read': return media.read(payload.candidate);
-      case 'media.fetch': return media.fetch(requireString(payload.url, 'media url'));
+      case 'storage.get':
+        return storage.get(requireString(payload.key, 'storage key'));
+      case 'storage.set':
+        return storage.set(requireString(payload.key, 'storage key'), payload.value);
+      case 'storage.delete':
+        return storage.delete(requireString(payload.key, 'storage key'));
+      case 'media.listIncoming':
+        return media.listIncoming();
+      case 'media.read':
+        return media.read(payload.candidate);
+      case 'media.fetch':
+        return media.fetch(requireString(payload.url, 'media url'));
       case 'media.saveFile': {
         const bytes = requireBytes(payload.bytes, 'file bytes');
         return media.saveFile(requireString(payload.filename, 'file name'), bytes);
       }
-      case 'media.removeOwned': return media.removeOwned(requireString(payload.key, 'asset key'));
+      case 'media.removeOwned':
+        return media.removeOwned(requireString(payload.key, 'asset key'));
       case 'nativeExport.start': {
         const settings = payload.settings;
-        if (!settings || typeof settings !== 'object' || Array.isArray(settings)) throw new Error('Invalid export settings');
+        if (!settings || typeof settings !== 'object' || Array.isArray(settings))
+          throw new Error('Invalid export settings');
         return native().start(settings as Parameters<ClipStudioNativeExport['start']>[0]);
       }
       case 'nativeExport.write': {
         const kind = payload.kind;
         if (kind !== 'frame' && kind !== 'audio') throw new Error('Invalid export stream');
-        return native().write(requireString(payload.jobId, 'export job'), kind,
-          requireBytes(payload.bytes, 'export bytes'), requireFinite(payload.position, 'export position'));
+        return native().write(
+          requireString(payload.jobId, 'export job'),
+          kind,
+          requireBytes(payload.bytes, 'export bytes'),
+          requireFinite(payload.position, 'export position'),
+        );
       }
-      case 'nativeExport.finish': return native().finish(requireString(payload.jobId, 'export job'));
-      case 'nativeExport.cancel': return native().cancel(requireString(payload.jobId, 'export job'));
-      case 'models.list': return models.list();
-      case 'models.text': return models.text(payload as Parameters<typeof models.text>[0]);
-      case 'models.image': return models.image(payload as Parameters<typeof models.image>[0]);
-      case 'models.layerDecompose': return models.layerDecompose(payload as Parameters<typeof models.layerDecompose>[0]);
-      case 'models.cancel': return models.cancel(requireString(payload.requestId, 'request id'));
+      case 'nativeExport.finish':
+        return native().finish(requireString(payload.jobId, 'export job'));
+      case 'nativeExport.cancel':
+        return native().cancel(requireString(payload.jobId, 'export job'));
+      case 'models.list':
+        return models.list();
+      case 'models.text':
+        return models.text(payload as Parameters<typeof models.text>[0]);
+      case 'models.image':
+        return models.image(payload as Parameters<typeof models.image>[0]);
+      case 'models.layerDecompose':
+        return models.layerDecompose(payload as Parameters<typeof models.layerDecompose>[0]);
+      case 'models.cancel':
+        return models.cancel(requireString(payload.requestId, 'request id'));
     }
     throw new Error('Unsupported SDK method');
   }

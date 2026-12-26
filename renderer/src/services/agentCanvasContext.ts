@@ -10,14 +10,7 @@
  */
 
 import { canvasArtifactType, type CanvasArtifactType } from './agentTypes.ts';
-import type {
-  AgentEdge,
-  AgentNode,
-  AgentProject,
-  AgentTask,
-  JsonObject,
-  JsonValue,
-} from './agentTypes';
+import type { AgentEdge, AgentNode, AgentProject, AgentTask, JsonObject, JsonValue } from './agentTypes';
 
 interface SnapshotSignatures {
   nodes: Map<string, string>;
@@ -97,18 +90,15 @@ export function omitModelBinaryPayloads<T>(value: T, field = ''): T {
     return value.map((item) => omitModelBinaryPayloads(item, field)) as T;
   }
   if (value && typeof value === 'object') {
-    return Object.fromEntries(Object.entries(value as Record<string, unknown>)
-      .map(([key, item]) => [key, omitModelBinaryPayloads(item, key)])) as T;
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([key, item]) => [key, omitModelBinaryPayloads(item, key)]),
+    ) as T;
   }
   return value;
 }
 
 function semanticId(node: AgentNode): string | null {
-  return node.agentSemanticId
-    || node.agentPlan?.semanticId
-    || node.agentPlan?.id
-    || node.agentTempId
-    || null;
+  return node.agentSemanticId || node.agentPlan?.semanticId || node.agentPlan?.id || node.agentTempId || null;
 }
 
 function compactPrompt(node: AgentNode): string {
@@ -133,11 +123,15 @@ export function compactAgentNode(node: AgentNode): CompactAgentNode {
     artifactRole: node.artifactRole || node.agentPlan?.artifactRole || '',
     promptSummary: compactPrompt(node),
     outputSpec: node.outputSpec || {},
-    ...(node.type === 'canvasSection' ? {
-      x: node.x ?? 0, y: node.y ?? 0,
-      canvasWidth: node.canvasWidth, canvasHeight: node.canvasHeight,
-      canvasSectionAutoLayout: node.canvasSectionAutoLayout === true,
-    } : { canvasSectionId: node.canvasSectionId ?? null }),
+    ...(node.type === 'canvasSection'
+      ? {
+          x: node.x ?? 0,
+          y: node.y ?? 0,
+          canvasWidth: node.canvasWidth,
+          canvasHeight: node.canvasHeight,
+          canvasSectionAutoLayout: node.canvasSectionAutoLayout === true,
+        }
+      : { canvasSectionId: node.canvasSectionId ?? null }),
   };
 }
 
@@ -307,15 +301,10 @@ function selectionContext(snapshot: CanvasSnapshot, state: RevisionState) {
   return {
     ...baseContext(snapshot, state, 'selection'),
     nodes,
-    edges: snapshot.edges.filter((edge) => (
-      visibleIds.has(String(edge.source)) && visibleIds.has(String(edge.target))
-    )),
+    edges: snapshot.edges.filter((edge) => visibleIds.has(String(edge.source)) && visibleIds.has(String(edge.target))),
     tasks: snapshot.tasks.filter((task) => visibleIds.has(String(task.nodeId))),
-    aliasMap: Object.fromEntries(Object.entries(snapshot.aliasMap)
-      .filter(([, id]) => visibleIds.has(String(id)))),
-    semanticMap: Object.fromEntries(nodes
-      .map((node) => [semanticId(node), node.id])
-      .filter(([id]) => id)),
+    aliasMap: Object.fromEntries(Object.entries(snapshot.aliasMap).filter(([, id]) => visibleIds.has(String(id)))),
+    semanticMap: Object.fromEntries(nodes.map((node) => [semanticId(node), node.id]).filter(([id]) => id)),
   };
 }
 
@@ -333,10 +322,13 @@ function filterArtifactType(snapshot: CanvasSnapshot, artifactType: CanvasArtifa
     agentEvaluations: [],
     selectedNodeIds: (snapshot.selectedNodeIds || []).filter((id) => ids.has(String(id))),
     aliasMap: Object.fromEntries(Object.entries(snapshot.aliasMap).filter(([, id]) => ids.has(String(id)))),
-    ...(snapshot.generatedOutputs ? {
-      generatedOutputs: Object.fromEntries(Object.entries(snapshot.generatedOutputs)
-        .filter(([id]) => ids.has(String(id)))),
-    } : {}),
+    ...(snapshot.generatedOutputs
+      ? {
+          generatedOutputs: Object.fromEntries(
+            Object.entries(snapshot.generatedOutputs).filter(([id]) => ids.has(String(id))),
+          ),
+        }
+      : {}),
   };
 }
 
@@ -352,16 +344,18 @@ export function buildCanvasContext(
   const state = revisionState(project, snapshot);
   const artifactType = request.artifactType;
   const visibleSnapshot = artifactType ? filterArtifactType(snapshot, artifactType) : snapshot;
-  const requestedUnknownRevision = request.sinceRevision != null
-    && Number(request.sinceRevision) !== state.revision
-    && !state.history.has(Number(request.sinceRevision));
+  const requestedUnknownRevision =
+    request.sinceRevision != null &&
+    Number(request.sinceRevision) !== state.revision &&
+    !state.history.has(Number(request.sinceRevision));
   if (!artifactType && request.sinceRevision != null && Number(request.sinceRevision) !== state.revision) {
     const delta = deltaContext(snapshot, state, request.sinceRevision);
     if (delta) return omitModelBinaryPayloads(delta);
   }
-  const mode = request.view && ['summary', 'timeline', 'working', 'selection', 'full'].includes(request.view)
-    ? request.view
-    : 'full';
+  const mode =
+    request.view && ['summary', 'timeline', 'working', 'selection', 'full'].includes(request.view)
+      ? request.view
+      : 'full';
   let context;
   if (mode === 'full') context = { ...visibleSnapshot, contextMode: 'full', revision: state.revision };
   else if (mode === 'timeline') context = timelineContext(visibleSnapshot, state);
@@ -379,16 +373,14 @@ export function buildCanvasContext(
       ...baseContext(visibleSnapshot, state, 'summary'),
       nodes: visibleNodes.map(compactAgentNode),
       truncatedNodeCount: Math.max(0, visibleSnapshot.nodes.length - visibleNodes.length),
-      aliasMap: Object.fromEntries(Object.entries(visibleSnapshot.aliasMap)
-        .filter(([, id]) => visibleIds.has(id))),
-      semanticMap: Object.fromEntries(visibleNodes
-      .map((node) => [semanticId(node), node.id])
-      .filter(([id]) => id)),
+      aliasMap: Object.fromEntries(Object.entries(visibleSnapshot.aliasMap).filter(([, id]) => visibleIds.has(id))),
+      semanticMap: Object.fromEntries(visibleNodes.map((node) => [semanticId(node), node.id]).filter(([id]) => id)),
     };
   }
-  const filteredContext = artifactType
-    ? { ...context, artifactType, totalNodeCount: snapshot.nodes.length } : context;
-  const result = requestedUnknownRevision || (artifactType && request.sinceRevision != null)
-    ? { ...filteredContext, resetRequired: true } : filteredContext;
+  const filteredContext = artifactType ? { ...context, artifactType, totalNodeCount: snapshot.nodes.length } : context;
+  const result =
+    requestedUnknownRevision || (artifactType && request.sinceRevision != null)
+      ? { ...filteredContext, resetRequired: true }
+      : filteredContext;
   return omitModelBinaryPayloads(result);
 }

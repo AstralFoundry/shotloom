@@ -66,7 +66,13 @@ test('create_gen_node 的 inputLinks 与 connect_nodes 写出同一套输入边�
   const textModel = modelFor('textGeneration');
   const imageModel = modelFor('imageGeneration', (mode) => mode.maxImages > 0);
   const created = await run([
-    { type: 'create_gen_node', tempId: 'script-1', nodeType: 'textGeneration', model: textModel, prompt: '第一幕：雨夜取车' },
+    {
+      type: 'create_gen_node',
+      tempId: 'script-1',
+      nodeType: 'textGeneration',
+      model: textModel,
+      prompt: '第一幕：雨夜取车',
+    },
     {
       type: 'create_gen_node',
       tempId: 'shot-1',
@@ -89,7 +95,13 @@ test('create_gen_node 的 inputLinks 与 connect_nodes 写出同一套输入边�
   // 图片→视频是引用输入：角色、槽位与节点输入模式必须一起写入。
   const videoModel = modelFor('videoGeneration', (mode) => mode.maxImages > 0);
   const connected = await run([
-    { type: 'create_gen_node', tempId: 'shot-2', nodeType: 'videoGeneration', model: videoModel, prompt: '汽车驶出画面' },
+    {
+      type: 'create_gen_node',
+      tempId: 'shot-2',
+      nodeType: 'videoGeneration',
+      model: videoModel,
+      prompt: '汽车驶出画面',
+    },
     { type: 'connect_nodes', source: 'shot-1', target: 'shot-2', role: 'referenceImage' },
   ]);
   assert.equal(connected.appliedCount, 2, connected.error);
@@ -107,8 +119,11 @@ test('同一个 tempId 重放不会复制节点', async () => {
   resetProject();
   const imageModel = modelFor('imageGeneration');
   const action = {
-    type: 'create_gen_node', tempId: 'shot-1', nodeType: 'imageGeneration',
-    model: imageModel, prompt: '雨夜街边的红色汽车',
+    type: 'create_gen_node',
+    tempId: 'shot-1',
+    nodeType: 'imageGeneration',
+    model: imageModel,
+    prompt: '雨夜街边的红色汽车',
   };
   const first = await run([action]);
   const second = await run([action]);
@@ -123,7 +138,14 @@ test('无效动作只跳过自己，其余动作保留', async () => {
   const imageModel = modelFor('imageGeneration');
   const result = await run([
     { type: 'create_gen_node', tempId: 'ok-1', nodeType: 'imageGeneration', model: imageModel, prompt: '可用的镜头' },
-    { type: 'create_gen_node', tempId: 'bad-1', nodeType: 'imageGeneration', model: imageModel, prompt: '镜头', config: { prompt: '提示词不能放在 config' } },
+    {
+      type: 'create_gen_node',
+      tempId: 'bad-1',
+      nodeType: 'imageGeneration',
+      model: imageModel,
+      prompt: '镜头',
+      config: { prompt: '提示词不能放在 config' },
+    },
     { type: 'move_node', nodeId: 'missing-node', x: 100, y: 100 },
   ]);
   assert.equal(result.appliedCount, 1);
@@ -154,7 +176,14 @@ test('移动、禁用与删除连线都写回真实画布并可撤销', async ()
   const imageModel = modelFor('imageGeneration');
   const created = await run([
     { type: 'create_gen_node', tempId: 'script-1', nodeType: 'textGeneration', model: textModel, prompt: '第一幕' },
-    { type: 'create_gen_node', tempId: 'shot-1', nodeType: 'imageGeneration', model: imageModel, prompt: '镜头', inputLinks: [{ nodeId: 'script-1' }] },
+    {
+      type: 'create_gen_node',
+      tempId: 'shot-1',
+      nodeType: 'imageGeneration',
+      model: imageModel,
+      prompt: '镜头',
+      inputLinks: [{ nodeId: 'script-1' }],
+    },
   ]);
   const project = projectStore.store.project;
   const shotId = created.tempIdMap['shot-1'];

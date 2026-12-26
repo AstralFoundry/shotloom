@@ -11,19 +11,14 @@ export interface JsonObject {
 export type AgentNodeType = Exclude<NodeType, 'clipStudio'>;
 
 export const CANVAS_ARTIFACT_TYPES = ASSET_PURPOSE_TYPES;
-export type CanvasArtifactType = typeof CANVAS_ARTIFACT_TYPES[number];
+export type CanvasArtifactType = (typeof CANVAS_ARTIFACT_TYPES)[number];
 
 /** 旧项目没有用途标注；保留为 other，不从标题或提示词猜。 */
 export function canvasArtifactType(value: unknown): CanvasArtifactType {
-  return CANVAS_ARTIFACT_TYPES.includes(value as CanvasArtifactType)
-    ? value as CanvasArtifactType : 'other';
+  return CANVAS_ARTIFACT_TYPES.includes(value as CanvasArtifactType) ? (value as CanvasArtifactType) : 'other';
 }
 
-export type AgentInputRole =
-  | 'textContext'
-  | 'referenceImage'
-  | 'inputVideo'
-  | 'referenceAudio';
+export type AgentInputRole = 'textContext' | 'referenceImage' | 'inputVideo' | 'referenceAudio';
 export type AgentInputMode = 'reference' | 'firstFrame' | 'firstLastFrame' | 'videoExtension';
 export type AgentInputSlot = 'reference' | 'firstFrame' | 'lastFrame' | 'inputVideo' | 'referenceAudio';
 

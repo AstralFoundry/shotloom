@@ -27,8 +27,18 @@ import {
   type BatchRow,
   type BatchTableData,
 } from '@/domain/graph/BatchTable';
-import { batchReferenceInputs, batchTableData, ensureBatchTableData, isCanvasImageNode } from '@/services/batchTableService';
-import { isStoryboardRunActive, runStoryboardScriptGeneration, runStoryboardShots, storyboardShots } from '@/services/storyboardScriptService';
+import {
+  batchReferenceInputs,
+  batchTableData,
+  ensureBatchTableData,
+  isCanvasImageNode,
+} from '@/services/batchTableService';
+import {
+  isStoryboardRunActive,
+  runStoryboardScriptGeneration,
+  runStoryboardShots,
+  storyboardShots,
+} from '@/services/storyboardScriptService';
 import { isBatchTableRunActive, runBatchTable } from '@/services/batchTableService';
 
 type AnyRecord = Record<string, any>;
@@ -139,7 +149,8 @@ export function registerCanvasSuiteTools(): void {
     description: '读取一个分镜脚本节点的真实镜头行、镜号、提示词、台词和产出节点 ID。只读，不修改画布。',
     effect: 'read',
     inputSchema: {
-      type: 'object', required: ['nodeId'],
+      type: 'object',
+      required: ['nodeId'],
       properties: { nodeId: { type: 'string', description: '真实分镜节点 ID 或稳定别名' } },
       additionalProperties: false,
     },
@@ -158,7 +169,8 @@ export function registerCanvasSuiteTools(): void {
     description: '读取批量创作表的任务类型、并发、全局提示词、参考列、行 ID、行参考与产出节点。只读，不提交生成。',
     effect: 'read',
     inputSchema: {
-      type: 'object', required: ['nodeId'],
+      type: 'object',
+      required: ['nodeId'],
       properties: { nodeId: { type: 'string', description: '真实批量创作表节点 ID 或稳定别名' } },
       additionalProperties: false,
     },
@@ -174,7 +186,8 @@ export function registerCanvasSuiteTools(): void {
     id: 'canvas_storyboard',
     icon: 'text',
     title: t('tool.title.canvas_storyboard'),
-    description: '读取、创建或更新分镜脚本节点。分镜行是画布上的真实数据，read 返回 nodeId 和逐镜 ID；update 的 shots 会整表替换镜头行，source 是剧情/创意原文。不会自动提交图片或视频生成，也不猜测未提供的字段。',
+    description:
+      '读取、创建或更新分镜脚本节点。分镜行是画布上的真实数据，read 返回 nodeId 和逐镜 ID；update 的 shots 会整表替换镜头行，source 是剧情/创意原文。不会自动提交图片或视频生成，也不猜测未提供的字段。',
     effect: 'canvas_write',
     inputSchema: {
       type: 'object',
@@ -238,7 +251,10 @@ export function registerCanvasSuiteTools(): void {
         node.storyboardExtraRequirement = String(input.extraRequirement || '');
         node.storyboardShots = Array.isArray(input.shots) ? normalizeStoryboardShots(input.shots) : [];
         const invalid = validateStoryboardReferences(node);
-        if (invalid) { deleteNodeById(String(node.id)); return { success: false, error: invalid }; }
+        if (invalid) {
+          deleteNodeById(String(node.id));
+          return { success: false, error: invalid };
+        }
         if (input.model) {
           if (!isModelForType('textGeneration', String(input.model))) {
             deleteNodeById(String(node.id));
@@ -261,17 +277,31 @@ export function registerCanvasSuiteTools(): void {
       const previousShots = node.storyboardShots;
       const previousTitle = node.title;
       const previousTitleOverride = node.titleOverride;
-      if (input.title !== undefined) { node.title = String(input.title); node.titleOverride = node.title; }
+      if (input.title !== undefined) {
+        node.title = String(input.title);
+        node.titleOverride = node.title;
+      }
       if (input.source !== undefined) node.prompt = String(input.source);
       if (input.extraRequirement !== undefined) node.storyboardExtraRequirement = String(input.extraRequirement);
-      if (input.shotCount !== undefined) node.storyboardShotCount = Number(input.shotCount) > 0 ? Math.min(MAX_STORYBOARD_SHOTS, Number(input.shotCount)) : 0;
-      if (input.shotDuration !== undefined) node.storyboardShotDuration = Number(input.shotDuration) > 0 ? Number(input.shotDuration) : 0;
+      if (input.shotCount !== undefined)
+        node.storyboardShotCount =
+          Number(input.shotCount) > 0 ? Math.min(MAX_STORYBOARD_SHOTS, Number(input.shotCount)) : 0;
+      if (input.shotDuration !== undefined)
+        node.storyboardShotDuration = Number(input.shotDuration) > 0 ? Number(input.shotDuration) : 0;
       if (input.model) node.model = String(input.model);
       if (Array.isArray(input.shots)) {
         const previous = new Map(storyboardShots(node).map((shot) => [shot.id, shot]));
         node.storyboardShots = normalizeStoryboardShots(input.shots).map((shot) => {
           const old = previous.get(shot.id);
-          return old ? { ...shot, imageNodeId: old.imageNodeId, videoNodeId: old.videoNodeId, status: old.status, error: old.error } : shot;
+          return old
+            ? {
+                ...shot,
+                imageNodeId: old.imageNodeId,
+                videoNodeId: old.videoNodeId,
+                status: old.status,
+                error: old.error,
+              }
+            : shot;
         });
       }
       const invalidShots = validateStoryboardReferences(node);
@@ -291,7 +321,8 @@ export function registerCanvasSuiteTools(): void {
     id: 'canvas_batch_table',
     icon: 'table',
     title: t('tool.title.canvas_batch_table'),
-    description: '读取、创建或更新批量创作表。operation 支持 try_on（每行至少两张参考图）和 creative（至少一张）；referenceNodeIds 必须是当前画布真实图片节点。update 的 rows 会整表替换任务行。工具只改计划，不提交生成。',
+    description:
+      '读取、创建或更新批量创作表。operation 支持 try_on（每行至少两张参考图）和 creative（至少一张）；referenceNodeIds 必须是当前画布真实图片节点。update 的 rows 会整表替换任务行。工具只改计划，不提交生成。',
     effect: 'canvas_write',
     inputSchema: {
       type: 'object',
@@ -354,7 +385,10 @@ export function registerCanvasSuiteTools(): void {
       const previousTable = node.batchTable;
       const previousTitle = node.title;
       const previousTitleOverride = node.titleOverride;
-      if (input.title !== undefined) { node.title = String(input.title); node.titleOverride = node.title; }
+      if (input.title !== undefined) {
+        node.title = String(input.title);
+        node.titleOverride = node.title;
+      }
       applyBatchPatch(node, input);
       const invalid = validateBatchReferences(node);
       if (invalid) {
@@ -373,7 +407,8 @@ export function registerCanvasSuiteTools(): void {
     id: 'canvas_generate_storyboard',
     icon: 'spark',
     title: t('tool.title.canvas_generate_storyboard'),
-    description: '启动真实的分镜生成：kind=script 用当前文本模型拆分镜头；kind=image/video 为所选镜头创建或复用生成节点并提交任务。需要用户允许 Agent 运行节点。返回启动的任务/节点后使用 inspect_tasks 核验，不要重复提交。',
+    description:
+      '启动真实的分镜生成：kind=script 用当前文本模型拆分镜头；kind=image/video 为所选镜头创建或复用生成节点并提交任务。需要用户允许 Agent 运行节点。返回启动的任务/节点后使用 inspect_tasks 核验，不要重复提交。',
     effect: 'media_generation',
     isAvailable: (context) => context.capabilities.nodeExecution && settingsStore.agentCanRunNodes === true,
     inputSchema: {
@@ -398,7 +433,8 @@ export function registerCanvasSuiteTools(): void {
         if (!task) return { success: false, error: String(node.error || t('tool.feedback.canvas.generationRejected')) };
         return { success: true, taskId: String(task.id), nodeId: String(node.id) };
       }
-      if (kind !== 'image' && kind !== 'video') return { success: false, error: t('tool.feedback.canvas.unknownOperation') };
+      if (kind !== 'image' && kind !== 'video')
+        return { success: false, error: t('tool.feedback.canvas.unknownOperation') };
       const shotIds = Array.isArray(input.shotIds) ? input.shotIds.map(String) : undefined;
       const shots = storyboardShots(node).filter((shot: StoryboardShot) => !shotIds || shotIds.includes(shot.id));
       if (!shots.length) return { success: false, error: t('canvas.storyboard.nothingToRun') };
@@ -415,7 +451,8 @@ export function registerCanvasSuiteTools(): void {
     id: 'canvas_run_batch_table',
     icon: 'play',
     title: t('tool.title.canvas_run_batch_table'),
-    description: '启动批量创作表中的任务；rowIds 为空时只启动可运行且未完成的行。需要用户允许 Agent 运行节点。返回启动行数后使用 inspect_tasks 核验真实状态，不要重复提交。',
+    description:
+      '启动批量创作表中的任务；rowIds 为空时只启动可运行且未完成的行。需要用户允许 Agent 运行节点。返回启动行数后使用 inspect_tasks 核验真实状态，不要重复提交。',
     effect: 'media_generation',
     isAvailable: (context) => context.capabilities.nodeExecution && settingsStore.agentCanRunNodes === true,
     inputSchema: {
@@ -432,14 +469,17 @@ export function registerCanvasSuiteTools(): void {
       assertContext(context);
       const node = findBatchTable(resolveNodeId(input.nodeId));
       if (!node) return { success: false, error: t('tool.feedback.canvas.missingBatchTable') };
-      if (!getAvailableModelIdsByType('imageGeneration').length) return { success: false, error: t('canvas.batch.noModel') };
+      if (!getAvailableModelIdsByType('imageGeneration').length)
+        return { success: false, error: t('canvas.batch.noModel') };
       if (isBatchTableRunActive(String(node.id))) return { success: false, error: t('canvas.batch.runBusy') };
       const rowIds = Array.isArray(input.rowIds) ? input.rowIds.map(String) : undefined;
       const table = batchTableData(node);
       const columns = batchReferenceInputs(String(node.id));
-      const targets = table.rows.filter((row, index) =>
-        (!rowIds || rowIds.includes(row.id))
-        && batchRowReady(table, row, batchRowReferences(row, batchRowColumnReferences(columns, index))));
+      const targets = table.rows.filter(
+        (row, index) =>
+          (!rowIds || rowIds.includes(row.id)) &&
+          batchRowReady(table, row, batchRowReferences(row, batchRowColumnReferences(columns, index))),
+      );
       if (!targets.length) return { success: false, error: t('canvas.batch.nothingToRun') };
       void runBatchTable(String(node.id), { ...(rowIds ? { rowIds } : {}), force: Boolean(rowIds) });
       return { success: true, started: targets.length, nodeId: String(node.id) };
@@ -450,23 +490,35 @@ export function registerCanvasSuiteTools(): void {
 function applyBatchPatch(node: AnyRecord, input: JsonObject): void {
   const table = batchTableData(node);
   const current = normalizeBatchTable(table);
-  const operation = input.operation === 'creative' ? 'creative' : input.operation === 'try_on' ? 'try_on' : current.operation;
+  const operation =
+    input.operation === 'creative' ? 'creative' : input.operation === 'try_on' ? 'try_on' : current.operation;
   const concurrency = [1, 5, 10].includes(Number(input.concurrency)) ? Number(input.concurrency) : current.concurrency;
-  const columnCount = Number(input.columnCount) >= 1 && Number(input.columnCount) <= MAX_BATCH_REFERENCE_COLUMNS
-    ? Math.round(Number(input.columnCount))
-    : current.columns.length;
-  const columns = Array.from({ length: columnCount }, (_, index) => (
-    current.columns[index] || { id: `column-${index + 1}-${Math.random().toString(36).slice(2, 8)}`, label: `参考图 ${index + 1}` }
-  )).map((column, index) => ({ ...column, label: `参考图 ${index + 1}` }));
+  const columnCount =
+    Number(input.columnCount) >= 1 && Number(input.columnCount) <= MAX_BATCH_REFERENCE_COLUMNS
+      ? Math.round(Number(input.columnCount))
+      : current.columns.length;
+  const columns = Array.from(
+    { length: columnCount },
+    (_, index) =>
+      current.columns[index] || {
+        id: `column-${index + 1}-${Math.random().toString(36).slice(2, 8)}`,
+        label: `参考图 ${index + 1}`,
+      },
+  ).map((column, index) => ({ ...column, label: `参考图 ${index + 1}` }));
   const rows = Array.isArray(input.rows)
     ? (() => {
-      const previous = new Map(current.rows.map((row) => [row.id, row]));
-      return normalizeBatchTable({ operation, concurrency, globalPrompt: input.globalPrompt ?? current.globalPrompt, columns, rows: input.rows }).rows
-        .map((row) => {
+        const previous = new Map(current.rows.map((row) => [row.id, row]));
+        return normalizeBatchTable({
+          operation,
+          concurrency,
+          globalPrompt: input.globalPrompt ?? current.globalPrompt,
+          columns,
+          rows: input.rows,
+        }).rows.map((row) => {
           const old = previous.get(row.id);
           return old && !row.outputNodeId ? { ...row, outputNodeId: old.outputNodeId } : row;
         });
-    })()
+      })()
     : current.rows.map((row) => ({ ...row, referenceNodeIds: row.referenceNodeIds.slice(0, columnCount) }));
   node.batchTable = {
     ...current,
@@ -482,7 +534,9 @@ function validateStoryboardReferences(node: AnyRecord): string {
   const invalid = storyboardShots(node)
     .flatMap((shot) => shot.referenceNodeIds)
     .filter((id) => !isCanvasImageNode(id));
-  return invalid.length ? t('tool.feedback.canvas.invalidStoryboardReferences', { value0: [...new Set(invalid)].join(', ') }) : '';
+  return invalid.length
+    ? t('tool.feedback.canvas.invalidStoryboardReferences', { value0: [...new Set(invalid)].join(', ') })
+    : '';
 }
 
 function validateBatchReferences(node: AnyRecord): string {
@@ -492,5 +546,7 @@ function validateBatchReferences(node: AnyRecord): string {
       if (!isCanvasImageNode(id)) invalid.push(id);
     }
   }
-  return invalid.length ? t('tool.feedback.canvas.invalidBatchReferences', { value0: [...new Set(invalid)].join(', ') }) : '';
+  return invalid.length
+    ? t('tool.feedback.canvas.invalidBatchReferences', { value0: [...new Set(invalid)].join(', ') })
+    : '';
 }

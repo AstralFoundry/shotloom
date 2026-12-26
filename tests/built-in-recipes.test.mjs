@@ -20,8 +20,17 @@ test('内置 Recipe 使用单一提示词策略结构', () => {
     assert.equal('prompt' in recipe, false);
     assert.equal('content' in recipe, false);
   }
-  for (const removedId of ['image-keyframe', 'video-shot', 'audio-track', 'text-deliverable', 'video-first-last-frame-generation']) {
-    assert.equal(builtInRecipes.some((recipe) => recipe.id === removedId), false);
+  for (const removedId of [
+    'image-keyframe',
+    'video-shot',
+    'audio-track',
+    'text-deliverable',
+    'video-first-last-frame-generation',
+  ]) {
+    assert.equal(
+      builtInRecipes.some((recipe) => recipe.id === removedId),
+      false,
+    );
   }
 });
 
@@ -82,8 +91,8 @@ test('短剧视频 Recipe 对真人质感模板做风格条件判断', () => {
 });
 
 test('所有视频 Recipe 生成完整分秒导演稿而不是简短质量词', () => {
-  const videoRecipes = builtInRecipes.filter((recipe) =>
-    recipe.generationType === 'video' && recipe.id !== 'script-seedance-shot'
+  const videoRecipes = builtInRecipes.filter(
+    (recipe) => recipe.generationType === 'video' && recipe.id !== 'script-seedance-shot',
   );
   assert.ok(videoRecipes.length >= 4);
   for (const recipe of videoRecipes) {
@@ -146,10 +155,20 @@ test('内置与自定义 Recipe 使用同一结构持久化，内置内容允许
     storageVersion: 1,
     recipes: [
       { ...builtInRecipes[0], name: editedName, enabled: false },
-      { id: 'custom', name: 'Custom', generationType: 'text', operationTypes: ['text'], systemPrompt: 'Write.', enabled: true },
+      {
+        id: 'custom',
+        name: 'Custom',
+        generationType: 'text',
+        operationTypes: ['text'],
+        systemPrompt: 'Write.',
+        enabled: true,
+      },
     ],
   });
-  assert.deepEqual(storage.recipes.map((recipe) => recipe.id), [builtInRecipes[0].id, 'custom']);
+  assert.deepEqual(
+    storage.recipes.map((recipe) => recipe.id),
+    [builtInRecipes[0].id, 'custom'],
+  );
 
   const hydrated = withBuiltInRecipes(storage);
   const editedBuiltIn = hydrated.recipes.find((recipe) => recipe.id === builtInRecipes[0].id);

@@ -34,16 +34,18 @@ function seedProject(tasks = []) {
   store.project = {
     ...store.project,
     id: 'project-submission',
-    nodes: [{
-      id: 'node-1',
-      type: 'textGeneration',
-      title: '旁白',
-      status: 'idle',
-      progress: 0,
-      model: MODEL,
-      prompt: '写一句旁白',
-      config: {},
-    }],
+    nodes: [
+      {
+        id: 'node-1',
+        type: 'textGeneration',
+        title: '旁白',
+        status: 'idle',
+        progress: 0,
+        model: MODEL,
+        prompt: '写一句旁白',
+        config: {},
+      },
+    ],
     edges: [],
     materials: [],
     assets: [],
@@ -90,16 +92,32 @@ test('提交解析：新建 / 复用进行中 / 复用已完成 / 重试 / 冲�
     { action: 'reuse', task: { id: 't1', status: 'running', submissionId: id } },
   );
   assert.deepEqual(
-    submission.resolveSubmission([{ id: 't1', status: 'completed', submissionId: id, requestFingerprint: fp, attempt: 1 }], { submissionId: id, fingerprint: fp }),
+    submission.resolveSubmission(
+      [{ id: 't1', status: 'completed', submissionId: id, requestFingerprint: fp, attempt: 1 }],
+      { submissionId: id, fingerprint: fp },
+    ),
     { action: 'reuse', task: { id: 't1', status: 'completed', submissionId: id, requestFingerprint: fp, attempt: 1 } },
   );
   assert.deepEqual(
-    submission.resolveSubmission([{ id: 't1', status: 'failed', submissionId: id, requestFingerprint: fp, attempt: 1 }], { submissionId: id, fingerprint: fp }),
-    { action: 'retry', task: { id: 't1', status: 'failed', submissionId: id, requestFingerprint: fp, attempt: 1 }, attempt: 2 },
+    submission.resolveSubmission(
+      [{ id: 't1', status: 'failed', submissionId: id, requestFingerprint: fp, attempt: 1 }],
+      { submissionId: id, fingerprint: fp },
+    ),
+    {
+      action: 'retry',
+      task: { id: 't1', status: 'failed', submissionId: id, requestFingerprint: fp, attempt: 1 },
+      attempt: 2,
+    },
   );
   assert.deepEqual(
-    submission.resolveSubmission([{ id: 't1', status: 'failed', submissionId: id, requestFingerprint: 'fnv1a64:0000000000000000' }], { submissionId: id, fingerprint: fp }),
-    { action: 'conflict', task: { id: 't1', status: 'failed', submissionId: id, requestFingerprint: 'fnv1a64:0000000000000000' } },
+    submission.resolveSubmission(
+      [{ id: 't1', status: 'failed', submissionId: id, requestFingerprint: 'fnv1a64:0000000000000000' }],
+      { submissionId: id, fingerprint: fp },
+    ),
+    {
+      action: 'conflict',
+      task: { id: 't1', status: 'failed', submissionId: id, requestFingerprint: 'fnv1a64:0000000000000000' },
+    },
   );
 });
 
@@ -123,15 +141,17 @@ test('进行中的同编号提交直接复用原任务，不再新建', () => {
 });
 
 test('同编号换了参数时拒绝提交，不新增任务', () => {
-  seedProject([{
-    id: 'task-old',
-    nodeId: 'node-1',
-    status: 'failed',
-    submissionId: 'sub-existing-2',
-    requestFingerprint: 'fnv1a64:0000000000000000',
-    attempt: 1,
-    requestPayload: {},
-  }]);
+  seedProject([
+    {
+      id: 'task-old',
+      nodeId: 'node-1',
+      status: 'failed',
+      submissionId: 'sub-existing-2',
+      requestFingerprint: 'fnv1a64:0000000000000000',
+      attempt: 1,
+      requestPayload: {},
+    },
+  ]);
 
   const task = taskStore.runNode(textNode(), { submissionId: 'sub-existing-2' });
 

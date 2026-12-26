@@ -27,22 +27,49 @@ beforeEach(() => {
     id: 'project-1',
     nodes: [
       {
-        id: 'upstream', type: 'imageGeneration', title: '上游图', x: 0, y: 0,
+        id: 'upstream',
+        type: 'imageGeneration',
+        title: '上游图',
+        x: 0,
+        y: 0,
         materialId: 'on-canvas',
         uploadedFile: { filePath: '/tmp/shotloom-reference-project/assets/on-canvas.png', resourceType: 'image' },
       },
       {
-        id: 'target', type: 'imageGeneration', title: '目标', x: 500, y: 0,
-        model: 'gpt-image-2.5-sunburst', inputMode: 'reference',
+        id: 'target',
+        type: 'imageGeneration',
+        title: '目标',
+        x: 500,
+        y: 0,
+        model: 'gpt-image-2.5-sunburst',
+        inputMode: 'reference',
       },
     ],
-    edges: [{
-      id: 'edge-1', source: 'upstream', target: 'target',
-      data: { inputRole: 'referenceImage', inputSlot: 'reference' },
-    }],
+    edges: [
+      {
+        id: 'edge-1',
+        source: 'upstream',
+        target: 'target',
+        data: { inputRole: 'referenceImage', inputSlot: 'reference' },
+      },
+    ],
     materials: [
-      { id: 'on-canvas', name: '已上画.png', path: '/tmp/shotloom-reference-project/assets/on-canvas.png', resourceType: 'image', mimeType: 'image/png', checksum: 'a' },
-      { id: 'library-only', name: '仅在素材库.png', path: '/tmp/shotloom-reference-project/assets/library.png', resourceType: 'image', mimeType: 'image/png', checksum: 'b' },
+      {
+        id: 'on-canvas',
+        name: '已上画.png',
+        path: '/tmp/shotloom-reference-project/assets/on-canvas.png',
+        resourceType: 'image',
+        mimeType: 'image/png',
+        checksum: 'a',
+      },
+      {
+        id: 'library-only',
+        name: '仅在素材库.png',
+        path: '/tmp/shotloom-reference-project/assets/library.png',
+        resourceType: 'image',
+        mimeType: 'image/png',
+        checksum: 'b',
+      },
     ],
     canvasHistory: [],
     canvasRedoStack: [],
@@ -51,10 +78,13 @@ beforeEach(() => {
 
 test('@ 候选把已连线节点归入当前参考素材，未上画的项目资产归入项目资产分组', () => {
   const candidates = nodeActions.listReferenceCandidates('target');
-  assert.deepEqual(candidates.map((item) => [item.id, item.group]), [
-    ['upstream', 'current'],
-    ['library-only', 'asset'],
-  ]);
+  assert.deepEqual(
+    candidates.map((item) => [item.id, item.group]),
+    [
+      ['upstream', 'current'],
+      ['library-only', 'asset'],
+    ],
+  );
   assert.equal(candidates[0].media.filePath, '/tmp/shotloom-reference-project/assets/on-canvas.png');
   assert.equal(candidates[1].media.name, '仅在素材库.png');
 });
@@ -82,10 +112,10 @@ test('提示词别名切分把引用后的中文、标点和结尾都当边界',
   const { tokenizePrompt } = await env.load('app/canvas/promptReferenceEditor');
   const references = [{ alias: '仅在素材库.png', nodeId: 'library-only' }];
   const cases = {
-    '引用后紧跟中文': '参考@仅在素材库.png的形象',
-    '引用后是空格': '参考@仅在素材库.png 的形象',
-    '引用在结尾': '参考@仅在素材库.png',
-    '引用后是标点': '参考@仅在素材库.png，形象',
+    引用后紧跟中文: '参考@仅在素材库.png的形象',
+    引用后是空格: '参考@仅在素材库.png 的形象',
+    引用在结尾: '参考@仅在素材库.png',
+    引用后是标点: '参考@仅在素材库.png，形象',
   };
   for (const [name, prompt] of Object.entries(cases)) {
     const tokens = tokenizePrompt(prompt, references);
@@ -94,17 +124,29 @@ test('提示词别名切分把引用后的中文、标点和结尾都当边界',
     assert.equal(references_found[0].alias, '仅在素材库.png', name);
     assert.equal(tokens.map((token) => token.value).join(''), prompt, `${name} 切分后必须能原样拼回`);
   }
-  assert.equal(tokenizePrompt('参考@仅在素材库.png的形象', references).at(-1).value, '的形象',
-    '引用后的中文要留在文本段里，不能被吞进别名');
+  assert.equal(
+    tokenizePrompt('参考@仅在素材库.png的形象', references).at(-1).value,
+    '的形象',
+    '引用后的中文要留在文本段里，不能被吞进别名',
+  );
 });
 
 test('提示词别名切分不会截断更长的同类标识符，并且长别名优先', async () => {
   const { tokenizePrompt } = await env.load('app/canvas/promptReferenceEditor');
   const short = [{ alias: 'image.png', nodeId: 'a' }];
-  assert.deepEqual(tokenizePrompt('参考@image.png2', short).map((token) => token.type), ['text'],
-    '后面还在拼标识符时不算写完引用');
-  const both = [{ alias: 'image.png', nodeId: 'a' }, { alias: 'image.png-2', nodeId: 'b' }];
+  assert.deepEqual(
+    tokenizePrompt('参考@image.png2', short).map((token) => token.type),
+    ['text'],
+    '后面还在拼标识符时不算写完引用',
+  );
+  const both = [
+    { alias: 'image.png', nodeId: 'a' },
+    { alias: 'image.png-2', nodeId: 'b' },
+  ];
   const tokens = tokenizePrompt('参考@image.png-2 的形象', both);
-  assert.deepEqual(tokens.map((token) => token.type), ['text', 'reference', 'text']);
+  assert.deepEqual(
+    tokens.map((token) => token.type),
+    ['text', 'reference', 'text'],
+  );
   assert.equal(tokens[1].nodeId, 'b', '同名前缀要取最长的那条别名');
 });

@@ -3,13 +3,26 @@ import test from 'node:test';
 import { createCanvasWheelOwnership, createCanvasWheelPan } from '../renderer/src/app/canvas/canvasWheelPan.ts';
 
 test('trackpad movement accumulates both axes once per frame without changing zoom', () => {
-  const raf = globalThis.requestAnimationFrame, cancel = globalThis.cancelAnimationFrame;
-  let callback, frames = 0;
-  globalThis.requestAnimationFrame = fn => { callback = fn; return ++frames; };
-  globalThis.cancelAnimationFrame = () => { callback = null; };
+  const raf = globalThis.requestAnimationFrame,
+    cancel = globalThis.cancelAnimationFrame;
+  let callback,
+    frames = 0;
+  globalThis.requestAnimationFrame = (fn) => {
+    callback = fn;
+    return ++frames;
+  };
+  globalThis.cancelAnimationFrame = () => {
+    callback = null;
+  };
   let position = { x: 100, y: 200 };
   const updates = [];
-  const pan = createCanvasWheelPan({ read: () => position, apply: next => { position = next; updates.push(next); } });
+  const pan = createCanvasWheelPan({
+    read: () => position,
+    apply: (next) => {
+      position = next;
+      updates.push(next);
+    },
+  });
   try {
     for (let i = 0; i < 20; i++) pan.enqueue(2, -3, 0, 800);
     assert.equal(frames, 1);
@@ -47,27 +60,47 @@ test('trackpad movement accumulates both axes once per frame without changing zo
 test('a trackpad gesture keeps its original owner as nodes move underneath the pointer', () => {
   const ownership = createCanvasWheelOwnership();
   let scrollChecks = 0;
-  const scrollable = () => { scrollChecks++; return true; };
-  assert.equal(ownership.resolve(0, false, () => false), 'canvas');
+  const scrollable = () => {
+    scrollChecks++;
+    return true;
+  };
+  assert.equal(
+    ownership.resolve(0, false, () => false),
+    'canvas',
+  );
   assert.equal(ownership.resolve(16, false, scrollable), 'canvas');
   assert.equal(ownership.resolve(120, false, scrollable), 'canvas');
   assert.equal(scrollChecks, 0);
   assert.equal(ownership.resolve(316, false, scrollable), 'canvas');
   assert.equal(scrollChecks, 0);
   assert.equal(ownership.resolve(567, false, scrollable), 'content');
-  assert.equal(ownership.resolve(602, false, () => false), 'content');
+  assert.equal(
+    ownership.resolve(602, false, () => false),
+    'content',
+  );
   assert.equal(ownership.resolve(618, true, scrollable), 'canvas');
   ownership.reset();
   assert.equal(ownership.resolve(634, false, scrollable), 'content');
 });
 
 test('decelerating pixel input moves the viewport through frames between wheel samples', () => {
-  const raf = globalThis.requestAnimationFrame, cancel = globalThis.cancelAnimationFrame;
+  const raf = globalThis.requestAnimationFrame,
+    cancel = globalThis.cancelAnimationFrame;
   let callback;
-  globalThis.requestAnimationFrame = fn => { callback = fn; return 1; };
-  globalThis.cancelAnimationFrame = () => { callback = null; };
+  globalThis.requestAnimationFrame = (fn) => {
+    callback = fn;
+    return 1;
+  };
+  globalThis.cancelAnimationFrame = () => {
+    callback = null;
+  };
   let position = { x: 0, y: 0 };
-  const pan = createCanvasWheelPan({ read: () => position, apply: next => { position = next; } });
+  const pan = createCanvasWheelPan({
+    read: () => position,
+    apply: (next) => {
+      position = next;
+    },
+  });
   const runFrame = () => {
     const next = callback;
     callback = null;

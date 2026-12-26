@@ -58,26 +58,32 @@ test('策略：内容相同跳过、5 分钟内节流、超时后写入、强制
   const now = Date.parse('2026-11-06T10:00:00.000Z');
   const previous = { createdAt: '2026-11-06T09:58:00.000Z', contentHash: 'hash-a' };
 
+  assert.deepEqual(policy.decideSnapshot({ reason: 'auto', now, previous: null, hash: 'hash-a', bytes: 10 }), {
+    action: 'create',
+    degraded: false,
+  });
+  assert.deepEqual(policy.decideSnapshot({ reason: 'auto', now, previous, hash: 'hash-a', bytes: 10 }), {
+    action: 'skip',
+    reason: 'unchanged',
+  });
+  assert.deepEqual(policy.decideSnapshot({ reason: 'auto', now, previous, hash: 'hash-b', bytes: 10 }), {
+    action: 'skip',
+    reason: 'throttled',
+  });
   assert.deepEqual(
-    policy.decideSnapshot({ reason: 'auto', now, previous: null, hash: 'hash-a', bytes: 10 }),
+    policy.decideSnapshot({
+      reason: 'auto',
+      now,
+      previous: { createdAt: '2026-11-06T09:50:00.000Z', contentHash: 'hash-a' },
+      hash: 'hash-b',
+      bytes: 10,
+    }),
     { action: 'create', degraded: false },
   );
-  assert.deepEqual(
-    policy.decideSnapshot({ reason: 'auto', now, previous, hash: 'hash-a', bytes: 10 }),
-    { action: 'skip', reason: 'unchanged' },
-  );
-  assert.deepEqual(
-    policy.decideSnapshot({ reason: 'auto', now, previous, hash: 'hash-b', bytes: 10 }),
-    { action: 'skip', reason: 'throttled' },
-  );
-  assert.deepEqual(
-    policy.decideSnapshot({ reason: 'auto', now, previous: { createdAt: '2026-11-06T09:50:00.000Z', contentHash: 'hash-a' }, hash: 'hash-b', bytes: 10 }),
-    { action: 'create', degraded: false },
-  );
-  assert.deepEqual(
-    policy.decideSnapshot({ reason: 'manual', now, previous, hash: 'hash-b', bytes: 10 }),
-    { action: 'create', degraded: false },
-  );
+  assert.deepEqual(policy.decideSnapshot({ reason: 'manual', now, previous, hash: 'hash-b', bytes: 10 }), {
+    action: 'create',
+    degraded: false,
+  });
 });
 
 test('策略：超过单份体积上限时降级为元数据', () => {
@@ -127,11 +133,10 @@ test('服务：读取快照得到作品结构，列表不带 payload', async () 
 
 test('保留策略：同一个项目最多留下最近 20 份', async () => {
   for (let index = 0; index < 21; index += 1) {
-    const record = await service.captureProjectSnapshot(
-      DIRECTORY,
-      projectFixture([{ id: `n${index}` }]),
-      { reason: 'manual', force: true },
-    );
+    const record = await service.captureProjectSnapshot(DIRECTORY, projectFixture([{ id: `n${index}` }]), {
+      reason: 'manual',
+      force: true,
+    });
     assert.ok(record, `第 ${index + 1} 份快照应写入`);
   }
   const list = await service.listProjectSnapshots(DIRECTORY);
@@ -151,10 +156,14 @@ test('恢复：先备份当前内容，再替换为快照内容', async () => {
     tasks: [],
   });
 
-  const target = await service.captureProjectSnapshot(DIRECTORY, validProject([{ id: 'old-node', type: 'textGeneration' }]), {
-    reason: 'manual',
-    force: true,
-  });
+  const target = await service.captureProjectSnapshot(
+    DIRECTORY,
+    validProject([{ id: 'old-node', type: 'textGeneration' }]),
+    {
+      reason: 'manual',
+      force: true,
+    },
+  );
   assert.ok(target);
 
   store.projectDir = DIRECTORY;
@@ -166,5 +175,8 @@ test('恢复：先备份当前内容，再替换为快照内容', async () => {
   assert.equal(store.project.nodes[0].id, 'old-node');
 
   const list = await service.listProjectSnapshots(DIRECTORY);
-  assert.ok(list.some((snapshot) => snapshot.reason === 'before_restore'), '恢复前应留下备份快照');
+  assert.ok(
+    list.some((snapshot) => snapshot.reason === 'before_restore'),
+    '恢复前应留下备份快照',
+  );
 });

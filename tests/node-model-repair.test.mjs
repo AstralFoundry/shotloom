@@ -24,7 +24,13 @@ beforeEach(() => {
     ...normalization.createProject(),
     id: 'project-repair',
     nodes: [
-      { id: 'img', type: 'imageGeneration', model: 'gpt-image-2.6-sunburst', inputMode: 'image-to-image', imageRecipe: { kind: 'angle' } },
+      {
+        id: 'img',
+        type: 'imageGeneration',
+        model: 'gpt-image-2.6-sunburst',
+        inputMode: 'image-to-image',
+        imageRecipe: { kind: 'angle' },
+      },
       { id: 'img2', type: 'imageGeneration', model: 'gpt-image-2.6-sunburst', inputMode: 'text-to-image' },
       { id: 'vid', type: 'videoGeneration', model: 'grok-imagine-video-1.5' },
     ],
@@ -58,7 +64,9 @@ test('普通图片节点与视频节点也会切到可用模型', () => {
 });
 
 test('已有可用模型时不动，也不产生撤销记录', () => {
-  store.project.nodes = [{ id: 'ok', type: 'imageGeneration', model: 'starrouter-gpt-image-2.6-sunburst', inputMode: 'reference' }];
+  store.project.nodes = [
+    { id: 'ok', type: 'imageGeneration', model: 'starrouter-gpt-image-2.6-sunburst', inputMode: 'reference' },
+  ];
   const historyBefore = JSON.stringify(store.project.canvasHistory || []);
   const result = repair.repairUnconfiguredNodeModels();
   // 已可用的节点不进入 repaired，也不进入 skipped（skipped 只表示修复失败）。

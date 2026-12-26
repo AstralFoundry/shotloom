@@ -24,59 +24,83 @@ test('模型可见 action schema 只在工具边界约束动作类型', () => {
   const schema = buildAgentActionSchema(contract, {
     allowedTypes: ['create_gen_node', 'connect_nodes'],
   });
-  assert.throws(() => validateToolInput(schema, {
-    type: 'connect_nodes',
-    source: 'N-01',
-  }), /target is required/);
-  assert.doesNotThrow(() => validateToolInput(schema, {
-    type: 'create_gen_node',
-    tempId: 'image-1',
-    nodeType: 'imageGeneration',
-    prompt: '电影感夜景中的红色汽车',
-    model: 'gpt-image-2.5-sunburst',
-    recipeId: 'general-image',
-    outputSpec: { aspectRatio: '16:9' },
-    config: { aspectRatio: '16:9' },
-  }));
-  assert.doesNotThrow(() => validateToolInput(schema, {
-    type: 'create_gen_node',
-    nodeType: 'imageGeneration',
-    prompt: '使用参考图生成夜景汽车',
-    model: 'gpt-image-2.5-sunburst',
-    recipeId: 'general-image',
-    inputLinks: [{ nodeId: 'N-01' }],
-  }));
-  assert.doesNotThrow(() => validateToolInput(schema, {
-    type: 'connect_nodes',
-    source: 'N-01',
-    target: 'N-02',
-    role: 'referenceImage',
-    slot: 'firstFrame',
-  }));
-  assert.throws(() => validateToolInput(schema, {
-    type: 'connect_nodes',
-    source: 'N-01',
-    target: 'N-02',
-    role: 'dependencyOnly',
-  }), /role must be one of/);
-  assert.throws(() => validateToolInput(schema, {
-    type: 'create_gen_node',
-    nodeType: 'imageGeneration',
-    prompt: '错误的简写输入',
-    model: 'gpt-image-2.5-sunburst',
-    recipeId: 'general-image',
-    inputLinks: ['N-01'],
-  }), /inputLinks\[0\] must be object/);
-  assert.doesNotThrow(() => validateToolInput(schema, {
-    type: 'create_gen_node',
-    nodeType: 'imageGeneration',
-    prompt: '缺少模型',
-    recipeId: 'general-image',
-  }));
-  assert.throws(() => validateToolInput(schema, {
-    type: 'add_node',
-    nodeType: 'imageGeneration',
-  }), /type must be one of/);
+  assert.throws(
+    () =>
+      validateToolInput(schema, {
+        type: 'connect_nodes',
+        source: 'N-01',
+      }),
+    /target is required/,
+  );
+  assert.doesNotThrow(() =>
+    validateToolInput(schema, {
+      type: 'create_gen_node',
+      tempId: 'image-1',
+      nodeType: 'imageGeneration',
+      prompt: '电影感夜景中的红色汽车',
+      model: 'gpt-image-2.5-sunburst',
+      recipeId: 'general-image',
+      outputSpec: { aspectRatio: '16:9' },
+      config: { aspectRatio: '16:9' },
+    }),
+  );
+  assert.doesNotThrow(() =>
+    validateToolInput(schema, {
+      type: 'create_gen_node',
+      nodeType: 'imageGeneration',
+      prompt: '使用参考图生成夜景汽车',
+      model: 'gpt-image-2.5-sunburst',
+      recipeId: 'general-image',
+      inputLinks: [{ nodeId: 'N-01' }],
+    }),
+  );
+  assert.doesNotThrow(() =>
+    validateToolInput(schema, {
+      type: 'connect_nodes',
+      source: 'N-01',
+      target: 'N-02',
+      role: 'referenceImage',
+      slot: 'firstFrame',
+    }),
+  );
+  assert.throws(
+    () =>
+      validateToolInput(schema, {
+        type: 'connect_nodes',
+        source: 'N-01',
+        target: 'N-02',
+        role: 'dependencyOnly',
+      }),
+    /role must be one of/,
+  );
+  assert.throws(
+    () =>
+      validateToolInput(schema, {
+        type: 'create_gen_node',
+        nodeType: 'imageGeneration',
+        prompt: '错误的简写输入',
+        model: 'gpt-image-2.5-sunburst',
+        recipeId: 'general-image',
+        inputLinks: ['N-01'],
+      }),
+    /inputLinks\[0\] must be object/,
+  );
+  assert.doesNotThrow(() =>
+    validateToolInput(schema, {
+      type: 'create_gen_node',
+      nodeType: 'imageGeneration',
+      prompt: '缺少模型',
+      recipeId: 'general-image',
+    }),
+  );
+  assert.throws(
+    () =>
+      validateToolInput(schema, {
+        type: 'add_node',
+        nodeType: 'imageGeneration',
+      }),
+    /type must be one of/,
+  );
 });
 
 test('动作 schema 展开 commonProperties 引用，不向工具目录暴露悬空引用', () => {
@@ -85,32 +109,43 @@ test('动作 schema 展开 commonProperties 引用，不向工具目录暴露悬
   });
   assert.doesNotMatch(JSON.stringify(schema), /"\$ref"/);
   const create = schema.oneOf[0];
-  assert.deepEqual(
-    create.properties.inputLinks.items.properties.role.enum,
-    ['textContext', 'referenceImage', 'inputVideo', 'referenceAudio'],
-  );
-  assert.deepEqual(
-    create.properties.inputLinks.items.properties.slot.enum,
-    ['reference', 'firstFrame', 'lastFrame', 'inputVideo', 'referenceAudio'],
-  );
+  assert.deepEqual(create.properties.inputLinks.items.properties.role.enum, [
+    'textContext',
+    'referenceImage',
+    'inputVideo',
+    'referenceAudio',
+  ]);
+  assert.deepEqual(create.properties.inputLinks.items.properties.slot.enum, [
+    'reference',
+    'firstFrame',
+    'lastFrame',
+    'inputVideo',
+    'referenceAudio',
+  ]);
 });
 
 test('细粒度画布工具向模型暴露顶层纯 object schema', () => {
-  const schema = flattenAgentActionSchema(buildAgentActionSchema(contract, {
-    allowedTypes: ['create_gen_node', 'place_asset_on_canvas'],
-  }));
+  const schema = flattenAgentActionSchema(
+    buildAgentActionSchema(contract, {
+      allowedTypes: ['create_gen_node', 'place_asset_on_canvas'],
+    }),
+  );
   assert.equal(schema.type, 'object');
   for (const keyword of ['oneOf', 'anyOf', 'allOf', 'enum', 'const', 'not']) {
     assert.equal(Object.hasOwn(schema, keyword), false, `顶层不应包含 ${keyword}`);
   }
-  assert.deepEqual(schema.properties.type.enum, [
-    'create_gen_node', 'place_asset_on_canvas',
-  ]);
+  assert.deepEqual(schema.properties.type.enum, ['create_gen_node', 'place_asset_on_canvas']);
   assert.equal(Object.hasOwn(schema.properties, 'prompt'), true);
   assert.equal(Object.hasOwn(schema.properties, 'assetId'), true);
-  assert.doesNotThrow(() => validateToolInput(schema, {
-    type: 'create_gen_node', nodeType: 'textGeneration', title: '分镜说明', prompt: '第一场', model: 'text-model',
-  }));
+  assert.doesNotThrow(() =>
+    validateToolInput(schema, {
+      type: 'create_gen_node',
+      nodeType: 'textGeneration',
+      title: '分镜说明',
+      prompt: '第一场',
+      model: 'text-model',
+    }),
+  );
 });
 
 test('Agent 画布工具公开连接已有节点动作', () => {
@@ -129,12 +164,19 @@ test('Agent 不暴露视频输入的内部彩铅预处理', () => {
   const schema = buildAgentActionSchema(contract, {
     allowedTypes: modelAgentCanvasActionTypes,
   });
-  assert.equal(schema.oneOf.some((branch) => branch.properties.type.enum[0] === 'apply_colored_pencil'), false);
-  assert.throws(() => validateToolInput(schema, {
-    type: 'apply_colored_pencil',
-    tempId: 'pencil-image',
-    nodeId: 'N-01',
-  }), /Invalid tool input/);
+  assert.equal(
+    schema.oneOf.some((branch) => branch.properties.type.enum[0] === 'apply_colored_pencil'),
+    false,
+  );
+  assert.throws(
+    () =>
+      validateToolInput(schema, {
+        type: 'apply_colored_pencil',
+        tempId: 'pencil-image',
+        nodeId: 'N-01',
+      }),
+    /Invalid tool input/,
+  );
 });
 
 test('Agent 不暴露画布菜单中不存在的资源节点创建动作', () => {
@@ -195,16 +237,33 @@ test('流式 Action 解析器逐个产出完整动作', () => {
 
 test('动作归一化补齐类型、临时 ID、节点类型和输入列表', () => {
   assert.deepEqual(normalizeAgentAction({ prompt: '夜景' }, 0, 'run-1'), {
-    type: 'create_gen_node', prompt: '夜景', tempId: 'run-1:node:1',
-    inputLinks: [], nodeType: 'imageGeneration', config: {}, outputSpec: {},
-  });
-  assert.deepEqual(normalizeAgentAction({
     type: 'create_gen_node',
-    prompt: '参考首帧生成视频',
-    inputLinks: [{ nodeId: 'N-01', role: 'referenceImage', slot: 'firstFrame', required: false }],
-  }, 0, 'run-2').inputLinks, [{
-    nodeId: 'N-01', role: 'referenceImage', slot: 'firstFrame', required: false,
-  }]);
+    prompt: '夜景',
+    tempId: 'run-1:node:1',
+    inputLinks: [],
+    nodeType: 'imageGeneration',
+    config: {},
+    outputSpec: {},
+  });
+  assert.deepEqual(
+    normalizeAgentAction(
+      {
+        type: 'create_gen_node',
+        prompt: '参考首帧生成视频',
+        inputLinks: [{ nodeId: 'N-01', role: 'referenceImage', slot: 'firstFrame', required: false }],
+      },
+      0,
+      'run-2',
+    ).inputLinks,
+    [
+      {
+        nodeId: 'N-01',
+        role: 'referenceImage',
+        slot: 'firstFrame',
+        required: false,
+      },
+    ],
+  );
 });
 
 test('独立创建调用使用不同幂等 ID，同一次调用重试保持稳定', () => {
@@ -222,13 +281,21 @@ test('便签动作已从契约与模型白名单移除', () => {
     assert.equal(Object.hasOwn(contract.actions, type), false);
     assert.equal(modelAgentCanvasActionTypes.includes(type), false);
   }
-  const schema = flattenAgentActionSchema(buildAgentActionSchema(contract, {
-    allowedTypes: modelAgentCanvasActionTypes,
-  }));
+  const schema = flattenAgentActionSchema(
+    buildAgentActionSchema(contract, {
+      allowedTypes: modelAgentCanvasActionTypes,
+    }),
+  );
   assert.equal(Object.hasOwn(schema.properties, 'content'), false);
-  assert.throws(() => validateToolInput(schema, {
-    type: 'create_note_node', title: '分镜说明', content: '第一场的制作说明',
-  }), /Invalid tool input/);
+  assert.throws(
+    () =>
+      validateToolInput(schema, {
+        type: 'create_note_node',
+        title: '分镜说明',
+        content: '第一场的制作说明',
+      }),
+    /Invalid tool input/,
+  );
 });
 test('生成节点 config 只接受模型参数', () => {
   assert.deepEqual(generationNodeConfig({ aspectRatio: '16:9' }), { aspectRatio: '16:9' });
@@ -244,9 +311,18 @@ test('生成配置只保留当前模型 schema 参数并补其默认值', () => 
     { key: 'prompt', type: 'text' },
     { key: 'temperature', numeric: true, default: 0.7 },
   ];
-  assert.deepEqual(compileGenerationNodeConfig({
-    aspectRatio: '16:9', duration: 4, imageSize: '1536x1024', resolution: '1080p',
-  }, params), { temperature: 0.7 });
+  assert.deepEqual(
+    compileGenerationNodeConfig(
+      {
+        aspectRatio: '16:9',
+        duration: 4,
+        imageSize: '1536x1024',
+        resolution: '1080p',
+      },
+      params,
+    ),
+    { temperature: 0.7 },
+  );
 });
 
 test('生成配置省略空的可选数字并按模型协议限制数值范围', () => {
@@ -254,9 +330,17 @@ test('生成配置省略空的可选数字并按模型协议限制数值范围',
     { key: 'optionalSeed', numeric: true },
     { key: 'maxCompletionTokens', numeric: true, presentation: { min: 1, max: 32768, step: 1 } },
   ];
-  assert.deepEqual(compileGenerationNodeConfig({
-    optionalSeed: '', maxCompletionTokens: 0, staleModelParam: 8192,
-  }, params), { maxCompletionTokens: 1 });
+  assert.deepEqual(
+    compileGenerationNodeConfig(
+      {
+        optionalSeed: '',
+        maxCompletionTokens: 0,
+        staleModelParam: 8192,
+      },
+      params,
+    ),
+    { maxCompletionTokens: 1 },
+  );
 });
 
 test('图片输出意图同步编译为 GPT Image 的真实 size 参数', () => {
@@ -265,10 +349,13 @@ test('图片输出意图同步编译为 GPT Image 的真实 size 参数', () => 
     { key: 'generationCount', numeric: true, default: 1, options: [1, 2, 4] },
   ];
   const outputSpec = generationOutputSpec('imageGeneration', {
-    aspectRatio: '16:9', duration: 4, resolution: '1080p',
+    aspectRatio: '16:9',
+    duration: 4,
+    resolution: '1080p',
   });
   assert.deepEqual(outputSpec, { aspectRatio: '16:9' });
   assert.deepEqual(compileGenerationNodeConfig({}, params, outputSpec), {
-    size: '1536x864', generationCount: 1,
+    size: '1536x864',
+    generationCount: 1,
   });
 });

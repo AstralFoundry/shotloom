@@ -12,7 +12,11 @@ import { recordCanvasHistory } from '@/store/canvasHistoryStore';
 import { findLatestTaskForNode, runNode } from '@/store/taskStore';
 import { isActiveTaskStatus, isFailedTaskStatus, isTerminalTaskStatus } from '@/domain/tasks/TaskStatus';
 import { getGenerationInputModes } from '@/domain/catalog/ModelCatalog';
-import { canvasNodeDimensions, defaultCanvasNodeDimensions, MEDIA_NODE_MAX_HEIGHT } from '@/domain/graph/CanvasNodeDimensions';
+import {
+  canvasNodeDimensions,
+  defaultCanvasNodeDimensions,
+  MEDIA_NODE_MAX_HEIGHT,
+} from '@/domain/graph/CanvasNodeDimensions';
 import { defaultInputSlot, type GenerationInputSlot } from '@/domain/graph/GenerationInputContract';
 import { uid } from '@/utils/format';
 import { showToast } from '@/store/notificationStore';
@@ -65,7 +69,8 @@ const runningStoryboards = new WeakSet<AnyRecord>();
 
 export function storyboardBatch(node: AnyRecord | null | undefined, kind?: StoryboardOutputKind) {
   const latest = node?.storyboardBatch as StoryboardBatch | undefined;
-  const batch = !kind || latest?.kind === kind ? latest : node?.storyboardBatches?.[kind] as StoryboardBatch | undefined;
+  const batch =
+    !kind || latest?.kind === kind ? latest : (node?.storyboardBatches?.[kind] as StoryboardBatch | undefined);
   if (!node || !batch || !Array.isArray(batch.items)) return null;
   const tasks = new Map<string, AnyRecord>();
   const bySubmission = new Map<string, AnyRecord>();
@@ -77,13 +82,22 @@ export function storyboardBatch(node: AnyRecord | null | undefined, kind?: Story
   return {
     ...batch,
     items: batch.items.map((item) => {
-      const task = item.taskId ? tasks.get(item.taskId) : item.submissionId ? bySubmission.get(item.submissionId) : undefined;
+      const task = item.taskId
+        ? tasks.get(item.taskId)
+        : item.submissionId
+          ? bySubmission.get(item.submissionId)
+          : undefined;
       let status = item.status;
-      if (task && (task.status === 'completed' || task.status === 'cancelled' || isActiveTaskStatus(task.status))) status = task.status;
+      if (task && (task.status === 'completed' || task.status === 'cancelled' || isActiveTaskStatus(task.status)))
+        status = task.status;
       else if (isFailedTaskStatus(task?.status)) status = 'failed';
-      const interrupted = !running && (status === 'waiting' || status === 'submitting' || (!task && isActiveTaskStatus(status)));
+      const interrupted =
+        !running && (status === 'waiting' || status === 'submitting' || (!task && isActiveTaskStatus(status)));
       if (interrupted) status = 'failed';
-      const uncertain = task?.submissionUncertain === true || Boolean(item.uncertain) || (!running && item.status === 'submitting' && !task);
+      const uncertain =
+        task?.submissionUncertain === true ||
+        Boolean(item.uncertain) ||
+        (!running && item.status === 'submitting' && !task);
       return {
         ...item,
         status,
@@ -111,14 +125,17 @@ export function cancelStoryboardRun(nodeId: string): void {
   if (!batch) return;
   storeStoryboardBatch(node, {
     ...batch,
-    items: batch.items.map((item) => item.status === 'waiting' ? { ...item, status: 'cancelled' } : item),
+    items: batch.items.map((item) => (item.status === 'waiting' ? { ...item, status: 'cancelled' } : item)),
   });
   touchProject();
 }
 
 export function isStoryboardRunActive(nodeId: string): boolean {
   const node = projectNode(nodeId);
-  return Boolean(node && (runningStoryboards.has(node) || storyboardBatch(node)?.items.some((item) => isActiveTaskStatus(item.status))));
+  return Boolean(
+    node &&
+      (runningStoryboards.has(node) || storyboardBatch(node)?.items.some((item) => isActiveTaskStatus(item.status))),
+  );
 }
 
 function projectNode(nodeId: string): AnyRecord | null {
@@ -132,7 +149,8 @@ export function storyboardShots(node: AnyRecord | null | undefined): StoryboardS
 
 /** 分镜脚本复用文本生成节点：模型、任务与凭据沿用同一条真实链路。 */
 export function createStoryboardScriptNode(
-  position: { x: number; y: number }, { history = true, select = true }: { history?: boolean; select?: boolean } = {},
+  position: { x: number; y: number },
+  { history = true, select = true }: { history?: boolean; select?: boolean } = {},
 ): AnyRecord {
   if (history) recordCanvasHistory(t('canvas.storyboard.create'));
   const node: AnyRecord = addNode('textGeneration', { select });
@@ -155,9 +173,9 @@ export function createStoryboardScriptNode(
 export function updateStoryboardShot(nodeId: string, shotId: string, patch: StoryboardShotPatch): void {
   const node = projectNode(nodeId);
   if (!node) return;
-  node.storyboardShots = storyboardShots(node).map((shot) => (
-    shot.id === shotId ? patchStoryboardShot(shot, patch) : shot
-  ));
+  node.storyboardShots = storyboardShots(node).map((shot) =>
+    shot.id === shotId ? patchStoryboardShot(shot, patch) : shot,
+  );
   touchProject({ sessionDelay: 250, coalesceSession: true });
 }
 
@@ -191,24 +209,35 @@ export function removeStoryboardShot(nodeId: string, shotId: string): void {
   touchProject();
 }
 
-export function setStoryboardShotReferences(nodeId: string, shotId: string, referenceNodeIds: string[], roles?: Partial<Record<string, StoryboardAssetRole>>): void {
+export function setStoryboardShotReferences(
+  nodeId: string,
+  shotId: string,
+  referenceNodeIds: string[],
+  roles?: Partial<Record<string, StoryboardAssetRole>>,
+): void {
   const node = projectNode(nodeId);
   if (!node) return;
   if (!storyboardShots(node).some((shot) => shot.id === shotId)) return;
   recordCanvasHistory(t('canvas.storyboard.editAssets'));
   const selected = new Set(referenceNodeIds);
-  store.project.edges = store.project.edges.filter((edge: AnyRecord) => edge.target !== nodeId
-    || edge.targetHandle !== storyboardRowHandle(shotId, 'in') || selected.has(edge.source));
-  node.storyboardShots = storyboardShots(node).map((shot) => (
-    shot.id === shotId ? {
-      ...shot,
-      referenceNodeIds: [...selected],
-      assetRoles: Object.fromEntries([...selected].flatMap((id) => {
-        const role = roles?.[id] ?? shot.assetRoles?.[id];
-        return role ? [[id, role]] : [];
-      })),
-    } : shot
-  ));
+  store.project.edges = store.project.edges.filter(
+    (edge: AnyRecord) =>
+      edge.target !== nodeId || edge.targetHandle !== storyboardRowHandle(shotId, 'in') || selected.has(edge.source),
+  );
+  node.storyboardShots = storyboardShots(node).map((shot) =>
+    shot.id === shotId
+      ? {
+          ...shot,
+          referenceNodeIds: [...selected],
+          assetRoles: Object.fromEntries(
+            [...selected].flatMap((id) => {
+              const role = roles?.[id] ?? shot.assetRoles?.[id];
+              return role ? [[id, role]] : [];
+            }),
+          ),
+        }
+      : shot,
+  );
   syncStoryboardShotAssets(node, shotId);
   touchProject();
 }
@@ -229,13 +258,16 @@ export function moveStoryboardShot(nodeId: string, shotId: string, direction: -1
   touchProject();
 }
 
-export function setStoryboardGenerationSettings(nodeId: string, settings: {
-  model?: string;
-  shotCount?: number | 'auto';
-  shotDuration?: number | 'auto';
-  extraRequirement?: string;
-  videoInputMode?: 'direct' | 'keyframe';
-}): void {
+export function setStoryboardGenerationSettings(
+  nodeId: string,
+  settings: {
+    model?: string;
+    shotCount?: number | 'auto';
+    shotDuration?: number | 'auto';
+    extraRequirement?: string;
+    videoInputMode?: 'direct' | 'keyframe';
+  },
+): void {
   const node = projectNode(nodeId);
   if (!node) return;
   if (settings.model) {
@@ -243,9 +275,8 @@ export function setStoryboardGenerationSettings(nodeId: string, settings: {
     ensureGenerationConfig(node);
   }
   if (settings.shotCount !== undefined) {
-    node.storyboardShotCount = settings.shotCount === 'auto'
-      ? 0
-      : Math.max(1, Math.min(MAX_STORYBOARD_SHOTS, Math.round(settings.shotCount)));
+    node.storyboardShotCount =
+      settings.shotCount === 'auto' ? 0 : Math.max(1, Math.min(MAX_STORYBOARD_SHOTS, Math.round(settings.shotCount)));
   }
   if (settings.shotDuration !== undefined) {
     node.storyboardShotDuration = settings.shotDuration === 'auto' ? 0 : Math.max(1, Math.round(settings.shotDuration));
@@ -274,9 +305,15 @@ export function storyboardAssetMedia(node: AnyRecord): StoryboardAssetMedia | un
   if (node.archived) return undefined;
   const media = selectedNodeMedia(node, store.project);
   if (!media || !String(media.filePath || media.path || '').trim()) return undefined;
-  const type = media.resourceType || node.resourceType || {
-    imageGeneration: 'image', videoGeneration: 'video', audioGeneration: 'audio',
-  }[String(node.type)] || inferFileResourceType(media);
+  const type =
+    media.resourceType ||
+    node.resourceType ||
+    {
+      imageGeneration: 'image',
+      videoGeneration: 'video',
+      audioGeneration: 'audio',
+    }[String(node.type)] ||
+    inferFileResourceType(media);
   return type === 'image' || type === 'video' || type === 'audio' ? type : undefined;
 }
 
@@ -302,7 +339,11 @@ export function storyboardProjectAssets() {
   return (store.project.assets as AnyRecord[]).flatMap((asset) => {
     const material = { ...materials.get(asset.materialId), ...asset };
     const media = material.resourceType || inferFileResourceType(material);
-    if ((media !== 'image' && media !== 'video' && media !== 'audio') || !String(material.filePath || material.path || '').trim()) return [];
+    if (
+      (media !== 'image' && media !== 'video' && media !== 'audio') ||
+      !String(material.filePath || material.path || '').trim()
+    )
+      return [];
     return [{ asset, material, media: media as StoryboardAssetMedia, role: storyboardAssetDefaultRole(asset, media) }];
   });
 }
@@ -310,7 +351,10 @@ export function storyboardProjectAssets() {
 export function importStoryboardProjectAsset(assetId: string): StoryboardAssetBinding | null {
   const entry = storyboardProjectAssets().find(({ asset }) => asset.id === assetId);
   if (!entry) return null;
-  const existing = store.project.nodes.find((node: AnyRecord) => (node.assetId === assetId || node.materialId === entry.asset.materialId) && storyboardAssetMedia(node));
+  const existing = store.project.nodes.find(
+    (node: AnyRecord) =>
+      (node.assetId === assetId || node.materialId === entry.asset.materialId) && storyboardAssetMedia(node),
+  );
   const node = existing || applyMaterialToCanvas({ ...entry.material, assetId });
   return node?.id ? { nodeId: String(node.id), role: entry.role } : null;
 }
@@ -328,10 +372,19 @@ export function connectStoryboardContext(sourceId: string, scriptId: string): bo
   const edge = {
     targetHandle: STORYBOARD_CONTEXT_HANDLE,
     kind: 'typed-input',
-    data: { inputRole: isText ? 'textContext' : 'referenceImage', required: isText, creationSource: 'storyboard-context' },
+    data: {
+      inputRole: isText ? 'textContext' : 'referenceImage',
+      required: isText,
+      creationSource: 'storyboard-context',
+    },
   };
-  const legacy = (store.project.edges as AnyRecord[]).find((item) => item.source === sourceId && item.target === scriptId
-    && item.data?.skipTaskInput !== true && (!item.targetHandle || item.targetHandle === 'port-left' || item.targetHandle === 'port-right'));
+  const legacy = (store.project.edges as AnyRecord[]).find(
+    (item) =>
+      item.source === sourceId &&
+      item.target === scriptId &&
+      item.data?.skipTaskInput !== true &&
+      (!item.targetHandle || item.targetHandle === 'port-left' || item.targetHandle === 'port-right'),
+  );
   if (legacy) {
     Object.assign(legacy, edge);
     touchProject();
@@ -348,17 +401,24 @@ export function storyboardContextReferences(scriptId: string) {
   const node = projectNode(scriptId);
   if (!node) return [];
   const references = storyboardPromptReferences(node);
-  const sources = new Set((store.project.edges as AnyRecord[])
-    .filter((edge) => edge.target === scriptId && edge.data?.skipTaskInput !== true)
-    .map((edge) => String(edge.source)));
+  const sources = new Set(
+    (store.project.edges as AnyRecord[])
+      .filter((edge) => edge.target === scriptId && edge.data?.skipTaskInput !== true)
+      .map((edge) => String(edge.source)),
+  );
   return [...sources].flatMap((id) => {
     const source = projectNode(id);
     if (!source || source.archived) return [];
-    const kind = source.type === 'textGeneration' && textNodeContent(source).trim()
-      ? 'text' as const
-      : isStoryboardImageNode(source) ? 'image' as const : null;
+    const kind =
+      source.type === 'textGeneration' && textNodeContent(source).trim()
+        ? ('text' as const)
+        : isStoryboardImageNode(source)
+          ? ('image' as const)
+          : null;
     if (!kind) return [];
-    const name = String(source.title || t(kind === 'text' ? 'canvas.storyboard.unnamedContext' : 'canvas.storyboard.referenceFallback'));
+    const name = String(
+      source.title || t(kind === 'text' ? 'canvas.storyboard.unnamedContext' : 'canvas.storyboard.referenceFallback'),
+    );
     const alias = references.find((item) => item.nodeId === id)?.alias;
     return [{ id, name, kind, alias }];
   });
@@ -369,8 +429,11 @@ export function insertStoryboardContextMention(scriptId: string, sourceId: strin
   const reference = storyboardContextReferences(scriptId).find((item) => item.id === sourceId);
   if (!node || node.locked || !reference) return null;
   const refs = storyboardPromptReferences(node);
-  const base = reference.name.replace(/[@\s，。！？、,]+/gu, '-').replace(/[()（）\[\]{}]/gu, '').slice(0, 48)
-    || t('canvas.storyboard.unnamedContext');
+  const base =
+    reference.name
+      .replace(/[@\s，。！？、,]+/gu, '-')
+      .replace(/[()（）\[\]{}]/gu, '')
+      .slice(0, 48) || t('canvas.storyboard.unnamedContext');
   let alias = reference.alias || base;
   for (let suffix = 2; !reference.alias && refs.some((item) => item.alias === alias); suffix += 1) {
     alias = `${base}-${suffix}`;
@@ -392,14 +455,20 @@ function incomingReferenceNodes(scriptNode: AnyRecord): AnyRecord[] {
   const result: AnyRecord[] = [];
   const seen = new Set<string>();
   for (const edge of store.project.edges as AnyRecord[]) {
-    if (edge.target !== scriptNode.id || edge.data?.skipTaskInput === true || storyboardShotIdFromHandle(edge.targetHandle, 'in')) continue;
+    if (
+      edge.target !== scriptNode.id ||
+      edge.data?.skipTaskInput === true ||
+      storyboardShotIdFromHandle(edge.targetHandle, 'in')
+    )
+      continue;
     const source = nodeById.get(edge.source);
     if (!source || source.archived || seen.has(source.id)) continue;
     const media = selectedNodeMedia(source, store.project);
     const path = String(media?.filePath || media?.path || '');
     if (!path) continue;
-    const isImage = source.type === 'imageGeneration'
-      || String(source.resourceType || source.uploadedFile?.resourceType || '').toLowerCase() === 'image';
+    const isImage =
+      source.type === 'imageGeneration' ||
+      String(source.resourceType || source.uploadedFile?.resourceType || '').toLowerCase() === 'image';
     if (!isImage) continue;
     seen.add(source.id);
     result.push(source);
@@ -411,44 +480,66 @@ function storyboardMediaInputRole(media: StoryboardAssetMedia) {
   return media === 'image' ? 'referenceImage' : media === 'video' ? 'inputVideo' : 'referenceAudio';
 }
 
-function connectShotNode(scriptNode: AnyRecord, shot: StoryboardShot, output: AnyRecord, references: AnyRecord[]): void {
+function connectShotNode(
+  scriptNode: AnyRecord,
+  shot: StoryboardShot,
+  output: AnyRecord,
+  references: AnyRecord[],
+): void {
   // Retain manual edges and reconcile only the inputs derived from this shot.
   const edges = store.project.edges as AnyRecord[];
   for (let index = edges.length - 1; index >= 0; index -= 1) {
     const edge = edges[index];
-    if (edge && edge.target === output.id && edge.data?.creationSource === 'storyboard-script' && ['referenceImage', 'inputVideo', 'referenceAudio'].includes(edge.data?.inputRole)) {
+    if (
+      edge &&
+      edge.target === output.id &&
+      edge.data?.creationSource === 'storyboard-script' &&
+      ['referenceImage', 'inputVideo', 'referenceAudio'].includes(edge.data?.inputRole)
+    ) {
       edges.splice(index, 1);
     }
   }
   addCanvasEdge(store.project, scriptNode.id, output.id, {
     updateExisting: true,
     touch: false,
-    edge: { sourceHandle: storyboardRowHandle(shot.id, 'out'), kind: 'typed-input', data: { inputRole: 'textContext', required: false, skipTaskInput: true, creationSource: 'storyboard-script' } },
+    edge: {
+      sourceHandle: storyboardRowHandle(shot.id, 'out'),
+      kind: 'typed-input',
+      data: { inputRole: 'textContext', required: false, skipTaskInput: true, creationSource: 'storyboard-script' },
+    },
   });
   const keyframe = output.type === 'videoGeneration' && scriptNode.storyboardVideoInputMode === 'keyframe';
   const modes = getGenerationInputModes(String(output.model || ''));
   const manualImages = edges.filter((edge) => edge.target === output.id && edge.data?.inputRole === 'referenceImage');
-  const videoInputs = output.type === 'videoGeneration'
-    ? references.flatMap((source) => {
-        const media = storyboardAssetMedia(source);
-        return media === 'video' || media === 'audio' ? [{ source, media }] : [];
-      })
-    : [];
+  const videoInputs =
+    output.type === 'videoGeneration'
+      ? references.flatMap((source) => {
+          const media = storyboardAssetMedia(source);
+          return media === 'video' || media === 'audio' ? [{ source, media }] : [];
+        })
+      : [];
   const imageInputs = references.filter((source) => isStoryboardImageNode(source));
-  const manualAV = edges.filter((edge) => edge.target === output.id && ['inputVideo', 'referenceAudio'].includes(edge.data?.inputRole));
+  const manualAV = edges.filter(
+    (edge) => edge.target === output.id && ['inputVideo', 'referenceAudio'].includes(edge.data?.inputRole),
+  );
   const mode = keyframe
-    ? modes.find((item) => item.slots.includes('firstFrame') && item.slots.includes('reference'))
-      || modes.find((item) => item.value === 'firstFrame')
-      || modes.find((item) => item.slots.includes('firstFrame'))
-    : modes.find((candidate) => (manualAV.length > 0 || videoInputs.length > 0)
-      && videoInputs.every(({ media }) => media === 'video' ? candidate.maxVideos > 0 : candidate.maxAudios > 0)
-      && manualAV.every((edge) => edge.data.inputRole === 'inputVideo' ? candidate.maxVideos > 0 : candidate.maxAudios > 0)
-      && (!(imageInputs.length || manualImages.length) || candidate.maxImages > 0))
-    || (imageInputs.length || manualImages.length
-      ? modes.find((item) => item.value === output.inputMode && item.slots.includes('reference'))
-        || modes.find((item) => item.slots.includes('reference'))
-        || modes.find((item) => item.maxImages > 0)
-      : modes.find((item) => item.maxImages === 0 && item.maxAudios === 0 && item.maxVideos === 0));
+    ? modes.find((item) => item.slots.includes('firstFrame') && item.slots.includes('reference')) ||
+      modes.find((item) => item.value === 'firstFrame') ||
+      modes.find((item) => item.slots.includes('firstFrame'))
+    : modes.find(
+        (candidate) =>
+          (manualAV.length > 0 || videoInputs.length > 0) &&
+          videoInputs.every(({ media }) => (media === 'video' ? candidate.maxVideos > 0 : candidate.maxAudios > 0)) &&
+          manualAV.every((edge) =>
+            edge.data.inputRole === 'inputVideo' ? candidate.maxVideos > 0 : candidate.maxAudios > 0,
+          ) &&
+          (!(imageInputs.length || manualImages.length) || candidate.maxImages > 0),
+      ) ||
+      (imageInputs.length || manualImages.length
+        ? modes.find((item) => item.value === output.inputMode && item.slots.includes('reference')) ||
+          modes.find((item) => item.slots.includes('reference')) ||
+          modes.find((item) => item.maxImages > 0)
+        : modes.find((item) => item.maxImages === 0 && item.maxAudios === 0 && item.maxVideos === 0));
   if (!mode) return;
   output.inputMode = mode.value;
 
@@ -456,14 +547,26 @@ function connectShotNode(scriptNode: AnyRecord, shot: StoryboardShot, output: An
   for (const media of ['video', 'audio'] as const) {
     const inputRole = storyboardMediaInputRole(media);
     const inputSlot = media === 'video' ? 'inputVideo' : 'referenceAudio';
-    const capacity = (media === 'video' ? mode.maxVideos : mode.maxAudios)
-      - manualAV.filter((edge) => edge.data.inputRole === inputRole).length;
+    const capacity =
+      (media === 'video' ? mode.maxVideos : mode.maxAudios) -
+      manualAV.filter((edge) => edge.data.inputRole === inputRole).length;
     if (!mode.slots.includes(inputSlot)) continue;
-    const candidates = videoInputs.filter((item) => item.media === media && !manualAV.some((edge) => edge.source === item.source.id));
+    const candidates = videoInputs.filter(
+      (item) => item.media === media && !manualAV.some((edge) => edge.source === item.source.id),
+    );
     for (const { source } of candidates.slice(0, Math.max(0, capacity))) {
       addCanvasEdge(store.project, source.id, output.id, {
         touch: false,
-        edge: { kind: 'typed-input', data: { inputRole, inputSlot, required: true, creationSource: 'storyboard-script', storyboardAssetRole: shot.assetRoles?.[source.id] ?? storyboardAssetDefaultRole(source, media) } },
+        edge: {
+          kind: 'typed-input',
+          data: {
+            inputRole,
+            inputSlot,
+            required: true,
+            creationSource: 'storyboard-script',
+            storyboardAssetRole: shot.assetRoles?.[source.id] ?? storyboardAssetDefaultRole(source, media),
+          },
+        },
       });
     }
   }
@@ -475,7 +578,13 @@ function connectShotNode(scriptNode: AnyRecord, shot: StoryboardShot, output: An
         touch: false,
         edge: {
           kind: 'typed-input',
-          data: { inputRole: 'referenceImage', inputSlot: 'firstFrame', required: true, creationSource: 'storyboard-script', storyboardShotImage: true },
+          data: {
+            inputRole: 'referenceImage',
+            inputSlot: 'firstFrame',
+            required: true,
+            creationSource: 'storyboard-script',
+            storyboardShotImage: true,
+          },
         },
       });
       if (result.ok && !result.existed) free -= 1;
@@ -485,13 +594,21 @@ function connectShotNode(scriptNode: AnyRecord, shot: StoryboardShot, output: An
   for (const source of imageInputs) {
     if (free <= 0) break;
     if (manualImages.some((edge) => edge.source === source.id)) continue;
-    const slot = mode.slots.includes('reference') ? 'reference' : defaultInputSlot(mode.value, 'referenceImage', occupied);
+    const slot = mode.slots.includes('reference')
+      ? 'reference'
+      : defaultInputSlot(mode.value, 'referenceImage', occupied);
     if (!mode.slots.includes(slot) || (slot !== 'reference' && occupied.includes(slot))) continue;
     const result = addCanvasEdge(store.project, source.id, output.id, {
       touch: false,
       edge: {
         kind: 'typed-input',
-        data: { inputRole: 'referenceImage', inputSlot: slot, required: true, creationSource: 'storyboard-script', storyboardAssetRole: shot.assetRoles?.[source.id] ?? storyboardAssetDefaultRole(source, 'image') },
+        data: {
+          inputRole: 'referenceImage',
+          inputSlot: slot,
+          required: true,
+          creationSource: 'storyboard-script',
+          storyboardAssetRole: shot.assetRoles?.[source.id] ?? storyboardAssetDefaultRole(source, 'image'),
+        },
       },
     });
     if (result.ok && !result.existed) {
@@ -505,8 +622,11 @@ function shotReferenceNodes(scriptNode: AnyRecord, shot: StoryboardShot, outputI
   const shotReferences = storyboardShotReferenceIds(scriptNode.id, shot)
     .map((id) => projectNode(id))
     .filter((item): item is AnyRecord => Boolean(item && storyboardAssetMedia(item)));
-  return [...new Map([...incomingReferenceNodes(scriptNode), ...shotReferences].map((reference) => [reference.id, reference])).values()]
-    .filter((reference) => reference.id !== outputId && reference.id !== shot.imageNodeId);
+  return [
+    ...new Map(
+      [...incomingReferenceNodes(scriptNode), ...shotReferences].map((reference) => [reference.id, reference]),
+    ).values(),
+  ].filter((reference) => reference.id !== outputId && reference.id !== shot.imageNodeId);
 }
 
 function syncStoryboardShotAssets(scriptNode: AnyRecord, shotId: string): void {
@@ -520,7 +640,12 @@ function syncStoryboardShotAssets(scriptNode: AnyRecord, shotId: string): void {
   }
 }
 
-export function ensureStoryboardShotNode(scriptNodeId: string, shotId: string, kind: StoryboardOutputKind, initialVideoModel?: string): AnyRecord | null {
+export function ensureStoryboardShotNode(
+  scriptNodeId: string,
+  shotId: string,
+  kind: StoryboardOutputKind,
+  initialVideoModel?: string,
+): AnyRecord | null {
   const scriptNode = projectNode(scriptNodeId);
   if (!scriptNode) return null;
   const shots = storyboardShots(scriptNode);
@@ -530,7 +655,14 @@ export function ensureStoryboardShotNode(scriptNodeId: string, shotId: string, k
   const field = storyboardOutputFields[kind];
   const existing = projectNode(shot[field] || '');
   const outputType = kind === 'video' ? 'videoGeneration' : 'imageGeneration';
-  const title = t(kind === 'video' ? 'canvas.storyboard.videoNodeTitle' : kind === 'actionBoard' ? 'canvas.storyboard.actionBoardTitle' : 'canvas.storyboard.imageNodeTitle', { index: shot.shotNumber });
+  const title = t(
+    kind === 'video'
+      ? 'canvas.storyboard.videoNodeTitle'
+      : kind === 'actionBoard'
+        ? 'canvas.storyboard.actionBoardTitle'
+        : 'canvas.storyboard.imageNodeTitle',
+    { index: shot.shotNumber },
+  );
   const references = shotReferenceNodes(scriptNode, shot, existing?.id);
   if (existing && !existing.archived && existing.type === outputType) {
     existing.prompt = storyboardShotPrompt(shot, kind);
@@ -567,18 +699,27 @@ export function ensureStoryboardShotNode(scriptNodeId: string, shotId: string, k
   const gap = 60;
   const column = kind === 'image' ? 0 : kind === 'video' ? 1 : 2;
   const y = Math.round(Number(scriptNode.y || 0) + index * (rowHeight + gap));
-  const preferredX = Number(scriptNode.x || 0) + canvasNodeDimensions({ ...scriptNode, type: scriptNode.type }).width + 90 + column * (width + gap);
+  const preferredX =
+    Number(scriptNode.x || 0) +
+    canvasNodeDimensions({ ...scriptNode, type: scriptNode.type }).width +
+    90 +
+    column * (width + gap);
   // Previously generated shots may use different dimensions and spacing.
-  const occupied = (store.project.nodes as AnyRecord[]).flatMap(node => {
-    if (node.id === output.id || node.archived || node.storyboardSourceNodeId !== scriptNode.id) return [];
-    const size = canvasNodeDimensions({ ...node, type: node.type });
-    const otherY = Number(node.y || 0);
-    if (otherY >= y + rowHeight + gap || otherY + size.height + gap <= y) return [];
-    return [{ x: Number(node.x || 0), width: size.width }];
-  }).sort((a, b) => a.x - b.x);
-  output.x = Math.round(occupied.reduce((x, other) => (
-    x + width + gap > other.x && x < other.x + other.width + gap ? other.x + other.width + gap : x
-  ), preferredX));
+  const occupied = (store.project.nodes as AnyRecord[])
+    .flatMap((node) => {
+      if (node.id === output.id || node.archived || node.storyboardSourceNodeId !== scriptNode.id) return [];
+      const size = canvasNodeDimensions({ ...node, type: node.type });
+      const otherY = Number(node.y || 0);
+      if (otherY >= y + rowHeight + gap || otherY + size.height + gap <= y) return [];
+      return [{ x: Number(node.x || 0), width: size.width }];
+    })
+    .sort((a, b) => a.x - b.x);
+  output.x = Math.round(
+    occupied.reduce(
+      (x, other) => (x + width + gap > other.x && x < other.x + other.width + gap ? other.x + other.width + gap : x),
+      preferredX,
+    ),
+  );
   output.y = y;
   output.canvasSectionId = scriptNode.canvasSectionId ?? null;
   shot[field] = output.id;
@@ -589,27 +730,40 @@ export function ensureStoryboardShotNode(scriptNodeId: string, shotId: string, k
 }
 
 export function storyboardShotReferenceIds(scriptId: string, shot: StoryboardShot): string[] {
-  const connected = store.project.edges.filter((edge: AnyRecord) => edge.target === scriptId
-    && edge.targetHandle === storyboardRowHandle(shot.id, 'in'));
+  const connected = store.project.edges.filter(
+    (edge: AnyRecord) => edge.target === scriptId && edge.targetHandle === storyboardRowHandle(shot.id, 'in'),
+  );
   return [...new Set([...shot.referenceNodeIds, ...connected.map((edge: AnyRecord) => String(edge.source))])];
 }
 
 export function storyboardShotAssetBindings(scriptId: string, shot: StoryboardShot): StoryboardAssetBinding[] {
   return storyboardShotReferenceIds(scriptId, shot).map((nodeId) => {
     const node = projectNode(nodeId);
-    return { nodeId, role: shot.assetRoles?.[nodeId] ?? (node ? storyboardAssetDefaultRole(node, storyboardAssetMedia(node)) : 'style') };
+    return {
+      nodeId,
+      role:
+        shot.assetRoles?.[nodeId] ?? (node ? storyboardAssetDefaultRole(node, storyboardAssetMedia(node)) : 'style'),
+    };
   });
 }
 
-export function setStoryboardShotAssetBindings(nodeId: string, shotId: string, bindings: StoryboardAssetBinding[]): boolean {
+export function setStoryboardShotAssetBindings(
+  nodeId: string,
+  shotId: string,
+  bindings: StoryboardAssetBinding[],
+): boolean {
   if (!storyboardShots(projectNode(nodeId)).some((shot) => shot.id === shotId)) return false;
   const valid = bindings.every((binding) => {
     const node = projectNode(binding.nodeId);
     return node && storyboardAssetMedia(node) && storyboardAssetRole(binding.role);
   });
   if (!valid) return false;
-  setStoryboardShotReferences(nodeId, shotId, bindings.map((binding) => binding.nodeId),
-    Object.fromEntries(bindings.map(({ nodeId, role }) => [nodeId, role])));
+  setStoryboardShotReferences(
+    nodeId,
+    shotId,
+    bindings.map((binding) => binding.nodeId),
+    Object.fromEntries(bindings.map(({ nodeId, role }) => [nodeId, role])),
+  );
   return true;
 }
 
@@ -642,12 +796,20 @@ export function connectStoryboardRowOutput(scriptId: string, shotId: string, tar
   const kind = target.type === 'imageGeneration' ? 'image' : 'video';
   const field = kind === 'image' ? 'imageNodeId' : 'videoNodeId';
   const previousId = shot[field];
-  store.project.edges = store.project.edges.filter((edge: AnyRecord) => !(edge.source === scriptId
-    && ((edge.target === previousId && previousId !== targetId && edge.sourceHandle === storyboardRowHandle(shotId, 'out'))
-      || (edge.target === targetId && edge.sourceHandle !== storyboardRowHandle(shotId, 'out')))));
+  store.project.edges = store.project.edges.filter(
+    (edge: AnyRecord) =>
+      !(
+        edge.source === scriptId &&
+        ((edge.target === previousId &&
+          previousId !== targetId &&
+          edge.sourceHandle === storyboardRowHandle(shotId, 'out')) ||
+          (edge.target === targetId && edge.sourceHandle !== storyboardRowHandle(shotId, 'out')))
+      ),
+  );
   const script = projectNode(scriptId)!;
   script.storyboardShots = storyboardShots(script).map((row) => ({
-    ...row, [field]: row.id === shotId ? targetId : row[field] === targetId ? '' : row[field],
+    ...row,
+    [field]: row.id === shotId ? targetId : row[field] === targetId ? '' : row[field],
   }));
   return Boolean(ensureStoryboardShotNode(scriptId, shotId, kind));
 }
@@ -662,13 +824,16 @@ export function createStoryboardOutputNodes(scriptId: string, kind: 'image' | 'v
   recordCanvasHistory(t(kind === 'image' ? 'canvas.storyboard.generateImages' : 'canvas.storyboard.generateVideos'));
   for (const row of rows) {
     const existing = projectNode(kind === 'image' ? row.imageNodeId : row.videoNodeId);
-    if (!existing || existing.archived || !isActiveTaskStatus(existing.status)) ensureStoryboardShotNode(scriptId, row.id, kind);
+    if (!existing || existing.archived || !isActiveTaskStatus(existing.status))
+      ensureStoryboardShotNode(scriptId, row.id, kind);
   }
 }
 
 export function storyboardReadyVideos(shots: StoryboardShot[]) {
   const included = new Set<string>();
-  const sources = new Map(canvasVideoSources(shots.map((shot) => shot.videoNodeId)).map((source) => [source.node.id, source]));
+  const sources = new Map(
+    canvasVideoSources(shots.map((shot) => shot.videoNodeId)).map((source) => [source.node.id, source]),
+  );
   return shots.flatMap((shot) => {
     const source = sources.get(shot.videoNodeId);
     if (!source || included.has(shot.videoNodeId)) return [];
@@ -678,11 +843,16 @@ export function storyboardReadyVideos(shots: StoryboardShot[]) {
 }
 
 export function storyboardFinalVideo(scriptId: string) {
-  const candidates = (store.project.nodes as AnyRecord[]).filter((node) => node.storyboardFinalSourceId === scriptId && !node.archived);
+  const candidates = (store.project.nodes as AnyRecord[]).filter(
+    (node) => node.storyboardFinalSourceId === scriptId && !node.archived,
+  );
   return canvasVideoSources(candidates.map((node) => node.id)).at(-1)?.node;
 }
 
-export function storyboardShotNodes(scriptNodeId: string, shotId: string): { imageNodeId: string; videoNodeId: string } {
+export function storyboardShotNodes(
+  scriptNodeId: string,
+  shotId: string,
+): { imageNodeId: string; videoNodeId: string } {
   const node = projectNode(scriptNodeId);
   const shot = storyboardShots(node).find((item) => item.id === shotId);
   return { imageNodeId: shot?.imageNodeId || '', videoNodeId: shot?.videoNodeId || '' };
@@ -692,7 +862,13 @@ function waitForStoryboardTask(taskId: string, project: AnyRecord, node: AnyReco
   return new Promise((resolve) => {
     const check = () => {
       const current = (project.tasks as AnyRecord[]).find((item) => item.id === taskId);
-      if (store.project !== project || projectNode(node.id) !== node || node.archived || !current || isTerminalTaskStatus(current.status)) {
+      if (
+        store.project !== project ||
+        projectNode(node.id) !== node ||
+        node.archived ||
+        !current ||
+        isTerminalTaskStatus(current.status)
+      ) {
         unsubscribe();
         resolve(current);
       }
@@ -707,22 +883,27 @@ function updateBatchItem(node: AnyRecord, batchId: string, shotId: string, patch
   if (batch?.id !== batchId) return;
   storeStoryboardBatch(node, {
     ...batch,
-    items: batch.items.map((item) => item.shotId === shotId ? { ...item, ...patch } : item),
+    items: batch.items.map((item) => (item.shotId === shotId ? { ...item, ...patch } : item)),
   });
   touchProject();
 }
 
 async function executeStoryboardBatch(scriptNode: AnyRecord, batch: StoryboardBatch): Promise<void> {
   const project = store.project;
-  const ownsBatch = () => store.project === project && projectNode(scriptNode.id) === scriptNode
-    && !scriptNode.archived && scriptNode.storyboardBatch?.id === batch.id;
+  const ownsBatch = () =>
+    store.project === project &&
+    projectNode(scriptNode.id) === scriptNode &&
+    !scriptNode.archived &&
+    scriptNode.storyboardBatch?.id === batch.id;
   runningStoryboards.add(scriptNode);
   storeStoryboardBatch(scriptNode, batch);
   touchProject();
   try {
     for (const item of batch.items) {
       if (!ownsBatch()) return;
-      const current = (scriptNode.storyboardBatch as StoryboardBatch).items.find((candidate) => candidate.shotId === item.shotId);
+      const current = (scriptNode.storyboardBatch as StoryboardBatch).items.find(
+        (candidate) => candidate.shotId === item.shotId,
+      );
       if (current?.status !== 'waiting') continue;
       const fail = (error: string) => updateBatchItem(scriptNode, batch.id, item.shotId, { status: 'failed', error });
       const shot = storyboardShots(scriptNode).find((row) => row.id === item.shotId);
@@ -742,7 +923,9 @@ async function executeStoryboardBatch(scriptNode: AnyRecord, batch: StoryboardBa
       const previousTask = existing ? findLatestTaskForNode(existing.id) : null;
       if (previousTask?.submissionUncertain === true) {
         updateBatchItem(scriptNode, batch.id, shot.id, {
-          status: 'failed', error: t('plugins.submissionUnknown'), taskId: String(previousTask.id),
+          status: 'failed',
+          error: t('plugins.submissionUnknown'),
+          taskId: String(previousTask.id),
         });
         continue;
       }
@@ -753,14 +936,21 @@ async function executeStoryboardBatch(scriptNode: AnyRecord, batch: StoryboardBa
       }
       if (batch.kind === 'video' && scriptNode.storyboardVideoInputMode === 'keyframe') {
         const image = projectNode(shot.imageNodeId);
-        const connected = project.edges.some((edge: AnyRecord) => edge.target === output.id && edge.source === image?.id && edge.data?.inputSlot === 'firstFrame');
+        const connected = project.edges.some(
+          (edge: AnyRecord) =>
+            edge.target === output.id && edge.source === image?.id && edge.data?.inputSlot === 'firstFrame',
+        );
         if (!image || !isStoryboardImageNode(image) || !connected) {
           fail(t('canvas.storyboard.missingKeyframeInput', { index: shot.shotNumber }));
           continue;
         }
       }
       const submissionId = uid();
-      updateBatchItem(scriptNode, batch.id, shot.id, { status: 'submitting', submissionId, attempts: current.attempts + 1 });
+      updateBatchItem(scriptNode, batch.id, shot.id, {
+        status: 'submitting',
+        submissionId,
+        attempts: current.attempts + 1,
+      });
       const task = runNode(projectNode(output.id), { submissionId });
       if (!task) {
         fail(String(output.error || t('canvas.storyboard.batchSubmissionFailed')));
@@ -784,32 +974,58 @@ export async function retryStoryboardBatch(nodeId: string, batchId: string, shot
   const node = projectNode(nodeId);
   if (!node || node.locked || isStoryboardRunActive(nodeId)) return;
   const latest = storyboardBatch(node);
-  const batch = latest?.id === batchId ? latest : (['image', 'video', 'actionBoard'] as const)
-    .map((kind) => storyboardBatch(node, kind)).find((candidate) => candidate?.id === batchId);
+  const batch =
+    latest?.id === batchId
+      ? latest
+      : (['image', 'video', 'actionBoard'] as const)
+          .map((kind) => storyboardBatch(node, kind))
+          .find((candidate) => candidate?.id === batchId);
   if (!batch) return;
-  const retryIds = new Set(batch.items.filter((item) => item.retryable && (!shotId || item.shotId === shotId)).map((item) => item.shotId));
+  const retryIds = new Set(
+    batch.items.filter((item) => item.retryable && (!shotId || item.shotId === shotId)).map((item) => item.shotId),
+  );
   if (!retryIds.size) return;
   await executeStoryboardBatch(node, {
     ...batch,
-    items: batch.items.map(({ retryable: _retryable, ...item }) => retryIds.has(item.shotId)
-      ? { shotId: item.shotId, shotNumber: item.shotNumber, status: 'waiting', attempts: item.attempts, force: item.force === true }
-      : item),
+    items: batch.items.map(({ retryable: _retryable, ...item }) =>
+      retryIds.has(item.shotId)
+        ? {
+            shotId: item.shotId,
+            shotNumber: item.shotNumber,
+            status: 'waiting',
+            attempts: item.attempts,
+            force: item.force === true,
+          }
+        : item,
+    ),
   });
 }
 
 type StoryboardTargetState = 'ready' | 'done' | 'busy' | 'noPrompt' | 'missingKeyframe' | 'uncertain';
 
-export function storyboardGenerationTargets(scriptNode: AnyRecord, shots: StoryboardShot[], kind: StoryboardOutputKind, force = false) {
+export function storyboardGenerationTargets(
+  scriptNode: AnyRecord,
+  shots: StoryboardShot[],
+  kind: StoryboardOutputKind,
+  force = false,
+) {
   const batch = storyboardBatch(scriptNode, kind);
   const items = new Map(batch?.kind === kind ? batch.items.map((item) => [item.shotId, item]) : []);
   const keyframeMode = kind === 'video' && scriptNode.storyboardVideoInputMode === 'keyframe';
   return shots.map((shot): { shot: StoryboardShot; state: StoryboardTargetState } => {
     const output = projectNode(shot[storyboardOutputFields[kind]] || '');
     const item = items.get(shot.id);
-    if (item?.status === 'waiting' || item?.status === 'submitting' || isActiveTaskStatus(item?.status)
-      || (output && isActiveTaskStatus(output.status))) return { shot, state: 'busy' };
-    if (item?.uncertain || (output && findLatestTaskForNode(output.id)?.submissionUncertain === true)) return { shot, state: 'uncertain' };
-    if (!force && output && storyboardAssetMedia(output) === storyboardOutputMedia(kind)) return { shot, state: 'done' };
+    if (
+      item?.status === 'waiting' ||
+      item?.status === 'submitting' ||
+      isActiveTaskStatus(item?.status) ||
+      (output && isActiveTaskStatus(output.status))
+    )
+      return { shot, state: 'busy' };
+    if (item?.uncertain || (output && findLatestTaskForNode(output.id)?.submissionUncertain === true))
+      return { shot, state: 'uncertain' };
+    if (!force && output && storyboardAssetMedia(output) === storyboardOutputMedia(kind))
+      return { shot, state: 'done' };
     if (!storyboardShotPrompt(shot, kind).trim()) return { shot, state: 'noPrompt' };
     const image = keyframeMode && projectNode(shot.imageNodeId);
     if (keyframeMode && (!image || !isStoryboardImageNode(image))) return { shot, state: 'missingKeyframe' };
@@ -822,7 +1038,10 @@ export function storyboardShotInputSources(scriptNode: AnyRecord, shot: Storyboa
   const bindingById = new Map(bindings.map((item) => [item.nodeId, item]));
   const shared = new Set(incomingReferenceNodes(scriptNode).map((node) => String(node.id)));
   const sources = new Map<string, Set<'shared' | 'shot' | 'row' | 'image' | 'video' | 'firstFrame' | 'actionBoard'>>();
-  const register = (id: string, source: 'shared' | 'shot' | 'row' | 'image' | 'video' | 'firstFrame' | 'actionBoard') => {
+  const register = (
+    id: string,
+    source: 'shared' | 'shot' | 'row' | 'image' | 'video' | 'firstFrame' | 'actionBoard',
+  ) => {
     if (!id) return;
     if (!sources.has(id)) sources.set(id, new Set());
     sources.get(id)!.add(source);
@@ -832,21 +1051,35 @@ export function storyboardShotInputSources(scriptNode: AnyRecord, shot: Storyboa
     if (shot.referenceNodeIds.includes(nodeId)) register(nodeId, 'shot');
   }
   for (const edge of store.project.edges as AnyRecord[]) {
-    if (edge.target === scriptNode.id && edge.targetHandle === storyboardRowHandle(shot.id, 'in')) register(edge.source, 'row');
+    if (edge.target === scriptNode.id && edge.targetHandle === storyboardRowHandle(shot.id, 'in'))
+      register(edge.source, 'row');
     if (edge.data?.skipTaskInput === true) continue;
     if (edge.target === shot.imageNodeId) register(edge.source, 'image');
     if (shot.actionBoardNodeId && edge.target === shot.actionBoardNodeId) register(edge.source, 'actionBoard');
-    if (edge.target === shot.videoNodeId) register(edge.source, edge.data?.inputSlot === 'firstFrame' ? 'firstFrame' : 'video');
+    if (edge.target === shot.videoNodeId)
+      register(edge.source, edge.data?.inputSlot === 'firstFrame' ? 'firstFrame' : 'video');
   }
-  if (scriptNode.storyboardVideoInputMode === 'keyframe' && projectNode(shot.imageNodeId)) register(shot.imageNodeId, 'firstFrame');
+  if (scriptNode.storyboardVideoInputMode === 'keyframe' && projectNode(shot.imageNodeId))
+    register(shot.imageNodeId, 'firstFrame');
   return [...sources].map(([id, via]) => {
     const node = projectNode(id);
-    return { id, node, role: bindingById.get(id)?.role ?? (node ? storyboardAssetDefaultRole(node, storyboardAssetMedia(node)) : undefined), via: [...via] };
+    return {
+      id,
+      node,
+      role:
+        bindingById.get(id)?.role ?? (node ? storyboardAssetDefaultRole(node, storyboardAssetMedia(node)) : undefined),
+      via: [...via],
+    };
   });
 }
 
 /** 顺序生成，避免多个付费任务同时抢同一模型；单行按钮也用同一入口。 */
-export async function runStoryboardShots(scriptNodeId: string, kind: StoryboardOutputKind, shotIds?: string[], options: { force?: boolean } = {}): Promise<void> {
+export async function runStoryboardShots(
+  scriptNodeId: string,
+  kind: StoryboardOutputKind,
+  shotIds?: string[],
+  options: { force?: boolean } = {},
+): Promise<void> {
   const scriptNode = projectNode(scriptNodeId);
   if (!scriptNode) return;
   if (isStoryboardRunActive(scriptNodeId)) {
@@ -863,7 +1096,13 @@ export async function runStoryboardShots(scriptNodeId: string, kind: StoryboardO
   }
   const runnable = targets.filter((item) => item.state === 'ready').map((item) => item.shot);
   if (!runnable.length) {
-    showToast(t(targets.some((item) => item.state === 'uncertain') ? 'plugins.submissionUnknown' : 'canvas.storyboard.nothingToRun'));
+    showToast(
+      t(
+        targets.some((item) => item.state === 'uncertain')
+          ? 'plugins.submissionUnknown'
+          : 'canvas.storyboard.nothingToRun',
+      ),
+    );
     return;
   }
   if (!getAvailableModelIdsByType(kind === 'video' ? 'videoGeneration' : 'imageGeneration').length) {
@@ -873,6 +1112,12 @@ export async function runStoryboardShots(scriptNodeId: string, kind: StoryboardO
   await executeStoryboardBatch(scriptNode, {
     id: uid(),
     kind,
-    items: runnable.map((shot) => ({ shotId: shot.id, shotNumber: shot.shotNumber, status: 'waiting', attempts: 0, force: options.force === true })),
+    items: runnable.map((shot) => ({
+      shotId: shot.id,
+      shotNumber: shot.shotNumber,
+      status: 'waiting',
+      attempts: 0,
+      force: options.force === true,
+    })),
   });
 }

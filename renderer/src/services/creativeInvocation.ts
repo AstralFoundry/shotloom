@@ -7,7 +7,9 @@ const sessionFrames = new Map<string, HTMLIFrameElement>();
 export function registerCreativeSessionFrame(pluginId: string, nodeId: string, frame: HTMLIFrameElement) {
   const key = `${pluginId}:${nodeId}`;
   sessionFrames.set(key, frame);
-  return () => { if (sessionFrames.get(key) === frame) sessionFrames.delete(key); };
+  return () => {
+    if (sessionFrames.get(key) === frame) sessionFrames.delete(key);
+  };
 }
 
 export function hasCreativeSessionFrame(pluginId: string, nodeId: string) {
@@ -36,7 +38,7 @@ export async function invokeCreativeToolEnvelope<Result = unknown>(
   args: unknown[],
   options: CreativeToolInvocationOptions = {},
 ): Promise<CreativeToolEnvelope & { result: Result }> {
-  const plugin = creativePlugins.records.find(record => record.manifest.id === id);
+  const plugin = creativePlugins.records.find((record) => record.manifest.id === id);
   if (!plugin || !plugin.manifest.permissions.includes('agent.tools')) throw new Error(`Tool unavailable: ${id}`);
   const live = options.nodeId ? sessionFrames.get(`${id}:${options.nodeId}`) : undefined;
   const entry = creativeEntry(id, 'agent');
@@ -65,23 +67,34 @@ export async function invokeCreativeToolEnvelope<Result = unknown>(
               const result = await capability(callArgs);
               port1.postMessage({ type: 'host-result', id: data.id, ok: true, result });
             } catch (error) {
-              port1.postMessage({ type: 'host-result', id: data.id, ok: false, error: error instanceof Error ? error.message : String(error) });
+              port1.postMessage({
+                type: 'host-result',
+                id: data.id,
+                ok: false,
+                error: error instanceof Error ? error.message : String(error),
+              });
             }
           })();
           hostCalls.push(call);
           return;
         }
-        if (data?.ok === true) resolve({
-          result: data.result as Result,
-          ...(Object.hasOwn(data, 'state') ? { state: data.state } : {}),
-        });
+        if (data?.ok === true)
+          resolve({
+            result: data.result as Result,
+            ...(Object.hasOwn(data, 'state') ? { state: data.state } : {}),
+          });
         else reject(new Error(data?.error ?? 'Plugin invocation failed'));
       };
       const send = () => {
         try {
-          frame.contentWindow?.postMessage({ type: 'creative:invoke', method, args: JSON.parse(JSON.stringify(args)) },
-            pluginFrameOrigin(frame), [port2]);
-        } catch (error) { reject(error); }
+          frame.contentWindow?.postMessage(
+            { type: 'creative:invoke', method, args: JSON.parse(JSON.stringify(args)) },
+            pluginFrameOrigin(frame),
+            [port2],
+          );
+        } catch (error) {
+          reject(error);
+        }
       };
       if (live) send();
       else {
@@ -99,6 +112,11 @@ export async function invokeCreativeToolEnvelope<Result = unknown>(
   }
 }
 
-export async function invokeCreativeTool<Result>(id: string, method: string, args: unknown[], options: CreativeToolInvocationOptions = {}): Promise<Result> {
+export async function invokeCreativeTool<Result>(
+  id: string,
+  method: string,
+  args: unknown[],
+  options: CreativeToolInvocationOptions = {},
+): Promise<Result> {
   return (await invokeCreativeToolEnvelope<Result>(id, method, args, options)).result;
 }

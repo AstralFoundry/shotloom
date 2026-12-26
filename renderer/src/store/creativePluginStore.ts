@@ -3,7 +3,14 @@ import { reactive } from './domainReactivity';
 import type { WorkspaceBridgeProtocol } from '../../../shared/workspaceCapabilities';
 import { isCreativeAgentToolCatalog, type CreativeAgentToolCatalog } from '../../../shared/creativeAgentTools';
 
-interface NodeContribution { id: string; title: string; entry: string; width?: number; height?: number; agentTools?: string[] }
+interface NodeContribution {
+  id: string;
+  title: string;
+  entry: string;
+  width?: number;
+  height?: number;
+  agentTools?: string[];
+}
 export interface CreativePlugin {
   manifest: {
     icon?: string;
@@ -16,7 +23,21 @@ export interface CreativePlugin {
     canvasNodeTypes?: string[];
     workspaceBridge?: WorkspaceBridgeProtocol;
     entries: Record<string, string>;
-    contributes?: Partial<Record<'toolbar' | 'contextMenu', Array<{ target: string; title: string; entry: string; icon?: string; shortcut?: string; surface?: 'modal' | 'left' | 'right' | 'workspace'; width?: number; height?: number }>>> & { nodes?: NodeContribution[] };
+    contributes?: Partial<
+      Record<
+        'toolbar' | 'contextMenu',
+        Array<{
+          target: string;
+          title: string;
+          entry: string;
+          icon?: string;
+          shortcut?: string;
+          surface?: 'modal' | 'left' | 'right' | 'workspace';
+          width?: number;
+          height?: number;
+        }>
+      >
+    > & { nodes?: NodeContribution[] };
     agent?: { skill: string; tools: Record<string, string> };
   };
   /** Agent tool catalog shipped by the plugin, loaded when the plugin list refreshes. */
@@ -29,7 +50,10 @@ export interface CreativePlugin {
 
 type Operation = 'install' | 'uninstall' | 'rollback' | 'enable' | 'disable' | 'cancel' | 'catalog' | 'download';
 export const creativePlugins = reactive({
-  records: [] as CreativePlugin[], ready: false, busy: '', error: '',
+  records: [] as CreativePlugin[],
+  ready: false,
+  busy: '',
+  error: '',
   releases: [] as Array<{ id: string; version: string; digest: string; bytes: number; name: string; icon?: string }>,
 });
 let subscribed = false;
@@ -60,21 +84,29 @@ export function syncCreativeToolbarTools(records: CreativePlugin[] = creativePlu
 }
 
 async function withAgentTools(records: CreativePlugin[]): Promise<CreativePlugin[]> {
-  return Promise.all(records.map(async record => {
-    const path = record.manifest?.entries?.agentTools;
-    if (!record.enabled || !path || !record.manifest.permissions?.includes('agent.tools') || !record.digest
-      || !/^[a-z][a-z0-9_-]*(?:\/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)*\.json$/.test(path)) return record;
-    try {
-      const response = await fetch(`shotloom-plugin://${record.digest}/${path}`);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const catalog: unknown = await response.json();
-      if (!isCreativeAgentToolCatalog(catalog)) throw new Error('Invalid Agent tool catalog');
-      return { ...record, agentTools: catalog };
-    } catch {
-      const { agentTools: _invalid, ...rest } = record;
-      return rest;
-    }
-  }));
+  return Promise.all(
+    records.map(async (record) => {
+      const path = record.manifest?.entries?.agentTools;
+      if (
+        !record.enabled ||
+        !path ||
+        !record.manifest.permissions?.includes('agent.tools') ||
+        !record.digest ||
+        !/^[a-z][a-z0-9_-]*(?:\/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)*\.json$/.test(path)
+      )
+        return record;
+      try {
+        const response = await fetch(`shotloom-plugin://${record.digest}/${path}`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const catalog: unknown = await response.json();
+        if (!isCreativeAgentToolCatalog(catalog)) throw new Error('Invalid Agent tool catalog');
+        return { ...record, agentTools: catalog };
+      } catch {
+        const { agentTools: _invalid, ...rest } = record;
+        return rest;
+      }
+    }),
+  );
 }
 
 export async function loadCreativePlugins() {
@@ -127,17 +159,23 @@ export async function manageCreativePlugin(operation: Operation, id?: string) {
 }
 
 export function creativeEntry(id: string, entry: string) {
-  const plugin = creativePlugins.records.find(item => item.manifest.id === id && item.enabled);
+  const plugin = creativePlugins.records.find((item) => item.manifest.id === id && item.enabled);
   const path = plugin?.manifest.entries[entry];
   return plugin && path ? `shotloom-plugin://${plugin.digest}/${path}` : null;
 }
 
-import { hasCanvasBindings, hasNativeEntries, isCreativeBinding, manifestProvidesBinding, type CreativeBinding } from '../../../shared/creativeBindings';
+import {
+  hasCanvasBindings,
+  hasNativeEntries,
+  isCreativeBinding,
+  manifestProvidesBinding,
+  type CreativeBinding,
+} from '../../../shared/creativeBindings';
 import { setCreativeToolbarTools, type NodeToolDefinition, type NodeToolbarScope } from '../utils/canvasNodeToolbar';
 
 /** The plugin record that declares it supplies a runtime for a built-in canvas node type. */
 export function creativeBindingPlugin(type: CreativeBinding) {
-  return creativePlugins.records.find(plugin => manifestProvidesBinding(plugin.manifest, type));
+  return creativePlugins.records.find((plugin) => manifestProvidesBinding(plugin.manifest, type));
 }
 
 export function creativeBindingEntry(type: CreativeBinding, entry: string) {
@@ -153,22 +191,28 @@ export function nativeNodeAvailable(type: string) {
 }
 
 export function creativeNodePlugins() {
-  return creativePlugins.records.flatMap(plugin => {
+  return creativePlugins.records.flatMap((plugin) => {
     if (!plugin.enabled) return [];
     const { manifest } = plugin;
-    const nodes: NodeContribution[] = [...manifest.contributes?.nodes ?? []];
+    const nodes: NodeContribution[] = [...(manifest.contributes?.nodes ?? [])];
     if (manifest.entries.node && !hasCanvasBindings(manifest)) {
       nodes.unshift({ id: '', title: manifest.name, entry: manifest.entries.node });
     }
-    return nodes.map(node => ({
-      manifest, node, key: `creative:${manifest.id}${node.id ? `:${node.id}` : ''}`,
+    return nodes.map((node) => ({
+      manifest,
+      node,
+      key: `creative:${manifest.id}${node.id ? `:${node.id}` : ''}`,
       url: `shotloom-plugin://${plugin.digest}/${node.entry}`,
     }));
   });
 }
 
 export function creativeToolbar(scope: string | null, location: 'toolbar' | 'contextMenu' = 'toolbar') {
-  return creativePlugins.records.flatMap(plugin => !plugin.enabled ? [] :
-    (plugin.manifest.contributes?.[location] ?? []).flatMap((tool, index) => tool.target === scope
-      ? [{ ...tool, plugin, key: `${location}:${plugin.digest}:${index}` }] : []));
+  return creativePlugins.records.flatMap((plugin) =>
+    !plugin.enabled
+      ? []
+      : (plugin.manifest.contributes?.[location] ?? []).flatMap((tool, index) =>
+          tool.target === scope ? [{ ...tool, plugin, key: `${location}:${plugin.digest}:${index}` }] : [],
+        ),
+  );
 }

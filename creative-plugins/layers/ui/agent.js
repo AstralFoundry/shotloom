@@ -2,7 +2,7 @@ import { registerTools } from './sdk.js';
 
 registerTools({
   transform(state, args) {
-    const layer = state?.layers?.find(item => item.id === args.id);
+    const layer = state?.layers?.find((item) => item.id === args.id);
     if (!layer) throw new Error('Unknown layer');
     for (const field of ['left', 'top', 'alpha']) {
       if (!Object.hasOwn(args, field)) continue;

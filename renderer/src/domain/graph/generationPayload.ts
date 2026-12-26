@@ -1,9 +1,25 @@
 import { t } from '../../i18n/index.ts';
 import { inferMediaType, mediaExtension } from '../../utils/mediaType.ts';
 import { selectedNodeMedia } from '../../utils/nodeMedia.ts';
-import { coerceParamValue, getGenerationInputModes, getModelInputCapabilityForRoles, getModelSchema, isModelForType, resolveModeIdForInputMode, resolveModelRuntimeContract } from '@/domain/catalog/ModelCatalog';
-import type { CatalogInputConstraints, ModelInputCapability, ModelRuntimeContract } from '@/domain/catalog/ModelCatalog';
-import type { GenerationInputModeDescriptor, GenerationInputMode, GenerationInputSlot } from '@/domain/graph/GenerationInputContract';
+import {
+  coerceParamValue,
+  getGenerationInputModes,
+  getModelInputCapabilityForRoles,
+  getModelSchema,
+  isModelForType,
+  resolveModeIdForInputMode,
+  resolveModelRuntimeContract,
+} from '@/domain/catalog/ModelCatalog';
+import type {
+  CatalogInputConstraints,
+  ModelInputCapability,
+  ModelRuntimeContract,
+} from '@/domain/catalog/ModelCatalog';
+import type {
+  GenerationInputModeDescriptor,
+  GenerationInputMode,
+  GenerationInputSlot,
+} from '@/domain/graph/GenerationInputContract';
 import { applyCameraConfigToPrompt, normalizeCameraConfig } from '@/utils/cameraConfig';
 import { applyImageStylePreset } from '@/utils/imageStylePresets.ts';
 import { normalizeInputRole } from '@/utils/generationInputRole.ts';
@@ -213,8 +229,9 @@ interface PromptReference {
 }
 
 function promptReferences(node: CanvasNode): PromptReference[] {
-  return (Array.isArray(node.promptReferences) ? node.promptReferences : [])
-    .filter((item): item is PromptReference => Boolean(item && typeof item.alias === 'string' && typeof item.nodeId === 'string'));
+  return (Array.isArray(node.promptReferences) ? node.promptReferences : []).filter((item): item is PromptReference =>
+    Boolean(item && typeof item.alias === 'string' && typeof item.nodeId === 'string'),
+  );
 }
 
 function escapeMentionAlias(alias: string): string {
@@ -225,20 +242,30 @@ function mentionPattern(alias: string): RegExp {
   return new RegExp(`@${escapeMentionAlias(alias)}(?=$|[\\s\\p{P}])`, 'gu');
 }
 
-function resolvePromptMentions(prompt: string, references: PromptReference[], inputs: GenerationInputs, textContext: UpstreamInput[] = []): string {
+function resolvePromptMentions(
+  prompt: string,
+  references: PromptReference[],
+  inputs: GenerationInputs,
+  textContext: UpstreamInput[] = [],
+): string {
   const tokens = new Map([
     ...inputs.images.map((item, index) => [item.nodeId, `@图片${index + 1}`] as const),
     ...inputs.videos.map((item, index) => [item.nodeId, `@视频${index + 1}`] as const),
     ...inputs.audios.map((item, index) => [item.nodeId, `@音频${index + 1}`] as const),
     ...textContext.map((item) => [item.nodeId, `【项目设定：${item.title}】\n${item.prompt}`] as const),
   ]);
-  const replacements = new Map(references.flatMap(({ alias, nodeId }) => {
-    const token = tokens.get(nodeId);
-    return alias && token ? [[alias, token] as const] : [];
-  }));
+  const replacements = new Map(
+    references.flatMap(({ alias, nodeId }) => {
+      const token = tokens.get(nodeId);
+      return alias && token ? [[alias, token] as const] : [];
+    }),
+  );
   if (!replacements.size) return prompt;
   const aliases = [...replacements.keys()].sort((a, b) => b.length - a.length).map(escapeMentionAlias);
-  return prompt.replace(new RegExp(`@(${aliases.join('|')})(?=$|[\\s\\p{P}])`, 'gu'), (match, alias) => replacements.get(alias) ?? match);
+  return prompt.replace(
+    new RegExp(`@(${aliases.join('|')})(?=$|[\\s\\p{P}])`, 'gu'),
+    (match, alias) => replacements.get(alias) ?? match,
+  );
 }
 
 export interface GenerationPayload {
@@ -260,7 +287,14 @@ export interface GenerationReadiness {
   inputs?: UpstreamInput[];
 }
 
-const INPUT_SOURCE_TYPES = ['imageGeneration', 'videoGeneration', 'audioGeneration', 'textGeneration', 'resource', 'threeDDirector'];
+const INPUT_SOURCE_TYPES = [
+  'imageGeneration',
+  'videoGeneration',
+  'audioGeneration',
+  'textGeneration',
+  'resource',
+  'threeDDirector',
+];
 const GENERATION_SOURCE_TYPES = ['imageGeneration', 'videoGeneration', 'audioGeneration', 'textGeneration'];
 
 function pickString(value: unknown, fallback = ''): string {
@@ -272,27 +306,33 @@ function toSlot(value: unknown): GenerationInputSlot {
   return String(value || '') as GenerationInputSlot;
 }
 
-function schemaParamsPayload(type: string | undefined, config: GenerationNodeConfig = {}, model = '', modeId = ''): Record<string, unknown> {
+function schemaParamsPayload(
+  type: string | undefined,
+  config: GenerationNodeConfig = {},
+  model = '',
+  modeId = '',
+): Record<string, unknown> {
   return Object.fromEntries(
     (getModelSchema(type, model, modeId).params || [])
       .filter((param) => param?.key && param.key !== 'prompt' && param.key !== 'model')
       .map((param) => {
         const coerced = coerceParamValue(param, config[param.key] ?? param.default);
-        const allowed = (param.options || []).map((option) => (
-          option && typeof option === 'object' ? (option as { value?: unknown }).value : option
-        ));
+        const allowed = (param.options || []).map((option) =>
+          option && typeof option === 'object' ? (option as { value?: unknown }).value : option,
+        );
         return [param.key, allowed.length && !allowed.includes(coerced) ? param.default : coerced];
       }),
   );
 }
 
-function basePayload(node: CanvasNode, config: GenerationNodeConfig, project: CanvasProject | null | undefined): GenerationPayload {
+function basePayload(
+  node: CanvasNode,
+  config: GenerationNodeConfig,
+  project: CanvasProject | null | undefined,
+): GenerationPayload {
   const inputs = collectUpstreamInputs(node, project);
   const model = pickString(node.model, defaultGenerationModel(node.type));
-  const inputRoles = [
-    ...inputs.map(effectiveInputRole),
-    ...(node.imageEdit?.sourceFile ? ['image'] : []),
-  ];
+  const inputRoles = [...inputs.map(effectiveInputRole), ...(node.imageEdit?.sourceFile ? ['image'] : [])];
   const hasMediaInputs = inputRoles.some((role) => !['', 'auto', 'textContext'].includes(role));
   // Explicit mode is honored only when it supports the actual typed inputs.
   // Otherwise choose the compatible model mode deterministically.
@@ -304,11 +344,18 @@ function basePayload(node: CanvasNode, config: GenerationNodeConfig, project: Ca
   );
   const refs = promptReferences(node);
   const rawPrompt = pickString(node.prompt);
-  const textInputs = inputs.filter((input) => input.inputRole === 'textContext'
-    || (input.inputRole === 'auto' && input.nodeType === 'textGeneration'));
-  const mentionedText = isStoryboardScriptNode(node) ? textInputs.filter((input) => input.prompt.trim() && refs.some((reference) => (
-    reference.nodeId === input.nodeId && mentionPattern(reference.alias).test(rawPrompt)
-  ))) : [];
+  const textInputs = inputs.filter(
+    (input) => input.inputRole === 'textContext' || (input.inputRole === 'auto' && input.nodeType === 'textGeneration'),
+  );
+  const mentionedText = isStoryboardScriptNode(node)
+    ? textInputs.filter(
+        (input) =>
+          input.prompt.trim() &&
+          refs.some(
+            (reference) => reference.nodeId === input.nodeId && mentionPattern(reference.alias).test(rawPrompt),
+          ),
+      )
+    : [];
   const mentionedTextIds = new Set(mentionedText.map((input) => input.nodeId));
   const upstreamContext = textInputs
     .filter((input) => !mentionedTextIds.has(input.nodeId))
@@ -322,13 +369,21 @@ function basePayload(node: CanvasNode, config: GenerationNodeConfig, project: Ca
     inputStrategy: config.inputStrategy || 'auto',
   });
   const ownPrompt = resolvePromptMentions(rawPrompt, refs, modelInputs, mentionedText);
-  const mediaManifest = modelInputs.images.length + modelInputs.videos.length + modelInputs.audios.length > 1 || refs.length
-    ? [
-        ...modelInputs.images.map((image, index) => `@图片${index + 1}：${image.title || image.nodeId || '未命名图片'}${image.inputSlot && image.inputSlot !== 'reference' ? `（${image.inputSlot}）` : ''}`),
-        ...modelInputs.videos.map((video, index) => `@视频${index + 1}：${video.title || video.nodeId || '未命名视频'}`),
-        ...modelInputs.audios.map((audio, index) => `@音频${index + 1}：${audio.title || audio.nodeId || '未命名音频'}`),
-      ].join('\n')
-    : '';
+  const mediaManifest =
+    modelInputs.images.length + modelInputs.videos.length + modelInputs.audios.length > 1 || refs.length
+      ? [
+          ...modelInputs.images.map(
+            (image, index) =>
+              `@图片${index + 1}：${image.title || image.nodeId || '未命名图片'}${image.inputSlot && image.inputSlot !== 'reference' ? `（${image.inputSlot}）` : ''}`,
+          ),
+          ...modelInputs.videos.map(
+            (video, index) => `@视频${index + 1}：${video.title || video.nodeId || '未命名视频'}`,
+          ),
+          ...modelInputs.audios.map(
+            (audio, index) => `@音频${index + 1}：${audio.title || audio.nodeId || '未命名音频'}`,
+          ),
+        ].join('\n')
+      : '';
   const promptWithReferences = mediaManifest
     ? `实际传入的参考素材顺序（编号按本次请求的媒体输入排列，身份以对应上游节点为准）：\n${mediaManifest}\n\n${ownPrompt}`
     : ownPrompt;
@@ -336,9 +391,10 @@ function basePayload(node: CanvasNode, config: GenerationNodeConfig, project: Ca
     nodeId: node.id,
     nodeType: node.type,
     model,
-    prompt: node.type !== 'textGeneration' && upstreamContext
-      ? `${promptWithReferences}\n\n必须继承的上游文本约束：\n${upstreamContext}`
-      : promptWithReferences,
+    prompt:
+      node.type !== 'textGeneration' && upstreamContext
+        ? `${promptWithReferences}\n\n必须继承的上游文本约束：\n${upstreamContext}`
+        : promptWithReferences,
     uploadedFile: uploadedFilePayload(node.uploadedFile),
     inputs,
     modelContract,
@@ -369,11 +425,11 @@ export function buildGenerationPayload(node: CanvasNode, project: CanvasProject 
     let aspectRatio = preset?.ratio;
     if (aspectRatio === 'original') {
       const referenceId = payload.modelInputs.images[0]?.nodeId;
-      const reference = referenceId && project?.nodes?.find(item => item.id === referenceId);
-      const width = Number(reference ? reference.naturalWidth ?? reference.width : 0);
-      const height = Number(reference ? reference.naturalHeight ?? reference.height : 0);
-      aspectRatio = Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0
-        ? `${width}:${height}` : undefined;
+      const reference = referenceId && project?.nodes?.find((item) => item.id === referenceId);
+      const width = Number(reference ? (reference.naturalWidth ?? reference.width) : 0);
+      const height = Number(reference ? (reference.naturalHeight ?? reference.height) : 0);
+      aspectRatio =
+        Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0 ? `${width}:${height}` : undefined;
     }
     Object.assign(sourceConfig, imageCompositionSizeParams(sourceConfig, schema.params, aspectRatio));
   }
@@ -383,14 +439,18 @@ export function buildGenerationPayload(node: CanvasNode, project: CanvasProject 
   if (node.type === 'imageGeneration') {
     const cameraControl = Boolean(config.cameraControl && config.cameraConfig);
     const cameraConfig = cameraControl ? normalizeCameraConfig(config.cameraConfig) : null;
-    const imageEdit = payload.modelContract?.supportsMaskEditing      && node.imageEdit?.mode && node.imageEdit?.maskFile && node.imageEdit?.sourceFile
-      ? {
-          mode: node.imageEdit.mode,
-          regions: Array.isArray(node.imageEdit.regions) ? node.imageEdit.regions : [],
-          sourceFile: node.imageEdit.sourceFile,
-          maskFile: node.imageEdit.maskFile,
-        }
-      : null;
+    const imageEdit =
+      payload.modelContract?.supportsMaskEditing &&
+      node.imageEdit?.mode &&
+      node.imageEdit?.maskFile &&
+      node.imageEdit?.sourceFile
+        ? {
+            mode: node.imageEdit.mode,
+            regions: Array.isArray(node.imageEdit.regions) ? node.imageEdit.regions : [],
+            sourceFile: node.imageEdit.sourceFile,
+            maskFile: node.imageEdit.maskFile,
+          }
+        : null;
     const composedPrompt = applyImageCompositionPreset(payload.prompt, config.imageCompositionPresetId);
     const styledPrompt = applyImageStylePreset(composedPrompt, config.stylePresetId, config.customImageStyle);
     return {
@@ -442,7 +502,8 @@ export function buildGenerationPayload(node: CanvasNode, project: CanvasProject 
     return {
       ...payload,
       prompt: [instruction, source ? `【剧情/创意】\n${source}` : '', upstream ? `【上游文本约束】\n${upstream}` : '']
-        .filter(Boolean).join('\n\n'),
+        .filter(Boolean)
+        .join('\n\n'),
       ...schemaParams,
       textSubtask: STORYBOARD_SCRIPT_SUBTASK,
     };
@@ -524,16 +585,21 @@ function collectUpstreamInputs(node: CanvasNode, project: CanvasProject | null |
 }
 
 function latestTaskForNode(project: CanvasProject | null | undefined, nodeId: string | undefined): TaskRecord | null {
-  return [...(project?.tasks || [])]
-    .filter((task) => task.nodeId === nodeId)
-    .sort((a, b) => {
-      const aTime = Date.parse(a.completedAt || a.startedAt || String(a.createdAt || 0)) || 0;
-      const bTime = Date.parse(b.completedAt || b.startedAt || String(b.createdAt || 0)) || 0;
-      return bTime - aTime;
-    })[0] || null;
+  return (
+    [...(project?.tasks || [])]
+      .filter((task) => task.nodeId === nodeId)
+      .sort((a, b) => {
+        const aTime = Date.parse(a.completedAt || a.startedAt || String(a.createdAt || 0)) || 0;
+        const bTime = Date.parse(b.completedAt || b.startedAt || String(b.createdAt || 0)) || 0;
+        return bTime - aTime;
+      })[0] || null
+  );
 }
 
-function selectedOutputSummary(project: CanvasProject | null | undefined, source: CanvasNode | null | undefined): SelectedOutputSummary | null {
+function selectedOutputSummary(
+  project: CanvasProject | null | undefined,
+  source: CanvasNode | null | undefined,
+): SelectedOutputSummary | null {
   if (!project || !source) return null;
   const selected = selectedNodeMedia(source, project);
   if (!selected || selected === source) return null;
@@ -546,16 +612,24 @@ function selectedOutputSummary(project: CanvasProject | null | undefined, source
     filePath: String(selected.filePath || selected.path || ''),
     resourceType: String(selected.resourceType || selected.mimeType || selected.type || ''),
   };
-
 }
 
-export function generationUpstreamReadiness(node: CanvasNode | null | undefined, project: CanvasProject | null | undefined): GenerationReadiness {
-  if (!node || !project) return { ready: false, issues: [t("ui.generationPayload.text.a885af70")] };
+export function generationUpstreamReadiness(
+  node: CanvasNode | null | undefined,
+  project: CanvasProject | null | undefined,
+): GenerationReadiness {
+  if (!node || !project) return { ready: false, issues: [t('ui.generationPayload.text.a885af70')] };
   const inputs = collectUpstreamInputs(node, project);
   const issues: string[] = [];
   const selectedModel = String(node.model || '');
   if (!isModelForType(node.type, selectedModel)) {
-    issues.push(t("ui.generationPayload.text.8c63f164", { value0: String(node.title), value1: String(selectedModel || t("ui.canvasActionShortcuts.text.55a04b58")), value2: String(node.type) }));
+    issues.push(
+      t('ui.generationPayload.text.8c63f164', {
+        value0: String(node.title),
+        value1: String(selectedModel || t('ui.canvasActionShortcuts.text.55a04b58')),
+        value2: String(node.type),
+      }),
+    );
   }
   const requiredInputs = inputs.filter((input) => input.required !== false);
   const hasRequiredMedia = requiredInputs.some((input) => effectiveInputRole(input) !== 'textContext');
@@ -572,135 +646,225 @@ export function generationUpstreamReadiness(node: CanvasNode | null | undefined,
     capability,
     inputStrategy: String(node.config?.inputStrategy || 'auto'),
   });
-  const deliveredIds = new Set([
-    ...deliveredInputs.images, ...deliveredInputs.videos, ...deliveredInputs.audios,
-  ].map((item) => item.nodeId));
+  const deliveredIds = new Set(
+    [...deliveredInputs.images, ...deliveredInputs.videos, ...deliveredInputs.audios].map((item) => item.nodeId),
+  );
   for (const reference of promptReferences(node)) {
     if (!mentionPattern(reference.alias).test(String(node.prompt || ''))) continue;
     const input = inputs.find((item) => item.nodeId === reference.nodeId);
     if (!input) {
-      issues.push(t("ui.generationPayload.text.98a622da", { value0: String(reference.alias) }));
+      issues.push(t('ui.generationPayload.text.98a622da', { value0: String(reference.alias) }));
     } else if (isStoryboardScriptNode(node) && effectiveInputRole(input) === 'textContext' && input.prompt.trim()) {
       continue;
     } else if (!deliveredIds.has(reference.nodeId)) {
-      issues.push(t("ui.generationPayload.text.cfbaa83b", { value0: String(reference.alias) }));
+      issues.push(t('ui.generationPayload.text.cfbaa83b', { value0: String(reference.alias) }));
     }
   }
   if (!modeResolution.supported) {
-    issues.push(t("ui.generationPayload.text.2032d59d", { value0: String(node.title), value1: String(selectedModel) }));
+    issues.push(t('ui.generationPayload.text.2032d59d', { value0: String(node.title), value1: String(selectedModel) }));
   }
-  const activeInputMode: GenerationInputModeDescriptor | undefined = getGenerationInputModes(selectedModel)
-    .find((item) => item.value === node.inputMode);
+  const activeInputMode: GenerationInputModeDescriptor | undefined = getGenerationInputModes(selectedModel).find(
+    (item) => item.value === node.inputMode,
+  );
   if (node.inputMode && !activeInputMode) {
-    issues.push(t("ui.generationPayload.text.bdafd6e1", { value0: String(node.title), value1: String(selectedModel), value2: String(node.inputMode) }));
+    issues.push(
+      t('ui.generationPayload.text.bdafd6e1', {
+        value0: String(node.title),
+        value1: String(selectedModel),
+        value2: String(node.inputMode),
+      }),
+    );
   }
   const occupiedSlots = new Set<GenerationInputSlot>();
   for (const input of requiredInputs.filter((item) => effectiveInputRole(item) !== 'textContext')) {
     const slot = input.inputSlot || '';
     if (activeInputMode && !slot) {
-      issues.push(t("ui.generationPayload.text.922f911e", { value0: String(input.title) }));
+      issues.push(t('ui.generationPayload.text.922f911e', { value0: String(input.title) }));
       continue;
     }
     if (activeInputMode && !isSlotValidForMode(activeInputMode.value, slot, effectiveInputRole(input))) {
-      issues.push(t("ui.generationPayload.text.da47096b", { value0: String(input.title), value1: String(slot), value2: String(activeInputMode.label) }));
+      issues.push(
+        t('ui.generationPayload.text.da47096b', {
+          value0: String(input.title),
+          value1: String(slot),
+          value2: String(activeInputMode.label),
+        }),
+      );
     }
     if ((['firstFrame', 'lastFrame'] as string[]).includes(slot) && occupiedSlots.has(slot)) {
-      issues.push(t("ui.generationPayload.text.95028999", { value0: String(node.title), value1: String(slot === 'firstFrame' ? t("ui.CanvasNodeToolbar.label.f19f6b6d") : t("ui.CanvasNodeToolbar.label.35b12241")) }));
+      issues.push(
+        t('ui.generationPayload.text.95028999', {
+          value0: String(node.title),
+          value1: String(
+            slot === 'firstFrame' ? t('ui.CanvasNodeToolbar.label.f19f6b6d') : t('ui.CanvasNodeToolbar.label.35b12241'),
+          ),
+        }),
+      );
     }
     occupiedSlots.add(slot);
   }
-  const imageInputs = requiredInputs.filter((input) => (['image', 'referenceImage'] as string[]).includes(effectiveInputRole(input)));
+  const imageInputs = requiredInputs.filter((input) =>
+    (['image', 'referenceImage'] as string[]).includes(effectiveInputRole(input)),
+  );
   const videoInputs = requiredInputs.filter((input) => effectiveInputRole(input) === 'inputVideo');
   const audioInputs = requiredInputs.filter((input) => effectiveInputRole(input) === 'referenceAudio');
   if (imageInputs.length < (capability.minInputImages || 0)) {
-    issues.push(t("ui.generationPayload.text.71ea6900", { value0: String(node.title), value1: String(capability.minInputImages) }));
+    issues.push(
+      t('ui.generationPayload.text.71ea6900', {
+        value0: String(node.title),
+        value1: String(capability.minInputImages),
+      }),
+    );
   }
   if (capability.maxInputImages > 0 && imageInputs.length > capability.maxInputImages) {
-    issues.push(t("ui.generationPayload.text.f80bffbb", { value0: String(node.title), value1: String(imageInputs.length), value2: String(capability.maxInputImages) }));
+    issues.push(
+      t('ui.generationPayload.text.f80bffbb', {
+        value0: String(node.title),
+        value1: String(imageInputs.length),
+        value2: String(capability.maxInputImages),
+      }),
+    );
   }
   if (videoInputs.length < (capability.minInputVideos || 0)) {
-    issues.push(t("ui.generationPayload.text.57d4c25d", { value0: String(node.title), value1: String(capability.minInputVideos) }));
+    issues.push(
+      t('ui.generationPayload.text.57d4c25d', {
+        value0: String(node.title),
+        value1: String(capability.minInputVideos),
+      }),
+    );
   }
   if (capability.maxInputVideos >= 0 && videoInputs.length > capability.maxInputVideos) {
-    issues.push(t("ui.generationPayload.text.baefe96d", { value0: String(node.title), value1: String(videoInputs.length), value2: String(capability.maxInputVideos) }));
+    issues.push(
+      t('ui.generationPayload.text.baefe96d', {
+        value0: String(node.title),
+        value1: String(videoInputs.length),
+        value2: String(capability.maxInputVideos),
+      }),
+    );
   }
   if (audioInputs.length < (capability.minInputAudios || 0)) {
-    issues.push(t("ui.generationPayload.text.6b5c9d57", { value0: String(node.title), value1: String(capability.minInputAudios) }));
+    issues.push(
+      t('ui.generationPayload.text.6b5c9d57', {
+        value0: String(node.title),
+        value1: String(capability.minInputAudios),
+      }),
+    );
   }
   if (capability.maxInputAudios >= 0 && audioInputs.length > capability.maxInputAudios) {
-    issues.push(t("ui.generationPayload.text.ba0f8c92", { value0: String(node.title), value1: String(audioInputs.length), value2: String(capability.maxInputAudios) }));
+    issues.push(
+      t('ui.generationPayload.text.ba0f8c92', {
+        value0: String(node.title),
+        value1: String(audioInputs.length),
+        value2: String(capability.maxInputAudios),
+      }),
+    );
   }
   const maxTotalAudioDuration = Number(capability.inputConstraints?.audios?.maxTotalDuration || 0);
-  const totalAudioDuration = audioInputs.reduce((total, input) => (
-    total + Number(resolvedInputResource(input).duration || 0)
-  ), 0);
+  const totalAudioDuration = audioInputs.reduce(
+    (total, input) => total + Number(resolvedInputResource(input).duration || 0),
+    0,
+  );
   if (maxTotalAudioDuration > 0 && totalAudioDuration > maxTotalAudioDuration) {
-    issues.push(t("ui.generationPayload.text.90d53014", { value0: String(node.title), value1: String(maxTotalAudioDuration) }));
+    issues.push(
+      t('ui.generationPayload.text.90d53014', { value0: String(node.title), value1: String(maxTotalAudioDuration) }),
+    );
   }
   const audioRequirements = capability.inputConstraints?.audios?.requiresAnyOf || [];
   if (audioInputs.length && audioRequirements.length) {
-    const satisfied = audioRequirements.some((kind) => (
-      (kind === 'images' && imageInputs.length > 0)
-      || (kind === 'videos' && videoInputs.length > 0)
-      || (kind === 'audios' && audioInputs.length > 0)
-    ));
-    if (!satisfied) issues.push(t("ui.generationPayload.text.9de7b4bd", { value0: String(node.title), value1: String(mediaKindsLabel(audioRequirements)) }));
+    const satisfied = audioRequirements.some(
+      (kind) =>
+        (kind === 'images' && imageInputs.length > 0) ||
+        (kind === 'videos' && videoInputs.length > 0) ||
+        (kind === 'audios' && audioInputs.length > 0),
+    );
+    if (!satisfied)
+      issues.push(
+        t('ui.generationPayload.text.9de7b4bd', {
+          value0: String(node.title),
+          value1: String(mediaKindsLabel(audioRequirements)),
+        }),
+      );
   }
   for (const input of inputs) {
     if (input.required === false) continue;
     const declaredRole = input.inputRole || 'auto';
     const role = effectiveInputRole(input);
     const uploadedResource = uploadedInputResource(input);
-    const hasManualTextContent = input.nodeType === 'textGeneration'
-      && Boolean(String(input.prompt || '').trim());
+    const hasManualTextContent = input.nodeType === 'textGeneration' && Boolean(String(input.prompt || '').trim());
     // 节点状态是本次运行的瞬时状态：从素材库选定输出、上传文件或重载项目后都可能仍是
     // idle，但已经有可用的真实输出。能解析出 selectedOutput 就该按完成处理。
-    const hasReadyOutput = input.status === 'completed'
-      || Boolean(uploadedResource) || hasManualTextContent || Boolean(input.selectedOutput);
+    const hasReadyOutput =
+      input.status === 'completed' ||
+      Boolean(uploadedResource) ||
+      hasManualTextContent ||
+      Boolean(input.selectedOutput);
     if (GENERATION_SOURCE_TYPES.includes(input.nodeType) && !hasReadyOutput) {
-      issues.push(t("ui.generationPayload.text.7b389cca", { value0: String(input.title), value1: String(role) }));
+      issues.push(t('ui.generationPayload.text.7b389cca', { value0: String(input.title), value1: String(role) }));
       continue;
     }
     if (role === 'textContext' && !String(input.prompt || '').trim()) {
-      issues.push(t("ui.generationPayload.text.7f964d54", { value0: String(input.title) }));
+      issues.push(t('ui.generationPayload.text.7f964d54', { value0: String(input.title) }));
     }
     if (role === 'referenceImage') {
       const selectedImage = resolvedInputResource(input);
-      if (!isImageResource(selectedImage)) issues.push(t("ui.generationPayload.text.e4637eec", { value0: String(input.title) }));
-      if (capability.imageValueFormat === 'http-url'
-        && !String(selectedImage.remoteUrl || selectedImage.url || '').startsWith('http')) {
-        issues.push(t("ui.generationPayload.text.e6c8d8bf", { value0: String(input.title) }));
+      if (!isImageResource(selectedImage))
+        issues.push(t('ui.generationPayload.text.e4637eec', { value0: String(input.title) }));
+      if (
+        capability.imageValueFormat === 'http-url' &&
+        !String(selectedImage.remoteUrl || selectedImage.url || '').startsWith('http')
+      ) {
+        issues.push(t('ui.generationPayload.text.e6c8d8bf', { value0: String(input.title) }));
       }
-      if (!capability.supportsReferenceImages) issues.push(t("ui.generationPayload.text.db7506e4", { value0: String(node.title) }));
+      if (!capability.supportsReferenceImages)
+        issues.push(t('ui.generationPayload.text.db7506e4', { value0: String(node.title) }));
     }
     if (role === 'inputVideo') {
-      if (!isVideoResource(resolvedInputResource(input))) issues.push(t("ui.generationPayload.text.309580e5", { value0: String(input.title) }));
-      if (!capability.supportsInputVideo) issues.push(t("ui.generationPayload.text.067c015c", { value0: String(node.title) }));
+      if (!isVideoResource(resolvedInputResource(input)))
+        issues.push(t('ui.generationPayload.text.309580e5', { value0: String(input.title) }));
+      if (!capability.supportsInputVideo)
+        issues.push(t('ui.generationPayload.text.067c015c', { value0: String(node.title) }));
     }
     if (role === 'referenceAudio') {
       const selectedAudio = resolvedInputResource(input);
-      if (!isAudioResource(selectedAudio)) issues.push(t("ui.generationPayload.text.5492b512", { value0: String(input.title) }));
-      if (!capability.supportsInputAudio) issues.push(t("ui.generationPayload.text.4ff3a133", { value0: String(node.title) }));
-      const audioConstraint: Partial<NonNullable<CatalogInputConstraints['audios']>> = capability.inputConstraints?.audios || {};
+      if (!isAudioResource(selectedAudio))
+        issues.push(t('ui.generationPayload.text.5492b512', { value0: String(input.title) }));
+      if (!capability.supportsInputAudio)
+        issues.push(t('ui.generationPayload.text.4ff3a133', { value0: String(node.title) }));
+      const audioConstraint: Partial<NonNullable<CatalogInputConstraints['audios']>> =
+        capability.inputConstraints?.audios || {};
       const format = mediaExtension(selectedAudio);
       if (format && audioConstraint.formats?.length && !audioConstraint.formats.includes(format)) {
-        issues.push(t("ui.generationPayload.text.7b3a2a32", { value0: String(input.title), value1: String(format) }));
+        issues.push(t('ui.generationPayload.text.7b3a2a32', { value0: String(input.title), value1: String(format) }));
       }
       const size = Number(selectedAudio.size || 0);
       if (size > 0 && (audioConstraint.maxBytes || 0) > 0 && size > (audioConstraint.maxBytes || 0)) {
-        issues.push(t("ui.generationPayload.text.6ae4c779", { value0: String(input.title) }));
+        issues.push(t('ui.generationPayload.text.6ae4c779', { value0: String(input.title) }));
       }
       const duration = Number(selectedAudio.duration || 0);
       if (duration > 0 && (audioConstraint.minDuration || 0) > 0 && duration < (audioConstraint.minDuration || 0)) {
-        issues.push(t("ui.generationPayload.text.47e47e6f", { value0: String(input.title), value1: String(audioConstraint.minDuration) }));
+        issues.push(
+          t('ui.generationPayload.text.47e47e6f', {
+            value0: String(input.title),
+            value1: String(audioConstraint.minDuration),
+          }),
+        );
       }
       if (duration > 0 && (audioConstraint.maxDuration || 0) > 0 && duration > (audioConstraint.maxDuration || 0)) {
-        issues.push(t("ui.generationPayload.text.487aafba", { value0: String(input.title), value1: String(audioConstraint.maxDuration) }));
+        issues.push(
+          t('ui.generationPayload.text.487aafba', {
+            value0: String(input.title),
+            value1: String(audioConstraint.maxDuration),
+          }),
+        );
       }
     }
-    if (declaredRole === 'auto' && (['imageGeneration', 'videoGeneration'] as string[]).includes(input.nodeType)
-      && !input.selectedOutput && !uploadedResource) {
-      issues.push(t("ui.generationPayload.text.e65951d3", { value0: String(input.title) }));
+    if (
+      declaredRole === 'auto' &&
+      (['imageGeneration', 'videoGeneration'] as string[]).includes(input.nodeType) &&
+      !input.selectedOutput &&
+      !uploadedResource
+    ) {
+      issues.push(t('ui.generationPayload.text.e65951d3', { value0: String(input.title) }));
     }
   }
   return { ready: issues.length === 0, issues, inputs };
@@ -719,8 +883,12 @@ function isAudioResource(resource: ModelInputResource = {}): boolean {
 }
 
 function mediaKindsLabel(kinds: Array<'images' | 'videos' | 'audios'> = []): string {
-  const labels: Record<string, string> = { images: t("ui.generationPayload.text.1aba0b1b"), videos: t("ui.generationPayload.text.ba5c9367"), audios: t("ui.generationPayload.text.b3448a7a") };
-  return kinds.map((kind) => labels[kind] || kind).join(t("ui.generationPayload.text.30f4d7cf"));
+  const labels: Record<string, string> = {
+    images: t('ui.generationPayload.text.1aba0b1b'),
+    videos: t('ui.generationPayload.text.ba5c9367'),
+    audios: t('ui.generationPayload.text.b3448a7a'),
+  };
+  return kinds.map((kind) => labels[kind] || kind).join(t('ui.generationPayload.text.30f4d7cf'));
 }
 
 function inputResourcePayload(resource: ModelInputResource = {}, source: ModelInputResource = {}): InputResource {
@@ -744,22 +912,24 @@ function inputResourcePayload(resource: ModelInputResource = {}, source: ModelIn
   };
 }
 
-
 // uploadedFilePayload 不携带时长，与原实现一致：候选资源时长统一按 0 处理。
 function uploadedInputResource(input: UpstreamInput | ModelInputResource): ModelInputResource | null {
   const uploaded = input.uploadedFile;
   if (!uploaded || (!uploaded.path && !uploaded.url)) return null;
-  return inputResourcePayload({
-    title: uploaded.name || input.title || '',
-    resourceType: uploaded.resourceType,
-    fileName: uploaded.name,
-    filePath: uploaded.path,
-    url: uploaded.url,
-    materialId: uploaded.materialId,
-    mimeType: uploaded.type,
-    size: uploaded.size || 0,
-    duration: 0,
-  }, input);
+  return inputResourcePayload(
+    {
+      title: uploaded.name || input.title || '',
+      resourceType: uploaded.resourceType,
+      fileName: uploaded.name,
+      filePath: uploaded.path,
+      url: uploaded.url,
+      materialId: uploaded.materialId,
+      mimeType: uploaded.type,
+      size: uploaded.size || 0,
+      duration: 0,
+    },
+    input,
+  );
 }
 
 function resolvedInputResource(input: UpstreamInput | ModelInputResource = {}): ModelInputResource {
@@ -776,33 +946,43 @@ function effectiveInputRole(input: UpstreamInput | ModelInputResource = {}): str
   return role;
 }
 
-function collectCandidateResources(inputs: UpstreamInput[] = [], uploadedFile: UploadedFilePayload | null = null): ModelInputResource[] {
+function collectCandidateResources(
+  inputs: UpstreamInput[] = [],
+  uploadedFile: UploadedFilePayload | null = null,
+): ModelInputResource[] {
   const candidates: ModelInputResource[] = [];
   if (uploadedFile?.path || uploadedFile?.url) {
-    candidates.push(inputResourcePayload({
-      title: uploadedFile.name,
-      resourceType: uploadedFile.resourceType,
-      fileName: uploadedFile.name,
-      filePath: uploadedFile.path,
-      url: uploadedFile.url,
-      materialId: uploadedFile.materialId,
-      mimeType: uploadedFile.type,
-      size: uploadedFile.size || 0,
-      duration: 0,
-    }));
+    candidates.push(
+      inputResourcePayload({
+        title: uploadedFile.name,
+        resourceType: uploadedFile.resourceType,
+        fileName: uploadedFile.name,
+        filePath: uploadedFile.path,
+        url: uploadedFile.url,
+        materialId: uploadedFile.materialId,
+        mimeType: uploadedFile.type,
+        size: uploadedFile.size || 0,
+        duration: 0,
+      }),
+    );
   }
   for (const input of inputs || []) {
     if (input.uploadedFile?.path || input.uploadedFile?.url) {
-      candidates.push(inputResourcePayload({
-        title: input.uploadedFile.name || input.title,
-        resourceType: input.uploadedFile.resourceType,
-        fileName: input.uploadedFile.name,
-        filePath: input.uploadedFile.path,
-        materialId: input.uploadedFile.materialId,
-        mimeType: input.uploadedFile.type,
-        size: input.uploadedFile.size || 0,
-        duration: 0,
-      }, input));
+      candidates.push(
+        inputResourcePayload(
+          {
+            title: input.uploadedFile.name || input.title,
+            resourceType: input.uploadedFile.resourceType,
+            fileName: input.uploadedFile.name,
+            filePath: input.uploadedFile.path,
+            materialId: input.uploadedFile.materialId,
+            mimeType: input.uploadedFile.type,
+            size: input.uploadedFile.size || 0,
+            duration: 0,
+          },
+          input,
+        ),
+      );
     }
     if (input.selectedOutput) {
       candidates.push(inputResourcePayload(input.selectedOutput, input));
@@ -815,7 +995,12 @@ function collectCandidateResources(inputs: UpstreamInput[] = [], uploadedFile: U
   return candidates;
 }
 
-function collectModelInputs({ inputs, uploadedFile, capability, inputStrategy = 'auto' }: {
+function collectModelInputs({
+  inputs,
+  uploadedFile,
+  capability,
+  inputStrategy = 'auto',
+}: {
   inputs: UpstreamInput[];
   uploadedFile: UploadedFilePayload | null;
   capability: ModelInputCapability | ModelRuntimeContract | null;
@@ -823,10 +1008,13 @@ function collectModelInputs({ inputs, uploadedFile, capability, inputStrategy = 
 }): GenerationInputs {
   const candidates = collectCandidateResources(inputs, uploadedFile);
   const maxImages = capability?.maxInputImages || 0;
-  const resourceKey = (item: ModelInputResource = {}) => item?.filePath || item?.url || item?.previewUrl || item?.objectKey || item?.materialId || item?.nodeId || '';
+  const resourceKey = (item: ModelInputResource = {}) =>
+    item?.filePath || item?.url || item?.previewUrl || item?.objectKey || item?.materialId || item?.nodeId || '';
   const imageCandidates = candidates
     .filter(isImageResource)
-    .filter((item, index, items) => items.findIndex((candidate) => resourceKey(candidate) === resourceKey(item)) === index);
+    .filter(
+      (item, index, items) => items.findIndex((candidate) => resourceKey(candidate) === resourceKey(item)) === index,
+    );
   const usedImageKeys = new Set<string>();
   const withinImageBudget = () => usedImageKeys.size < maxImages;
   const claimImage = (item: ModelInputResource): ModelInputResource | null => {
@@ -858,12 +1046,12 @@ function collectModelInputs({ inputs, uploadedFile, capability, inputStrategy = 
   }
   const videos = candidates
     .filter(isVideoResource)
-    .map((item) => item.inputRole === 'auto' ? { ...item, inputRole: 'inputVideo' } : item)
+    .map((item) => (item.inputRole === 'auto' ? { ...item, inputRole: 'inputVideo' } : item))
     .sort((a, b) => Number(b.inputRole === 'inputVideo') - Number(a.inputRole === 'inputVideo'))
     .slice(0, capability?.maxInputVideos || 0);
   const audios = candidates
     .filter(isAudioResource)
-    .map((item) => item.inputRole === 'auto' ? { ...item, inputRole: 'referenceAudio' } : item)
+    .map((item) => (item.inputRole === 'auto' ? { ...item, inputRole: 'referenceAudio' } : item))
     .sort((a, b) => Number(b.inputRole === 'referenceAudio') - Number(a.inputRole === 'referenceAudio'))
     .slice(0, capability?.maxInputAudios || 0);
   return {

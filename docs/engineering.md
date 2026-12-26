@@ -2,6 +2,13 @@
 
 本文收录只对开发者有意义的实现约定。`AGENTS.md` 只保留 Agent 行为规则，因为它会被拼进每个模型的系统提示词；这里的内容不会注入模型，改动前请先读本文。第一次读代码请先看 [代码结构导航](./code-map.md)。
 
+## 代码格式
+
+第一方 TS/JS/JSON 源码统一用 Prettier 格式化，配置在 `.prettierrc.json`（120 列、单引号、分号、尾逗号 `all`、LF），忽略范围在 `.prettierignore`。`npm run format` 改写整个范围，`npm run check:format` 只检查；后者是 `npm run check` 的一环。
+
+- 自动化范围只包含第一方 `.ts` / `.tsx` / `.js` / `.jsx` / `.mjs` / `.cjs` / `.json`。上游引擎（`creative-plugins/editor/src`、`creative-plugins/director/src`）、构建产物和生成物、`tests/fixtures` 不格式化；CSS、Markdown、HTML、YAML 仍由各自的契约检查或手工约定维护。
+- 很多测试会用 `readSource` 后直接匹配源码文本。格式变化后让断言接受空白与引号差异（`\s+`、`["']`），不要把代码改回旧排版；改源码格式后要重新跑全部 `node:test`。
+
 ## 状态引擎
 
 `renderer/src/store/domainReactivity.ts` 与 zustand 各自只服务一类状态，新增第三种引擎必须先改这份契约：

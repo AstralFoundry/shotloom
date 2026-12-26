@@ -28,15 +28,17 @@ function seedProject({ nodeStatus = 'running', taskStatus = 'running', runner = 
     ...store.project,
     id: 'project-under-test',
     nodes: [{ id: 'node-1', type: 'videoGeneration', title: '镜头', status: nodeStatus, progress: 30 }],
-    tasks: [{
-      id: 'task-1',
-      nodeId: 'node-1',
-      status: taskStatus,
-      runner,
-      remoteTaskId,
-      progress: 30,
-      requestPayload: {},
-    }],
+    tasks: [
+      {
+        id: 'task-1',
+        nodeId: 'node-1',
+        status: taskStatus,
+        runner,
+        remoteTaskId,
+        progress: 30,
+        requestPayload: {},
+      },
+    ],
   };
 }
 

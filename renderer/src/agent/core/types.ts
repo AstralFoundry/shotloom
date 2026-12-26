@@ -2,12 +2,7 @@ import type { AgentAction, AgentBatchResult, JsonObject, JsonValue } from '@/ser
 
 export type { JsonObject, JsonValue };
 
-export type AgentToolEffect =
-  | 'read'
-  | 'agent_state_write'
-  | 'project_write'
-  | 'canvas_write'
-  | 'media_generation';
+export type AgentToolEffect = 'read' | 'agent_state_write' | 'project_write' | 'canvas_write' | 'media_generation';
 
 /**
  * 折叠轨迹头部归纳活动用的类别。它描述"这一步在改动哪个对象"，由工具自己声明，

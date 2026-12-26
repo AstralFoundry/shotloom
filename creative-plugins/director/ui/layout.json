@@ -78,16 +78,12 @@
       {
         "tag": "strong",
         "props": {},
-        "children": [
-          "$strong.content0"
-        ]
+        "children": ["$strong.content0"]
       },
       {
         "tag": "span",
         "props": {},
-        "children": [
-          "$span2.content0"
-        ]
+        "children": ["$span2.content0"]
       }
     ]
   },
@@ -140,9 +136,7 @@
                       {
                         "tag": "span",
                         "props": {},
-                        "children": [
-                          "PREVIS / 3D"
-                        ]
+                        "children": ["PREVIS / 3D"]
                       }
                     ]
                   },
@@ -183,9 +177,7 @@
                           "className": "previs-card-title",
                           "title": "$previs-card-title.title"
                         },
-                        "children": [
-                          "$previs-card-title.content0"
-                        ]
+                        "children": ["$previs-card-title.content0"]
                       },
                       {
                         "tag": "p",
@@ -193,9 +185,7 @@
                           "className": "previs-card-shot",
                           "title": "$previs-card-shot.title"
                         },
-                        "children": [
-                          "$previs-card-shot.content0"
-                        ]
+                        "children": ["$previs-card-shot.content0"]
                       }
                     ]
                   },
@@ -232,9 +222,7 @@
                       "onPointerDown": "$previs-card-preview.onPointerDown",
                       "onClick": "$previs-card-preview.onClick"
                     },
-                    "children": [
-                      "$previs-card-preview.content0"
-                    ]
+                    "children": ["$previs-card-preview.content0"]
                   },
                   "$previs-card-preview-shell.content1",
                   {
@@ -276,16 +264,12 @@
                       {
                         "tag": "b",
                         "props": {},
-                        "children": [
-                          "$b.content0"
-                        ]
+                        "children": ["$b.content0"]
                       },
                       {
                         "tag": "span",
                         "props": {},
-                        "children": [
-                          "$span3.content0"
-                        ]
+                        "children": ["$span3.content0"]
                       }
                     ]
                   },
@@ -305,16 +289,12 @@
                       {
                         "tag": "b",
                         "props": {},
-                        "children": [
-                          "$b2.content0"
-                        ]
+                        "children": ["$b2.content0"]
                       },
                       {
                         "tag": "span",
                         "props": {},
-                        "children": [
-                          "$span4.content0"
-                        ]
+                        "children": ["$span4.content0"]
                       }
                     ]
                   },
@@ -334,16 +314,12 @@
                       {
                         "tag": "b",
                         "props": {},
-                        "children": [
-                          "$b3.content0"
-                        ]
+                        "children": ["$b3.content0"]
                       },
                       {
                         "tag": "span",
                         "props": {},
-                        "children": [
-                          "$span5.content0"
-                        ]
+                        "children": ["$span5.content0"]
                       }
                     ]
                   },
@@ -376,9 +352,7 @@
       "className": "previs-detail-agent",
       "aria-label": "$previs-detail-agent.aria-label"
     },
-    "children": [
-      "$previs-detail-agent.content0"
-    ]
+    "children": ["$previs-detail-agent.content0"]
   },
   "PrevisWorldNode.button": {
     "tag": "button",
@@ -410,10 +384,7 @@
         "props": {
           "className": "previs-detail-window"
         },
-        "children": [
-          "$previs-detail-window.content0",
-          "$previs-detail-window.content1"
-        ]
+        "children": ["$previs-detail-window.content0", "$previs-detail-window.content1"]
       }
     ]
   }

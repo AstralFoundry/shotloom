@@ -8,15 +8,21 @@ import { defineCommand } from '../registry';
 import { withDatabase, transaction } from '../../core/db';
 import { localizedError } from '../../core/errors';
 import { appDataDir } from '../../core/paths';
-import {
-  PROJECT_FILE, SHARED_ASSET_LIBRARY_FILE, copyDir, uniqueDir,
-} from '../../core/files';
+import { PROJECT_FILE, SHARED_ASSET_LIBRARY_FILE, copyDir, uniqueDir } from '../../core/files';
 import { loadCatalog, saveCatalog } from '../../core/storage';
 import { backupDatabase } from '../../core/db';
 import { StoredZipReader, StoredZipWriter } from '../../core/zip';
 import {
-  createProjectSnapshot, editorMediaState, editorRecord, editorSnapshot, listProjectSnapshots, loadProjectFile,
-  readProjectSnapshot, saveProject, setEditorRecord, saveEditorSnapshot,
+  createProjectSnapshot,
+  editorMediaState,
+  editorRecord,
+  editorSnapshot,
+  listProjectSnapshots,
+  loadProjectFile,
+  readProjectSnapshot,
+  saveProject,
+  setEditorRecord,
+  saveEditorSnapshot,
 } from '../../core/projectStorage';
 
 /**
@@ -36,7 +42,7 @@ function isRecord(value: unknown): value is Json {
 }
 
 function values(project: Json, key: string): unknown[] {
-  return Array.isArray(project[key]) ? project[key] as unknown[] : [];
+  return Array.isArray(project[key]) ? (project[key] as unknown[]) : [];
 }
 
 function valueId(value: unknown): string {
@@ -46,7 +52,7 @@ function valueId(value: unknown): string {
 function upsertById(target: unknown[], value: unknown): void {
   const id = valueId(value);
   if (!id) return;
-  const index = target.findIndex(item => valueId(item) === id);
+  const index = target.findIndex((item) => valueId(item) === id);
   if (index >= 0) target[index] = value;
   else target.push(value);
 }
@@ -84,9 +90,13 @@ export function validateCurrentProject(project: unknown): asserts project is Jso
     throw new Error(localizedError('native.error.689ca0e5ac', {}, '项目数据缺少有效的 schemaVersion'));
   }
   if (version !== PROJECT_SCHEMA_VERSION) {
-    throw new Error(localizedError('native.error.f2e402a2db',
-      { PROJECT_SCHEMA_VERSION: String(PROJECT_SCHEMA_VERSION), version: String(version) },
-      `项目版本不受支持：需要 v${PROJECT_SCHEMA_VERSION}，实际为 v${version}`));
+    throw new Error(
+      localizedError(
+        'native.error.f2e402a2db',
+        { PROJECT_SCHEMA_VERSION: String(PROJECT_SCHEMA_VERSION), version: String(version) },
+        `项目版本不受支持：需要 v${PROJECT_SCHEMA_VERSION}，实际为 v${version}`,
+      ),
+    );
   }
 }
 
@@ -95,12 +105,18 @@ function applySharedAssetCatalog(project: Json, catalog: Json): void {
   const sharedMaterials = values(catalog, 'materials');
   const materials = [...values(project, 'materials')];
   for (const material of sharedMaterials) upsertById(materials, material);
-  const localMaterialIds = new Set(values(project, 'materials')
-    .filter(material => isRecord(material) && material.projectAssetOwnerId === project.id)
-    .map(valueId));
-  const localAssets = values(project, 'assets')
-    .filter(asset => isRecord(asset) && localMaterialIds.has(String(asset.materialId || '')));
-  project.assets = [...localAssets, ...assets.filter(asset => !localAssets.some(local => valueId(local) === valueId(asset)))];
+  const localMaterialIds = new Set(
+    values(project, 'materials')
+      .filter((material) => isRecord(material) && material.projectAssetOwnerId === project.id)
+      .map(valueId),
+  );
+  const localAssets = values(project, 'assets').filter(
+    (asset) => isRecord(asset) && localMaterialIds.has(String(asset.materialId || '')),
+  );
+  project.assets = [
+    ...localAssets,
+    ...assets.filter((asset) => !localAssets.some((local) => valueId(local) === valueId(asset))),
+  ];
   project.materials = materials;
   project.sharedLibraryDeletedAssetIds = values(catalog, 'deletedAssetIds');
 }
@@ -119,32 +135,40 @@ function emptyCatalog(): Json {
 function persistSharedAssetCatalog(project: Json): void {
   const path = libraryCatalogPath(project);
   if (!path) return;
-  const stored = withDatabase(path, db => loadCatalog(db, 'assets'));
-  let catalog = isRecord(stored) && stored.schema === SHARED_ASSET_LIBRARY_SCHEMA ? stored as Json : emptyCatalog();
+  const stored = withDatabase(path, (db) => loadCatalog(db, 'assets'));
+  let catalog = isRecord(stored) && stored.schema === SHARED_ASSET_LIBRARY_SCHEMA ? (stored as Json) : emptyCatalog();
 
-  const deleted = new Set<string>(values(catalog, 'deletedAssetIds').filter((id): id is string => typeof id === 'string'));
+  const deleted = new Set<string>(
+    values(catalog, 'deletedAssetIds').filter((id): id is string => typeof id === 'string'),
+  );
   for (const id of values(project, 'sharedLibraryDeletedAssetIds')) if (typeof id === 'string') deleted.add(id);
 
   const assets = [...values(catalog, 'assets')];
-  const localMaterialIds = new Set(values(project, 'materials')
-    .filter(material => isRecord(material) && Boolean(material.projectAssetOwnerId))
-    .map(valueId));
+  const localMaterialIds = new Set(
+    values(project, 'materials')
+      .filter((material) => isRecord(material) && Boolean(material.projectAssetOwnerId))
+      .map(valueId),
+  );
   for (const asset of values(project, 'assets')) {
     if (isRecord(asset) && localMaterialIds.has(String(asset.materialId || ''))) continue;
     if (!deleted.has(valueId(asset))) upsertById(assets, asset);
   }
-  const keptAssets = assets.filter(asset => !deleted.has(valueId(asset)));
+  const keptAssets = assets.filter((asset) => !deleted.has(valueId(asset)));
 
-  const materialIds = new Set(keptAssets
-    .map(asset => isRecord(asset) && typeof asset.materialId === 'string' ? asset.materialId : '')
-    .filter(Boolean));
+  const materialIds = new Set(
+    keptAssets
+      .map((asset) => (isRecord(asset) && typeof asset.materialId === 'string' ? asset.materialId : ''))
+      .filter(Boolean),
+  );
   const materials = [...values(catalog, 'materials')];
   for (const material of values(project, 'materials')) {
     if (materialIds.has(valueId(material))) upsertById(materials, material);
   }
-  const keptMaterials = materials.filter(material => materialIds.has(valueId(material)));
+  const keptMaterials = materials.filter((material) => materialIds.has(valueId(material)));
 
-  const migrated = new Set<string>(values(catalog, 'migratedProjectIds').filter((id): id is string => typeof id === 'string'));
+  const migrated = new Set<string>(
+    values(catalog, 'migratedProjectIds').filter((id): id is string => typeof id === 'string'),
+  );
   if (typeof project.id === 'string' && project.id) migrated.add(project.id);
 
   catalog = {
@@ -155,21 +179,25 @@ function persistSharedAssetCatalog(project: Json): void {
     deletedAssetIds: [...deleted],
     migratedProjectIds: [...migrated],
   };
-  withDatabase(path, db => transaction(db, () => { saveCatalog(db, 'assets', catalog); }));
+  withDatabase(path, (db) =>
+    transaction(db, () => {
+      saveCatalog(db, 'assets', catalog);
+    }),
+  );
   applySharedAssetCatalog(project, catalog);
 }
 
 function hydrateSharedAssetCatalog(project: Json): void {
   const path = libraryCatalogPath(project);
   if (!path) return;
-  const stored = withDatabase(path, db => loadCatalog(db, 'assets'));
+  const stored = withDatabase(path, (db) => loadCatalog(db, 'assets'));
   if (!isRecord(stored) || stored.schema !== SHARED_ASSET_LIBRARY_SCHEMA) {
     persistSharedAssetCatalog(project);
     return;
   }
   const catalog = stored as Json;
   const projectId = typeof project.id === 'string' ? project.id : '';
-  const migrated = values(catalog, 'migratedProjectIds').some(id => id === projectId);
+  const migrated = values(catalog, 'migratedProjectIds').some((id) => id === projectId);
   if (!migrated) {
     // 每份旧画布只贡献一次内嵌素材；迁移标记避免后来的同项目画布把已删素材复活。
     persistSharedAssetCatalog(project);
@@ -182,7 +210,7 @@ const LOCAL_IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'av
 
 function localImagePath(media: unknown, directory: string): string | null {
   if (!isRecord(media)) return null;
-  const source = typeof media.filePath === 'string' ? media.filePath : (typeof media.path === 'string' ? media.path : '');
+  const source = typeof media.filePath === 'string' ? media.filePath : typeof media.path === 'string' ? media.path : '';
   if (!source || source.includes('://') || source.startsWith('data:') || source.startsWith('blob:')) return null;
   const extension = source.split('.').pop()?.toLowerCase() || '';
   if (!LOCAL_IMAGE_EXTENSIONS.has(extension)) return null;
@@ -194,7 +222,9 @@ function projectCoverSource(project: Json, directory: string): string | null {
   for (const node of nodes) {
     if (!isRecord(node)) continue;
     const outputs = Array.isArray(node.generatedOutputs) ? node.generatedOutputs : [];
-    const selected = outputs.find(item => isRecord(item) && item.id !== undefined && item.id === node.selectedOutputNodeId);
+    const selected = outputs.find(
+      (item) => isRecord(item) && item.id !== undefined && item.id === node.selectedOutputNodeId,
+    );
     const selectedPath = selected ? localImagePath(selected, directory) : null;
     if (selectedPath) return selectedPath;
     for (const output of [...outputs].reverse()) {
@@ -208,7 +238,12 @@ function projectCoverSource(project: Json, directory: string): string | null {
     const nodePath = localImagePath(node, directory);
     if (nodePath) return nodePath;
   }
-  const nodeIds = new Set(nodes.filter(isRecord).map(node => typeof node.id === 'string' ? node.id : '').filter(Boolean));
+  const nodeIds = new Set(
+    nodes
+      .filter(isRecord)
+      .map((node) => (typeof node.id === 'string' ? node.id : ''))
+      .filter(Boolean),
+  );
   for (const material of Array.isArray(project.materials) ? project.materials : []) {
     if (isRecord(material) && typeof material.nodeId === 'string' && nodeIds.has(material.nodeId)) {
       const path = localImagePath(material, directory);
@@ -225,10 +260,10 @@ async function listProjectTree(root: string, depth: number): Promise<unknown[]> 
   } catch {
     return [];
   }
-  const hasLibrary = entries.some(entry => entry.name === SHARED_ASSET_LIBRARY_FILE);
+  const hasLibrary = entries.some((entry) => entry.name === SHARED_ASSET_LIBRARY_FILE);
   const directories = entries
-    .filter(entry => entry.isDirectory())
-    .filter(entry => !(hasLibrary && entry.name === 'assets'))
+    .filter((entry) => entry.isDirectory())
+    .filter((entry) => !(hasLibrary && entry.name === 'assets'))
     .sort((left, right) => left.name.localeCompare(right.name));
   const result: unknown[] = [];
   for (const entry of directories) {
@@ -242,14 +277,33 @@ async function listProjectTree(root: string, depth: number): Promise<unknown[]> 
     if (loaded) {
       const projectName = typeof loaded.name === 'string' && loaded.name ? loaded.name : entry.name;
       result.push({
-        kind: 'project', name: projectName, filePath: projectPath, projectDir: directory,
-        createdAt: loaded.createdAt ?? null, updatedAt: loaded.updatedAt ?? null,
+        kind: 'project',
+        name: projectName,
+        filePath: projectPath,
+        projectDir: directory,
+        createdAt: loaded.createdAt ?? null,
+        updatedAt: loaded.updatedAt ?? null,
         coverSource: projectCoverSource(loaded, directory),
       });
     } else if (depth >= MAX_PROJECT_TREE_DEPTH) {
-      result.push({ kind: 'folder', name: entry.name, folderDir: directory, createdAt, updatedAt, children: [], truncated: true });
+      result.push({
+        kind: 'folder',
+        name: entry.name,
+        folderDir: directory,
+        createdAt,
+        updatedAt,
+        children: [],
+        truncated: true,
+      });
     } else {
-      result.push({ kind: 'folder', name: entry.name, folderDir: directory, createdAt, updatedAt, children: await listProjectTree(directory, depth + 1) });
+      result.push({
+        kind: 'folder',
+        name: entry.name,
+        folderDir: directory,
+        createdAt,
+        updatedAt,
+        children: await listProjectTree(directory, depth + 1),
+      });
     }
   }
   return result;
@@ -268,18 +322,22 @@ async function ensureAbsoluteDirectory(root: string, fallbackRoot: string): Prom
 
 async function saveProjectToDirectory(directory: string, project: Json): Promise<Json> {
   validateCurrentProject(project);
-  await withAssetLock(() => { persistSharedAssetCatalog(project); });
+  await withAssetLock(() => {
+    persistSharedAssetCatalog(project);
+  });
   const assetDirectory = join(directory, 'assets');
   await mkdir(assetDirectory, { recursive: true });
   const path = join(directory, PROJECT_FILE);
-  const saved = withDatabase(path, db => transaction(db, () => saveProject(db, project)));
+  const saved = withDatabase(path, (db) => transaction(db, () => saveProject(db, project)));
   return { filePath: path, projectDir: directory, project: saved };
 }
 
 async function readProjectFile(path: string): Promise<Json> {
   const loaded = loadProjectFile(path);
   validateCurrentProject(loaded);
-  await withAssetLock(() => { hydrateSharedAssetCatalog(loaded); });
+  await withAssetLock(() => {
+    hydrateSharedAssetCatalog(loaded);
+  });
   return loaded;
 }
 
@@ -290,7 +348,9 @@ async function openProjectFolder(directory: string): Promise<Json> {
     throw new Error(localizedError('native.error.6324562919', {}, '所选目录不是 Shotloom 画布'));
   }
   validateCurrentProject(loaded);
-  await withAssetLock(() => { hydrateSharedAssetCatalog(loaded); });
+  await withAssetLock(() => {
+    hydrateSharedAssetCatalog(loaded);
+  });
   return { ok: true, filePath: path, projectDir: directory, project: loaded };
 }
 
@@ -321,7 +381,9 @@ defineCommand('project_create_library_folder', async (args) => {
 
 defineCommand('project_list_root', async (args) => listProjectTree(String(args.root ?? ''), 0));
 
-defineCommand('project_save', async (args) => saveProjectToDirectory(String(args.directory ?? ''), args.project as Json));
+defineCommand('project_save', async (args) =>
+  saveProjectToDirectory(String(args.directory ?? ''), args.project as Json),
+);
 
 defineCommand('project_read_file', async (args) => readProjectFile(String(args.path ?? '')));
 
@@ -347,14 +409,24 @@ defineCommand('project_rename_entry', async (args) => {
     try {
       await rename(target, source);
     } catch (rollbackError) {
-      throw new Error(localizedError('native.error.a1819e93de', {
-        error: String(error instanceof Error ? error.message : error),
-        rollback_error: String(rollbackError instanceof Error ? rollbackError.message : rollbackError),
-      }, `更新项目名称失败：${String(error)}；目录回滚失败：${String(rollbackError)}`));
+      throw new Error(
+        localizedError(
+          'native.error.a1819e93de',
+          {
+            error: String(error instanceof Error ? error.message : error),
+            rollback_error: String(rollbackError instanceof Error ? rollbackError.message : rollbackError),
+          },
+          `更新项目名称失败：${String(error)}；目录回滚失败：${String(rollbackError)}`,
+        ),
+      );
     }
-    throw new Error(localizedError('native.error.78d9312625',
-      { error: String(error instanceof Error ? error.message : error) },
-      `更新项目名称失败：${String(error)}`));
+    throw new Error(
+      localizedError(
+        'native.error.78d9312625',
+        { error: String(error instanceof Error ? error.message : error) },
+        `更新项目名称失败：${String(error)}`,
+      ),
+    );
   }
   return { oldDir: source, newDir: target, name: actualName, storageRevision };
 });
@@ -376,10 +448,16 @@ function projectDatabase(directory: string): string {
 }
 
 defineCommand('project_snapshot_list', (args) => listProjectSnapshots(projectDatabase(String(args.directory ?? ''))));
-defineCommand('project_snapshot_create', (args) => createProjectSnapshot(projectDatabase(String(args.directory ?? '')), (args.record ?? {}) as Json));
-defineCommand('project_snapshot_read', (args) => readProjectSnapshot(projectDatabase(String(args.directory ?? '')), String(args.id ?? '')));
+defineCommand('project_snapshot_create', (args) =>
+  createProjectSnapshot(projectDatabase(String(args.directory ?? '')), (args.record ?? {}) as Json),
+);
+defineCommand('project_snapshot_read', (args) =>
+  readProjectSnapshot(projectDatabase(String(args.directory ?? '')), String(args.id ?? '')),
+);
 
-defineCommand('editor_snapshot_get', (args) => editorSnapshot(projectDatabase(String(args.directory ?? '')), String(args.nodeId ?? '')));
+defineCommand('editor_snapshot_get', (args) =>
+  editorSnapshot(projectDatabase(String(args.directory ?? '')), String(args.nodeId ?? '')),
+);
 defineCommand('editor_media_state', (args) => editorMediaState(projectDatabase(String(args.directory ?? ''))));
 defineCommand('editor_snapshot_set', (args) => {
   const directory = String(args.directory ?? '');
@@ -387,7 +465,9 @@ defineCommand('editor_snapshot_set', (args) => {
   saveEditorSnapshot(projectDatabase(directory), nodeId, args.snapshot);
   return { saved: true };
 });
-defineCommand('editor_record_get', (args) => editorRecord(projectDatabase(String(args.directory ?? '')), String(args.nodeId ?? ''), String(args.key ?? '')));
+defineCommand('editor_record_get', (args) =>
+  editorRecord(projectDatabase(String(args.directory ?? '')), String(args.nodeId ?? ''), String(args.key ?? '')),
+);
 defineCommand('editor_record_set', (args) => {
   const directory = String(args.directory ?? '');
   const nodeId = String(args.nodeId ?? '');
@@ -403,7 +483,10 @@ const MAX_PACKAGE_FILES = 20_000;
 const MAX_PACKAGE_BYTES = 20 * 1024 * 1024 * 1024;
 
 async function writeProjectArchive(
-  archive: StoredZipWriter, sourceRoot: string, directory: string, counts: { count: number; totalSize: number },
+  archive: StoredZipWriter,
+  sourceRoot: string,
+  directory: string,
+  counts: { count: number; totalSize: number },
 ): Promise<void> {
   const entries = await readdir(directory, { withFileTypes: true }).catch(() => []);
   entries.sort((left, right) => left.name.localeCompare(right.name));
@@ -416,7 +499,11 @@ async function writeProjectArchive(
     }
     if (!entry.isFile()) continue;
     if (entry.name.endsWith('.sqlite-wal') || entry.name.endsWith('.sqlite-shm')) continue;
-    const relative = path.slice(sourceRoot.length).replace(/^[\\/]/, '').split(sep).join('/');
+    const relative = path
+      .slice(sourceRoot.length)
+      .replace(/^[\\/]/, '')
+      .split(sep)
+      .join('/');
     if (!relative || relative.includes('../')) continue;
     if (entry.name.endsWith('.sqlite')) {
       // 导出的是数据库的一致快照，而不是可能正在写入的 WAL 现场。
@@ -500,18 +587,27 @@ async function importProjectPackage(source: string, targetRoot: string): Promise
   if (!existsSync(source)) throw new Error(localizedError('native.error.bdaff3d4e7', {}, '项目包不存在'));
   await mkdir(targetRoot, { recursive: true });
   const reader = await StoredZipReader.open(source, (await stat(source)).size).catch((error: unknown) => {
-    throw new Error(localizedError('native.error.7c6b74d5d2', { error: String(error) }, `项目包格式无效：${String(error)}`));
+    throw new Error(
+      localizedError('native.error.7c6b74d5d2', { error: String(error) }, `项目包格式无效：${String(error)}`),
+    );
   });
   const manifestEntry = reader.entry('manifest.json');
   if (!manifestEntry) throw new Error(localizedError('native.error.271d00e74f', {}, '项目包缺少 manifest.json'));
-  if (manifestEntry.size > 1024 * 1024) throw new Error(localizedError('native.error.17726343ad', {}, '项目包清单过大'));
+  if (manifestEntry.size > 1024 * 1024)
+    throw new Error(localizedError('native.error.17726343ad', {}, '项目包清单过大'));
   let manifest: Json;
   try {
     manifest = JSON.parse((await reader.readBuffer('manifest.json')).toString('utf8')) as Json;
   } catch (error) {
-    throw new Error(localizedError('native.error.05db8b0431', { error: String(error) }, `项目包清单无效：${String(error)}`));
+    throw new Error(
+      localizedError('native.error.05db8b0431', { error: String(error) }, `项目包清单无效：${String(error)}`),
+    );
   }
-  if (manifest.schema !== PROJECT_PACKAGE_SCHEMA || manifest.version !== 1 || manifest.projectFile !== `project/${PROJECT_FILE}`) {
+  if (
+    manifest.schema !== PROJECT_PACKAGE_SCHEMA ||
+    manifest.version !== 1 ||
+    manifest.projectFile !== `project/${PROJECT_FILE}`
+  ) {
     throw new Error(localizedError('native.error.b97ed0790b', {}, '不是受支持的 Shotloom 项目包'));
   }
   let fileCount = 0;
@@ -524,8 +620,10 @@ async function importProjectPackage(source: string, targetRoot: string): Promise
     }
     fileCount += 1;
     totalSize += entry.size;
-    if (fileCount > MAX_PACKAGE_FILES) throw new Error(localizedError('native.error.5dae9149f2', {}, '项目包文件数超过上限'));
-    if (totalSize > MAX_PACKAGE_BYTES) throw new Error(localizedError('native.error.6c9bb31fda', {}, '项目包解压体积超过 20GB 上限'));
+    if (fileCount > MAX_PACKAGE_FILES)
+      throw new Error(localizedError('native.error.5dae9149f2', {}, '项目包文件数超过上限'));
+    if (totalSize > MAX_PACKAGE_BYTES)
+      throw new Error(localizedError('native.error.6c9bb31fda', {}, '项目包解压体积超过 20GB 上限'));
   }
   const projectName = typeof manifest.projectName === 'string' ? manifest.projectName : '导入项目';
   const target = uniqueDir(targetRoot, projectName);
@@ -538,7 +636,7 @@ async function importProjectPackage(source: string, targetRoot: string): Promise
       const relative = name.slice('project/'.length);
       if (!relative) continue;
       const parts = relative.split('/').filter(Boolean);
-      if (parts.some(part => part === '..')) {
+      if (parts.some((part) => part === '..')) {
         throw new Error(localizedError('native.error.b9f84a3f77', {}, '项目包路径无效'));
       }
       const output = join(temporary, ...parts);
@@ -550,14 +648,28 @@ async function importProjectPackage(source: string, targetRoot: string): Promise
     try {
       validateCurrentProject(project);
     } catch (error) {
-      throw new Error(localizedError('native.error.fbd533a5a7', { error: String(error instanceof Error ? error.message : error) }, `项目包中的 project.sqlite 无效：${String(error)}`));
+      throw new Error(
+        localizedError(
+          'native.error.fbd533a5a7',
+          { error: String(error instanceof Error ? error.message : error) },
+          `项目包中的 project.sqlite 无效：${String(error)}`,
+        ),
+      );
     }
-    rewriteImportedProjectPaths(project, typeof manifest.sourceProjectDir === 'string' ? manifest.sourceProjectDir : '', target);
-    const saved = withDatabase(projectPath, db => transaction(db, () => saveProject(db, project)));
+    rewriteImportedProjectPaths(
+      project,
+      typeof manifest.sourceProjectDir === 'string' ? manifest.sourceProjectDir : '',
+      target,
+    );
+    const saved = withDatabase(projectPath, (db) => transaction(db, () => saveProject(db, project)));
     await rename(temporary, target);
     return {
-      ok: true, projectDir: target, filePath: join(target, PROJECT_FILE), project: saved,
-      count: fileCount, totalSize,
+      ok: true,
+      projectDir: target,
+      filePath: join(target, PROJECT_FILE),
+      project: saved,
+      count: fileCount,
+      totalSize,
     };
   } catch (error) {
     await rm(temporary, { recursive: true, force: true }).catch(() => {});
@@ -565,9 +677,13 @@ async function importProjectPackage(source: string, targetRoot: string): Promise
   }
 }
 
-defineCommand('project_export_package', (args) => exportProjectPackage(String(args.source ?? ''), String(args.target ?? '')));
+defineCommand('project_export_package', (args) =>
+  exportProjectPackage(String(args.source ?? ''), String(args.target ?? '')),
+);
 
-defineCommand('project_import_package', (args) => importProjectPackage(String(args.source ?? ''), String(args.targetRoot ?? '')));
+defineCommand('project_import_package', (args) =>
+  importProjectPackage(String(args.source ?? ''), String(args.targetRoot ?? '')),
+);
 
 defineCommand('project_create_episode_folder', async (args) => {
   const target = uniqueDir(String(args.parent ?? ''), String(args.name ?? ''));

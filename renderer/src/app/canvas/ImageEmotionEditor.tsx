@@ -1,6 +1,14 @@
 import { t } from '@/i18n';
 import { Button, Input } from 'antd';
-import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+} from 'react';
 import { createPortal } from 'react-dom';
 
 import {
@@ -170,7 +178,11 @@ export function ImageEmotionEditor({
     if (!drag.current) return;
     drag.current = null;
     if (layerRef.current?.hasPointerCapture(event.pointerId)) {
-      try { layerRef.current.releasePointerCapture(event.pointerId); } catch { /* 指针已离开 */ }
+      try {
+        layerRef.current.releasePointerCapture(event.pointerId);
+      } catch {
+        /* 指针已离开 */
+      }
     }
   }
 
@@ -198,7 +210,11 @@ export function ImageEmotionEditor({
   function endPad(event: ReactPointerEvent<HTMLDivElement>) {
     padding.current = false;
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      try { event.currentTarget.releasePointerCapture(event.pointerId); } catch { /* 指针已离开 */ }
+      try {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      } catch {
+        /* 指针已离开 */
+      }
     }
   }
 
@@ -235,8 +251,18 @@ export function ImageEmotionEditor({
         >
           <span className="image-emotion-shade is-top" style={{ height: `${faceRect.y * 100}%` }} />
           <span className="image-emotion-shade is-bottom" style={{ top: `${(faceRect.y + faceRect.height) * 100}%` }} />
-          <span className="image-emotion-shade is-left" style={{ top: `${faceRect.y * 100}%`, width: `${faceRect.x * 100}%`, height: `${faceRect.height * 100}%` }} />
-          <span className="image-emotion-shade is-right" style={{ top: `${faceRect.y * 100}%`, left: `${(faceRect.x + faceRect.width) * 100}%`, height: `${faceRect.height * 100}%` }} />
+          <span
+            className="image-emotion-shade is-left"
+            style={{ top: `${faceRect.y * 100}%`, width: `${faceRect.x * 100}%`, height: `${faceRect.height * 100}%` }}
+          />
+          <span
+            className="image-emotion-shade is-right"
+            style={{
+              top: `${faceRect.y * 100}%`,
+              left: `${(faceRect.x + faceRect.width) * 100}%`,
+              height: `${faceRect.height * 100}%`,
+            }}
+          />
           <div
             className="image-emotion-frame"
             style={{
@@ -260,27 +286,33 @@ export function ImageEmotionEditor({
         </div>,
         root,
       )}
-      {stage === 'select' && createPortal(
-        <div
-          className="image-emotion-select-bar nodrag nopan nowheel"
-          style={{ left: layer.left + layer.width / 2, top: Math.max(8, layer.top - 64) }}
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={(event) => event.stopPropagation()}
-          onDoubleClick={(event) => event.stopPropagation()}
-        >
-          <button type="button" className="image-mask-icon-button" aria-label={t('imageEmotion.close')} onClick={onCancel}>
-            <IconSymbol name="x" />
-          </button>
-          <span className="image-mask-divider" />
-          <IconSymbol name="target" />
-          <span className="image-emotion-select-text">{t('imageEmotion.selectTitle')}</span>
-          <button type="button" className="image-emotion-manual" onClick={() => setStage('edit')}>
+      {stage === 'select' &&
+        createPortal(
+          <div
+            className="image-emotion-select-bar nodrag nopan nowheel"
+            style={{ left: layer.left + layer.width / 2, top: Math.max(8, layer.top - 64) }}
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event) => event.stopPropagation()}
+            onDoubleClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="image-mask-icon-button"
+              aria-label={t('imageEmotion.close')}
+              onClick={onCancel}
+            >
+              <IconSymbol name="x" />
+            </button>
+            <span className="image-mask-divider" />
             <IconSymbol name="target" />
-            {t('imageEmotion.manual')}
-          </button>
-        </div>,
-        root,
-      )}
+            <span className="image-emotion-select-text">{t('imageEmotion.selectTitle')}</span>
+            <button type="button" className="image-emotion-manual" onClick={() => setStage('edit')}>
+              <IconSymbol name="target" />
+              {t('imageEmotion.manual')}
+            </button>
+          </div>,
+          root,
+        )}
       {stage === 'edit' && (
         <ImageRecipePanelFrame
           title={t('imageEmotion.header')}
@@ -308,7 +340,9 @@ export function ImageEmotionEditor({
                 <Suspense fallback={<div className="image-emotion-face-stage" />}>
                   <EmotionFacePreview preset={preset} />
                 </Suspense>
-                <span className="image-emotion-preview-caption">{t('imageEmotion.livePreview', { label: preset.label })}</span>
+                <span className="image-emotion-preview-caption">
+                  {t('imageEmotion.livePreview', { label: preset.label })}
+                </span>
                 <div className="image-emotion-field">
                   <span className="image-recipe-label">{t('imageEmotion.note')}</span>
                   <Input.TextArea
@@ -351,8 +385,17 @@ export function ImageEmotionEditor({
                 </section>
               </div>
             </div>
-            {!modelSupported && <div className="image-emotion-error" role="alert">{t('imageEmotion.unsupported')}{model ? <code>{model}</code> : null}</div>}
-            {error && <div className="image-emotion-error" role="alert">{error}</div>}
+            {!modelSupported && (
+              <div className="image-emotion-error" role="alert">
+                {t('imageEmotion.unsupported')}
+                {model ? <code>{model}</code> : null}
+              </div>
+            )}
+            {error && (
+              <div className="image-emotion-error" role="alert">
+                {error}
+              </div>
+            )}
           </div>
           <footer className="image-recipe-foot image-emotion-foot">
             <span className="image-emotion-foot-label">{t('imageEmotion.position')}</span>

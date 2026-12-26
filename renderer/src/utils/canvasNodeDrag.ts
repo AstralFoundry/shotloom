@@ -27,7 +27,11 @@ export function reconcileCanvasNodes(
     : reconciled;
 }
 
-export function draggedCanvasPositions(primaryNode: DraggableNode, draggedNodes: DraggableNode[], semanticZoom: unknown) {
+export function draggedCanvasPositions(
+  primaryNode: DraggableNode,
+  draggedNodes: DraggableNode[],
+  semanticZoom: unknown,
+) {
   const zoom = Number(semanticZoom);
   if (!Number.isFinite(zoom) || zoom <= 0) return [];
   const candidates = draggedNodes.length ? draggedNodes : primaryNode ? [primaryNode] : [];

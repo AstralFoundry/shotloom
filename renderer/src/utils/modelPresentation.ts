@@ -3,17 +3,17 @@ import { t } from '../i18n/index.ts';
 type AnyRecord = Record<string, any>;
 
 export function optionValue(option: any) {
-  return option && typeof option === 'object' ? option.value ?? option.label : option;
+  return option && typeof option === 'object' ? (option.value ?? option.label) : option;
 }
 
 export function modelTypeLabel(type: string) {
   const labels: Record<string, string> = {
-    textGeneration: t("ui.taskAdapter.textGeneration.9612898b"),
-    imageGeneration: t("ui.taskAdapter.imageGeneration.1f6a9dab"),
-    videoGeneration: t("ui.taskAdapter.videoGeneration.19978a8d"),
-    audioGeneration: t("ui.taskAdapter.audioGeneration.d371481a"),
+    textGeneration: t('ui.taskAdapter.textGeneration.9612898b'),
+    imageGeneration: t('ui.taskAdapter.imageGeneration.1f6a9dab'),
+    videoGeneration: t('ui.taskAdapter.videoGeneration.19978a8d'),
+    audioGeneration: t('ui.taskAdapter.audioGeneration.d371481a'),
   };
-  return labels[type] || type || t("ui.modelPresentation.text.e9649f84");
+  return labels[type] || type || t('ui.modelPresentation.text.e9649f84');
 }
 
 export function optionLabel(param: AnyRecord, value: any) {
@@ -24,18 +24,18 @@ export function optionLabel(param: AnyRecord, value: any) {
 }
 
 export function isAspectRatioParam(param: AnyRecord) {
-  const control = param.presentation && typeof param.presentation === 'object'
-    ? param.presentation.control
-    : param.presentation;
-  return control === 'ratio' || control === 'aspectRatio'
-    || param.key === 'aspectRatio'
-    || String(param.label || '').includes('比例');
+  const control =
+    param.presentation && typeof param.presentation === 'object' ? param.presentation.control : param.presentation;
+  return (
+    control === 'ratio' ||
+    control === 'aspectRatio' ||
+    param.key === 'aspectRatio' ||
+    String(param.label || '').includes('比例')
+  );
 }
 
 export function paramPresentation(param: AnyRecord | null | undefined): AnyRecord {
-  return param?.presentation && typeof param.presentation === 'object'
-    ? param.presentation
-    : {};
+  return param?.presentation && typeof param.presentation === 'object' ? param.presentation : {};
 }
 
 /** 对数滑杆的轨道域：只描述拖动位置，写回配置的仍是目录 step 量化后的真实值。 */
@@ -82,9 +82,9 @@ export function sliderValueFromTrack(param: AnyRecord, position: number): number
 }
 
 export function aspectRatioStyle(value: any) {
-  const match = String(value || '1:1').trim().match(
-    /([0-9]+(?:\.[0-9]+)?)\s*(?::|x|×|\/)\s*([0-9]+(?:\.[0-9]+)?)/i,
-  );
+  const match = String(value || '1:1')
+    .trim()
+    .match(/([0-9]+(?:\.[0-9]+)?)\s*(?::|x|×|\/)\s*([0-9]+(?:\.[0-9]+)?)/i);
   const rawWidth = Number(match?.[1]);
   const rawHeight = Number(match?.[2]);
   const width = Number.isFinite(rawWidth) && rawWidth > 0 ? rawWidth : 1;
@@ -102,20 +102,20 @@ export function aspectRatioStyle(value: any) {
  * openai.json 里的 gpt-image 系列说成 StarRouter。
  */
 const traitNotes: Array<[RegExp, string]> = [
-  [/midjourney/i, t("ui.modelPresentation.text.0fadbb41")],
-  [/flux/i, t("ui.modelPresentation.text.48d77c39")],
-  [/(sdxl|stable[- ]?diffusion)/i, t("ui.modelPresentation.text.535587d5")],
-  [/kling/i, t("ui.modelPresentation.text.ae88cb44")],
-  [/seedance/i, t("ui.modelPresentation.text.0d2e5325")],
-  [/vidu/i, t("ui.modelPresentation.text.0d10b841")],
-  [/sora/i, t("ui.modelPresentation.text.9223c1d1")],
-  [/runway/i, t("ui.modelPresentation.text.5af8c1e0")],
-  [/pika/i, t("ui.modelPresentation.text.ec38d77d")],
-  [/luma/i, t("ui.modelPresentation.text.4f27e7e2")],
-  [/(suno|udio)/i, t("ui.modelPresentation.text.c9ec8f98")],
-  [/(whisper|asr)/i, t("ui.modelPresentation.text.23f8124e")],
-  [/pawsense/i, t("ui.modelPresentation.text.cb88b8a2")],
-  [/eleven/i, t("ui.modelPresentation.text.a71dc607")],
+  [/midjourney/i, t('ui.modelPresentation.text.0fadbb41')],
+  [/flux/i, t('ui.modelPresentation.text.48d77c39')],
+  [/(sdxl|stable[- ]?diffusion)/i, t('ui.modelPresentation.text.535587d5')],
+  [/kling/i, t('ui.modelPresentation.text.ae88cb44')],
+  [/seedance/i, t('ui.modelPresentation.text.0d2e5325')],
+  [/vidu/i, t('ui.modelPresentation.text.0d10b841')],
+  [/sora/i, t('ui.modelPresentation.text.9223c1d1')],
+  [/runway/i, t('ui.modelPresentation.text.5af8c1e0')],
+  [/pika/i, t('ui.modelPresentation.text.ec38d77d')],
+  [/luma/i, t('ui.modelPresentation.text.4f27e7e2')],
+  [/(suno|udio)/i, t('ui.modelPresentation.text.c9ec8f98')],
+  [/(whisper|asr)/i, t('ui.modelPresentation.text.23f8124e')],
+  [/pawsense/i, t('ui.modelPresentation.text.cb88b8a2')],
+  [/eleven/i, t('ui.modelPresentation.text.a71dc607')],
 ];
 
 export function modelTraitNote(modelId: string) {
@@ -125,8 +125,10 @@ export function modelTraitNote(modelId: string) {
 /** Summary semantics follow catalog parameter keys, independent of translated labels. */
 export function paramSummary(param: AnyRecord, value: unknown): string {
   if (param.type === 'boolean') {
-    if (param.key === 'generateAudio') return value ? t('ui.GenerationNodeComposer.text.5fb58f02') : t('ui.GenerationNodeComposer.text.e798b313');
-    if (param.key === 'watermark') return value ? t('ui.canvasMediaActions.suffix.d52f4ea8') : t('ui.GenerationNodeComposer.text.6696df8e');
+    if (param.key === 'generateAudio')
+      return value ? t('ui.GenerationNodeComposer.text.5fb58f02') : t('ui.GenerationNodeComposer.text.e798b313');
+    if (param.key === 'watermark')
+      return value ? t('ui.canvasMediaActions.suffix.d52f4ea8') : t('ui.GenerationNodeComposer.text.6696df8e');
     return value ? String(param.label || param.key) : t('ui.CanvasToolbarCustomizeDialog.arialabel.6c14bd7f');
   }
   const text = optionLabel(param, value);

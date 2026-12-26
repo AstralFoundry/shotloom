@@ -118,7 +118,7 @@ export function ImageMaskEditor({
   const [rect, setRect] = useState<Rect>({ left: 0, top: 0, width: imageWidth, height: imageHeight });
   const [host, setHost] = useState({ width: 0, height: 0 });
   const [mode, setMode] = useState<DrawMode>('paint');
-  const [model, setModel] = useState(() => models.includes(initialModel) ? initialModel : (models[0] ?? ''));
+  const [model, setModel] = useState(() => (models.includes(initialModel) ? initialModel : (models[0] ?? '')));
   const [config, setConfig] = useState<Record<string, unknown>>(() => {
     const first = models.includes(initialModel) ? initialModel : (models[0] ?? '');
     return first ? defaultConfigForType('imageGeneration', first) : {};
@@ -131,14 +131,21 @@ export function ImageMaskEditor({
   const [error, setError] = useState('');
   const brushMax = Math.max(24, Math.round(Math.min(imageWidth, imageHeight) / 3));
   const canEdit = Boolean(model) && models.length > 0;
-  const params = useMemo(() => (
-    model
-      ? getModelSchema('imageGeneration', model).params
-          .map(toGenerationConfigParam)
-          .filter((param) => param.key !== 'prompt' && param.key !== 'model')
-      : []
-  ), [model]);
-  const settingsState = { activeInputMode: undefined, inputModes: [], params, config } as unknown as GenerationNodeState;
+  const params = useMemo(
+    () =>
+      model
+        ? getModelSchema('imageGeneration', model)
+            .params.map(toGenerationConfigParam)
+            .filter((param) => param.key !== 'prompt' && param.key !== 'model')
+        : [],
+    [model],
+  );
+  const settingsState = {
+    activeInputMode: undefined,
+    inputModes: [],
+    params,
+    config,
+  } as unknown as GenerationNodeState;
 
   useEffect(() => {
     const anchor = anchorRef.current;
@@ -259,7 +266,11 @@ export function ImageMaskEditor({
     const canvas = canvasRef.current;
     if (canvas) setHasPaint(canvasHasPaint(canvas));
     if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
-      try { event.currentTarget.releasePointerCapture(event.pointerId); } catch { /* 指针已经离开窗口 */ }
+      try {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      } catch {
+        /* 指针已经离开窗口 */
+      }
     }
   }
 
@@ -308,7 +319,11 @@ export function ImageMaskEditor({
   const topLeft = clamp(rect.left + rect.width / 2, 190, Math.max(190, host.width - 190));
   const topTop = Math.max(8, rect.top - 96);
   const bottomWidth = Math.min(560, Math.max(320, host.width - 24));
-  const bottomLeft = clamp(rect.left + rect.width / 2 - bottomWidth / 2, 12, Math.max(12, host.width - bottomWidth - 12));
+  const bottomLeft = clamp(
+    rect.left + rect.width / 2 - bottomWidth / 2,
+    12,
+    Math.max(12, host.width - bottomWidth - 12),
+  );
   let bottomTop = rect.top + rect.height + PANEL_GAP;
   if (bottomTop + BOTTOMBAR_HEIGHT + 8 > host.height) {
     bottomTop = Math.min(rect.top + rect.height - BOTTOMBAR_HEIGHT - PANEL_GAP, host.height - BOTTOMBAR_HEIGHT - 8);
@@ -317,27 +332,28 @@ export function ImageMaskEditor({
 
   return (
     <>
-      {canEdit && createPortal(
-        <canvas
-          ref={canvasRef}
-          className="canvas-image-mask-layer nodrag nopan nowheel"
-          aria-label={t('imageMask.aria.canvas')}
-          style={{
-            left: rect.left,
-            top: rect.top,
-            width: rect.width,
-            height: rect.height,
-            borderRadius: `calc(var(--canvas-node-radius) * ${semanticZoom})`,
-          }}
-          onPointerDown={start}
-          onPointerMove={move}
-          onPointerUp={end}
-          onPointerCancel={end}
-          onDoubleClick={(event) => event.stopPropagation()}
-          onContextMenu={(event) => event.preventDefault()}
-        />,
-        root,
-      )}
+      {canEdit &&
+        createPortal(
+          <canvas
+            ref={canvasRef}
+            className="canvas-image-mask-layer nodrag nopan nowheel"
+            aria-label={t('imageMask.aria.canvas')}
+            style={{
+              left: rect.left,
+              top: rect.top,
+              width: rect.width,
+              height: rect.height,
+              borderRadius: `calc(var(--canvas-node-radius) * ${semanticZoom})`,
+            }}
+            onPointerDown={start}
+            onPointerMove={move}
+            onPointerUp={end}
+            onPointerCancel={end}
+            onDoubleClick={(event) => event.stopPropagation()}
+            onContextMenu={(event) => event.preventDefault()}
+          />,
+          root,
+        )}
       {createPortal(
         <>
           <div
@@ -414,8 +430,16 @@ export function ImageMaskEditor({
             >
               <IconSymbol name="spark" />
             </button>
-            {error && <div className="image-mask-error" role="alert">{error}</div>}
-            {!canEdit && <div className="image-mask-error" role="alert">{t('imageMask.noModels')}</div>}
+            {error && (
+              <div className="image-mask-error" role="alert">
+                {error}
+              </div>
+            )}
+            {!canEdit && (
+              <div className="image-mask-error" role="alert">
+                {t('imageMask.noModels')}
+              </div>
+            )}
             {settingsOpen && canEdit && (
               <div
                 ref={settingsRef}

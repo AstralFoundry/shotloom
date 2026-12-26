@@ -19,10 +19,20 @@ const require = createRequire(import.meta.url);
 let sequence = 0;
 async function bundle(contents, plugins = []) {
   const outfile = join(root, `module-${sequence++}.cjs`);
-  await build({ stdin: { contents, resolveDir: process.cwd() }, bundle: true, platform: 'node', format: 'cjs', outfile, plugins, logLevel: 'silent' });
+  await build({
+    stdin: { contents, resolveDir: process.cwd() },
+    bundle: true,
+    platform: 'node',
+    format: 'cjs',
+    outfile,
+    plugins,
+    logLevel: 'silent',
+  });
   return require(outfile);
 }
-const api = await bundle(`export * from './electron/core/gateway'; export * from './electron/core/db'; export * from './electron/core/storage'; export * from './electron/core/zip';`);
+const api = await bundle(
+  `export * from './electron/core/gateway'; export * from './electron/core/db'; export * from './electron/core/storage'; export * from './electron/core/zip';`,
+);
 
 test('desktop plugin inspection supports test application versions without bypassing compatibility bounds', async () => {
   const { inspectProviderPackage } = await bundle(`export { inspectProviderPackage } from './electron/core/plugins';`);
@@ -41,20 +51,39 @@ test('desktop plugin inspection supports test application versions without bypas
 
 async function listen(t, handler) {
   const server = createHttpServer(handler);
-  await new Promise(resolve => server.listen(0, resolve));
-  t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
+  await new Promise((resolve) => server.listen(0, resolve));
+  t.after(
+    () =>
+      new Promise((resolve) => {
+        server.close(resolve);
+        server.closeAllConnections();
+      }),
+  );
   return `http://127.0.0.1:${server.address().port}`;
 }
 function environment(name, baseUrl) {
   const settingsFile = join(root, name + '.sqlite');
-  api.withDatabase(settingsFile, db => api.saveSettings(db, { providerConfigs: { audit: { baseUrl, apiKey: 'fake-audit-key' } } }));
+  api.withDatabase(settingsFile, (db) =>
+    api.saveSettings(db, { providerConfigs: { audit: { baseUrl, apiKey: 'fake-audit-key' } } }),
+  );
   return { appData: root, settingsFile };
 }
 function request(path = '/start') {
-  return { requestId: 'audit', providerId: 'audit', path, scope: 'root', method: 'GET', headers: [], formFields: [], resources: [], timeoutMs: 5000, auth: { type: 'header', name: 'x-api-key' } };
+  return {
+    requestId: 'audit',
+    providerId: 'audit',
+    path,
+    scope: 'root',
+    method: 'GET',
+    headers: [],
+    formFields: [],
+    resources: [],
+    timeoutMs: 5000,
+    auth: { type: 'header', name: 'x-api-key' },
+  };
 }
 
-test('gateway waits past 15 seconds for response headers within the request budget', async t => {
+test('gateway waits past 15 seconds for response headers within the request budget', async (t) => {
   const received = Promise.withResolvers();
   const provider = await listen(t, (_req, res) => received.resolve(res));
   t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -68,7 +97,7 @@ test('gateway waits past 15 seconds for response headers within the request budg
   assert.equal((await result).body, 'done');
 });
 
-test('gateway still enforces the request budget while waiting for response headers', async t => {
+test('gateway still enforces the request budget while waiting for response headers', async (t) => {
   const received = Promise.withResolvers();
   const provider = await listen(t, () => received.resolve());
   t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -79,33 +108,58 @@ test('gateway still enforces the request budget while waiting for response heade
   await rejected;
 });
 
-test('gateway blocks redirects to forbidden hosts before sending custom credentials', async t => {
+test('gateway blocks redirects to forbidden hosts before sending custom credentials', async (t) => {
   let reached = false;
-  const target = await listen(t, (_req, res) => { reached = true; res.end('private'); });
+  const target = await listen(t, (_req, res) => {
+    reached = true;
+    res.end('private');
+  });
   const forbidden = target.replace('127.0.0.1', 'localhost');
-  const provider = await listen(t, (_req, res) => { res.writeHead(302, { location: forbidden }); res.end(); });
-  await assert.rejects(api.runGenerationRequest(request(), environment('redirect-block', provider)), /shotloom:localized-error/);
+  const provider = await listen(t, (_req, res) => {
+    res.writeHead(302, { location: forbidden });
+    res.end();
+  });
+  await assert.rejects(
+    api.runGenerationRequest(request(), environment('redirect-block', provider)),
+    /shotloom:localized-error/,
+  );
   assert.equal(reached, false);
 });
 
-test('gateway preserves same-origin auth and strips custom auth across allowed origins', async t => {
+test('gateway preserves same-origin auth and strips custom auth across allowed origins', async (t) => {
   const received = [];
-  const target = await listen(t, (req, res) => { received.push(req.headers['x-api-key']); res.end('done'); });
+  const target = await listen(t, (req, res) => {
+    received.push(req.headers['x-api-key']);
+    res.end('done');
+  });
   const provider = await listen(t, (req, res) => {
     received.push(req.headers['x-api-key']);
-    res.writeHead(302, { location: req.url === '/start' ? '/second' : target }); res.end();
+    res.writeHead(302, { location: req.url === '/start' ? '/second' : target });
+    res.end();
   });
   const result = await api.runGenerationRequest(request(), environment('redirect-strip', provider));
   assert.equal(result.body, 'done');
   assert.deepEqual(received, ['fake-audit-key', 'fake-audit-key', undefined]);
 });
 
-test('gateway refuses replaying body credentials across origins and limits redirect loops', async t => {
+test('gateway refuses replaying body credentials across origins and limits redirect loops', async (t) => {
   let reached = false;
-  const target = await listen(t, (_req, res) => { reached = true; res.end('bad'); });
-  const provider = await listen(t, (req, res) => { res.writeHead(req.url === '/loop' ? 302 : 307, { location: req.url === '/loop' ? '/loop' : target }); res.end(); });
+  const target = await listen(t, (_req, res) => {
+    reached = true;
+    res.end('bad');
+  });
+  const provider = await listen(t, (req, res) => {
+    res.writeHead(req.url === '/loop' ? 302 : 307, { location: req.url === '/loop' ? '/loop' : target });
+    res.end();
+  });
   const env = environment('redirect-body', provider);
-  await assert.rejects(api.runGenerationRequest({ ...request(), method: 'POST', body: { prompt: 'test' }, auth: { type: 'body', name: 'key' } }, env), /credential-bearing/);
+  await assert.rejects(
+    api.runGenerationRequest(
+      { ...request(), method: 'POST', body: { prompt: 'test' }, auth: { type: 'body', name: 'key' } },
+      env,
+    ),
+    /credential-bearing/,
+  );
   assert.equal(reached, false);
   await assert.rejects(api.runGenerationRequest(request('/loop'), env), /Too many/);
 });
@@ -129,20 +183,24 @@ test('ZIP64 archives stream files, empty entries and bounded manifest reads', as
   assert.equal((await stat(output)).size, 4 * 1024 * 1024);
 });
 
-test('ZIP64 reader reads a tiny manifest beyond 4GiB without loading the archive', { skip: process.platform === 'win32' }, async () => {
-  // A sparse prefix exercises actual 64-bit offsets without writing gigabytes.
-  const archive = join(root, 'sparse.zip');
-  const zip = new ZipFile();
-  const boundary = 2 ** 32;
-  zip.outputStreamCursor = boundary;
-  const completion = pipeline(zip.outputStream, createWriteStream(archive, { start: boundary }));
-  zip.addBuffer(Buffer.from('{"large":true}'), 'manifest.json', { compress: false });
-  zip.end();
-  await completion;
-  assert.ok((await stat(archive)).size > boundary);
-  const reader = await api.StoredZipReader.open(archive, (await stat(archive)).size);
-  assert.deepEqual(JSON.parse((await reader.readBuffer('manifest.json')).toString()), { large: true });
-});
+test(
+  'ZIP64 reader reads a tiny manifest beyond 4GiB without loading the archive',
+  { skip: process.platform === 'win32' },
+  async () => {
+    // A sparse prefix exercises actual 64-bit offsets without writing gigabytes.
+    const archive = join(root, 'sparse.zip');
+    const zip = new ZipFile();
+    const boundary = 2 ** 32;
+    zip.outputStreamCursor = boundary;
+    const completion = pipeline(zip.outputStream, createWriteStream(archive, { start: boundary }));
+    zip.addBuffer(Buffer.from('{"large":true}'), 'manifest.json', { compress: false });
+    zip.end();
+    await completion;
+    assert.ok((await stat(archive)).size > boundary);
+    const reader = await api.StoredZipReader.open(archive, (await stat(archive)).size);
+    assert.deepEqual(JSON.parse((await reader.readBuffer('manifest.json')).toString()), { large: true });
+  },
+);
 
 test('ZIP entry corruption rejects extraction rather than accepting damaged content', async () => {
   const archive = join(root, 'corrupt.zip');
@@ -152,7 +210,8 @@ test('ZIP entry corruption rejects extraction rather than accepting damaged cont
   const buffer = readFileSync(archive);
   const position = buffer.indexOf(Buffer.from('original'));
   const handle = await open(archive, 'r+');
-  await handle.write(Buffer.from('changed!'), 0, 8, position); await handle.close();
+  await handle.write(Buffer.from('changed!'), 0, 8, position);
+  await handle.close();
   const reader = await api.StoredZipReader.open(archive, buffer.length);
   await assert.rejects(reader.readBuffer('entry.txt'), /integrity/);
 });
@@ -163,16 +222,36 @@ test('Host restart fences old children and the tool bridge compares binding iden
   globalThis.__shotloomAuditContents = { isDestroyed: () => false, send: (...args) => events.push(args) };
   globalThis.__shotloomAuditSpawn = (...args) => {
     const child = new EventEmitter();
-    Object.assign(child, { exitCode: null, stdin: new PassThrough(), stdout: new PassThrough(), stderr: new PassThrough(), kill() {} });
-    child.spawnOptions = args[2]; children.push(child); return child;
+    Object.assign(child, {
+      exitCode: null,
+      stdin: new PassThrough(),
+      stdout: new PassThrough(),
+      stderr: new PassThrough(),
+      kill() {},
+    });
+    child.spawnOptions = args[2];
+    children.push(child);
+    return child;
   };
-  const host = await bundle(`export * from './electron/core/harness';`, [{ name: 'host-stubs', setup(b) {
-    b.onResolve({ filter: /^(electron|node:child_process|node:fs)$/ }, args => ({ path: args.path, namespace: 'audit' }));
-    b.onLoad({ filter: /.*/, namespace: 'audit' }, args => ({ contents: args.path === 'electron'
-      ? `export const BrowserWindow={getAllWindows:()=>[{webContents:globalThis.__shotloomAuditContents}]};export const ipcMain={handle(){}};export const app={isPackaged:false,getAppPath:()=>process.cwd()};`
-      : args.path === 'node:fs' ? `export const existsSync=()=>true;export const mkdirSync=()=>{};`
-      : `export const spawn=(...args)=>globalThis.__shotloomAuditSpawn(...args);` }));
-  } }]);
+  const host = await bundle(`export * from './electron/core/harness';`, [
+    {
+      name: 'host-stubs',
+      setup(b) {
+        b.onResolve({ filter: /^(electron|node:child_process|node:fs)$/ }, (args) => ({
+          path: args.path,
+          namespace: 'audit',
+        }));
+        b.onLoad({ filter: /.*/, namespace: 'audit' }, (args) => ({
+          contents:
+            args.path === 'electron'
+              ? `export const BrowserWindow={getAllWindows:()=>[{webContents:globalThis.__shotloomAuditContents}]};export const ipcMain={handle(){}};export const app={isPackaged:false,getAppPath:()=>process.cwd()};`
+              : args.path === 'node:fs'
+                ? `export const existsSync=()=>true;export const mkdirSync=()=>{};`
+                : `export const spawn=(...args)=>globalThis.__shotloomAuditSpawn(...args);`,
+        }));
+      },
+    },
+  ]);
   try {
     const options = { sourceRoot: join(root, 'fake-host'), dataRoot: root };
     await host.startHarnessRuntime(options);
@@ -184,49 +263,97 @@ test('Host restart fences old children and the tool bridge compares binding iden
     assert.equal(await interrupted, 'Agent Host stopped');
     assert.equal(events.find(([, event]) => event.id === 'subscription-channel')[1].payload.kind, 'end');
     assert.equal(events.find(([, event]) => event.id === 'fetch-channel')[1].payload.kind, 'error');
-    assert.notEqual(children[0].spawnOptions.env.SHOTLOOM_BRIDGE_TOKEN, children[1].spawnOptions.env.SHOTLOOM_BRIDGE_TOKEN);
+    assert.notEqual(
+      children[0].spawnOptions.env.SHOTLOOM_BRIDGE_TOKEN,
+      children[1].spawnOptions.env.SHOTLOOM_BRIDGE_TOKEN,
+    );
     const fresh = host.setHarnessSessionsArchived('project', [], true);
-    old.stdout.write('shotloom host: native\n'); old.exitCode = 0; old.emit('exit', 0);
+    old.stdout.write('shotloom host: native\n');
+    old.exitCode = 0;
+    old.emit('exit', 0);
     assert.equal(host.harnessStatus().ready, false);
     const message = JSON.parse(children[1].stdin.read().toString());
-    children[1].stdout.write('shotloom transport: ' + JSON.stringify({ requestId: message.requestId, kind: 'result', value: 'new-host-result' }) + '\n');
+    children[1].stdout.write(
+      'shotloom transport: ' +
+        JSON.stringify({ requestId: message.requestId, kind: 'result', value: 'new-host-result' }) +
+        '\n',
+    );
     assert.equal(await fresh, 'new-host-result');
     assert.equal(host.harnessStatus().running, true);
-    const binding = { projectKey: 'project', conversationId: 'conversation', agentId: 'director-primary', nodeId: 'director-node' };
+    const binding = {
+      projectKey: 'project',
+      conversationId: 'conversation',
+      agentId: 'director-primary',
+      nodeId: 'director-node',
+    };
     const bound = host.bindHarnessSession({ binding, tools: [] });
     const bindMessage = JSON.parse(children[1].stdin.read().toString());
-    children[1].stdout.write('shotloom transport: ' + JSON.stringify({ requestId: bindMessage.requestId, kind: 'result', value: { sessionId: 'trusted-director' } }) + '\n');
+    children[1].stdout.write(
+      'shotloom transport: ' +
+        JSON.stringify({ requestId: bindMessage.requestId, kind: 'result', value: { sessionId: 'trusted-director' } }) +
+        '\n',
+    );
     await bound;
     const bridge = host.harnessBridgeStatus();
     globalThis.__shotloomAuditContents.send = (name, request) => {
-      if (name === 'shotloom:event:harness://tool-request') host.respondHarnessTool({ requestId: request.requestId, result: { reachedRenderer: true } });
+      if (name === 'shotloom:event:harness://tool-request')
+        host.respondHarnessTool({ requestId: request.requestId, result: { reachedRenderer: true } });
     };
-    const legacyOrder = { agentId: binding.agentId, conversationId: binding.conversationId, nodeId: binding.nodeId, projectKey: binding.projectKey, sessionId: 'trusted-director' };
-    const call = async identity => {
-      const response = await fetch(`http://127.0.0.1:${bridge.port}`, { method: 'POST', body: JSON.stringify({ op: 'tool', token: bridge.token, requestId: 'director-call', toolName: 'director_desk_snapshot', binding: identity }) });
+    const legacyOrder = {
+      agentId: binding.agentId,
+      conversationId: binding.conversationId,
+      nodeId: binding.nodeId,
+      projectKey: binding.projectKey,
+      sessionId: 'trusted-director',
+    };
+    const call = async (identity) => {
+      const response = await fetch(`http://127.0.0.1:${bridge.port}`, {
+        method: 'POST',
+        body: JSON.stringify({
+          op: 'tool',
+          token: bridge.token,
+          requestId: 'director-call',
+          toolName: 'director_desk_snapshot',
+          binding: identity,
+        }),
+      });
       return { status: response.status, value: await response.json() };
     };
-    assert.deepEqual(await call(legacyOrder), { status: 200, value: { success: true, result: { reachedRenderer: true } } });
+    assert.deepEqual(await call(legacyOrder), {
+      status: 200,
+      value: { success: true, result: { reachedRenderer: true } },
+    });
     for (const field of ['sessionId', 'projectKey', 'conversationId', 'agentId', 'nodeId']) {
       assert.equal((await call({ ...legacyOrder, [field]: 'mismatched' })).status, 400, field);
     }
     const { nodeId: _nodeId, ...missingNode } = legacyOrder;
     assert.equal((await call(missingNode)).status, 400);
     assert.equal((await call({ ...legacyOrder, extra: 'unexpected' })).status, 400);
-  } finally { host.shutdownHarnessRuntime(); delete globalThis.__shotloomAuditSpawn; delete globalThis.__shotloomAuditContents; }
+  } finally {
+    host.shutdownHarnessRuntime();
+    delete globalThis.__shotloomAuditSpawn;
+    delete globalThis.__shotloomAuditContents;
+  }
 });
 
-test('system proxy cache refreshes after TTL and environment edits take effect immediately', async t => {
+test('system proxy cache refreshes after TTL and environment edits take effect immediately', async (t) => {
   const keys = ['HTTPS_PROXY', 'HTTP_PROXY', 'ALL_PROXY', 'https_proxy', 'http_proxy', 'all_proxy'];
-  const saved = keys.map(key => [key, process.env[key]]);
+  const saved = keys.map((key) => [key, process.env[key]]);
   for (const key of keys) delete process.env[key];
   let now = 1000;
   t.mock.method(Date, 'now', () => now);
   globalThis.__shotloomProxyOutput = '';
-  const proxy = await bundle(`export * from './electron/core/proxy';`, [{ name: 'proxy-stub', setup(b) {
-    b.onResolve({ filter: /^node:child_process$/ }, () => ({ path: 'child', namespace: 'audit' }));
-    b.onLoad({ filter: /.*/, namespace: 'audit' }, () => ({ contents: `export const execFileSync=()=>globalThis.__shotloomProxyOutput;` }));
-  } }]);
+  const proxy = await bundle(`export * from './electron/core/proxy';`, [
+    {
+      name: 'proxy-stub',
+      setup(b) {
+        b.onResolve({ filter: /^node:child_process$/ }, () => ({ path: 'child', namespace: 'audit' }));
+        b.onLoad({ filter: /.*/, namespace: 'audit' }, () => ({
+          contents: `export const execFileSync=()=>globalThis.__shotloomProxyOutput;`,
+        }));
+      },
+    },
+  ]);
   try {
     assert.equal(proxy.resolvedSystemProxyUrl(), null);
     process.env.HTTPS_PROXY = 'http://127.0.0.1:18080';
@@ -238,15 +365,19 @@ test('system proxy cache refreshes after TTL and environment edits take effect i
       assert.equal(proxy.resolvedSystemProxyUrl(), null);
       now += 5001;
       assert.equal(proxy.resolvedSystemProxyUrl(), 'http://127.0.0.1:18081/');
-      globalThis.__shotloomProxyOutput = ''; now += 5001;
+      globalThis.__shotloomProxyOutput = '';
+      now += 5001;
       assert.equal(proxy.resolvedSystemProxyUrl(), null);
     }
   } finally {
-    proxy.closeProxyAgent(); delete globalThis.__shotloomProxyOutput;
-    for (const [key, value] of saved) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
+    proxy.closeProxyAgent();
+    delete globalThis.__shotloomProxyOutput;
+    for (const [key, value] of saved) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
   }
 });
-
 
 test('ZIP write errors reject and abort releases the output stream', async () => {
   const writer = await api.StoredZipWriter.create(join(root, 'failed.zip'));

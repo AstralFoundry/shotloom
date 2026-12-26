@@ -8,7 +8,7 @@ import { creativeBindingPlugin } from '../../store/creativePluginStore';
 // 导演台场景和截图的类型化整形；消息名、来源校验和投递由通用工作区桥接层负责，
 // 画布与工作区只消费类型化的回调。对端见 creative-plugins/director/src/src/host/bridge.ts。
 
-export type PrevisWorldTheme = "light" | "dark";
+export type PrevisWorldTheme = 'light' | 'dark';
 
 /** 世界引擎场景文档。字段与 vendor 的 PrevisScene 对应；宿主只保存和转交，不解释渲染。 */
 export type PrevisSceneDocument = {
@@ -29,7 +29,7 @@ export type PrevisSceneDocument = {
   updatedAt: string;
 };
 
-export type PrevisSceneRevision = Pick<PrevisSceneDocument, "id" | "updatedAt">;
+export type PrevisSceneRevision = Pick<PrevisSceneDocument, 'id' | 'updatedAt'>;
 
 export type PrevisWorldImageNode = {
   id: string;
@@ -37,7 +37,13 @@ export type PrevisWorldImageNode = {
   metadata?: { content?: string; storageKey?: string; url?: string };
 };
 
-export type PrevisWorldCapture = { dataUrl: string; fileName: string; kind: "image" | "video"; prompt?: string; renderMode?: string };
+export type PrevisWorldCapture = {
+  dataUrl: string;
+  fileName: string;
+  kind: 'image' | 'video';
+  prompt?: string;
+  renderMode?: string;
+};
 
 /** Compact description the canvas card can render without opening the engine. */
 export type PrevisWorldSummary = {
@@ -78,7 +84,11 @@ export function previsCardSrc(instanceId: string, locale: string, entry: string)
   return `${entry}?instanceId=${encodeURIComponent(instanceId)}&locale=${encodeURIComponent(locale)}`;
 }
 
-export function sendPrevisCardScene(frame: HTMLIFrameElement | null, scene: PrevisSceneDocument | null, locale?: string) {
+export function sendPrevisCardScene(
+  frame: HTMLIFrameElement | null,
+  scene: PrevisSceneDocument | null,
+  locale?: string,
+) {
   const protocol = workspaceProtocol();
   if (!protocol) return;
   postWorkspaceMessage(frame, protocol, 'card', { scene, ...(locale ? { locale } : {}) });
@@ -91,8 +101,8 @@ export function subscribePrevisCardReady(getFrame: () => HTMLIFrameElement | nul
   const receive = (event: MessageEvent) => {
     if (receiveWorkspaceMessage(protocol, event, getFrame())?.key === 'cardReady') onReady();
   };
-  window.addEventListener("message", receive);
-  return () => window.removeEventListener("message", receive);
+  window.addEventListener('message', receive);
+  return () => window.removeEventListener('message', receive);
 }
 
 /**
@@ -107,7 +117,10 @@ export function sendPrevisScene(frame: HTMLIFrameElement | null, scene: PrevisSc
   postWorkspaceMessage(frame, protocol, 'state', { scene });
 }
 
-export function requestPrevisAgentFrame(frame: HTMLIFrameElement | null, request: PrevisAgentFrameRequest): Promise<string> {
+export function requestPrevisAgentFrame(
+  frame: HTMLIFrameElement | null,
+  request: PrevisAgentFrameRequest,
+): Promise<string> {
   const source = frame?.contentWindow;
   if (!source || !frame) return Promise.reject(new Error('World engine is not ready'));
   const protocol = workspaceProtocol();
@@ -125,7 +138,12 @@ export function requestPrevisAgentFrame(frame: HTMLIFrameElement | null, request
       const message = receiveWorkspaceMessage(protocol, event, frame);
       if (!message || message.key !== 'agentFrameResult' || message.payload.requestId !== requestId) return;
       const { payload } = message;
-      if (payload.ok === true && typeof payload.dataUrl === 'string' && payload.dataUrl.startsWith('data:image/png;base64,')) finish(undefined, payload.dataUrl);
+      if (
+        payload.ok === true &&
+        typeof payload.dataUrl === 'string' &&
+        payload.dataUrl.startsWith('data:image/png;base64,')
+      )
+        finish(undefined, payload.dataUrl);
       else finish(new Error(String(payload.error || 'World engine returned no preview image')));
     };
     const timer = window.setTimeout(() => finish(new Error('World engine did not confirm capture')), 20_000);
@@ -142,7 +160,13 @@ export function sendPrevisImages(frame: HTMLIFrameElement | null, imageNodes: Pr
 
 export function sendPrevisSession(
   frame: HTMLIFrameElement | null,
-  session: { instanceId: string; scene: PrevisSceneDocument | null; imageNodes?: PrevisWorldImageNode[]; brandName?: string; locale?: string },
+  session: {
+    instanceId: string;
+    scene: PrevisSceneDocument | null;
+    imageNodes?: PrevisWorldImageNode[];
+    brandName?: string;
+    locale?: string;
+  },
 ) {
   const protocol = workspaceProtocol();
   if (!protocol) return;
@@ -155,14 +179,16 @@ export function subscribePrevisWorld(getFrame: () => HTMLIFrameElement | null, h
   if (!protocol) return () => {};
   const respond = (payload: Record<string, unknown>, operation: () => void | Promise<void>) => {
     const frame = getFrame();
-    void Promise.resolve().then(operation).then(
-      () => postWorkspaceMessage(frame, protocol, 'result', { requestId: payload.requestId, ok: true }),
-      (error) => {
-        const message = error instanceof Error ? error.message : String(error);
-        postWorkspaceMessage(frame, protocol, 'result', { requestId: payload.requestId, ok: false, error: message });
-        handlers.onError?.(message);
-      },
-    );
+    void Promise.resolve()
+      .then(operation)
+      .then(
+        () => postWorkspaceMessage(frame, protocol, 'result', { requestId: payload.requestId, ok: true }),
+        (error) => {
+          const message = error instanceof Error ? error.message : String(error);
+          postWorkspaceMessage(frame, protocol, 'result', { requestId: payload.requestId, ok: false, error: message });
+          handlers.onError?.(message);
+        },
+      );
   };
   const handleMessage = (event: MessageEvent) => {
     const message = receiveWorkspaceMessage(protocol, event, getFrame());
@@ -174,7 +200,12 @@ export function subscribePrevisWorld(getFrame: () => HTMLIFrameElement | null, h
     if (key === 'stateChanged') {
       const scene = readPrevisScene(payload.scene);
       const base = payload.base;
-      if (scene && (base === undefined || base === null || (isRecord(base) && typeof base.id === "string" && typeof base.updatedAt === "string"))) {
+      if (
+        scene &&
+        (base === undefined ||
+          base === null ||
+          (isRecord(base) && typeof base.id === 'string' && typeof base.updatedAt === 'string'))
+      ) {
         handlers.onSceneChanged(scene, base as PrevisSceneRevision | null | undefined);
       }
       return;
@@ -182,7 +213,7 @@ export function subscribePrevisWorld(getFrame: () => HTMLIFrameElement | null, h
     if (key === 'captures') {
       respond(payload, () => {
         const captures = readCaptures(payload.captures);
-        if (!captures.length) throw new Error("缺少有效的导出文件");
+        if (!captures.length) throw new Error('缺少有效的导出文件');
         return handlers.onCaptures(captures);
       });
       return;
@@ -190,46 +221,55 @@ export function subscribePrevisWorld(getFrame: () => HTMLIFrameElement | null, h
     if (key === 'addCanvas') {
       respond(payload, () => {
         const [capture] = readCaptures([payload.capture]);
-        if (!capture) throw new Error("缺少有效的截图");
+        if (!capture) throw new Error('缺少有效的截图');
         return handlers.onAddToCanvas(capture);
       });
       return;
     }
     if (key === 'addPrompt') {
       respond(payload, () => {
-        if (typeof payload.prompt !== "string" || !payload.prompt.trim()) throw new Error("提示词为空");
-        return handlers.onAddPrompt(typeof payload.title === "string" ? payload.title : "", payload.prompt);
+        if (typeof payload.prompt !== 'string' || !payload.prompt.trim()) throw new Error('提示词为空');
+        return handlers.onAddPrompt(typeof payload.title === 'string' ? payload.title : '', payload.prompt);
       });
       return;
     }
-    if (key === 'error') handlers.onError?.(String(payload.message ?? ""));
+    if (key === 'error') handlers.onError?.(String(payload.message ?? ''));
   };
-  window.addEventListener("message", handleMessage);
-  return () => window.removeEventListener("message", handleMessage);
+  window.addEventListener('message', handleMessage);
+  return () => window.removeEventListener('message', handleMessage);
 }
 
 export function readPrevisScene(value: unknown): PrevisSceneDocument | null {
   if (!isRecord(value)) return null;
-  if (!Array.isArray(value.objects) || !Array.isArray(value.shots) || !Array.isArray(value.cameras) || !Array.isArray(value.lights)) return null;
-  if (typeof value.id !== "string" || typeof value.title !== "string") return null;
+  if (
+    !Array.isArray(value.objects) ||
+    !Array.isArray(value.shots) ||
+    !Array.isArray(value.cameras) ||
+    !Array.isArray(value.lights)
+  )
+    return null;
+  if (typeof value.id !== 'string' || typeof value.title !== 'string') return null;
   return value as PrevisSceneDocument;
 }
 
 export function previsWorldSummary(scene: PrevisSceneDocument | null): PrevisWorldSummary | null {
   if (!scene) return null;
   const shots = scene.shots.filter(isRecord);
-  const duration = shots.reduce((total, shot) => total + (typeof shot.duration === "number" && Number.isFinite(shot.duration) ? shot.duration : 0), 0);
+  const duration = shots.reduce(
+    (total, shot) => total + (typeof shot.duration === 'number' && Number.isFinite(shot.duration) ? shot.duration : 0),
+    0,
+  );
   const active = shots.find((shot) => shot.id === scene.activeShotId) ?? shots[0];
   return {
-    actors: scene.objects.filter((object) => object.kind === "actor" || object.primitive === "character").length,
-    props: scene.objects.filter((object) => object.kind !== "actor" && object.primitive !== "character").length,
+    actors: scene.objects.filter((object) => object.kind === 'actor' || object.primitive === 'character').length,
+    props: scene.objects.filter((object) => object.kind !== 'actor' && object.primitive !== 'character').length,
     objects: scene.objects.filter((object) => object.visible !== false).length,
     cameras: scene.cameras.length,
     lights: scene.lights.length,
     shots: shots.length,
     duration,
-    shotName: typeof active?.name === "string" ? active.name : "",
-    shotDuration: typeof active?.duration === "number" && Number.isFinite(active.duration) ? active.duration : 0,
+    shotName: typeof active?.name === 'string' ? active.name : '',
+    shotDuration: typeof active?.duration === 'number' && Number.isFinite(active.duration) ? active.duration : 0,
   };
 }
 
@@ -238,17 +278,21 @@ function readCaptures(value: unknown): PrevisWorldCapture[] {
   const captures: PrevisWorldCapture[] = [];
   value.forEach((entry, index) => {
     if (!isRecord(entry)) return;
-    const dataUrl = typeof entry.dataUrl === "string" ? entry.dataUrl : "";
+    const dataUrl = typeof entry.dataUrl === 'string' ? entry.dataUrl : '';
     if (!dataUrl) return;
-    const fileName = typeof entry.fileName === "string" && entry.fileName ? entry.fileName : `previs-capture-${index + 1}.png`;
-    captures.push({ dataUrl, fileName, kind: entry.kind === "video" ? "video" : "image",
-      ...(typeof entry.prompt === "string" ? { prompt: entry.prompt } : {}),
-      ...(typeof entry.renderMode === "string" ? { renderMode: entry.renderMode } : {}),
+    const fileName =
+      typeof entry.fileName === 'string' && entry.fileName ? entry.fileName : `previs-capture-${index + 1}.png`;
+    captures.push({
+      dataUrl,
+      fileName,
+      kind: entry.kind === 'video' ? 'video' : 'image',
+      ...(typeof entry.prompt === 'string' ? { prompt: entry.prompt } : {}),
+      ...(typeof entry.renderMode === 'string' ? { renderMode: entry.renderMode } : {}),
     });
   });
   return captures;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }

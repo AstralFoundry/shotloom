@@ -6,11 +6,27 @@ import { join } from 'node:path';
 import { build } from 'esbuild';
 import { inspectCreative, packCreative, stageCreative } from '../electron/core/creativeArchive.ts';
 
-const bundle = await build({ entryPoints: ['electron/core/creativeRegistry.ts'], platform: 'node', format: 'esm', bundle: true, write: false });
-const { CreativeRegistry } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].contents).toString('base64')}`);
-const manifest = { id: 'shotloom.demo', name: 'Demo', version: '1.0.0', api: 1, schema: 1, permissions: [], entries: { node: 'index.html' } };
+const bundle = await build({
+  entryPoints: ['electron/core/creativeRegistry.ts'],
+  platform: 'node',
+  format: 'esm',
+  bundle: true,
+  write: false,
+});
+const { CreativeRegistry } = await import(
+  `data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].contents).toString('base64')}`
+);
+const manifest = {
+  id: 'shotloom.demo',
+  name: 'Demo',
+  version: '1.0.0',
+  api: 1,
+  schema: 1,
+  permissions: [],
+  entries: { node: 'index.html' },
+};
 
-test('宿主版本不匹配时保留可用插件，降级恢复兼容版本', async context => {
+test('宿主版本不匹配时保留可用插件，降级恢复兼容版本', async (context) => {
   const { root, staging } = await workspace(context);
   const source = join(root, 'source');
   await mkdir(source);
@@ -31,13 +47,16 @@ test('宿主版本不匹配时保留可用插件，降级恢复兼容版本', as
   assert.equal(older.list()[0].manifest.version, '1.0.0');
 });
 
-test('画布工具支持左右侧栏、全屏入口和弹窗尺寸，拒绝未知容器', async context => {
+test('画布工具支持左右侧栏、全屏入口和弹窗尺寸，拒绝未知容器', async (context) => {
   const { root } = await workspace(context);
   const source = join(root, 'source');
   await mkdir(source);
   await writeFile(join(source, 'index.html'), 'panel');
-  const toolbar = ['left', 'right', 'workspace', 'modal'].map(surface => ({
-    target: 'canvas', title: surface, entry: 'index.html', surface,
+  const toolbar = ['left', 'right', 'workspace', 'modal'].map((surface) => ({
+    target: 'canvas',
+    title: surface,
+    entry: 'index.html',
+    surface,
   }));
   toolbar[3].width = 960;
   toolbar[3].height = 600;
@@ -45,9 +64,13 @@ test('画布工具支持左右侧栏、全屏入口和弹窗尺寸，拒绝未�
   const output = join(root, 'panels.slc');
   await packCreative(source, panel, output);
   assert.deepEqual((await inspectCreative(output)).manifest.contributes.toolbar, toolbar);
-  const menu = { ...manifest, entries: { task: 'index.html' }, contributes: {
-    contextMenu: [{ target: 'audio', title: 'Mix', entry: 'index.html' }],
-  } };
+  const menu = {
+    ...manifest,
+    entries: { task: 'index.html' },
+    contributes: {
+      contextMenu: [{ target: 'audio', title: 'Mix', entry: 'index.html' }],
+    },
+  };
   await packCreative(source, menu, join(root, 'menu.slc'));
   menu.contributes.contextMenu[0].target = 'canvas';
   await assert.rejects(packCreative(source, menu, join(root, 'bad-menu.slc')), /contextMenu/);
@@ -61,7 +84,7 @@ test('画布工具支持左右侧栏、全屏入口和弹窗尺寸，拒绝未�
   await assert.rejects(packCreative(source, panel, join(root, 'invalid-height.slc')), /toolbar/);
 });
 
-test('画布节点绑定由清单声明并校验', async context => {
+test('画布节点绑定由清单声明并校验', async (context) => {
   const { root } = await workspace(context);
   const source = join(root, 'source');
   await mkdir(source);
@@ -71,13 +94,24 @@ test('画布节点绑定由清单声明并校验', async context => {
     await packCreative(source, { ...manifest, canvasNodeTypes }, output);
     assert.deepEqual((await inspectCreative(output)).manifest.canvasNodeTypes, canvasNodeTypes);
   }
-  for (const canvasNodeTypes of [[], ['Clip Studio'], ['clipStudio', 'clipStudio'], ['clipStudio', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p']]) {
-    await assert.rejects(packCreative(source, { ...manifest, canvasNodeTypes }, join(root, 'bad.slc')), /canvas node binding/);
+  for (const canvasNodeTypes of [
+    [],
+    ['Clip Studio'],
+    ['clipStudio', 'clipStudio'],
+    ['clipStudio', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p'],
+  ]) {
+    await assert.rejects(
+      packCreative(source, { ...manifest, canvasNodeTypes }, join(root, 'bad.slc')),
+      /canvas node binding/,
+    );
   }
-  await assert.rejects(packCreative(source, { ...manifest, canvasNodeTypes: 'clipStudio' }, join(root, 'bad.slc')), /canvas node binding/);
+  await assert.rejects(
+    packCreative(source, { ...manifest, canvasNodeTypes: 'clipStudio' }, join(root, 'bad.slc')),
+    /canvas node binding/,
+  );
 });
 
-test('工作区桥接协议由清单声明并校验', async context => {
+test('工作区桥接协议由清单声明并校验', async (context) => {
   const { root } = await workspace(context);
   const source = join(root, 'source');
   await mkdir(source);
@@ -85,10 +119,22 @@ test('工作区桥接协议由清单声明并校验', async context => {
   const workspaceBridge = {
     prefix: 'shotloom:previs',
     messages: {
-      session: 'init', state: 'scene', images: 'images', ready: 'ready', stateChanged: 'scene-changed',
-      captures: 'captures', addCanvas: 'add-canvas', addPrompt: 'add-prompt', flush: 'flush', close: 'close',
-      error: 'error', result: 'result', agentFrame: 'agent-frame', agentFrameResult: 'agent-frame-result',
-      card: 'card', cardReady: 'card-ready',
+      session: 'init',
+      state: 'scene',
+      images: 'images',
+      ready: 'ready',
+      stateChanged: 'scene-changed',
+      captures: 'captures',
+      addCanvas: 'add-canvas',
+      addPrompt: 'add-prompt',
+      flush: 'flush',
+      close: 'close',
+      error: 'error',
+      result: 'result',
+      agentFrame: 'agent-frame',
+      agentFrameResult: 'agent-frame-result',
+      card: 'card',
+      cardReady: 'card-ready',
     },
   };
   const valid = join(root, 'bridge.slc');
@@ -102,30 +148,53 @@ test('工作区桥接协议由清单声明并校验', async context => {
     { ...workspaceBridge, messages: { ...workspaceBridge.messages, close: undefined } },
   ];
   for (const [index, bridge] of invalid.entries()) {
-    await assert.rejects(packCreative(source, { ...manifest, workspaceBridge: bridge },
-      join(root, `invalid-bridge-${index}.slc`)), /workspace bridge/);
+    await assert.rejects(
+      packCreative(source, { ...manifest, workspaceBridge: bridge }, join(root, `invalid-bridge-${index}.slc`)),
+      /workspace bridge/,
+    );
   }
 });
 
-test('Agent 工具目录由清单声明并校验', async context => {
+test('Agent 工具目录由清单声明并校验', async (context) => {
   const { root } = await workspace(context);
   const source = join(root, 'source');
   await mkdir(source);
   await writeFile(join(source, 'index.html'), 'node');
-  const catalog = { tools: [{
-    id: 'demo_read', agent: 'editor-primary', method: 'demoRead', transport: 'session',
-    title: '读取演示', description: '读取演示状态', inputSchema: { type: 'object' }, effect: 'read',
-  }] };
+  const catalog = {
+    tools: [
+      {
+        id: 'demo_read',
+        agent: 'editor-primary',
+        method: 'demoRead',
+        transport: 'session',
+        title: '读取演示',
+        description: '读取演示状态',
+        inputSchema: { type: 'object' },
+        effect: 'read',
+      },
+    ],
+  };
   await writeFile(join(source, 'agent-tools.json'), JSON.stringify(catalog));
   const entries = { node: 'index.html', agentTools: 'agent-tools.json' };
   const output = join(root, 'agent-tools.slc');
   await packCreative(source, { ...manifest, permissions: ['agent.tools'], entries }, output);
   assert.deepEqual((await inspectCreative(output)).manifest.entries, entries);
-  await assert.rejects(packCreative(source, { ...manifest, entries }, join(root, 'missing-permission.slc')),
-    /Invalid Agent tool catalog/);
-  await assert.rejects(packCreative(source, {
-    ...manifest, permissions: ['agent.tools'], entries: { node: 'index.html', agentTools: 'agent-tools.txt' },
-  }, join(root, 'wrong-entry.slc')), /Invalid Agent tool catalog/);
+  await assert.rejects(
+    packCreative(source, { ...manifest, entries }, join(root, 'missing-permission.slc')),
+    /Invalid Agent tool catalog/,
+  );
+  await assert.rejects(
+    packCreative(
+      source,
+      {
+        ...manifest,
+        permissions: ['agent.tools'],
+        entries: { node: 'index.html', agentTools: 'agent-tools.txt' },
+      },
+      join(root, 'wrong-entry.slc'),
+    ),
+    /Invalid Agent tool catalog/,
+  );
   for (const [index, invalid] of [
     { tools: [] },
     { tools: [{ ...catalog.tools[0], state: { path: 'directorData.scene' } }] },
@@ -133,8 +202,14 @@ test('Agent 工具目录由清单声明并校验', async context => {
     { tools: [{ ...catalog.tools[0], id: 'Demo.Read' }] },
   ].entries()) {
     await writeFile(join(source, 'agent-tools.json'), JSON.stringify(invalid));
-    await assert.rejects(packCreative(source, { ...manifest, permissions: ['agent.tools'], entries },
-      join(root, `invalid-agent-tools-${index}.slc`)), /Invalid Agent tool catalog/);
+    await assert.rejects(
+      packCreative(
+        source,
+        { ...manifest, permissions: ['agent.tools'], entries },
+        join(root, `invalid-agent-tools-${index}.slc`),
+      ),
+      /Invalid Agent tool catalog/,
+    );
   }
 });
 
@@ -144,7 +219,7 @@ async function workspace(context) {
   return { root, path: join(root, 'test.slc'), staging: join(root, 'staging') };
 }
 
-test('插件包拒绝错误校验和、确认后替换、损坏载荷，取消后不遗留暂存文件', async context => {
+test('插件包拒绝错误校验和、确认后替换、损坏载荷，取消后不遗留暂存文件', async (context) => {
   const { root, path, staging } = await workspace(context);
   const source = join(root, 'source');
   await mkdir(source);
@@ -166,7 +241,7 @@ test('插件包拒绝错误校验和、确认后替换、损坏载荷，取消�
   assert.deepEqual(await readdir(staging), []);
 });
 
-test('任务持有版本，重启保留启停和回退信息，资源逐次校验', async context => {
+test('任务持有版本，重启保留启停和回退信息，资源逐次校验', async (context) => {
   const { root, staging } = await workspace(context);
   const source = join(root, 'source');
   await mkdir(source);
@@ -202,12 +277,16 @@ test('任务持有版本，重启保留启停和回退信息，资源逐次校�
   assert.deepEqual(await readdir(staging), []);
 });
 
-for (const [folder, node] of [['editor', 'embedded-runtime.js'], ['director', 'card.html']]) {
-  test(`真实资源往返 ${folder}`, { skip: !process.env.CREATIVE_INTEGRATION }, async context => {
+for (const [folder, node] of [
+  ['editor', 'embedded-runtime.js'],
+  ['director', 'card.html'],
+]) {
+  test(`真实资源往返 ${folder}`, { skip: !process.env.CREATIVE_INTEGRATION }, async (context) => {
     const { path, staging } = await workspace(context);
-    const source = folder === 'editor'
-      ? join('creative-plugins/editor/build/openreel')
-      : join('creative-plugins/director/build/previs-world-app');
+    const source =
+      folder === 'editor'
+        ? join('creative-plugins/editor/build/openreel')
+        : join('creative-plugins/director/build/previs-world-app');
     context.diagnostic(JSON.stringify(await packCreative(source, { ...manifest, entries: { node } }, path)));
     const { digest } = await inspectCreative(path);
     const { stage, index } = await stageCreative(path, staging, digest);

@@ -19,26 +19,11 @@
   },
   "6": {
     "inputs": {
-      "noise": [
-        "5",
-        0
-      ],
-      "guider": [
-        "7",
-        0
-      ],
-      "sampler": [
-        "8",
-        0
-      ],
-      "sigmas": [
-        "9",
-        0
-      ],
-      "latent_image": [
-        "40",
-        0
-      ]
+      "noise": ["5", 0],
+      "guider": ["7", 0],
+      "sampler": ["8", 0],
+      "sigmas": ["9", 0],
+      "latent_image": ["40", 0]
     },
     "class_type": "SamplerCustomAdvanced",
     "_meta": {
@@ -47,14 +32,8 @@
   },
   "7": {
     "inputs": {
-      "model": [
-        "47",
-        0
-      ],
-      "conditioning": [
-        "31",
-        0
-      ]
+      "model": ["47", 0],
+      "conditioning": ["31", 0]
     },
     "class_type": "BasicGuider",
     "_meta": {
@@ -75,10 +54,7 @@
       "scheduler": "beta",
       "steps": 8,
       "denoise": 1,
-      "model": [
-        "47",
-        0
-      ]
+      "model": ["47", 0]
     },
     "class_type": "BasicScheduler",
     "_meta": {
@@ -87,14 +63,8 @@
   },
   "10": {
     "inputs": {
-      "samples": [
-        "6",
-        0
-      ],
-      "vae": [
-        "4",
-        0
-      ]
+      "samples": ["6", 0],
+      "vae": ["4", 0]
     },
     "class_type": "VAEDecode",
     "_meta": {
@@ -103,14 +73,8 @@
   },
   "11": {
     "inputs": {
-      "samples": [
-        "6",
-        0
-      ],
-      "vae": [
-        "12",
-        0
-      ]
+      "samples": ["6", 0],
+      "vae": ["12", 0]
     },
     "class_type": "VAEDecodeAudio",
     "_meta": {
@@ -139,14 +103,8 @@
       "pingpong": false,
       "save_output": true,
       "no_preview": false,
-      "images": [
-        "10",
-        0
-      ],
-      "audio": [
-        "11",
-        0
-      ]
+      "images": ["10", 0],
+      "audio": ["11", 0]
     },
     "class_type": "VHS_VideoCombine",
     "_meta": {
@@ -185,10 +143,7 @@
   "29": {
     "inputs": {
       "expression": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17",
-      "values.a": [
-        "28",
-        0
-      ]
+      "values.a": ["28", 0]
     },
     "class_type": "ComfyMathExpression",
     "_meta": {
@@ -197,35 +152,14 @@
   },
   "31": {
     "inputs": {
-      "prompt": [
-        "25",
-        0
-      ],
-      "width": [
-        "26",
-        0
-      ],
-      "height": [
-        "26",
-        1
-      ],
-      "length": [
-        "29",
-        1
-      ],
+      "prompt": ["25", 0],
+      "width": ["26", 0],
+      "height": ["26", 1],
+      "length": ["29", 1],
       "ref_image_size": "match",
-      "clip": [
-        "65",
-        0
-      ],
-      "vae": [
-        "4",
-        0
-      ],
-      "audio_vae": [
-        "12",
-        0
-      ]
+      "clip": ["65", 0],
+      "vae": ["4", 0],
+      "audio_vae": ["12", 0]
     },
     "class_type": "MiniMaxH3ReferenceToVideo",
     "_meta": {
@@ -234,10 +168,7 @@
   },
   "40": {
     "inputs": {
-      "anything": [
-        "31",
-        1
-      ]
+      "anything": ["31", 1]
     },
     "class_type": "easy cleanGpuUsed",
     "_meta": {
@@ -248,10 +179,7 @@
     "inputs": {
       "lora_name": "T8-minimax_h3_turbo_4步加速_comfyui.safetensors",
       "strength_model": 1,
-      "model": [
-        "48",
-        0
-      ]
+      "model": ["48", 0]
     },
     "class_type": "LoraLoaderModelOnly",
     "_meta": {
@@ -260,10 +188,7 @@
   },
   "48": {
     "inputs": {
-      "model": [
-        "63",
-        0
-      ]
+      "model": ["63", 0]
     },
     "class_type": "MiniMaxH3MemoryEfficientSageAttentionPatch",
     "_meta": {

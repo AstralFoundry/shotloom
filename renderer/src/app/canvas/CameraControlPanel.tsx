@@ -1,16 +1,16 @@
 import { getLocale, t } from '@/i18n';
 import { showSuccessToast, showToast } from '@/store/notificationStore';
-import { Button, Modal, Switch, Tooltip } from "antd";
-import { useState, type ReactNode } from "react";
-import { IconSymbol } from "../components/IconSymbol";
-import { CINEMA_CAMERAS, CINEMA_LENSES, findCinemaCamera, findCinemaLens } from "../../utils/cinemaCameraLibrary.ts";
+import { Button, Modal, Switch, Tooltip } from 'antd';
+import { useState, type ReactNode } from 'react';
+import { IconSymbol } from '../components/IconSymbol';
+import { CINEMA_CAMERAS, CINEMA_LENSES, findCinemaCamera, findCinemaLens } from '../../utils/cinemaCameraLibrary.ts';
 import {
   APERTURE_OPTIONS,
   DEFAULT_CAMERA_CONFIG,
   FOCAL_LENGTH_OPTIONS,
   applyCameraConfigToPrompt,
   normalizeCameraConfig,
-} from "../../utils/cameraConfig.ts";
+} from '../../utils/cameraConfig.ts';
 
 type Direction = -1 | 1;
 
@@ -19,7 +19,13 @@ function cycleOption<T>(options: readonly T[], index: number, direction: Directi
   return options[(next + options.length) % options.length]!;
 }
 
-function CameraSetting({ label, value, hint, children, onCycle }: {
+function CameraSetting({
+  label,
+  value,
+  hint,
+  children,
+  onCycle,
+}: {
   label: string;
   value: string;
   hint?: string | undefined;
@@ -30,7 +36,13 @@ function CameraSetting({ label, value, hint, children, onCycle }: {
   const next = t('canvas.camera.next', { label });
   return (
     <div className="camera-setting" role="group" aria-label={label}>
-      <button type="button" className="camera-setting-step" title={previous} aria-label={previous} onClick={() => onCycle(-1)}>
+      <button
+        type="button"
+        className="camera-setting-step"
+        title={previous}
+        aria-label={previous}
+        onClick={() => onCycle(-1)}
+      >
         <IconSymbol name="chevron-up" />
       </button>
       <Tooltip title={hint} placement="top" mouseEnterDelay={0.5}>
@@ -47,7 +59,12 @@ function CameraSetting({ label, value, hint, children, onCycle }: {
   );
 }
 
-export function CameraControlPanel({ config, enabled, onApply, onClose }: {
+export function CameraControlPanel({
+  config,
+  enabled,
+  onApply,
+  onClose,
+}: {
   config: Record<string, unknown>;
   enabled: boolean;
   onApply: (config: Record<string, string>, enabled: boolean) => void;
@@ -62,8 +79,14 @@ export function CameraControlPanel({ config, enabled, onApply, onClose }: {
   const lensName = (chinese ? lens?.zhName : lens?.name) || draft.lens;
   const focal = Number.parseFloat(draft.focalLength);
   const aperture = Number.parseFloat(draft.aperture.slice(2));
-  const focalCaption = focal < 35 ? t('canvas.camera.wide') : focal >= 85 ? t('canvas.camera.telephoto') : t('canvas.camera.normal');
-  const apertureCaption = aperture <= 2.8 ? t('canvas.camera.wideAperture') : aperture >= 8 ? t('canvas.camera.narrowAperture') : t('canvas.camera.mediumAperture');
+  const focalCaption =
+    focal < 35 ? t('canvas.camera.wide') : focal >= 85 ? t('canvas.camera.telephoto') : t('canvas.camera.normal');
+  const apertureCaption =
+    aperture <= 2.8
+      ? t('canvas.camera.wideAperture')
+      : aperture >= 8
+        ? t('canvas.camera.narrowAperture')
+        : t('canvas.camera.mediumAperture');
 
   function reset() {
     setDraft({ ...DEFAULT_CAMERA_CONFIG });
@@ -86,19 +109,21 @@ export function CameraControlPanel({ config, enabled, onApply, onClose }: {
       keyboard={false}
       width={780}
       modalRender={(content) => (
-        <div onKeyDown={(event) => {
-          // React Flow receives key events through the portal's React ancestry.
-          event.stopPropagation();
-          if (event.key === 'Escape') {
-            event.preventDefault();
-            onClose();
-          }
-        }}>
+        <div
+          onKeyDown={(event) => {
+            // React Flow receives key events through the portal's React ancestry.
+            event.stopPropagation();
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              onClose();
+            }
+          }}
+        >
           {content}
         </div>
       )}
       className="camera-control-modal"
-      classNames={{ mask: "camera-control-mask" }}
+      classNames={{ mask: 'camera-control-mask' }}
       onCancel={onClose}
       title={
         <div className="camera-control-heading">
@@ -112,7 +137,9 @@ export function CameraControlPanel({ config, enabled, onApply, onClose }: {
             {t('canvas.camera.reset')}
           </Button>
           <div className="camera-control-actions-end">
-            <Button type="text" onClick={() => void copyPrompt()}>{t('canvas.camera.copyPrompt')}</Button>
+            <Button type="text" onClick={() => void copyPrompt()}>
+              {t('canvas.camera.copyPrompt')}
+            </Button>
             <label className="camera-apply-toggle">
               <span>{applyToGeneration ? t('canvas.camera.on') : t('canvas.camera.off')}</span>
               <Switch
@@ -122,7 +149,11 @@ export function CameraControlPanel({ config, enabled, onApply, onClose }: {
                 aria-label={t('canvas.camera.enable')}
               />
             </label>
-            <Button className="camera-control-apply" icon={<IconSymbol name="camera" />} onClick={() => onApply(draft, applyToGeneration)}>
+            <Button
+              className="camera-control-apply"
+              icon={<IconSymbol name="camera" />}
+              onClick={() => onApply(draft, applyToGeneration)}
+            >
               {t('canvas.camera.apply')}
             </Button>
           </div>
@@ -134,48 +165,82 @@ export function CameraControlPanel({ config, enabled, onApply, onClose }: {
           label={t('ui.CameraControlPanel.label.0756885e')}
           value={cameraName}
           hint={camera && chinese ? camera.description : camera?.sensor}
-          onCycle={direction => setDraft(current => {
-            const profile = cycleOption(CINEMA_CAMERAS, CINEMA_CAMERAS.findIndex(item => item.id === current.cameraProfileId), direction);
-            return { ...current, camera: profile.name, cameraProfileId: profile.id };
-          })}
+          onCycle={(direction) =>
+            setDraft((current) => {
+              const profile = cycleOption(
+                CINEMA_CAMERAS,
+                CINEMA_CAMERAS.findIndex((item) => item.id === current.cameraProfileId),
+                direction,
+              );
+              return { ...current, camera: profile.name, cameraProfileId: profile.id };
+            })
+          }
         >
-          <IconSymbol className="camera-setting-equipment" name="cinema-camera" style={{ color: camera?.bodyColor, stroke: camera?.trimColor }} />
+          <IconSymbol
+            className="camera-setting-equipment"
+            name="cinema-camera"
+            style={{ color: camera?.bodyColor, stroke: camera?.trimColor }}
+          />
         </CameraSetting>
         <CameraSetting
           label={t('ui.CameraControlPanel.label.c7d1925f')}
           value={lensName}
           hint={lens && chinese ? lens.description : lens?.mount}
-          onCycle={direction => setDraft(current => {
-            const profile = cycleOption(CINEMA_LENSES, CINEMA_LENSES.findIndex(item => item.id === current.lensProfileId), direction);
-            return { ...current, lens: profile.name, lensProfileId: profile.id };
-          })}
+          onCycle={(direction) =>
+            setDraft((current) => {
+              const profile = cycleOption(
+                CINEMA_LENSES,
+                CINEMA_LENSES.findIndex((item) => item.id === current.lensProfileId),
+                direction,
+              );
+              return { ...current, lens: profile.name, lensProfileId: profile.id };
+            })
+          }
         >
-          <IconSymbol className="camera-setting-equipment" name="cinema-lens" style={{ color: lens?.bodyColor, stroke: lens?.trimColor }} />
+          <IconSymbol
+            className="camera-setting-equipment"
+            name="cinema-lens"
+            style={{ color: lens?.bodyColor, stroke: lens?.trimColor }}
+          />
         </CameraSetting>
         <CameraSetting
           label={t('ui.CameraControlPanel.label.7bf130cc')}
           value={focalCaption}
-          onCycle={direction => setDraft(current => ({
-            ...current,
-            focalLength: cycleOption(FOCAL_LENGTH_OPTIONS, FOCAL_LENGTH_OPTIONS.indexOf(current.focalLength), direction),
-          }))}
+          onCycle={(direction) =>
+            setDraft((current) => ({
+              ...current,
+              focalLength: cycleOption(
+                FOCAL_LENGTH_OPTIONS,
+                FOCAL_LENGTH_OPTIONS.indexOf(current.focalLength),
+                direction,
+              ),
+            }))
+          }
         >
-          <strong>{focal}</strong><small>mm</small>
+          <strong>{focal}</strong>
+          <small>mm</small>
         </CameraSetting>
         <CameraSetting
           label={t('ui.CameraControlPanel.label.dbce052d')}
           value={apertureCaption}
-          onCycle={direction => setDraft(current => ({
-            ...current,
-            aperture: cycleOption(APERTURE_OPTIONS, APERTURE_OPTIONS.indexOf(current.aperture), direction),
-          }))}
+          onCycle={(direction) =>
+            setDraft((current) => ({
+              ...current,
+              aperture: cycleOption(APERTURE_OPTIONS, APERTURE_OPTIONS.indexOf(current.aperture), direction),
+            }))
+          }
         >
-          <strong><span>f/</span>{draft.aperture.slice(2)}</strong>
+          <strong>
+            <span>f/</span>
+            {draft.aperture.slice(2)}
+          </strong>
         </CameraSetting>
       </div>
       <div className="camera-control-summary">
         <span>{t('canvas.camera.summary')}</span>
-        <div aria-live="polite">{cameraName} · {lensName} · {draft.focalLength} · {draft.aperture}</div>
+        <div aria-live="polite">
+          {cameraName} · {lensName} · {draft.focalLength} · {draft.aperture}
+        </div>
       </div>
     </Modal>
   );

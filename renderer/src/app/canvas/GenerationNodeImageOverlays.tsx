@@ -1,17 +1,21 @@
 import { t } from '@/i18n';
-import { useContext, type RefObject } from "react";
-import { desktopApi } from "../../services/desktopApi.ts";
-import { ImageCropEditor } from "../components/ImageCropEditor";
-import { ImageAnnotationEditor, ImageAnnotationOverlay, type ImageAnnotation } from "../components/ImageAnnotationEditor";
-import { ImageWatermarkEditor } from "../components/ImageWatermarkEditor";
+import { useContext, type RefObject } from 'react';
+import { desktopApi } from '../../services/desktopApi.ts';
+import { ImageCropEditor } from '../components/ImageCropEditor';
+import {
+  ImageAnnotationEditor,
+  ImageAnnotationOverlay,
+  type ImageAnnotation,
+} from '../components/ImageAnnotationEditor';
+import { ImageWatermarkEditor } from '../components/ImageWatermarkEditor';
 import { readImageRecipe } from '@/domain/graph/imageRecipe';
 import { listMaskEditModels } from '@/domain/graph/imageMask';
 import { showToast } from '@/store/notificationStore';
-import { ImageAnglePanel } from "./ImageAnglePanel";
-import { ImageLightingPanel } from "./ImageLightingPanel";
-import { ImageMaskEditor } from "./ImageMaskEditor";
-import { ImageEmotionEditor } from "./ImageEmotionEditor";
-import { CanvasOverlayRootContext, type WorkflowNodeActions, type WorkflowNodeData } from "./WorkflowCanvas";
+import { ImageAnglePanel } from './ImageAnglePanel';
+import { ImageLightingPanel } from './ImageLightingPanel';
+import { ImageMaskEditor } from './ImageMaskEditor';
+import { ImageEmotionEditor } from './ImageEmotionEditor';
+import { CanvasOverlayRootContext, type WorkflowNodeActions, type WorkflowNodeData } from './WorkflowCanvas';
 
 /**
  * 本地图片的编辑覆盖层：裁剪保留来源连线由 action 负责，
@@ -52,7 +56,7 @@ export function GenerationNodeImageOverlays({
   imageHeight: number;
   semanticZoom: number;
   anchorRef: RefObject<HTMLDivElement | null>;
-  imageCropMode: "crop" | "grid" | null;
+  imageCropMode: 'crop' | 'grid' | null;
   onImageCropClose: (() => void) | undefined;
   imageAnnotationOpen: boolean;
   onImageAnnotationClose: (() => void) | undefined;
@@ -68,7 +72,7 @@ export function GenerationNodeImageOverlays({
   onImageEmotionClose: (() => void) | undefined;
 }) {
   const root = useContext(CanvasOverlayRootContext);
-  const isImagePreview = activeKind === "image" && Boolean(previewUrl);
+  const isImagePreview = activeKind === 'image' && Boolean(previewUrl);
   const recipe = readImageRecipe(node.imageRecipe);
   const maskModels = listMaskEditModels();
   return (
@@ -108,10 +112,10 @@ export function GenerationNodeImageOverlays({
           root={root}
           anchorRef={anchorRef}
           imageUrl={previewUrl}
-          {...(recipe?.kind === "angle" ? { initialParams: recipe.params } : {})}
+          {...(recipe?.kind === 'angle' ? { initialParams: recipe.params } : {})}
           onClose={() => onImageAngleClose?.()}
           onConfirm={(params) => {
-            if (actions.applyImageRecipe(node.id, "angle", params)) onImageAngleClose?.();
+            if (actions.applyImageRecipe(node.id, 'angle', params)) onImageAngleClose?.();
           }}
         />
       )}
@@ -121,10 +125,10 @@ export function GenerationNodeImageOverlays({
           root={root}
           anchorRef={anchorRef}
           imageUrl={previewUrl}
-          {...(recipe?.kind === "lighting" ? { initialOptions: recipe.params } : {})}
+          {...(recipe?.kind === 'lighting' ? { initialOptions: recipe.params } : {})}
           onClose={() => onImageLightingClose?.()}
           onConfirm={(options) => {
-            if (actions.applyImageRecipe(node.id, "lighting", options)) onImageLightingClose?.();
+            if (actions.applyImageRecipe(node.id, 'lighting', options)) onImageLightingClose?.();
           }}
         />
       )}
@@ -142,11 +146,11 @@ export function GenerationNodeImageOverlays({
           actions={actions}
           onCancel={() => onImageMaskClose?.()}
           onApply={async ({ prompt, maskDataUrl, model, config }) => {
-            const preferredName = `${String(node.title || "image").replace(/[\\/:*?"<>|]/g, "_")}-mask.png`;
+            const preferredName = `${String(node.title || 'image').replace(/[\\/:*?"<>|]/g, '_')}-mask.png`;
             const saved = await desktopApi.file.saveDataUrlToProject(maskDataUrl, preferredName);
-            const maskFilePath = String(saved?.filePath || saved?.path || "");
+            const maskFilePath = String(saved?.filePath || saved?.path || '');
             if (!maskFilePath) {
-              showToast(t("imageMask.error.saveMask"), "error");
+              showToast(t('imageMask.error.saveMask'), 'error');
               return false;
             }
             if (!actions.applyMaskEdit(node.id, { prompt, maskFilePath, model, config })) return false;
@@ -162,15 +166,15 @@ export function GenerationNodeImageOverlays({
           imageHeight={imageHeight}
           root={root}
           anchorRef={anchorRef}
-          model={String(node.model || "")}
-          modelSupported={maskModels.includes(String(node.model || ""))}
+          model={String(node.model || '')}
+          modelSupported={maskModels.includes(String(node.model || ''))}
           onCancel={() => onImageEmotionClose?.()}
           onApply={async ({ maskDataUrl, presetId, extraPrompt, faceRect }) => {
-            const preferredName = `${String(node.title || "image").replace(/[\\/:*?"<>|]/g, "_")}-emotion-mask.png`;
+            const preferredName = `${String(node.title || 'image').replace(/[\\/:*?"<>|]/g, '_')}-emotion-mask.png`;
             const saved = await desktopApi.file.saveDataUrlToProject(maskDataUrl, preferredName);
-            const maskFilePath = String(saved?.filePath || saved?.path || "");
+            const maskFilePath = String(saved?.filePath || saved?.path || '');
             if (!maskFilePath) {
-              showToast(t("imageEmotion.error.saveMask"), "error");
+              showToast(t('imageEmotion.error.saveMask'), 'error');
               return false;
             }
             if (!actions.applyEmotionEdit(node.id, { maskFilePath, presetId, extraPrompt, faceRect })) return false;
@@ -194,15 +198,16 @@ export function GenerationNodeImageOverlays({
           onSave={async ({ blob }) => {
             const dataUrl = await new Promise<string>((resolve, reject) => {
               const reader = new FileReader();
-              reader.onload = () => resolve(String(reader.result || ""));
-              reader.onerror = () => reject(reader.error || new Error(t("ui.GenerationNodeImageOverlays.text.8173b72b")));
+              reader.onload = () => resolve(String(reader.result || ''));
+              reader.onerror = () =>
+                reject(reader.error || new Error(t('ui.GenerationNodeImageOverlays.text.8173b72b')));
               reader.readAsDataURL(blob);
             });
-            const preferredName = `${String(node.title || "image").replace(/[\\/:*?"<>|]/g, "_")}-annotated.png`;
+            const preferredName = `${String(node.title || 'image').replace(/[\\/:*?"<>|]/g, '_')}-annotated.png`;
             const saved = await desktopApi.file.saveDataUrlToProject(dataUrl, preferredName);
             actions.update(node.id, {
               annotationData: [],
-              annotationImagePath: String(saved?.filePath || saved?.path || ""),
+              annotationImagePath: String(saved?.filePath || saved?.path || ''),
               annotationImageUrl: dataUrl,
               updatedAt: new Date().toISOString(),
             });

@@ -15,7 +15,13 @@ function readMention(text: string, start: number, end: number): Mention | null {
   return { start: at, end, query };
 }
 
-export function StoryboardPromptInput({ nodeId, value, disabled, onChange, onSubmit }: {
+export function StoryboardPromptInput({
+  nodeId,
+  value,
+  disabled,
+  onChange,
+  onSubmit,
+}: {
   nodeId: string;
   value: string;
   disabled: boolean;
@@ -28,8 +34,12 @@ export function StoryboardPromptInput({ nodeId, value, disabled, onChange, onSub
   const [selection, setSelection] = useState(0);
   const listId = useId();
   const query = mention?.query.toLocaleLowerCase() || '';
-  const choices = mention && !disabled ? storyboardContextReferences(nodeId).filter((item) =>
-    [item.name, item.alias].some((text) => text?.toLocaleLowerCase().includes(query))) : [];
+  const choices =
+    mention && !disabled
+      ? storyboardContextReferences(nodeId).filter((item) =>
+          [item.name, item.alias].some((text) => text?.toLocaleLowerCase().includes(query)),
+        )
+      : [];
   const selected = Math.min(selection, Math.max(0, choices.length - 1));
 
   function syncMention(element: HTMLTextAreaElement) {
@@ -61,9 +71,18 @@ export function StoryboardPromptInput({ nodeId, value, disabled, onChange, onSub
         aria-label={t('canvas.storyboard.sourceLabel')}
         aria-controls={mention ? listId : undefined}
         aria-activedescendant={mention && choices.length ? `${listId}-${selected}` : undefined}
-        onCompositionStart={() => { composing.current = true; setMention(null); }}
-        onCompositionEnd={(event) => { composing.current = false; syncMention(event.currentTarget); }}
-        onChange={(event) => { onChange(event.target.value); syncMention(event.currentTarget); }}
+        onCompositionStart={() => {
+          composing.current = true;
+          setMention(null);
+        }}
+        onCompositionEnd={(event) => {
+          composing.current = false;
+          syncMention(event.currentTarget);
+        }}
+        onChange={(event) => {
+          onChange(event.target.value);
+          syncMention(event.currentTarget);
+        }}
         onSelect={(event) => syncMention(event.currentTarget)}
         onBlur={() => setMention(null)}
         onKeyDown={(event) => {
@@ -89,16 +108,35 @@ export function StoryboardPromptInput({ nodeId, value, disabled, onChange, onSub
         }}
       />
       {mention && !disabled ? (
-        <div className="storyboard-mention-menu" id={listId} role="listbox" aria-label={t('canvas.storyboard.contextReferences')}>
-          {choices.length ? choices.map((reference, index) => (
-            <button key={reference.id} id={`${listId}-${index}`} type="button" role="option" tabIndex={-1}
-              aria-selected={selected === index} onMouseDown={(event) => event.preventDefault()}
-              onClick={(event) => { event.stopPropagation(); choose(reference.id); }}>
-              <IconSymbol name={reference.kind === 'text' ? 'text' : 'image'} />
-              <span>{reference.name}</span>
-              {reference.alias ? <small>@{reference.alias}</small> : null}
-            </button>
-          )) : <p>{t('canvas.storyboard.noContextReferences')}</p>}
+        <div
+          className="storyboard-mention-menu"
+          id={listId}
+          role="listbox"
+          aria-label={t('canvas.storyboard.contextReferences')}
+        >
+          {choices.length ? (
+            choices.map((reference, index) => (
+              <button
+                key={reference.id}
+                id={`${listId}-${index}`}
+                type="button"
+                role="option"
+                tabIndex={-1}
+                aria-selected={selected === index}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  choose(reference.id);
+                }}
+              >
+                <IconSymbol name={reference.kind === 'text' ? 'text' : 'image'} />
+                <span>{reference.name}</span>
+                {reference.alias ? <small>@{reference.alias}</small> : null}
+              </button>
+            ))
+          ) : (
+            <p>{t('canvas.storyboard.noContextReferences')}</p>
+          )}
         </div>
       ) : null}
     </div>

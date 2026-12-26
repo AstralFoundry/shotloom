@@ -55,7 +55,11 @@ export function ensureBatchTableData(node: AnyRecord): BatchTableData {
   return node.batchTable as BatchTableData;
 }
 
-export function updateBatchTable(nodeId: string, update: (table: BatchTableData) => BatchTableData, options: { history?: boolean } = {}): void {
+export function updateBatchTable(
+  nodeId: string,
+  update: (table: BatchTableData) => BatchTableData,
+  options: { history?: boolean } = {},
+): void {
   const node = projectNode(nodeId);
   if (!node) return;
   if (options.history) recordCanvasHistory(t('canvas.batch.edit'));
@@ -107,11 +111,13 @@ export function setBatchCellReference(nodeId: string, rowId: string, columnId: s
   const node = projectNode(nodeId);
   if (!node || node.archived || node.type !== 'batchTable') return false;
   const table = batchTableData(node);
-  const row = table.rows.find(item => item.id === rowId);
-  const columnIndex = table.columns.findIndex(column => column.id === columnId);
+  const row = table.rows.find((item) => item.id === rowId);
+  const columnIndex = table.columns.findIndex((column) => column.id === columnId);
   if (!row || columnIndex < 0 || (sourceId && !isCanvasImageNode(sourceId))) return false;
   if ((row.referenceNodeIds[columnIndex] || '') === sourceId) return true;
-  const references = table.columns.map((_, index) => index === columnIndex ? sourceId : row.referenceNodeIds[index] || '');
+  const references = table.columns.map((_, index) =>
+    index === columnIndex ? sourceId : row.referenceNodeIds[index] || '',
+  );
   recordCanvasHistory(t('canvas.batch.edit'));
   patchBatchRow(nodeId, rowId, { referenceNodeIds: references });
   return true;
@@ -121,14 +127,33 @@ export function moveBatchColumn(nodeId: string, fromColumnId: string, toColumnId
   updateBatchTable(nodeId, (table) => reorderBatchColumns(table, fromColumnId, toColumnId), { history: true });
 }
 
-export function moveBatchCell(nodeId: string, sourceRowId: string, sourceColumn: number, targetRowId: string, targetColumn: number): void {
+export function moveBatchCell(
+  nodeId: string,
+  sourceRowId: string,
+  sourceColumn: number,
+  targetRowId: string,
+  targetColumn: number,
+): void {
   const columns = batchReferenceInputs(nodeId);
-  updateBatchTable(nodeId, (table) => moveBatchReferenceCell({
-    ...table,
-    rows: table.rows.map((row, index) => row.id === sourceRowId || row.id === targetRowId
-      ? { ...row, referenceNodeIds: batchRowReferences(row, batchRowColumnReferences(columns, index)) }
-      : row),
-  }, sourceRowId, sourceColumn, targetRowId, targetColumn), { history: true });
+  updateBatchTable(
+    nodeId,
+    (table) =>
+      moveBatchReferenceCell(
+        {
+          ...table,
+          rows: table.rows.map((row, index) =>
+            row.id === sourceRowId || row.id === targetRowId
+              ? { ...row, referenceNodeIds: batchRowReferences(row, batchRowColumnReferences(columns, index)) }
+              : row,
+          ),
+        },
+        sourceRowId,
+        sourceColumn,
+        targetRowId,
+        targetColumn,
+      ),
+    { history: true },
+  );
 }
 
 export function reorderBatchRow(nodeId: string, rowId: string, direction: -1 | 1): void {
@@ -157,7 +182,10 @@ export function deleteBatchColumn(nodeId: string): void {
   updateBatchTable(nodeId, removeBatchColumn);
 }
 
-export function setBatchTableSettings(nodeId: string, settings: Partial<Pick<BatchTableData, 'operation' | 'concurrency' | 'globalPrompt'>>): void {
+export function setBatchTableSettings(
+  nodeId: string,
+  settings: Partial<Pick<BatchTableData, 'operation' | 'concurrency' | 'globalPrompt'>>,
+): void {
   updateBatchTable(nodeId, (table) => ({ ...table, ...settings }));
 }
 
@@ -180,7 +208,9 @@ export function batchRowCanRun(table: BatchTableData, row: BatchRow, defaults: s
 export function batchTableSummaryFor(nodeId: string) {
   const table = batchTableData(projectNode(nodeId));
   const columns = batchReferenceInputs(nodeId);
-  const enabled = table.rows.filter((row, index) => batchRowCanRun(table, row, batchRowColumnReferences(columns, index))).length;
+  const enabled = table.rows.filter((row, index) =>
+    batchRowCanRun(table, row, batchRowColumnReferences(columns, index)),
+  ).length;
   return { total: table.rows.length, enabled };
 }
 
@@ -188,12 +218,7 @@ export function batchTableSummaryFor(nodeId: string) {
 export function batchReferenceInputs(nodeId: string): string[][] {
   const node = projectNode(nodeId);
   if (!node) return [];
-  return batchColumnInputs(
-    batchTableData(node),
-    store.project.edges as AnyRecord[],
-    nodeId,
-    isCanvasImageNode,
-  );
+  return batchColumnInputs(batchTableData(node), store.project.edges as AnyRecord[], nodeId, isCanvasImageNode);
 }
 
 function connectRowReferences(output: AnyRecord, references: string[]): void {
@@ -207,7 +232,9 @@ function connectRowReferences(output: AnyRecord, references: string[]): void {
   }
   if (!references.length) return;
   const modes = getGenerationInputModes(String(output.model || ''));
-  const mode = modes.find((item) => item.value === output.inputMode && item.maxImages > 0) || modes.find((item) => item.maxImages > 0);
+  const mode =
+    modes.find((item) => item.value === output.inputMode && item.maxImages > 0) ||
+    modes.find((item) => item.maxImages > 0);
   if (!mode) return;
   output.inputMode = mode.value;
   const occupied = (store.project.edges as AnyRecord[])
@@ -222,7 +249,12 @@ function connectRowReferences(output: AnyRecord, references: string[]): void {
     addCanvasEdge(store.project, sourceId, output.id, {
       edge: {
         kind: 'typed-input',
-        data: { inputRole: 'referenceImage', ...(slot ? { inputSlot: slot } : {}), required: true, creationSource: 'batch-table' },
+        data: {
+          inputRole: 'referenceImage',
+          ...(slot ? { inputSlot: slot } : {}),
+          required: true,
+          creationSource: 'batch-table',
+        },
       },
     });
   }
@@ -230,8 +262,13 @@ function connectRowReferences(output: AnyRecord, references: string[]): void {
 
 function ensureRowOutput(tableNode: AnyRecord, table: BatchTableData, row: BatchRow, index: number): AnyRecord | null {
   const existing = projectNode(row.outputNodeId);
-  const output = existing && !existing.archived && existing.type === 'imageGeneration' ? existing : addNode('imageGeneration', { select: false });
-  output.title = t(table.operation === 'creative' ? 'canvas.batch.creativeRowTitle' : 'canvas.batch.tryOnRowTitle', { index: index + 1 });
+  const output =
+    existing && !existing.archived && existing.type === 'imageGeneration'
+      ? existing
+      : addNode('imageGeneration', { select: false });
+  output.title = t(table.operation === 'creative' ? 'canvas.batch.creativeRowTitle' : 'canvas.batch.tryOnRowTitle', {
+    index: index + 1,
+  });
   output.prompt = batchRowPrompt(table, row);
   if (tableNode.batchGenerationSettings?.model) {
     output.model = tableNode.batchGenerationSettings.model;
@@ -244,7 +281,9 @@ function ensureRowOutput(tableNode: AnyRecord, table: BatchTableData, row: Batch
   output.canvasSectionId = tableNode.canvasSectionId ?? null;
   if (!existing || existing.archived || existing.type !== 'imageGeneration') {
     const { width, height } = canvasNodeDimensions({ ...output, type: 'imageGeneration' });
-    output.x = Math.round(Number(tableNode.x || 0) + Number(tableNode.canvasWidth || 1000) + 90 + (index % 3) * (width + 48));
+    output.x = Math.round(
+      Number(tableNode.x || 0) + Number(tableNode.canvasWidth || 1000) + 90 + (index % 3) * (width + 48),
+    );
     output.y = Math.round(Number(tableNode.y || 0) + Math.floor(index / 3) * (height + 48));
     row.outputNodeId = output.id;
   }
@@ -269,11 +308,21 @@ export function cancelBatchTableRun(nodeId: string): void {
   const node = projectNode(nodeId);
   if (!node) return;
   const table = batchTableData(node);
-  node.batchTable = { ...table, runState: { ...(table.runState || { running: true, startedAt: '', total: table.rows.length, done: 0, failed: 0 }), running: false, cancelled: true } };
+  node.batchTable = {
+    ...table,
+    runState: {
+      ...(table.runState || { running: true, startedAt: '', total: table.rows.length, done: 0, failed: 0 }),
+      running: false,
+      cancelled: true,
+    },
+  };
   touchProject();
 }
 
-export async function runBatchTable(nodeId: string, options: { rowIds?: string[]; force?: boolean } = {}): Promise<void> {
+export async function runBatchTable(
+  nodeId: string,
+  options: { rowIds?: string[]; force?: boolean } = {},
+): Promise<void> {
   const tableNode = projectNode(nodeId);
   if (!tableNode) return;
   if (runningTables.has(nodeId)) {
@@ -298,7 +347,14 @@ export async function runBatchTable(nodeId: string, options: { rowIds?: string[]
   }
   cancelledTables.delete(nodeId);
   runningTables.add(nodeId);
-  const runState = { running: true, startedAt: new Date().toISOString(), total: targets.length, done: 0, failed: 0, cancelled: false };
+  const runState = {
+    running: true,
+    startedAt: new Date().toISOString(),
+    total: targets.length,
+    done: 0,
+    failed: 0,
+    cancelled: false,
+  };
   tableNode.batchTable = { ...table, runState };
   touchProject();
 
@@ -312,7 +368,7 @@ export async function runBatchTable(nodeId: string, options: { rowIds?: string[]
       if (!target) continue;
       const { row, index } = target;
       const current = batchTableData(tableNode);
-      const currentIndex = current.rows.findIndex(item => item.id === row.id);
+      const currentIndex = current.rows.findIndex((item) => item.id === row.id);
       const currentRow = current.rows[currentIndex];
       const defaultsNow = batchRowColumnReferences(batchReferenceInputs(nodeId), currentIndex);
       if (!currentRow || !batchRowCanRun(current, currentRow, defaultsNow)) continue;

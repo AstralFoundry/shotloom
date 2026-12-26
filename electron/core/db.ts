@@ -51,27 +51,91 @@ export function metadataValue(db: DatabaseSync, scope: string): unknown {
 }
 export function setMetadataValue(db: DatabaseSync, scope: string, payload: unknown): void {
   const value = JSON.stringify(payload);
-  orm(db).insert(catalog_metadata).values({ scope, payload: value })
-    .onConflictDoUpdate({ target: catalog_metadata.scope, set: { payload: value } }).run();
+  orm(db)
+    .insert(catalog_metadata)
+    .values({ scope, payload: value })
+    .onConflictDoUpdate({ target: catalog_metadata.scope, set: { payload: value } })
+    .run();
 }
 
-export function insertCollectionRecord(db: DatabaseSync, table: CollectionName, id: string, position: number, payload: Record<string, unknown>): void {
+export function insertCollectionRecord(
+  db: DatabaseSync,
+  table: CollectionName,
+  id: string,
+  position: number,
+  payload: Record<string, unknown>,
+): void {
   const base = { id, position, payload: JSON.stringify(payload) };
-  const text = (value: unknown) => typeof value === 'string' ? value : '';
-  const nullable = (value: unknown) => typeof value === 'string' ? value : null;
+  const text = (value: unknown) => (typeof value === 'string' ? value : '');
+  const nullable = (value: unknown) => (typeof value === 'string' ? value : null);
   const database = orm(db);
   switch (table) {
-    case 'nodes': database.insert(collectionTables.nodes).values({ ...base, kind: text(payload.type), title: text(payload.title) }).run(); break;
-    case 'edges': database.insert(collectionTables.edges).values({ ...base, source: text(payload.source), target: text(payload.target) }).run(); break;
-    case 'tasks': database.insert(collectionTables.tasks).values({ ...base, node_id: nullable(payload.nodeId), status: text(payload.status) }).run(); break;
-    case 'assets': database.insert(collectionTables.assets).values({ ...base, material_id: nullable(payload.materialId) }).run(); break;
-    case 'materials': database.insert(collectionTables.materials).values({ ...base, file_path: nullable(payload.filePath) ?? nullable(payload.path) }).run(); break;
-    case 'conversations': database.insert(collectionTables.conversations).values({ ...base, agent_id: text(payload.agentId) }).run(); break;
-    case 'skills': database.insert(collectionTables.skills).values({ ...base, name: text(payload.name), enabled: payload.enabled === false ? 0 : 1 }).run(); break;
-    case 'recipes': database.insert(collectionTables.recipes).values({ ...base, name: text(payload.name) }).run(); break;
-    case 'production_plans': database.insert(collectionTables.production_plans).values({ ...base, name: text(payload.name) }).run(); break;
-    case 'agent_batches': database.insert(collectionTables.agent_batches).values({ ...base, name: text(payload.name) }).run(); break;
-    case 'agent_evaluations': database.insert(collectionTables.agent_evaluations).values({ ...base, name: text(payload.name) }).run(); break;
+    case 'nodes':
+      database
+        .insert(collectionTables.nodes)
+        .values({ ...base, kind: text(payload.type), title: text(payload.title) })
+        .run();
+      break;
+    case 'edges':
+      database
+        .insert(collectionTables.edges)
+        .values({ ...base, source: text(payload.source), target: text(payload.target) })
+        .run();
+      break;
+    case 'tasks':
+      database
+        .insert(collectionTables.tasks)
+        .values({ ...base, node_id: nullable(payload.nodeId), status: text(payload.status) })
+        .run();
+      break;
+    case 'assets':
+      database
+        .insert(collectionTables.assets)
+        .values({ ...base, material_id: nullable(payload.materialId) })
+        .run();
+      break;
+    case 'materials':
+      database
+        .insert(collectionTables.materials)
+        .values({ ...base, file_path: nullable(payload.filePath) ?? nullable(payload.path) })
+        .run();
+      break;
+    case 'conversations':
+      database
+        .insert(collectionTables.conversations)
+        .values({ ...base, agent_id: text(payload.agentId) })
+        .run();
+      break;
+    case 'skills':
+      database
+        .insert(collectionTables.skills)
+        .values({ ...base, name: text(payload.name), enabled: payload.enabled === false ? 0 : 1 })
+        .run();
+      break;
+    case 'recipes':
+      database
+        .insert(collectionTables.recipes)
+        .values({ ...base, name: text(payload.name) })
+        .run();
+      break;
+    case 'production_plans':
+      database
+        .insert(collectionTables.production_plans)
+        .values({ ...base, name: text(payload.name) })
+        .run();
+      break;
+    case 'agent_batches':
+      database
+        .insert(collectionTables.agent_batches)
+        .values({ ...base, name: text(payload.name) })
+        .run();
+      break;
+    case 'agent_evaluations':
+      database
+        .insert(collectionTables.agent_evaluations)
+        .values({ ...base, name: text(payload.name) })
+        .run();
+      break;
   }
 }
 

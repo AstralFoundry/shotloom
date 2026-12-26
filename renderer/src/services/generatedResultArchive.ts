@@ -9,14 +9,21 @@ import {
   parseSemanticSplitResult,
   parseStoryboardResult,
 } from '@/utils/textGenerationModes';
-import { isStoryboardScriptNode, parseStoryboardScriptResult, normalizeStoryboardShots, pruneStoryboardRowEdges, STORYBOARD_SCRIPT_SUBTASK } from '@/domain/graph/StoryboardScript';
-import { canvasNodeDimensions, defaultCanvasNodeDimensions, MEDIA_NODE_MAX_HEIGHT } from '@/domain/graph/CanvasNodeDimensions';
+import {
+  isStoryboardScriptNode,
+  parseStoryboardScriptResult,
+  normalizeStoryboardShots,
+  pruneStoryboardRowEdges,
+  STORYBOARD_SCRIPT_SUBTASK,
+} from '@/domain/graph/StoryboardScript';
+import {
+  canvasNodeDimensions,
+  defaultCanvasNodeDimensions,
+  MEDIA_NODE_MAX_HEIGHT,
+} from '@/domain/graph/CanvasNodeDimensions';
 import { arrangeCanvasSection } from '@/domain/graph/CanvasSections';
 import { extractGeneratedFiles, extractGeneratedText } from '@/utils/generatedOutputParsing.ts';
-import {
-  extensionForGeneratedFile,
-  semanticOutputFileName,
-} from '@/utils/generatedOutputNaming.ts';
+import { extensionForGeneratedFile, semanticOutputFileName } from '@/utils/generatedOutputNaming.ts';
 import { restoreMissingGeneratedFiles as restoreMissingFiles } from '@/services/generatedFileRestoration.ts';
 
 export { extractGeneratedFiles, extractGeneratedText } from '@/utils/generatedOutputParsing.ts';
@@ -37,12 +44,12 @@ function extensionForNode(nodeType: string) {
 
 function titleForNode(nodeType: string) {
   const titles: Record<string, string> = {
-    imageGeneration: t("generation.result.image"),
-    videoGeneration: t("generation.result.video"),
-    audioGeneration: t("generation.result.audio"),
-    textGeneration: t("generation.result.text"),
+    imageGeneration: t('generation.result.image'),
+    videoGeneration: t('generation.result.video'),
+    audioGeneration: t('generation.result.audio'),
+    textGeneration: t('generation.result.text'),
   };
-  return titles[nodeType] || t("ui.ResourcePreview.text.99045f8e");
+  return titles[nodeType] || t('ui.ResourcePreview.text.99045f8e');
 }
 
 function resourceTypeForNode(nodeType: string) {
@@ -69,7 +76,12 @@ async function urlForArchivedFile(file: AnyRecord) {
   return file.previewUrl || '';
 }
 
-export async function archiveGeneratedOutput({ project, node, task, output }: {
+export async function archiveGeneratedOutput({
+  project,
+  node,
+  task,
+  output,
+}: {
   project: AnyRecord;
   node: AnyRecord;
   task: AnyRecord;
@@ -81,7 +93,12 @@ export async function archiveGeneratedOutput({ project, node, task, output }: {
   };
   checkOwner();
   const previous = processing ? project.materials.filter((m: AnyRecord) => m.taskId === task.id) : [];
-  if (processing && previous.length) return { archivedFiles: previous, resultNodes: project.nodes.filter((n: AnyRecord) => n.generatedFrom?.taskId === task.id), text: '' };
+  if (processing && previous.length)
+    return {
+      archivedFiles: previous,
+      resultNodes: project.nodes.filter((n: AnyRecord) => n.generatedFrom?.taskId === task.id),
+      text: '',
+    };
   const remoteFiles = extractGeneratedFiles(output);
   const archivedFiles: AnyRecord[] = [];
   const resultNodes: AnyRecord[] = [];
@@ -161,14 +178,26 @@ export async function archiveGeneratedOutput({ project, node, task, output }: {
     if (processing && (!material || !material.path)) throw new Error('Processing output could not be saved');
   }
   checkOwner();
-  const sourceNodeIds: string[] = processing ? [...new Set<string>(Object.values(processing.inputs as Record<string, Array<{ nodeId: string }>>).flat().map(input => input.nodeId))].filter(id => project.nodes.some((n: AnyRecord) => n.id === id)) : [];
+  const sourceNodeIds: string[] = processing
+    ? [
+        ...new Set<string>(
+          Object.values(processing.inputs as Record<string, Array<{ nodeId: string }>>)
+            .flat()
+            .map((input) => input.nodeId),
+        ),
+      ].filter((id) => project.nodes.some((n: AnyRecord) => n.id === id))
+    : [];
   const sourceNode = processing ? project.nodes.find((n: AnyRecord) => n.id === sourceNodeIds[0]) : undefined;
   const attachResults = processing && sourceNodeIds.length > 0;
   const view = processing?.capability?.view;
   const splitLayers = view ? view.result === 'grid' : processing?.capability?.capability === 'image.layerDecomposition';
   const stems = view ? view.result === 'tracks' : processing?.capability?.capability === 'audio.stemSeparation';
-  const section = (splitLayers || stems) && task.layerSectionId && project.nodes.find((item: AnyRecord) =>
-    item.type === 'canvasSection' && item.id === task.layerSectionId && !item.archived);
+  const section =
+    (splitLayers || stems) &&
+    task.layerSectionId &&
+    project.nodes.find(
+      (item: AnyRecord) => item.type === 'canvasSection' && item.id === task.layerSectionId && !item.archived,
+    );
   if (attachResults) recordCanvasHistory(node.title);
 
   // 下载全部完成后再提交项目状态，避免多文件任务中途失败留下半套节点，
@@ -185,36 +214,70 @@ export async function archiveGeneratedOutput({ project, node, task, output }: {
       const layer = splitLayers ? material.metadata?.layer : undefined;
       const layerName = typeof layer?.name === 'string' ? layer.name.trim() : '';
       const stem = material.metadata?.stem;
-      const stemName = view?.labels && Object.hasOwn(view.labels, stem?.type) ? view.labels[stem.type]
-        : stem?.name || stem?.type || t('stems.track');
-      const result = { id: `plugin-result:${task.id}:${index}`, type,
-        title: material.name, x: Number(sourceNode?.x || node.x || 0) + 410, y: Number(sourceNode?.y || node.y || 0) + index * 300,
+      const stemName =
+        view?.labels && Object.hasOwn(view.labels, stem?.type)
+          ? view.labels[stem.type]
+          : stem?.name || stem?.type || t('stems.track');
+      const result = {
+        id: `plugin-result:${task.id}:${index}`,
+        type,
+        title: material.name,
+        x: Number(sourceNode?.x || node.x || 0) + 410,
+        y: Number(sourceNode?.y || node.y || 0) + index * 300,
         ...(stems && {
           canvasSectionId: section?.id ?? null,
-          title: `${index + 1} · ${stemName}`, titleOverride: `${index + 1} · ${stemName}`,
+          title: `${index + 1} · ${stemName}`,
+          titleOverride: `${index + 1} · ${stemName}`,
           audioStem: { ...stem, group: task.id, index, modelId: processing.capability.modelId },
         }),
         ...(splitLayers && {
           canvasSectionId: section?.id ?? null,
           title: layerName || `${view?.title ?? t('layers.ai')} ${index + 1}`,
-          x: Number(sourceNode.x ?? 0) + canvasNodeDimensions({ ...sourceNode, type: sourceNode.type }).width + 96 + (index % 2) * (dimensions.width + 72),
+          x:
+            Number(sourceNode.x ?? 0) +
+            canvasNodeDimensions({ ...sourceNode, type: sourceNode.type }).width +
+            96 +
+            (index % 2) * (dimensions.width + 72),
           y: Number(sourceNode.y ?? 0) + Math.floor(index / 2) * (MEDIA_NODE_MAX_HEIGHT + 96),
           imageLayer: { ...layer, group: task.id, index, modelId: processing.capability.modelId },
         }),
-        canvasWidth: dimensions.width, canvasHeight: dimensions.height, status: 'completed', progress: 100,
+        canvasWidth: dimensions.width,
+        canvasHeight: dimensions.height,
+        status: 'completed',
+        progress: 100,
         uploadedFile: { ...material, filePath: material.path, url: material.remoteUrl },
-        generatedFrom: { nodeId: sourceNodeIds[0], sourceNodeIds, taskId: task.id, plugin: processing.reference, capabilityId: processing.capability.id },
-        createdAt: new Date().toISOString() };
+        generatedFrom: {
+          nodeId: sourceNodeIds[0],
+          sourceNodeIds,
+          taskId: task.id,
+          plugin: processing.reference,
+          capabilityId: processing.capability.id,
+        },
+        createdAt: new Date().toISOString(),
+      };
       project.nodes.push(result);
-      for (const sourceId of sourceNodeIds) project.edges.push({ id: `plugin-output:${task.id}:${index}:${sourceId}`, source: sourceId, target: result.id, kind: 'reference',
-        ...((splitLayers || stems) && { kind: 'derived-output', data: { skipTaskInput: true, derivation: stems ? 'audio-stem' : 'image-layer' } }) });
+      for (const sourceId of sourceNodeIds)
+        project.edges.push({
+          id: `plugin-output:${task.id}:${index}:${sourceId}`,
+          source: sourceId,
+          target: result.id,
+          kind: 'reference',
+          ...((splitLayers || stems) && {
+            kind: 'derived-output',
+            data: { skipTaskInput: true, derivation: stems ? 'audio-stem' : 'image-layer' },
+          }),
+        });
       resultNodes.push(result);
     }
     node.selectedOutputNodeId = `material:${material.id}`;
     node.selectedOutputTaskId = task.id;
   }
 
-  if (section && resultNodes.length) arrangeCanvasSection(section, project.nodes.filter((item: AnyRecord) => item.canvasSectionId === section.id));
+  if (section && resultNodes.length)
+    arrangeCanvasSection(
+      section,
+      project.nodes.filter((item: AnyRecord) => item.canvasSectionId === section.id),
+    );
   const text = extractGeneratedText(output);
   if (node.type === 'textGeneration' && text) {
     const subtask = normalizeTextSubtask(task.requestPayload?.textSubtask || node.config?.textSubtask);
@@ -226,16 +289,17 @@ export async function archiveGeneratedOutput({ project, node, task, output }: {
       const shots = parseStoryboardScriptResult(text);
       node.storyboardRawText = text;
       node.storyboardParseError = '';
-      const rowsChanged = typeof task.storyboardRowsAtSubmission === 'string'
-        && task.storyboardRowsAtSubmission !== JSON.stringify(normalizeStoryboardShots(node.storyboardShots));
+      const rowsChanged =
+        typeof task.storyboardRowsAtSubmission === 'string' &&
+        task.storyboardRowsAtSubmission !== JSON.stringify(normalizeStoryboardShots(node.storyboardShots));
       if (rowsChanged) {
-        node.storyboardParseError = t("canvas.storyboard.rowsChanged");
+        node.storyboardParseError = t('canvas.storyboard.rowsChanged');
       } else if (shots?.length) {
         node.storyboardShots = shots;
         if (Array.isArray(project.edges)) pruneStoryboardRowEdges({ edges: project.edges }, node.id, shots);
         node.storyboardLastGeneratedAt = new Date().toISOString();
       } else {
-        node.storyboardParseError = t("generation.result.invalidStoryboardScript");
+        node.storyboardParseError = t('generation.result.invalidStoryboardScript');
       }
       return {
         archivedFiles,
@@ -261,7 +325,7 @@ export async function archiveGeneratedOutput({ project, node, task, output }: {
         node.currentTextIndex = 0;
         node.textContent = text;
         node.storyboardCells = [];
-        node.textResultParseError = t("generation.result.invalidSplit");
+        node.textResultParseError = t('generation.result.invalidSplit');
       }
     } else if (subtask === TEXT_SUBTASKS.STORYBOARD) {
       const rows = Number(task.requestPayload?.splitRows || node.config?.splitRows) || 3;
@@ -272,14 +336,17 @@ export async function archiveGeneratedOutput({ project, node, task, output }: {
         node.textOutputs = [];
         node.textOutputSummaries = [];
         node.currentTextIndex = 0;
-        node.textContent = cells.map((cell) => cell.content).filter(Boolean).join('\n\n');
+        node.textContent = cells
+          .map((cell) => cell.content)
+          .filter(Boolean)
+          .join('\n\n');
       } else {
         node.storyboardCells = [];
         node.textOutputs = [text];
         node.textOutputSummaries = [];
         node.currentTextIndex = 0;
         node.textContent = text;
-        node.textResultParseError = t("generation.result.invalidStoryboard");
+        node.textResultParseError = t('generation.result.invalidStoryboard');
       }
     } else {
       node.textOutputs = [text];

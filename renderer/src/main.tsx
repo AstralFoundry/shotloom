@@ -27,4 +27,10 @@ import '../styles/skills.css';
 
 const container = document.getElementById('app');
 if (!container) throw new Error('Shotloom renderer root is missing');
-createRoot(container).render(<StrictMode><AntdProvider><ReactWorkbench /></AntdProvider></StrictMode>);
+createRoot(container).render(
+  <StrictMode>
+    <AntdProvider>
+      <ReactWorkbench />
+    </AntdProvider>
+  </StrictMode>,
+);

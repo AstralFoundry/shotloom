@@ -13,17 +13,31 @@ export async function materialReferencedByEditors(directory: string, material: R
 }
 
 /** Detach only project-owned, orphaned files; the durable queue survives restart. */
-export function queueDeletedNodeAssets(project: RecordLike, directory: string | null, node: RecordLike, tasks: RecordLike[]) {
+export function queueDeletedNodeAssets(
+  project: RecordLike,
+  directory: string | null,
+  node: RecordLike,
+  tasks: RecordLike[],
+) {
   const root = directory ? projectAssetRoot({}, directory) : '';
   for (const material of [...(project.materials || [])]) {
-    if (material.projectAssetOwnerId !== project.id || material.storageScope === 'library'
-      || !isPathInsideAssetRoot(material.path, root)
-      || (material.nodeId !== node.id && !referencesMaterial([node, tasks], material))) continue;
+    if (
+      material.projectAssetOwnerId !== project.id ||
+      material.storageScope === 'library' ||
+      !isPathInsideAssetRoot(material.path, root) ||
+      (material.nodeId !== node.id && !referencesMaterial([node, tasks], material))
+    )
+      continue;
     project.pendingAssetCleanup ||= [];
     if (!project.pendingAssetCleanup.some((item: RecordLike) => item.id === material.id)) {
-      project.pendingAssetCleanup.push(JSON.parse(JSON.stringify({
-        ...material, cleanupAssets: (project.assets || []).filter((item: RecordLike) => item.materialId === material.id),
-      })));
+      project.pendingAssetCleanup.push(
+        JSON.parse(
+          JSON.stringify({
+            ...material,
+            cleanupAssets: (project.assets || []).filter((item: RecordLike) => item.materialId === material.id),
+          }),
+        ),
+      );
     }
   }
   reconcilePendingProjectAssets(project);
@@ -59,10 +73,15 @@ export async function cleanupProjectAssets(
   for (const material of [...project.pendingAssetCleanup]) {
     if (savedIds && !savedIds.has(material.id)) continue;
     if (!isCurrent()) return;
-    if (material.projectAssetOwnerId !== project.id || material.storageScope === 'library'
-      || !isPathInsideAssetRoot(material.path, root)) continue;
-    const inUse = () => (project.materials || []).some((item: RecordLike) => referencesMaterial(item, material))
-      || projectUsesMaterial(project, material);
+    if (
+      material.projectAssetOwnerId !== project.id ||
+      material.storageScope === 'library' ||
+      !isPathInsideAssetRoot(material.path, root)
+    )
+      continue;
+    const inUse = () =>
+      (project.materials || []).some((item: RecordLike) => referencesMaterial(item, material)) ||
+      projectUsesMaterial(project, material);
     if (inUse()) continue;
     try {
       if (await materialReferencedBySnapshots(directory, material.id, material)) continue;

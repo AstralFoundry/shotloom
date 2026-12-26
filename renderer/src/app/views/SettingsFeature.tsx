@@ -2,74 +2,49 @@ import { changeAppTheme } from '../../services/appTheme';
 import { LOCALE_STORAGE_KEY, normalizeLocale } from '@/i18n';
 import { flushAutoSave, hasOpenProject } from '../../store/projectStore';
 import { t } from '@/i18n';
-import { useEffect, useMemo, useReducer } from "react";
-import { getModelInfo } from "../../domain/catalog/ModelCatalog";
-import { findProviderAdapter } from "../../domain/provider/adapters";
-import { resolveProviderIconId } from "../../domain/provider/ProviderBrandIcons.ts";
-import { desktopApi } from "../../services/desktopApi";
-import {
-  clearDownloadDir,
-  fileStore,
-  loadDownloadDir,
-  selectDownloadDir,
-} from "../../store/fileStore";
-import {
-  migrateProjectRoot,
-  store,
-  touchProject,
-} from "../../store/projectStore";
-import {
-  getAvailableModelIdsByType,
-  saveAppSettings,
-  settingsStore,
-} from "../../store/settingsStore";
+import { useEffect, useMemo, useReducer } from 'react';
+import { getModelInfo } from '../../domain/catalog/ModelCatalog';
+import { findProviderAdapter } from '../../domain/provider/adapters';
+import { resolveProviderIconId } from '../../domain/provider/ProviderBrandIcons.ts';
+import { desktopApi } from '../../services/desktopApi';
+import { clearDownloadDir, fileStore, loadDownloadDir, selectDownloadDir } from '../../store/fileStore';
+import { migrateProjectRoot, store, touchProject } from '../../store/projectStore';
+import { getAvailableModelIdsByType, saveAppSettings, settingsStore } from '../../store/settingsStore';
 import {
   areCanvasActionShortcutsEqual,
   canvasActionShortcutLabel,
   createKeyboardCanvasActionShortcut,
   DEFAULT_CANVAS_ACTION_SHORTCUTS,
   normalizeCanvasActionShortcuts,
-} from "../../utils/canvasActionShortcuts";
-import { showToast, showErrorMessage } from "../../store/notificationStore";
-import { confirmAction } from "../ui/confirm/confirmService";
-import {
-  exportDiagnosticsBundle,
-  previewDiagnostics,
-} from "../../services/diagnosticsService";
-import { repairUnconfiguredNodeModels } from "../../services/nodeModelRepairService";
-import {
-  type SettingsController,
-  type SettingsData,
-  SettingsPanel,
-} from "./SettingsPanel";
+} from '../../utils/canvasActionShortcuts';
+import { showToast, showErrorMessage } from '../../store/notificationStore';
+import { confirmAction } from '../ui/confirm/confirmService';
+import { exportDiagnosticsBundle, previewDiagnostics } from '../../services/diagnosticsService';
+import { repairUnconfiguredNodeModels } from '../../services/nodeModelRepairService';
+import { type SettingsController, type SettingsData, SettingsPanel } from './SettingsPanel';
 
 const message = (cause: unknown) =>
-  cause instanceof Error ? cause.message : String(cause || t("ui.SettingsFeature.text.09e424b5"));
+  cause instanceof Error ? cause.message : String(cause || t('ui.SettingsFeature.text.09e424b5'));
 
 export function SettingsFeature() {
   const [revision, refresh] = useReducer((value) => value + 1, 0);
 
   useEffect(() => {
-    void loadDownloadDir().then(refresh).catch((cause) => showErrorMessage(message(cause), t("ui.SettingsFeature.text.f29f933e")));
+    void loadDownloadDir()
+      .then(refresh)
+      .catch((cause) => showErrorMessage(message(cause), t('ui.SettingsFeature.text.f29f933e')));
   }, []);
 
   const data = useMemo<SettingsData>(() => {
     const availableModels = Object.fromEntries(
-      [
-        "textGeneration",
-        "imageGeneration",
-        "videoGeneration",
-        "audioGeneration",
-      ].map((
-        type,
-      ) => [
+      ['textGeneration', 'imageGeneration', 'videoGeneration', 'audioGeneration'].map((type) => [
         type,
         getAvailableModelIdsByType(type).map((id: string) => {
-          const providerId = String(getModelInfo(id)?.provider || "");
+          const providerId = String(getModelInfo(id)?.provider || '');
           return {
             id,
             label: getModelInfo(id)?.name || id,
-            iconId: resolveProviderIconId(providerId, id, findProviderAdapter(providerId)?.iconId || ""),
+            iconId: resolveProviderIconId(providerId, id, findProviderAdapter(providerId)?.iconId || ''),
           };
         }),
       ]),
@@ -77,8 +52,8 @@ export function SettingsFeature() {
     return {
       locale: settingsStore.locale,
       themePreference: settingsStore.themePreference,
-      projectRootDir: settingsStore.projectRootDir || "",
-      downloadDir: fileStore.downloadDir || "",
+      projectRootDir: settingsStore.projectRootDir || '',
+      downloadDir: fileStore.downloadDir || '',
       pollInterval: settingsStore.modelPollIntervalMs,
       projectModels: { ...store.project.settings },
       agentModels: {
@@ -93,12 +68,8 @@ export function SettingsFeature() {
         agentAutoLayout: settingsStore.agentAutoLayout,
       },
       shortcutLabels: {
-        fitView: canvasActionShortcutLabel(
-          settingsStore.canvasActionShortcuts.fitView,
-        ),
-        autoLayout: canvasActionShortcutLabel(
-          settingsStore.canvasActionShortcuts.autoLayout,
-        ),
+        fitView: canvasActionShortcutLabel(settingsStore.canvasActionShortcuts.fitView),
+        autoLayout: canvasActionShortcutLabel(settingsStore.canvasActionShortcuts.autoLayout),
       },
     };
   }, [revision]);
@@ -109,20 +80,17 @@ export function SettingsFeature() {
       refresh();
       if (success) showToast(success, 'success');
     } catch (cause) {
-      showErrorMessage(message(cause), t("ui.SettingsFeature.text.f29f933e"));
+      showErrorMessage(message(cause), t('ui.SettingsFeature.text.f29f933e'));
     }
   }
-  async function updateShortcut(
-    action: "fitView" | "autoLayout",
-    shortcut: Record<string, unknown>,
-  ) {
-    const other = action === "fitView" ? "autoLayout" : "fitView";
-    const next = normalizeCanvasActionShortcuts(
-      settingsStore.canvasActionShortcuts,
-    );
+  async function updateShortcut(action: 'fitView' | 'autoLayout', shortcut: Record<string, unknown>) {
+    const other = action === 'fitView' ? 'autoLayout' : 'fitView';
+    const next = normalizeCanvasActionShortcuts(settingsStore.canvasActionShortcuts);
     if (areCanvasActionShortcutsEqual(next[other], shortcut)) {
       return showToast(
-        t("ui.SettingsFeature.text.02e7b947", { value0: other === "fitView" ? t("ui.BottomModeBar.label.a187522f") : t("ui.canvasAdapter.text.7ea05931") }),
+        t('ui.SettingsFeature.text.02e7b947', {
+          value0: other === 'fitView' ? t('ui.BottomModeBar.label.a187522f') : t('ui.canvasAdapter.text.7ea05931'),
+        }),
       );
     }
     next[action] = shortcut;
@@ -130,32 +98,36 @@ export function SettingsFeature() {
     refresh();
   }
   function recordShortcut(action: string) {
-    if (action !== "fitView" && action !== "autoLayout") return;
-    showToast(t("ui.SettingsFeature.text.5158a6ea"));
+    if (action !== 'fitView' && action !== 'autoLayout') return;
+    showToast(t('ui.SettingsFeature.text.5158a6ea'));
     const listener = (event: KeyboardEvent) => {
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (event.key === "Escape") {
-        return window.removeEventListener("keydown", listener, true);
+      if (event.key === 'Escape') {
+        return window.removeEventListener('keydown', listener, true);
       }
       const shortcut = createKeyboardCanvasActionShortcut(event);
       if (!shortcut) return;
-      window.removeEventListener("keydown", listener, true);
+      window.removeEventListener('keydown', listener, true);
       void updateShortcut(action, shortcut);
     };
-    window.addEventListener("keydown", listener, true);
+    window.addEventListener('keydown', listener, true);
   }
 
   const controller: SettingsController = {
-    setThemePreference: (value, origin) => run(async () => { await changeAppTheme(value, origin); }),
-    setLocale: locale => run(async () => {
-      // 先保存工程，再重载所有模块和独立 iframe，避免模块级菜单保留旧语言。
-      if (hasOpenProject() && !await flushAutoSave()) return;
-      const next = normalizeLocale(locale);
-      await saveAppSettings({ locale: next });
-      window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
-      window.location.reload();
-    }),
+    setThemePreference: (value, origin) =>
+      run(async () => {
+        await changeAppTheme(value, origin);
+      }),
+    setLocale: (locale) =>
+      run(async () => {
+        // 先保存工程，再重载所有模块和独立 iframe，避免模块级菜单保留旧语言。
+        if (hasOpenProject() && !(await flushAutoSave())) return;
+        const next = normalizeLocale(locale);
+        await saveAppSettings({ locale: next });
+        window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
+        window.location.reload();
+      }),
     selectProjectRoot: () =>
       run(async () => {
         const root = await desktopApi.project.selectRoot?.();
@@ -203,7 +175,9 @@ export function SettingsFeature() {
           title: [
             t('settings.diagnostics.confirm', { count: preview.eventCount, kb: kilobytes }),
             preview.truncated ? t('settings.diagnostics.truncated') : '',
-          ].filter(Boolean).join('\n'),
+          ]
+            .filter(Boolean)
+            .join('\n'),
           okText: t('settings.diagnostics.action'),
           cancelText: t('settings.diagnostics.cancel'),
         });
@@ -227,11 +201,9 @@ export function SettingsFeature() {
     resetShortcuts: () =>
       run(async () => {
         await saveAppSettings({
-          canvasActionShortcuts: normalizeCanvasActionShortcuts(
-            DEFAULT_CANVAS_ACTION_SHORTCUTS,
-          ),
+          canvasActionShortcuts: normalizeCanvasActionShortcuts(DEFAULT_CANVAS_ACTION_SHORTCUTS),
         });
-      }, t("ui.SettingsFeature.text.4f41873b")),
+      }, t('ui.SettingsFeature.text.4f41873b')),
   };
   return <SettingsPanel data={data} controller={controller} />;
 }

@@ -4,14 +4,16 @@ import { restoreMissingGeneratedFiles } from '../renderer/src/services/generated
 
 test('重新打开项目时恢复缺失的生成文件并更新素材事实', async () => {
   const project = {
-    materials: [{
-      id: 'material-1',
-      name: '角色总板.png',
-      path: '/missing/角色总板.png',
-      remoteUrl: 'https://example.test/角色总板.png',
-      source: 'generation',
-      size: 0,
-    }],
+    materials: [
+      {
+        id: 'material-1',
+        name: '角色总板.png',
+        path: '/missing/角色总板.png',
+        remoteUrl: 'https://example.test/角色总板.png',
+        source: 'generation',
+        size: 0,
+      },
+    ],
   };
   const checked = [];
   const fileApi = {
@@ -46,8 +48,20 @@ test('重新打开项目时恢复缺失的生成文件并更新素材事实', as
 test('单个生成文件恢复失败不会阻断其他素材', async () => {
   const project = {
     materials: [
-      { id: 'bad', name: '失效.png', path: '/missing/bad.png', remoteUrl: 'https://example.test/bad.png', source: 'generation' },
-      { id: 'good', name: '有效.png', path: '/missing/good.png', remoteUrl: 'https://example.test/good.png', source: 'generation' },
+      {
+        id: 'bad',
+        name: '失效.png',
+        path: '/missing/bad.png',
+        remoteUrl: 'https://example.test/bad.png',
+        source: 'generation',
+      },
+      {
+        id: 'good',
+        name: '有效.png',
+        path: '/missing/good.png',
+        remoteUrl: 'https://example.test/good.png',
+        source: 'generation',
+      },
     ],
   };
   const fileApi = {

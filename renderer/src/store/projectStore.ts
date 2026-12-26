@@ -15,19 +15,11 @@ import { showToast, showErrorMessage } from '@/store/notificationStore';
 import { cancelTask, stopActiveTaskPolling } from '@/store/taskStore';
 import { settingsStore } from '@/store/settingsStore';
 import { hasPersistedProject, resolveProjectRoute } from '@/utils/projectNavigation.ts';
-import {
-  buildProjectSession,
-  hasFullProjectSessionSnapshot,
-  PROJECT_SESSION_KEY,
-} from '@/utils/projectSession.ts';
+import { buildProjectSession, hasFullProjectSessionSnapshot, PROJECT_SESSION_KEY } from '@/utils/projectSession.ts';
 import { LatestSaveQueue } from '@/services/latestSaveQueue.ts';
 import { recordPerformanceMetric } from '@/services/performanceMetrics';
 import { restoreMissingGeneratedFiles } from '@/services/generatedResultArchive';
-import {
-  createProject,
-  normalizeProject,
-  removeLegacyAgentState,
-} from '@/store/projectNormalization';
+import { createProject, normalizeProject, removeLegacyAgentState } from '@/store/projectNormalization';
 import {
   captureProjectSnapshot,
   readProjectSnapshot,
@@ -74,11 +66,16 @@ const projectSaveQueue = new LatestSaveQueue(
     // Queued snapshots may have been captured before the preceding save completed.
     // Advance only by revisions successfully committed by this queue.
     const revision = savedRevisions.get(directory);
-    const outgoing = revision === undefined ? snapshot : {
-      ...snapshot, storageRevision: Math.max(Number(snapshot.storageRevision || 0), revision),
-    };
+    const outgoing =
+      revision === undefined
+        ? snapshot
+        : {
+            ...snapshot,
+            storageRevision: Math.max(Number(snapshot.storageRevision || 0), revision),
+          };
     const result = await desktopApi.project.save(directory, outgoing);
-    if (Number.isInteger(result.project?.storageRevision)) savedRevisions.set(directory, result.project.storageRevision);
+    if (Number.isInteger(result.project?.storageRevision))
+      savedRevisions.set(directory, result.project.storageRevision);
     // Ordinary saves keep snapshots off the critical path. Cleanup waits for
     // history to settle before checking whether a file is still referenced.
     if (directory && result?.project) {
@@ -87,28 +84,26 @@ const projectSaveQueue = new LatestSaveQueue(
       const project = store.project;
       if (store.projectDir === directory && project.id === outgoing.id && outgoing.pendingAssetCleanup?.length) {
         const { cleanupProjectAssets } = await import('@/services/projectAssetCleanup');
-        await cleanupProjectAssets(project, directory,
+        await cleanupProjectAssets(
+          project,
+          directory,
           () => store.project === project && store.projectDir === directory,
-          () => touchProject(), new Set(outgoing.pendingAssetCleanup.map((item: AnyRecord) => item.id)));
+          () => touchProject(),
+          new Set(outgoing.pendingAssetCleanup.map((item: AnyRecord) => item.id)),
+        );
       }
     }
     return result;
   },
   {
     maxRetryAttempts: 1,
-    onMetric: (detail: AnyRecord) => recordPerformanceMetric(
-      'project.save.queue',
-      performance.now() - Number(detail.queueMs || 0),
-      detail,
-    ),
+    onMetric: (detail: AnyRecord) =>
+      recordPerformanceMetric('project.save.queue', performance.now() - Number(detail.queueMs || 0), detail),
   },
 );
 // 绕过队列的直接保存会与自动保存交错提交，让后发的旧快照撞上乐观锁，
 // 被后端判成「另一窗口修改」。所有工程写入都走这条队列。
-function saveProjectSerialized(
-  directory: string | null,
-  snapshot: AnyRecord,
-): Promise<AnyRecord> {
+function saveProjectSerialized(directory: string | null, snapshot: AnyRecord): Promise<AnyRecord> {
   return projectSaveQueue.enqueue({ directory, snapshot }, { scope: String(directory || '') });
 }
 // ── Shared state ────────────────────────────────────────────────────────────
@@ -153,8 +148,13 @@ function projectWriteState(project = store.project) {
 }
 
 function updateProjectSaveStatus(state: ProjectWriteState) {
-  state.status.value = state.writing ? 'saving' : state.failed ? 'failed'
-    : state.savedRevision === state.revision ? 'saved' : 'unsaved';
+  state.status.value = state.writing
+    ? 'saving'
+    : state.failed
+      ? 'failed'
+      : state.savedRevision === state.revision
+        ? 'saved'
+        : 'unsaved';
 }
 
 function markProjectEdited() {
@@ -251,7 +251,9 @@ export function persistSession() {
       tasks: snapshot.tasks,
     })
     .catch(() => {});
-  desktopApi.project.setWindowProjectName?.(snapshot.project?.name || t("ui.ProjectCard.text.060f1435")).catch(() => {});
+  desktopApi.project
+    .setWindowProjectName?.(snapshot.project?.name || t('ui.ProjectCard.text.060f1435'))
+    .catch(() => {});
 }
 
 function scheduleSessionPersist(delay = 100, { coalesce = false }: { coalesce?: boolean } = {}) {
@@ -266,7 +268,10 @@ function scheduleSessionPersist(delay = 100, { coalesce = false }: { coalesce?: 
   }, delay);
 }
 
-export function touchProject({ sessionDelay = 100, coalesceSession = false }: { sessionDelay?: number; coalesceSession?: boolean } = {}) {
+export function touchProject({
+  sessionDelay = 100,
+  coalesceSession = false,
+}: { sessionDelay?: number; coalesceSession?: boolean } = {}) {
   markProjectEdited();
   reconcilePendingProjectAssets(store.project);
   arrangeAutomaticCanvasSections(store.project.nodes);
@@ -345,7 +350,8 @@ async function writeProjectFile({ updateRecent = false }: { updateRecent?: boole
   if (store.projectDir !== directory || store.project !== project) return result;
   if (result.filePath) store.filePath = result.filePath;
   // The storage revision is used for the next write. It has no UI subscribers.
-  if (Number.isInteger(result.project?.storageRevision)) toRaw(store.project).storageRevision = result.project.storageRevision;
+  if (Number.isInteger(result.project?.storageRevision))
+    toRaw(store.project).storageRevision = result.project.storageRevision;
   if (updateRecent) {
     await desktopApi.recent.add({
       name: store.project.name,
@@ -434,13 +440,13 @@ export async function loadRecentProjects() {
   }
 }
 
-export async function createNewProject(name = t("ui.ProjectCard.text.060f1435"), options: AnyRecord = {}) {
+export async function createNewProject(name = t('ui.ProjectCard.text.060f1435'), options: AnyRecord = {}) {
   if (!canChangeProjectContext()) return false;
   stopActiveTaskPolling();
   // 目录创建/保存失败时必须回滚：否则这个空白项目会绑在旧项目的 projectDir/
   // filePath 上，下一次 touchProject 自动保存就会用空白项目覆盖原项目。
   const previous = { project: store.project, projectDir: store.projectDir, filePath: store.filePath };
-  store.project = createProject(name || t("ui.ProjectCard.text.060f1435"));
+  store.project = createProject(name || t('ui.ProjectCard.text.060f1435'));
   store.projectDir = null;
   store.filePath = null;
   try {
@@ -472,12 +478,10 @@ export async function createNewProject(name = t("ui.ProjectCard.text.060f1435"),
     } else {
       store.projectDir = await desktopApi.project.createFolder(rootDir, store.project.name);
     }
-    const result: AnyRecord = await saveProjectSerialized(
-      store.projectDir,
-      JSON.parse(JSON.stringify(store.project)),
-    );
+    const result: AnyRecord = await saveProjectSerialized(store.projectDir, JSON.parse(JSON.stringify(store.project)));
     store.filePath = result.filePath;
-    if (Number.isInteger(result.project?.storageRevision)) store.project.storageRevision = result.project.storageRevision;
+    if (Number.isInteger(result.project?.storageRevision))
+      store.project.storageRevision = result.project.storageRevision;
   } catch (error) {
     store.project = previous.project;
     store.projectDir = previous.projectDir;
@@ -505,10 +509,7 @@ export async function createNewProject(name = t("ui.ProjectCard.text.060f1435"),
 
 export async function saveProject() {
   if (!store.projectDir) {
-    store.projectDir = await desktopApi.project.createFolder(
-      await ensureProjectRoot(),
-      store.project.name,
-    );
+    store.projectDir = await desktopApi.project.createFolder(await ensureProjectRoot(), store.project.name);
   }
 
   if (autoSaveTimer) {
@@ -559,7 +560,7 @@ export async function openRecentProject(filePath: string) {
   let project;
   try {
     project = await desktopApi.project.readFile(filePath);
-    if (!isRecord(project)) throw new Error(t("errors.e1c885621d"));
+    if (!isRecord(project)) throw new Error(t('errors.e1c885621d'));
   } finally {
     recordPerformanceMetric('project.open.read', startedAt);
   }
@@ -576,13 +577,14 @@ export async function openProjectInNewWindow(projectDir: string) {
     return false;
   }
   const created = await desktopApi.window.createNew?.(projectDir);
-  if (!created) throw new Error(t("errors.8547c2a351"));
+  if (!created) throw new Error(t('errors.8547c2a351'));
   return true;
 }
 
 export async function showProjectInFolder(projectDir: string) {
   const result = await desktopApi.project.showInFolder?.(projectDir);
-  if (result?.ok === false) showErrorMessage(result.error || t('project.cannotOpenFolder'), t('project.openFolderFailed'));
+  if (result?.ok === false)
+    showErrorMessage(result.error || t('project.cannotOpenFolder'), t('project.openFolderFailed'));
   return result;
 }
 
@@ -601,7 +603,7 @@ export async function cloneRecentProject(project: AnyRecord) {
   try {
     const result = await desktopApi.project.cloneFolder?.(
       project.projectDir,
-      t("ui.projectStore.text.0d401e8e", { value0: String(project.name || t("ui.ProjectCard.text.060f1435")) }),
+      t('ui.projectStore.text.0d401e8e', { value0: String(project.name || t('ui.ProjectCard.text.060f1435')) }),
     );
     if (!result) {
       showErrorMessage(t('project.copyAdvice'), t('project.copyFailed'));
@@ -672,9 +674,7 @@ export async function trashRecentProject(project: AnyRecord) {
     return false;
   }
 
-  const deletingCurrentProject = Boolean(
-    store.projectDir && project.projectDir === store.projectDir,
-  );
+  const deletingCurrentProject = Boolean(store.projectDir && project.projectDir === store.projectDir);
   if (deletingCurrentProject && !canChangeProjectContext()) return false;
   let deletedProjectId = deletingCurrentProject ? store.project?.id : '';
   if (!deletedProjectId && project.filePath) {
@@ -684,9 +684,7 @@ export async function trashRecentProject(project: AnyRecord) {
       /* stale entry */
     }
   }
-  const previousIdentity = deletingCurrentProject
-    ? { projectDir: store.projectDir, filePath: store.filePath }
-    : null;
+  const previousIdentity = deletingCurrentProject ? { projectDir: store.projectDir, filePath: store.filePath } : null;
 
   if (deletingCurrentProject) {
     if (autoSaveTimer) {
@@ -720,19 +718,27 @@ export async function trashRecentProject(project: AnyRecord) {
       return false;
     }
 
-    const projectKey = deletingCurrentProject ? (previousIdentity?.filePath || previousIdentity?.projectDir || deletedProjectId) : (project.filePath || project.projectDir || deletedProjectId);
+    const projectKey = deletingCurrentProject
+      ? previousIdentity?.filePath || previousIdentity?.projectDir || deletedProjectId
+      : project.filePath || project.projectDir || deletedProjectId;
     if (desktopApi.platform !== 'browser' && projectKey) {
       try {
         const { setHarnessSessionsArchived } = await import('@/services/harnessArchive');
         await setHarnessSessionsArchived(String(projectKey), undefined, true);
-      } catch (error) { console.error('Failed to archive trashed project sessions', error); }
+      } catch (error) {
+        console.error('Failed to archive trashed project sessions', error);
+      }
     }
 
     if (project.filePath) await desktopApi.recent.remove(project.filePath);
     if (deletedProjectId) {
       const { releaseAllLocalAssetReferences } = await import('@/store/localAssetLibraryStore');
       await releaseAllLocalAssetReferences(deletedProjectId);
-      try { window.localStorage.removeItem(`shotloom.previs-world:${deletedProjectId}`); } catch { /* browser storage unavailable */ }
+      try {
+        window.localStorage.removeItem(`shotloom.previs-world:${deletedProjectId}`);
+      } catch {
+        /* browser storage unavailable */
+      }
     }
     if (deletingCurrentProject) {
       stopActiveTaskPolling();
@@ -759,15 +765,24 @@ export async function trashRecentProject(project: AnyRecord) {
 }
 
 /** Move a library folder and all its projects together, releasing their external references. */
-export async function trashProjectLibraryFolder(folderDir: string, projects: Array<{ filePath?: string; id?: string }>): Promise<boolean> {
-  const withinFolder = (path: string | null) => Boolean(path && (path === folderDir || path.startsWith(`${folderDir}/`) || path.startsWith(`${folderDir}\\`)));
+export async function trashProjectLibraryFolder(
+  folderDir: string,
+  projects: Array<{ filePath?: string; id?: string }>,
+): Promise<boolean> {
+  const withinFolder = (path: string | null) =>
+    Boolean(path && (path === folderDir || path.startsWith(`${folderDir}/`) || path.startsWith(`${folderDir}\\`)));
   const deletingCurrent = withinFolder(store.projectDir);
   if (deletingCurrent && !canChangeProjectContext()) return false;
-  const identities = await Promise.all(projects.map(async (project) => {
-    if (project.id) return { ...project, id: project.id };
-    try { return { ...project, id: project.filePath ? (await desktopApi.project.readFile(project.filePath))?.id : '' }; }
-    catch { return { ...project, id: '' }; }
-  }));
+  const identities = await Promise.all(
+    projects.map(async (project) => {
+      if (project.id) return { ...project, id: project.id };
+      try {
+        return { ...project, id: project.filePath ? (await desktopApi.project.readFile(project.filePath))?.id : '' };
+      } catch {
+        return { ...project, id: '' };
+      }
+    }),
+  );
   const previous = deletingCurrent ? { projectDir: store.projectDir, filePath: store.filePath } : null;
   if (deletingCurrent) {
     if (autoSaveTimer) window.clearTimeout(autoSaveTimer);
@@ -798,16 +813,23 @@ export async function trashProjectLibraryFolder(folderDir: string, projects: Arr
       try {
         const { setHarnessSessionsArchived } = await import('@/services/harnessArchive');
         for (const project of identities) {
-          if (project.filePath || project.id) await setHarnessSessionsArchived(String(project.filePath || project.id), undefined, true);
+          if (project.filePath || project.id)
+            await setHarnessSessionsArchived(String(project.filePath || project.id), undefined, true);
         }
-      } catch (error) { console.error('Failed to archive trashed folder sessions', error); }
+      } catch (error) {
+        console.error('Failed to archive trashed folder sessions', error);
+      }
     }
     const { releaseAllLocalAssetReferences } = await import('@/store/localAssetLibraryStore');
     for (const project of identities) {
       if (project.filePath) await desktopApi.recent.remove(project.filePath).catch(() => {});
       if (project.id) {
         await releaseAllLocalAssetReferences(project.id).catch(() => {});
-        try { window.localStorage.removeItem(`shotloom.previs-world:${project.id}`); } catch { /* browser storage unavailable */ }
+        try {
+          window.localStorage.removeItem(`shotloom.previs-world:${project.id}`);
+        } catch {
+          /* browser storage unavailable */
+        }
       }
     }
     if (deletingCurrent) clearActiveProjectSession();
@@ -837,9 +859,7 @@ export async function loadBoundWindowProject() {
     // 浏览器预览没有窗口级项目绑定，以项目库记录校验恢复会话，避免清空项目库后
     // localStorage 里的旧项目仍然点得进“继续创作”。
     if (desktopApi.platform === 'browser' && hasOpenProject()) {
-      const remainsInLibrary = store.recentProjects.some(
-        (project: AnyRecord) => project.filePath === store.filePath,
-      );
+      const remainsInLibrary = store.recentProjects.some((project: AnyRecord) => project.filePath === store.filePath);
       if (!remainsInLibrary) clearActiveProjectSession();
     }
     return false;
@@ -855,7 +875,7 @@ export async function loadBoundWindowProject() {
     project = await Promise.race([
       desktopApi.project.readFile(filePath),
       new Promise((_, reject) => {
-        timer = window.setTimeout(() => reject(new Error(t("errors.3f01e4cb6f"))), 5000);
+        timer = window.setTimeout(() => reject(new Error(t('errors.3f01e4cb6f'))), 5000);
       }),
     ]);
   } catch (error) {
@@ -927,9 +947,7 @@ async function applyOpenedProject(result: AnyRecord) {
   store.selectedEdgeId = null;
   store.connectFromId = null;
   store.route = 'creation';
-  const { reconcileCurrentProjectLocalAssetReferences } = await import(
-    '@/store/localAssetLibraryStore'
-  );
+  const { reconcileCurrentProjectLocalAssetReferences } = await import('@/store/localAssetLibraryStore');
   await reconcileCurrentProjectLocalAssetReferences();
   const restoration = await restoreMissingGeneratedFiles(store.project);
   if (restoration.restored) {

@@ -1,36 +1,19 @@
 import { t } from '@/i18n/index';
 import { store as projectStore, touchProject } from '@/store/projectStore';
-import {
-  findAgentBatch,
-  listAgentBatches,
-  recordAgentBatch,
-} from '@/store/agentBatchStore';
-import {
-  findAgentEvaluation,
-  listAgentEvaluations,
-} from '@/store/agentEvaluationStore';
-import {
-  canRedoCanvas,
-  canUndoCanvas,
-  recordCanvasTransactionHistory,
-} from '@/store/canvasHistoryStore';
+import { findAgentBatch, listAgentBatches, recordAgentBatch } from '@/store/agentBatchStore';
+import { findAgentEvaluation, listAgentEvaluations } from '@/store/agentEvaluationStore';
+import { canRedoCanvas, canUndoCanvas, recordCanvasTransactionHistory } from '@/store/canvasHistoryStore';
 import { settingsStore } from '@/store/settingsStore';
 import { validateAgentActionShape } from '@/services/agent/agentActionValidator';
 import { agentNodeAliasMaps, buildAgentCanvasSnapshot } from '@/services/agentCanvasSnapshot';
 import { defaultAgentNodePosition } from '@/services/agentNodeFactory';
 import { layoutAgentNodes, placeAgentNodesIncrementally } from '@/services/agentLayoutService';
-import {
-  AgentProjectChangedError,
-  createAgentProjectQueue,
-} from '@/services/agentProjectQueue';
+import { AgentProjectChangedError, createAgentProjectQueue } from '@/services/agentProjectQueue';
 import { assertAgentProject, getAgentProjectIdentity, getAgentProjectKey } from '@/services/agentProjectIdentity';
 import { applyAgentAction, type ActionHandlerContext } from '@/services/agent/agentActionHandlers';
 import { recordPerformanceMetric } from '@/services/performanceMetrics';
 import { editAgentCanvasSection, type AgentSectionInput } from '@/services/agentCanvasSections';
-import {
-  captureCanvasTransaction,
-  filterChangedCanvasTransaction,
-} from '@/utils/canvasTransaction.ts';
+import { captureCanvasTransaction, filterChangedCanvasTransaction } from '@/utils/canvasTransaction.ts';
 import type {
   AgentAction,
   AgentActionRequest,
@@ -56,17 +39,13 @@ function ensurePersistentTempIdProject() {
   }
   persistentTempIdProjectKey = key;
   for (const node of store.project.nodes || []) {
-    const tempId = node.agentTempId || (
-      node.agentPlan?.runId && node.agentPlan?.id
-        ? `assistant:${node.agentPlan.runId}:${node.agentPlan.id}`
-        : ''
-    );
+    const tempId =
+      node.agentTempId ||
+      (node.agentPlan?.runId && node.agentPlan?.id ? `assistant:${node.agentPlan.runId}:${node.agentPlan.id}` : '');
     if (tempId) persistentTempIdMap.set(String(tempId), node.id);
     // 助手计划 ID 是模型可长期使用的语义引用。Renderer 在动作落地前
     // 将它解析为真实 UUID，避免模型因画布扩大而反复读取全部节点。
-    const semanticId = node.agentSemanticId
-      || node.agentPlan?.semanticId
-      || node.agentPlan?.id;
+    const semanticId = node.agentSemanticId || node.agentPlan?.semanticId || node.agentPlan?.id;
     if (semanticId && !persistentTempIdMap.has(String(semanticId))) {
       persistentTempIdMap.set(String(semanticId), node.id);
     }
@@ -95,10 +74,7 @@ function persistentTempIdSnapshot() {
  * 解析节点 ID：优先查本批次 tempIdMap，其次解析跨批次持久的 tempId 与语义引用，
  * 再回落到稳定别名，最后原样返回。模型可以长期引用同一别名，不需要重新读取整张画布。
  */
-function resolveNodeId(
-  idOrAlias: string | number | null | undefined,
-  tempIdMap: Map<string, string>,
-): string | null {
+function resolveNodeId(idOrAlias: string | number | null | undefined, tempIdMap: Map<string, string>): string | null {
   if (!idOrAlias) return null;
   const rawId = String(idOrAlias);
   if (tempIdMap.has(rawId)) return tempIdMap.get(rawId) || null;
@@ -110,19 +86,14 @@ function resolveNodeId(
 }
 
 /** 通过别名、语义引用或真实 ID 解析画布上的节点对象。 */
-function resolveNode(
-  idOrAlias: string | null | undefined,
-  tempIdMap: Map<string, string>,
-): AgentNode | null {
+function resolveNode(idOrAlias: string | null | undefined, tempIdMap: Map<string, string>): AgentNode | null {
   const id = resolveNodeId(idOrAlias, tempIdMap);
   if (!id) return null;
   return (store.project.nodes || []).find((node: AgentNode) => node.id === id) || null;
 }
 
 function defaultNodePosition(action: AgentAction, tempIdMap: Map<string, string>) {
-  const anchorNodeIds = (action.inputLinks || [])
-    .map((link) => resolveNodeId(link?.nodeId, tempIdMap))
-    .filter(Boolean);
+  const anchorNodeIds = (action.inputLinks || []).map((link) => resolveNodeId(link?.nodeId, tempIdMap)).filter(Boolean);
   return defaultAgentNodePosition(store.project, { ...action, anchorNodeIds });
 }
 
@@ -135,10 +106,7 @@ function canvasSummary() {
   };
 }
 
-const CREATE_NODE_ACTIONS = new Set([
-  'create_gen_node',
-  'place_asset_on_canvas',
-]);
+const CREATE_NODE_ACTIONS = new Set(['create_gen_node', 'place_asset_on_canvas']);
 
 const SINGLE_NODE_REF_KEYS: Record<string, [string, ...string[]]> = {
   update_gen_config: ['nodeId'],
@@ -157,11 +125,12 @@ function preflightAgentActions(actions: AgentAction[] = [], seedTempIds = new Ma
   const virtualNodes = new Map<string, AgentNode>();
   const errors: Array<{ index: number; type: string; error: string }> = [];
   const resolveVirtualId = (value: unknown): string | null => {
-    const raw = typeof value === 'string'
-      ? value
-      : value && typeof value === 'object' && 'nodeId' in value
-        ? String(value.nodeId || '')
-        : '';
+    const raw =
+      typeof value === 'string'
+        ? value
+        : value && typeof value === 'object' && 'nodeId' in value
+          ? String(value.nodeId || '')
+          : '';
     if (!raw) return null;
     if (virtualTempIds.has(raw)) return virtualTempIds.get(raw) || null;
     const resolved = resolveNodeId(raw, virtualTempIds);
@@ -185,14 +154,19 @@ function preflightAgentActions(actions: AgentAction[] = [], seedTempIds = new Ma
       });
       if (action.tempId) {
         if (virtualTempIds.has(action.tempId)) {
-          errors.push({ index, type: action.type, error: t('agent.execution.duplicateTempId', { value0: action.tempId }) });
+          errors.push({
+            index,
+            type: action.type,
+            error: t('agent.execution.duplicateTempId', { value0: action.tempId }),
+          });
         } else {
           virtualTempIds.set(action.tempId, virtualId);
         }
       }
       (action.inputLinks || []).forEach((link) => requireRef(action, index, link, 'inputLinks'));
       if (action.type === 'create_gen_node') {
-        if (!String(action.prompt || '').trim()) errors.push({ index, type: action.type, error: t('agent.execution.promptRequired') });
+        if (!String(action.prompt || '').trim())
+          errors.push({ index, type: action.type, error: t('agent.execution.promptRequired') });
       }
       if (action.type === 'create_gen_node' && Array.isArray(action.data?.attachments)) {
         action.data.attachments.forEach((file) => {
@@ -206,14 +180,17 @@ function preflightAgentActions(actions: AgentAction[] = [], seedTempIds = new Ma
 
     const singleKeys = SINGLE_NODE_REF_KEYS[action.type];
     if (singleKeys) requireRef(action, index, firstActionRef(action, singleKeys), singleKeys[0]);
-    if (action.type === 'connect_nodes' || ((action.type === 'delete_edge' || action.type === 'toggle_edge') && !action.edgeId)) {
+    if (
+      action.type === 'connect_nodes' ||
+      ((action.type === 'delete_edge' || action.type === 'toggle_edge') && !action.edgeId)
+    ) {
       requireRef(action, index, action.source, 'source');
       requireRef(action, index, action.target, 'target');
     }
     if (action.type === 'start_generation') {
       const nodeId = resolveVirtualId(action.nodeId);
-      const node = (nodeId ? virtualNodes.get(nodeId) : null)
-        || store.project.nodes.find((item: AgentNode) => item.id === nodeId);
+      const node =
+        (nodeId ? virtualNodes.get(nodeId) : null) || store.project.nodes.find((item: AgentNode) => item.id === nodeId);
       if (node && ['imageGeneration', 'videoGeneration', 'audioGeneration', 'textGeneration'].includes(node.type)) {
         const prompt = node.prompt || '';
         if (!String(prompt).trim()) errors.push({ index, type: action.type, error: t('agent.execution.runPrompt') });
@@ -253,11 +230,13 @@ export function getAgentCanvasSnapshot(request: JsonObject = {}) {
   });
 }
 
-export function manageAgentCanvasSection(body: AgentSectionInput & { projectKey?: string; projectInstanceId?: string; projectGeneration?: number }) {
+export function manageAgentCanvasSection(
+  body: AgentSectionInput & { projectKey?: string; projectInstanceId?: string; projectGeneration?: number },
+) {
   assertAgentProject(body.projectKey, body.projectInstanceId, body.projectGeneration);
   return projectActionQueue.enqueue(() => {
     assertAgentProject(body.projectKey, body.projectInstanceId, body.projectGeneration);
-    return editAgentCanvasSection(body, id => resolveNodeId(id, new Map()));
+    return editAgentCanvasSection(body, (id) => resolveNodeId(id, new Map()));
   });
 }
 
@@ -278,10 +257,14 @@ export function layoutAgentCanvasNodes(body: LooseRecord): Promise<AgentBatchRes
   return projectActionQueue.enqueue(async () => {
     assertAgentProject(body.projectKey, body.projectInstanceId, body.projectGeneration);
     const requested = Array.isArray(body.nodeIds) ? body.nodeIds : [];
-    const nodeIds = [...new Set(requested.flatMap((value: unknown) => {
-      const resolved = resolveNodeId(String(value || ''), new Map());
-      return resolved ? [resolved] : [];
-    }))];
+    const nodeIds = [
+      ...new Set(
+        requested.flatMap((value: unknown) => {
+          const resolved = resolveNodeId(String(value || ''), new Map());
+          return resolved ? [resolved] : [];
+        }),
+      ),
+    ];
     if (!nodeIds.length && body.scope !== 'all') {
       return {
         success: false,
@@ -361,11 +344,7 @@ function captureJournalEdge(journal: CanvasTransactionJournal, edgeId: string | 
   journal.edges.set(edgeId, edge ? clonePlain(edge) : null);
 }
 
-function captureActionState(
-  journal: CanvasTransactionJournal,
-  action: AgentAction,
-  tempIdMap: Map<string, string>,
-) {
+function captureActionState(journal: CanvasTransactionJournal, action: AgentAction, tempIdMap: Map<string, string>) {
   const nodeId = resolveNodeId(action.nodeId, tempIdMap);
   const sourceId = resolveNodeId(action.source, tempIdMap);
   const targetId = resolveNodeId(action.target, tempIdMap);
@@ -374,8 +353,8 @@ function captureActionState(
   if (action.edgeId) captureJournalEdge(journal, String(action.edgeId));
   for (const edge of store.project.edges || []) {
     const matchesEndpoints = sourceId && targetId && edge.source === sourceId && edge.target === targetId;
-    const touchesDeletedNode = action.type === 'delete_node'
-      && nodeId && (edge.source === nodeId || edge.target === nodeId);
+    const touchesDeletedNode =
+      action.type === 'delete_node' && nodeId && (edge.source === nodeId || edge.target === nodeId);
     if (matchesEndpoints || touchesDeletedNode) captureJournalEdge(journal, edge.id);
   }
 }
@@ -462,9 +441,11 @@ async function executeAgentActionsNow(
 
   const projectKey = queueMeta.projectKey || getAgentProjectKey();
   const projectIdentity = getAgentProjectIdentity();
-  if ((body.projectKey && body.projectKey !== projectKey)
-    || (body.projectInstanceId && body.projectInstanceId !== projectIdentity.instanceId)
-    || (body.projectGeneration != null && body.projectGeneration !== projectIdentity.generation)) {
+  if (
+    (body.projectKey && body.projectKey !== projectKey) ||
+    (body.projectInstanceId && body.projectInstanceId !== projectIdentity.instanceId) ||
+    (body.projectGeneration != null && body.projectGeneration !== projectIdentity.generation)
+  ) {
     return {
       success: false,
       complete: false,
@@ -538,19 +519,21 @@ async function executeAgentActionsNow(
     }
   }
   let layoutResult = null;
-  const shouldAutoLayout = body.autoLayout === true
-    || (body.autoLayout == null && settingsStore.agentAutoLayout !== false)
-    || (body.autoLayout !== false && createdNodeIds.length > 1 && settingsStore.agentAutoLayout !== false);
+  const shouldAutoLayout =
+    body.autoLayout === true ||
+    (body.autoLayout == null && settingsStore.agentAutoLayout !== false) ||
+    (body.autoLayout !== false && createdNodeIds.length > 1 && settingsStore.agentAutoLayout !== false);
   if (shouldAutoLayout && createdNodeIds.length > 0) {
     if (createdNodeIds.length > 1) {
       for (const node of store.project.nodes || []) captureJournalNode(journal, node.id);
     }
-    layoutResult = createdNodeIds.length === 1
-      ? placeAgentNodesIncrementally(store.project, createdNodeIds)
-      : layoutNodeIds(createdNodeIds, {
-          ...((body.layout || {}) as LooseRecord),
-          scope: 'workflow',
-        });
+    layoutResult =
+      createdNodeIds.length === 1
+        ? placeAgentNodesIncrementally(store.project, createdNodeIds)
+        : layoutNodeIds(createdNodeIds, {
+            ...((body.layout || {}) as LooseRecord),
+            scope: 'workflow',
+          });
   }
   const createdSet = new Set(createdNodeIds);
   for (const edge of store.project.edges || []) {
@@ -577,12 +560,9 @@ async function executeAgentActionsNow(
     persistentTempIdMap.set(tempId, nodeId);
   }
   const persistedTempIds = persistentTempIdSnapshot();
-  const shouldTrackBatch = body.trackBatch !== false && (
-    Boolean(body.batchId)
-    || createdNodeIds.length > 0
-    || startedTaskIds.length > 0
-    || appliedCount > 1
-  );
+  const shouldTrackBatch =
+    body.trackBatch !== false &&
+    (Boolean(body.batchId) || createdNodeIds.length > 0 || startedTaskIds.length > 0 || appliedCount > 1);
   const agentBatch = shouldTrackBatch
     ? recordAgentBatch(store.project, {
         batchId: body.batchId,
@@ -686,6 +666,9 @@ export async function executeAgentListEvaluations(_payload?: LooseRecord) {
 }
 
 export async function executeAgentGetEvaluation(payload: LooseRecord = {}) {
-  const evaluation = findAgentEvaluation(store.project, payload.evaluationId || payload.taskId || payload.nodeId || payload.id);
+  const evaluation = findAgentEvaluation(
+    store.project,
+    payload.evaluationId || payload.taskId || payload.nodeId || payload.id,
+  );
   return evaluation ? { success: true, evaluation } : { success: false, error: t('agent.evaluationMissing') };
 }

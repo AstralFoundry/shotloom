@@ -65,64 +65,31 @@
         "id": "reference-to-video",
         "label": "文本/多模态参考生视频",
         "inputMode": "reference",
-        "inputSlots": [
-          "reference",
-          "inputVideo",
-          "referenceAudio"
-        ],
+        "inputSlots": ["reference", "inputVideo", "referenceAudio"],
         "inputConstraints": {
           "images": {
             "min": 0,
             "max": 9,
-            "roles": [
-              "referenceImage"
-            ],
-            "formats": [
-              "jpg",
-              "jpeg",
-              "png"
-            ]
+            "roles": ["referenceImage"],
+            "formats": ["jpg", "jpeg", "png"]
           },
           "videos": {
             "min": 0,
             "max": 2,
-            "roles": [
-              "inputVideo"
-            ],
-            "formats": [
-              "mp4"
-            ]
+            "roles": ["inputVideo"],
+            "formats": ["mp4"]
           },
           "audios": {
             "min": 0,
             "max": 2,
-            "roles": [
-              "referenceAudio"
-            ],
-            "formats": [
-              "wav",
-              "mp3"
-            ]
+            "roles": ["referenceAudio"],
+            "formats": ["wav", "mp3"]
           }
         },
         "outputConstraints": {
-          "durations": [
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15
-          ],
+          "durations": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
           "defaultDuration": 5,
-          "formats": [
-            "mp4"
-          ]
+          "formats": ["mp4"]
         },
         "params": [
           {
@@ -137,19 +104,7 @@
             "type": "select",
             "default": 5,
             "numeric": true,
-            "options": [
-              5,
-              6,
-              7,
-              8,
-              9,
-              10,
-              11,
-              12,
-              13,
-              14,
-              15
-            ],
+            "options": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
             "presentation": {
               "control": "slider",
               "group": "视频",
@@ -166,10 +121,7 @@
             "label": "比例",
             "type": "select",
             "default": "16:9",
-            "options": [
-              "16:9",
-              "9:16"
-            ],
+            "options": ["16:9", "9:16"],
             "presentation": {
               "control": "ratio",
               "group": "画面",
@@ -182,12 +134,7 @@
             "label": "分辨率",
             "type": "select",
             "default": "1K",
-            "options": [
-              "480p",
-              "720p",
-              "1K",
-              "2K"
-            ],
+            "options": ["480p", "720p", "1K", "2K"],
             "presentation": {
               "control": "resolution",
               "group": "画面",
@@ -228,64 +175,31 @@
               "id": "reference-to-video",
               "label": "文本/多模态参考生视频",
               "inputMode": "reference",
-              "inputSlots": [
-                "reference",
-                "inputVideo",
-                "referenceAudio"
-              ],
+              "inputSlots": ["reference", "inputVideo", "referenceAudio"],
               "inputConstraints": {
                 "images": {
                   "min": 0,
                   "max": 9,
-                  "roles": [
-                    "referenceImage"
-                  ],
-                  "formats": [
-                    "jpg",
-                    "jpeg",
-                    "png"
-                  ]
+                  "roles": ["referenceImage"],
+                  "formats": ["jpg", "jpeg", "png"]
                 },
                 "videos": {
                   "min": 0,
                   "max": 2,
-                  "roles": [
-                    "inputVideo"
-                  ],
-                  "formats": [
-                    "mp4"
-                  ]
+                  "roles": ["inputVideo"],
+                  "formats": ["mp4"]
                 },
                 "audios": {
                   "min": 0,
                   "max": 2,
-                  "roles": [
-                    "referenceAudio"
-                  ],
-                  "formats": [
-                    "wav",
-                    "mp3"
-                  ]
+                  "roles": ["referenceAudio"],
+                  "formats": ["wav", "mp3"]
                 }
               },
               "outputConstraints": {
-                "durations": [
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10,
-                  11,
-                  12,
-                  13,
-                  14,
-                  15
-                ],
+                "durations": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                 "defaultDuration": 5,
-                "formats": [
-                  "mp4"
-                ]
+                "formats": ["mp4"]
               },
               "params": [
                 {
@@ -300,19 +214,7 @@
                   "type": "select",
                   "default": 5,
                   "numeric": true,
-                  "options": [
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10,
-                    11,
-                    12,
-                    13,
-                    14,
-                    15
-                  ],
+                  "options": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                   "presentation": {
                     "control": "slider",
                     "group": "视频",
@@ -329,10 +231,7 @@
                   "label": "比例",
                   "type": "select",
                   "default": "16:9",
-                  "options": [
-                    "16:9",
-                    "9:16"
-                  ],
+                  "options": ["16:9", "9:16"],
                   "presentation": {
                     "control": "ratio",
                     "group": "画面",
@@ -345,12 +244,7 @@
                   "label": "分辨率",
                   "type": "select",
                   "default": "1K",
-                  "options": [
-                    "480p",
-                    "720p",
-                    "1K",
-                    "2K"
-                  ],
+                  "options": ["480p", "720p", "1K", "2K"],
                   "presentation": {
                     "control": "resolution",
                     "group": "画面",

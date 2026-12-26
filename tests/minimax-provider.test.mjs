@@ -15,12 +15,21 @@ const music = catalog.models.find((model) => model.id === 'minimax-music-3.0');
 const musicMode = music.modes[0];
 
 const speechParams = {
-  voice: 'female-shaonv', speed: 1, volume: 1, pitch: 0,
-  languageBoost: 'auto', sampleRate: 32000, bitrate: 128000,
+  voice: 'female-shaonv',
+  speed: 1,
+  volume: 1,
+  pitch: 0,
+  languageBoost: 'auto',
+  sampleRate: 32000,
+  bitrate: 128000,
 };
 
 test('MiniMax 适配器只有一个官方地址并覆盖视频与音频', () => {
-  const presets = [JSON.parse(readSource('plugin-packages/defaults/vendor.minimax/manifest.json')).defaultConnections.find(connection => connection.id === 'minimax')];
+  const presets = [
+    JSON.parse(readSource('plugin-packages/defaults/vendor.minimax/manifest.json')).defaultConnections.find(
+      (connection) => connection.id === 'minimax',
+    ),
+  ];
   assert.equal(presets.length, 1);
   assert.equal(presets[0].baseUrl, 'https://api.minimax.io');
 });
@@ -40,39 +49,61 @@ test('MiniMax 直连和 StarRouter 的首尾帧与多模态参考按各自协议
       return { id: 'h3-task', task_id: 'h3-task' };
     };
     try {
-      for (const id of ['MiniMax-H3', 'MiniMax-H3-Highspeed', 'MiniMax-H3-Lite', 'MiniMax-H3-Max',
-        'starrouter-MiniMax-H3', 'starrouter-MiniMax-H3-Max']) {
+      for (const id of [
+        'MiniMax-H3',
+        'MiniMax-H3-Highspeed',
+        'MiniMax-H3-Lite',
+        'MiniMax-H3-Max',
+        'starrouter-MiniMax-H3',
+        'starrouter-MiniMax-H3-Max',
+      ]) {
         const model = catalog.models.find((item) => item.id === id);
         const upstream = model.upstreamModel || id;
         const starrouter = model.provider === 'starrouter';
         const modelAdapter = starrouter ? findProviderAdapter('starrouter') : adapter;
-        assert.deepEqual(getGenerationInputModes(id).map((mode) => mode.value), ['firstFrame', 'firstLastFrame', 'reference']);
+        assert.deepEqual(
+          getGenerationInputModes(id).map((mode) => mode.value),
+          ['firstFrame', 'firstLastFrame', 'reference'],
+        );
         for (const modeId of ['first-last-frame-to-video', 'omni-reference-to-video']) {
           const reference = modeId === 'omni-reference-to-video';
-          const contract = resolveModelRuntimeContract('videoGeneration', id,
-            reference ? ['referenceImage', 'inputVideo', 'referenceAudio'] : ['referenceImage', 'referenceImage'], modeId);
+          const contract = resolveModelRuntimeContract(
+            'videoGeneration',
+            id,
+            reference ? ['referenceImage', 'inputVideo', 'referenceAudio'] : ['referenceImage', 'referenceImage'],
+            modeId,
+          );
           assert.deepEqual(contract.inputConstraints.images.max, reference ? 9 : 2);
           if (reference) {
             assert.equal(contract.inputConstraints.videos.max, 3);
             assert.equal(contract.inputConstraints.audios.max, 3);
           }
           const mode = model.modes.find((item) => item.id === modeId);
-          assert.deepEqual(mode.params.find((param) => param.key === 'resolution').options,
-            upstream === 'MiniMax-H3' ? ['768P', '2K'] : ['480P', '768P']);
+          assert.deepEqual(
+            mode.params.find((param) => param.key === 'resolution').options,
+            upstream === 'MiniMax-H3' ? ['768P', '2K'] : ['480P', '768P'],
+          );
           assert.equal(mode.outputConstraints.durations[0], upstream === 'MiniMax-H3-Max' ? 5 : 4);
           const images = reference
             ? [{ url: 'https://example.com/ref.png', inputSlot: 'reference' }]
-            : [{ url: 'https://example.com/first.png', inputSlot: 'firstFrame' },
-              { url: 'https://example.com/last.png', inputSlot: 'lastFrame' }];
-          const task = await modelAdapter.submit(modelAdapter.compileRequest({
-            taskType: 'videoGeneration', model: id, prompt: '镜头推进', modelContract: contract,
-            params: { duration: 5, resolution: '768P', aspectRatio: 'adaptive' },
-            modelInputs: {
-              images,
-              videos: reference ? [{ url: 'https://example.com/ref.mp4', inputSlot: 'inputVideo' }] : [],
-              audios: reference ? [{ url: 'https://example.com/ref.mp3', inputSlot: 'referenceAudio' }] : [],
-            },
-          }));
+            : [
+                { url: 'https://example.com/first.png', inputSlot: 'firstFrame' },
+                { url: 'https://example.com/last.png', inputSlot: 'lastFrame' },
+              ];
+          const task = await modelAdapter.submit(
+            modelAdapter.compileRequest({
+              taskType: 'videoGeneration',
+              model: id,
+              prompt: '镜头推进',
+              modelContract: contract,
+              params: { duration: 5, resolution: '768P', aspectRatio: 'adaptive' },
+              modelInputs: {
+                images,
+                videos: reference ? [{ url: 'https://example.com/ref.mp4', inputSlot: 'inputVideo' }] : [],
+                audios: reference ? [{ url: 'https://example.com/ref.mp3', inputSlot: 'referenceAudio' }] : [],
+              },
+            }),
+          );
           assert.equal(task.remoteTaskId, 'h3-task');
           assert.equal(sent.model, upstream);
           assert.equal(starrouter ? sent.metadata.ratio : sent.ratio, 'adaptive');
@@ -86,13 +117,16 @@ test('MiniMax 直连和 StarRouter 的首尾帧与多模态参考按各自协议
           assert.deepEqual(starrouter ? sent.metadata.content : sent.content, [
             { type: 'text', text: '镜头推进' },
             ...images.map((image, index) => ({
-              type: 'image_url', image_url: { url: image.url },
+              type: 'image_url',
+              image_url: { url: image.url },
               role: reference ? 'reference_image' : index === 0 ? 'first_frame' : 'last_frame',
             })),
-            ...(reference ? [
-              { type: 'video_url', video_url: { url: 'https://example.com/ref.mp4' }, role: 'reference_video' },
-              { type: 'audio_url', audio_url: { url: 'https://example.com/ref.mp3' }, role: 'reference_audio' },
-            ] : []),
+            ...(reference
+              ? [
+                  { type: 'video_url', video_url: { url: 'https://example.com/ref.mp4' }, role: 'reference_video' },
+                  { type: 'audio_url', audio_url: { url: 'https://example.com/ref.mp3' }, role: 'reference_audio' },
+                ]
+              : []),
           ]);
         }
       }
@@ -118,22 +152,39 @@ test('StarRouter H3 使用公开任务 ID 轮询并解析结果和失败原因',
         const id = `starrouter-${upstream}`;
         const contract = resolveModelRuntimeContract('videoGeneration', id, [], 'text-to-video');
         const request = adapter.compileRequest({
-          taskType: 'videoGeneration', model: id, prompt: '镜头推进', modelContract: contract,
+          taskType: 'videoGeneration',
+          model: id,
+          prompt: '镜头推进',
+          modelContract: contract,
           params: { duration: 5, resolution: '768P', aspectRatio: '16:9' },
         });
-        assert.deepEqual(renderProtocolTemplate(request.protocolTemplate, {
-          ...request.protocolVariables, content: [{ type: 'text', text: '镜头推进' }],
-        }), {
-          model: upstream, prompt: '镜头推进', duration: 5, size: '768P',
-          metadata: { content: [{ type: 'text', text: '镜头推进' }], ratio: '16:9' },
-        });
+        assert.deepEqual(
+          renderProtocolTemplate(request.protocolTemplate, {
+            ...request.protocolVariables,
+            content: [{ type: 'text', text: '镜头推进' }],
+          }),
+          {
+            model: upstream,
+            prompt: '镜头推进',
+            duration: 5,
+            size: '768P',
+            metadata: { content: [{ type: 'text', text: '镜头推进' }], ratio: '16:9' },
+          },
+        );
         const task = { remoteTaskId: 'task_public', status: 'running', progress: 0, result: {}, error: '', raw: {} };
-        for (const [status, expected] of [['queued', 'running'], ['in_progress', 'running'],
-          ['completed', 'completed'], ['failed', 'failed']]) {
+        for (const [status, expected] of [
+          ['queued', 'running'],
+          ['in_progress', 'running'],
+          ['completed', 'completed'],
+          ['failed', 'failed'],
+        ]) {
           desktopApi.model.videoTask = async (query) => {
             assert.equal(query.providerId, 'starrouter');
             assert.equal(query.endpointPath, '/videos/task_public');
-            return { id: 'task_public', status, progress: 100,
+            return {
+              id: 'task_public',
+              status,
+              progress: 100,
               ...(status === 'completed' ? { metadata: { url: 'https://example.com/result.mp4' } } : {}),
               ...(status === 'failed' ? { error: { message: 'upstream failed' } } : {}),
             };
@@ -153,10 +204,13 @@ test('StarRouter H3 使用公开任务 ID 轮询并解析结果和失败原因',
 });
 
 test('MiniMax 官方 Speech 2.8 走 t2a_v2 同步协议并取回 URL 结果', () => {
-  assert.deepEqual(speechModes.map(({ model }) => [model.id, model.upstreamModel, model.sortOrder]), [
-    ['minimax-speech-2.8-hd', 'speech-2.8-hd', 19],
-    ['minimax-speech-2.8-turbo', 'speech-2.8-turbo', 20],
-  ]);
+  assert.deepEqual(
+    speechModes.map(({ model }) => [model.id, model.upstreamModel, model.sortOrder]),
+    [
+      ['minimax-speech-2.8-hd', 'speech-2.8-hd', 19],
+      ['minimax-speech-2.8-turbo', 'speech-2.8-turbo', 20],
+    ],
+  );
   for (const { model, mode } of speechModes) {
     assert.equal(model.provider, 'minimax');
     assert.equal(model.type, 'audioGeneration');
@@ -167,7 +221,9 @@ test('MiniMax 官方 Speech 2.8 走 t2a_v2 同步协议并取回 URL 结果', ()
 
     // 官方只有在 output_format=url 时才返回可下载的 data.audio；hex 需要单独的解码车道。
     const body = renderProtocolTemplate(mode.requestTemplate, {
-      model: model.upstreamModel, prompt: '你好', params: speechParams,
+      model: model.upstreamModel,
+      prompt: '你好',
+      params: speechParams,
     });
     assert.deepEqual(body, {
       model: model.upstreamModel,
@@ -249,7 +305,12 @@ test('MiniMax 把失败写在 HTTP 200 的响应体里，提交回执必须带�
     const { findProviderAdapter } = await env.load('domain/provider/adapters/index');
     const { resolveModelRuntimeContract } = await env.load('domain/catalog/ModelCatalog');
     const adapter = findProviderAdapter('minimax');
-    const speechContract = resolveModelRuntimeContract('audioGeneration', 'minimax-speech-2.8-hd', [], 'text-to-speech');
+    const speechContract = resolveModelRuntimeContract(
+      'audioGeneration',
+      'minimax-speech-2.8-hd',
+      [],
+      'text-to-speech',
+    );
     const videoContract = resolveModelRuntimeContract('videoGeneration', 'MiniMax-H3', [], 'text-to-video');
 
     const previousChat = desktopApi.model.chatCompletion;
@@ -259,10 +320,15 @@ test('MiniMax 把失败写在 HTTP 200 的响应体里，提交回执必须带�
       desktopApi.model.chatCompletion = async () => ({
         base_resp: { status_code: 2013, status_msg: 'invalid params, voice not found' },
       });
-      const failed = await adapter.submit(adapter.compileRequest({
-        taskType: 'audioGeneration', model: 'minimax-speech-2.8-hd', prompt: '你好',
-        modelContract: speechContract, params: speechParams,
-      }));
+      const failed = await adapter.submit(
+        adapter.compileRequest({
+          taskType: 'audioGeneration',
+          model: 'minimax-speech-2.8-hd',
+          prompt: '你好',
+          modelContract: speechContract,
+          params: speechParams,
+        }),
+      );
       assert.equal(failed.status, 'failed');
       assert.equal(failed.error, 'invalid params, voice not found');
 
@@ -270,10 +336,15 @@ test('MiniMax 把失败写在 HTTP 200 的响应体里，提交回执必须带�
         base_resp: { status_code: 0 },
         data: { audio: 'https://file.minimax.io/result.mp3' },
       });
-      const succeeded = await adapter.submit(adapter.compileRequest({
-        taskType: 'audioGeneration', model: 'minimax-speech-2.8-hd', prompt: '你好',
-        modelContract: speechContract, params: speechParams,
-      }));
+      const succeeded = await adapter.submit(
+        adapter.compileRequest({
+          taskType: 'audioGeneration',
+          model: 'minimax-speech-2.8-hd',
+          prompt: '你好',
+          modelContract: speechContract,
+          params: speechParams,
+        }),
+      );
       assert.equal(succeeded.status, 'completed');
       assert.deepEqual(succeeded.result.files, [
         { url: 'https://file.minimax.io/result.mp3', mimeType: 'audio/mpeg', name: 'result.mp3' },
@@ -283,10 +354,15 @@ test('MiniMax 把失败写在 HTTP 200 的响应体里，提交回执必须带�
       desktopApi.model.videoGeneration = async () => ({
         base_resp: { status_code: 1004, status_msg: 'login fail: Please check the API Key' },
       });
-      const videoFailed = await adapter.submit(adapter.compileRequest({
-        taskType: 'videoGeneration', model: 'MiniMax-H3', prompt: '镜头推进',
-        modelContract: videoContract, params: { duration: 5, resolution: '768P', aspectRatio: '16:9' },
-      }));
+      const videoFailed = await adapter.submit(
+        adapter.compileRequest({
+          taskType: 'videoGeneration',
+          model: 'MiniMax-H3',
+          prompt: '镜头推进',
+          modelContract: videoContract,
+          params: { duration: 5, resolution: '768P', aspectRatio: '16:9' },
+        }),
+      );
       assert.equal(videoFailed.status, 'failed');
       assert.equal(videoFailed.error, 'login fail: Please check the API Key');
 
@@ -322,7 +398,11 @@ test('没有声明 errorCodePath 的厂商不受 body 内错误判定影响', as
       desktopApi.model.chatCompletion = async () => ({ choices: [{ message: { content: 'ok' } }] });
       const task = await findProviderAdapter(contract.provider).submit(
         findProviderAdapter(contract.provider).compileRequest({
-          taskType: 'textGeneration', model: contract.modelId, prompt: 'hi', modelContract: contract, params: {},
+          taskType: 'textGeneration',
+          model: contract.modelId,
+          prompt: 'hi',
+          modelContract: contract,
+          params: {},
         }),
       );
       assert.equal(task.status, 'completed');

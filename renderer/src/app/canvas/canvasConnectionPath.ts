@@ -1,6 +1,10 @@
 export function canvasConnectionPath(
-  sourceX: number, sourceY: number, targetX: number, targetY: number,
-  sourcePosition: string, targetPosition: string,
+  sourceX: number,
+  sourceY: number,
+  targetX: number,
+  targetY: number,
+  sourcePosition: string,
+  targetPosition: string,
 ) {
   const sourceDirection = sourcePosition === 'left' ? -1 : 1;
   const targetDirection = targetPosition === 'left' ? -1 : 1;

@@ -22,7 +22,11 @@ test('三处右键菜单复用同一个 Dropdown 锚点', () => {
   assert.match(contextMenu, /className="context-menu-anchor"/);
   assert.match(contextMenu, /onOpenChange=\{\(open\) => \{[\s\S]*?if \(!open\) onClose\(\)/);
 
-  for (const [name, source] of [['AssetsView', assets], ['MaterialsView', materials], ['TasksView', tasks]]) {
+  for (const [name, source] of [
+    ['AssetsView', assets],
+    ['MaterialsView', materials],
+    ['TasksView', tasks],
+  ]) {
     assert.match(source, /<ContextMenu/, `${name} 必须复用 ContextMenu`);
     assert.doesNotMatch(source, /className="(?:resource|task)-context-menu"/, `${name} 不得再手写菜单容器`);
     assert.doesNotMatch(source, /window\.innerWidth - 202/, `${name} 不得再手工钳制菜单边缘`);
@@ -30,7 +34,10 @@ test('三处右键菜单复用同一个 Dropdown 锚点', () => {
 });
 
 test('素材重命名与分类选择改用 Modal，不再手写遮罩', () => {
-  for (const [name, source] of [['AssetsView', assets], ['MaterialsView', materials]]) {
+  for (const [name, source] of [
+    ['AssetsView', assets],
+    ['MaterialsView', materials],
+  ]) {
     assert.match(source, /<Modal[\s\S]*?open=\{Boolean\(renameItem\)\}/, `${name} 重命名必须是 Modal`);
     assert.match(source, /<Input[\s\S]*?ref=\{renameInput\}/, `${name} 重命名必须用 antd Input`);
     assert.doesNotMatch(source, /className="rename-backdrop"/, `${name} 不得手写重命名遮罩`);
@@ -48,7 +55,7 @@ test('技能抽屉与会话历史交给 antd 弹层', () => {
   assert.doesNotMatch(skills, /DRAWER_EXIT_MS/, '退出动画交给 Drawer');
 
   assert.match(harness, /<Dropdown/);
-  assert.match(harness, /classNames=\{\{ root: "harness-session-dropdown" \}\}/);
+  assert.match(harness, /classNames=\{\{\s+root:\s+["']harness-session-dropdown["']\s+\}\}/);
   assert.doesNotMatch(harness, /<details/, '会话历史不得再用 details');
 });
 

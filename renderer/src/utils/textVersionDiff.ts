@@ -17,9 +17,7 @@ export function diffTextLines(previous: unknown, current: unknown): TextDiffLine
     const row = table[i];
     if (!row) continue;
     for (let j = newLines.length - 1; j >= 0; j--) {
-      row[j] = oldLines[i] === newLines[j]
-        ? cell(i + 1, j + 1) + 1
-        : Math.max(cell(i + 1, j), cell(i, j + 1));
+      row[j] = oldLines[i] === newLines[j] ? cell(i + 1, j + 1) + 1 : Math.max(cell(i + 1, j), cell(i, j + 1));
     }
   }
   const diff: TextDiffLine[] = [];

@@ -24,8 +24,5 @@
       "@/*": ["renderer/src/*"]
     }
   },
-  "include": [
-    "renderer/src/**/*.ts",
-    "renderer/src/**/*.tsx"
-  ]
+  "include": ["renderer/src/**/*.ts", "renderer/src/**/*.tsx"]
 }

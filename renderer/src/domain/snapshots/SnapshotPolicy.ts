@@ -119,7 +119,9 @@ export function snapshotMediaRefs(payload: Record<string, unknown> | null | unde
   for (const node of Array.isArray(source.nodes) ? (source.nodes as Record<string, unknown>[]) : []) {
     add(node?.materialId);
     add((node?.uploadedFile as Record<string, unknown> | undefined)?.materialId);
-    for (const output of Array.isArray(node?.generatedOutputs) ? (node.generatedOutputs as Record<string, unknown>[]) : []) {
+    for (const output of Array.isArray(node?.generatedOutputs)
+      ? (node.generatedOutputs as Record<string, unknown>[])
+      : []) {
       add(output?.materialId);
     }
   }

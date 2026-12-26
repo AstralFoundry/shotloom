@@ -20,8 +20,14 @@ test('desktop updater maps check/download/close to the native update channel', a
           bridge.emit('update-progress', { id, event: 'Progress', data: { chunkLength: 512, contentLength: 2048 } });
           return { ok: true };
         },
-        cancel: async (id) => { invoked.push(['cancel', id]); return { ok: true }; },
-        install: async (id) => { invoked.push(['install', id]); return { ok: true }; },
+        cancel: async (id) => {
+          invoked.push(['cancel', id]);
+          return { ok: true };
+        },
+        install: async (id) => {
+          invoked.push(['install', id]);
+          return { ok: true };
+        },
         relaunch: async () => {},
         onProgress: (handler) => {
           const dispose = bridge.bridge.listen('update-progress', handler);

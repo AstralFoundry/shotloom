@@ -1,13 +1,22 @@
 import { pluginI18nErrors } from '../../shared/pluginI18n';
 import { withNpmPluginIcons } from '../../shared/npmPluginIcons';
 import { pluginIconPath, pluginIconSource, packagedPluginIcon } from '../../shared/pluginIcon';
-import { addNewVendorModels, migrateVendorPlugins, vendorInstallState, vendorMigrationErrors, type VendorMigrationState, type VendorMigrationSettings } from '../../shared/vendorPluginMigration';
-import { pluginCapabilityErrors, capabilityParameterErrors, modelProcessingCapabilities } from '../../shared/pluginCapabilities';
+import {
+  addNewVendorModels,
+  migrateVendorPlugins,
+  vendorInstallState,
+  vendorMigrationErrors,
+  type VendorMigrationState,
+  type VendorMigrationSettings,
+} from '../../shared/vendorPluginMigration';
+import {
+  pluginCapabilityErrors,
+  capabilityParameterErrors,
+  modelProcessingCapabilities,
+} from '../../shared/pluginCapabilities';
 import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import {
-  existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { crc32, gunzipSync, inflateRawSync } from 'node:zlib';
 import { parse as parseSemver, satisfies as rangeSatisfies, validRange } from 'semver';
@@ -49,9 +58,17 @@ interface ParsedPackage {
   files: Array<[string, Buffer]>;
 }
 
-interface NpmSpec { name: string; version: string }
+interface NpmSpec {
+  name: string;
+  version: string;
+}
 
-interface TarEntry { name: string; declaredSize: number; type: 'file' | 'directory' | 'other'; data: Buffer }
+interface TarEntry {
+  name: string;
+  declaredSize: number;
+  type: 'file' | 'directory' | 'other';
+  data: Buffer;
+}
 
 const MAX_PACKAGE = 20 * 1024 * 1024;
 const MAX_EXPANDED = 40 * 1024 * 1024;
@@ -137,8 +154,10 @@ function jsonEqual(left: unknown, right: unknown): boolean {
   if (isRecord(left) && isRecord(right)) {
     const leftKeys = Object.keys(left);
     const rightKeys = Object.keys(right);
-    return leftKeys.length === rightKeys.length
-      && leftKeys.every((key) => Object.prototype.hasOwnProperty.call(right, key) && jsonEqual(left[key], right[key]));
+    return (
+      leftKeys.length === rightKeys.length &&
+      leftKeys.every((key) => Object.prototype.hasOwnProperty.call(right, key) && jsonEqual(left[key], right[key]))
+    );
   }
   return false;
 }
@@ -175,7 +194,9 @@ class MutationLock {
   async run<T>(work: () => T | Promise<T>): Promise<T> {
     const previous = this.tail;
     let release!: () => void;
-    this.tail = new Promise<void>((resolve) => { release = resolve; });
+    this.tail = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     await previous;
     try {
       return await work();
@@ -196,7 +217,9 @@ function readState(env: PluginEnvironment): unknown {
 }
 
 function writeState(env: PluginEnvironment, state: unknown): void {
-  withDatabase(env.databaseFile, (db) => { saveCatalog(db, PLUGIN_CATALOG, state); });
+  withDatabase(env.databaseFile, (db) => {
+    saveCatalog(db, PLUGIN_CATALOG, state);
+  });
 }
 
 function readSubmissions(env: PluginEnvironment): unknown {
@@ -205,7 +228,9 @@ function readSubmissions(env: PluginEnvironment): unknown {
 }
 
 function writeSubmissions(env: PluginEnvironment, receipts: unknown): void {
-  withDatabase(env.databaseFile, (db) => { saveCatalog(db, SUBMISSION_CATALOG, receipts); });
+  withDatabase(env.databaseFile, (db) => {
+    saveCatalog(db, SUBMISSION_CATALOG, receipts);
+  });
 }
 
 function packageRoot(env: PluginEnvironment): string {
@@ -224,9 +249,7 @@ function artifactDir(env: PluginEnvironment, manifest: unknown, digest: string):
 // ── 身份 / 路径 / manifest 校验 ─────────────────────────────────────────────
 
 function idValid(id: string): boolean {
-  return id.length > 0
-    && Buffer.byteLength(id, 'utf8') <= 96
-    && /^[a-z0-9][a-z0-9._-]*$/.test(id);
+  return id.length > 0 && Buffer.byteLength(id, 'utf8') <= 96 && /^[a-z0-9][a-z0-9._-]*$/.test(id);
 }
 
 /** 包内相对路径：不能为空、不能含空段/./..、不能有反斜杠或冒号。 */
@@ -235,7 +258,8 @@ function safePath(path: string): boolean {
   return path.split('/').every((part) => part !== '' && part !== '.' && part !== '..');
 }
 
-const STRICT_VERSION = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
+const STRICT_VERSION =
+  /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 
 /** 与 Rust semver::Version::parse 一样接受严格 semver，不接受 v 前缀或范围。 */
 function parseVersionStrict(value: string): string | null {
@@ -255,7 +279,10 @@ function rangeValid(range: string): boolean {
   for (const part of parts) {
     if (part === '') return false;
     // 逗号分隔是 Rust 的语法；空格分隔的多个 comparator 必须写成逗号形式。
-    const versionTokens = part.split(/\s+/).filter(Boolean).filter((token) => !/^[<>=~^*xX]+$/.test(token));
+    const versionTokens = part
+      .split(/\s+/)
+      .filter(Boolean)
+      .filter((token) => !/^[<>=~^*xX]+$/.test(token));
     const wildcardOnly = /^[xX*]$/.test(part);
     if (wildcardOnly ? parts.length > 1 : versionTokens.length !== 1) return false;
   }
@@ -267,8 +294,10 @@ function rangeMatches(range: string, version: string): boolean {
 }
 
 function validateManifest(manifest: unknown, appVersion: string): void {
-  if (field(manifest, 'icon') !== undefined && !pluginIconPath(field(manifest, 'icon'))) throw new Error('Plugin icon must be a relative raster asset path');
-  if (field(manifest, 'iconData') !== undefined && !pluginIconSource(field(manifest, 'iconData'))) throw new Error('Invalid resolved plugin icon');
+  if (field(manifest, 'icon') !== undefined && !pluginIconPath(field(manifest, 'icon')))
+    throw new Error('Plugin icon must be a relative raster asset path');
+  if (field(manifest, 'iconData') !== undefined && !pluginIconSource(field(manifest, 'iconData')))
+    throw new Error('Invalid resolved plugin icon');
   const capabilityErrors = [...pluginI18nErrors(manifest), ...pluginCapabilityErrors(manifest)];
   if (capabilityErrors.length) throw new Error(capabilityErrors.join('\n'));
   for (const key of ['description', 'author', 'homepage', 'license', 'readme']) {
@@ -279,7 +308,11 @@ function validateManifest(manifest: unknown, appVersion: string): void {
   if (Buffer.byteLength(text(manifest, 'readme'), 'utf8') > MAX_DOCUMENTATION) {
     throw new Error('Plugin README exceeds 512 KiB');
   }
-  if (![1, 2].includes(Number(field(manifest, 'apiVersion'))) || !idValid(text(manifest, 'id')) || text(manifest, 'name').trim() === '') {
+  if (
+    ![1, 2].includes(Number(field(manifest, 'apiVersion'))) ||
+    !idValid(text(manifest, 'id')) ||
+    text(manifest, 'name').trim() === ''
+  ) {
     throw new Error('Invalid provider plugin identity or apiVersion');
   }
   if (parseVersionStrict(text(manifest, 'version')) === null) {
@@ -302,12 +335,16 @@ function validateManifest(manifest: unknown, appVersion: string): void {
     const engine = text(manifest, 'engine');
     const category = text(manifest, 'category');
     const operations = listField(manifest, 'protocols') ?? [];
-    if (providers.length > 0 || operations.length === 0
-      || !['textGeneration', 'imageGeneration', 'videoGeneration', 'audioGeneration'].includes(category)) {
+    if (
+      providers.length > 0 ||
+      operations.length === 0 ||
+      !['textGeneration', 'imageGeneration', 'videoGeneration', 'audioGeneration'].includes(category)
+    ) {
       throw new Error('Invalid protocol plugin category or operations');
     }
     if (!['', 'declarative', 'module'].includes(engine)) throw new Error('Unsupported protocol engine');
-    if (engine === 'module' && !isRecord(field(manifest, 'runtime'))) throw new Error('Module protocol requires runtime');
+    if (engine === 'module' && !isRecord(field(manifest, 'runtime')))
+      throw new Error('Module protocol requires runtime');
     const operationIds = new Set<string>();
     for (const operation of operations) {
       const id = text(operation, 'id');
@@ -318,19 +355,28 @@ function validateManifest(manifest: unknown, appVersion: string): void {
     }
   } else if (field(manifest, 'kind') === 'vendor') {
     if (providers.length) throw new Error('Vendor models belong in defaultConnections');
-    if (!(listField(manifest, 'defaultConnections')?.length)) throw new Error('Vendor plugin requires a default connection');
+    if (!listField(manifest, 'defaultConnections')?.length)
+      throw new Error('Vendor plugin requires a default connection');
     if (!['', 'declarative', 'module'].includes(text(manifest, 'engine'))) throw new Error('Unsupported vendor engine');
-    if (field(manifest, 'engine') === 'module' && !isRecord(field(manifest, 'runtime'))) throw new Error('Module vendor requires runtime');
+    if (field(manifest, 'engine') === 'module' && !isRecord(field(manifest, 'runtime')))
+      throw new Error('Module vendor requires runtime');
     const ids = new Set<string>();
     for (const operation of listField(manifest, 'protocols') || []) {
-      if (!idValid(text(operation, 'id')) || ids.has(text(operation, 'id')) || !isRecord(field(operation, 'mode'))) throw new Error('Invalid internal operation');
+      if (!idValid(text(operation, 'id')) || ids.has(text(operation, 'id')) || !isRecord(field(operation, 'mode')))
+        throw new Error('Invalid internal operation');
       ids.add(text(operation, 'id'));
     }
     for (const connection of listField(manifest, 'defaultConnections') || []) {
-      if (field(connection, 'pluginId') !== field(manifest, 'id') || field(connection, 'presetId') !== 'vendor') throw new Error('Vendor connection must belong to its package');
+      if (field(connection, 'pluginId') !== field(manifest, 'id') || field(connection, 'presetId') !== 'vendor')
+        throw new Error('Vendor connection must belong to its package');
       for (const model of listField(connection, 'models') || []) {
         const modes = field(model, 'protocolModes');
-        if (!isRecord(modes) || (!Object.keys(modes).length && !listField(model, 'processingModes')?.length) || Object.values(modes).some(id => typeof id !== 'string' || !ids.has(id))) throw new Error('Vendor model references unknown internal operation');
+        if (
+          !isRecord(modes) ||
+          (!Object.keys(modes).length && !listField(model, 'processingModes')?.length) ||
+          Object.values(modes).some((id) => typeof id !== 'string' || !ids.has(id))
+        )
+          throw new Error('Vendor model references unknown internal operation');
       }
     }
   } else if (providers.length === 0) {
@@ -340,13 +386,19 @@ function validateManifest(manifest: unknown, appVersion: string): void {
   const providerIds = new Set<string>();
   for (const provider of providers) {
     const id = text(provider, 'id');
-    if (!idValid(id) || providerIds.has(id) || text(provider, 'name') === '' || !Array.isArray(field(provider, 'models'))) {
+    if (
+      !idValid(id) ||
+      providerIds.has(id) ||
+      text(provider, 'name') === '' ||
+      !Array.isArray(field(provider, 'models'))
+    ) {
       throw new Error('Invalid or duplicate provider declaration');
     }
     providerIds.add(id);
     const engine = text(provider, 'engine');
     if (!['', 'declarative', 'module'].includes(engine)) throw new Error('Unsupported provider engine');
-    if (engine === 'module' && !isRecord(field(manifest, 'runtime'))) throw new Error('Module provider requires runtime');
+    if (engine === 'module' && !isRecord(field(manifest, 'runtime')))
+      throw new Error('Module provider requires runtime');
     const baseUrl = text(provider, 'baseUrl');
     if (baseUrl !== '') {
       let parsed: URL;
@@ -357,7 +409,11 @@ function validateManifest(manifest: unknown, appVersion: string): void {
       }
       // URL 里只要 authority 出现 '@' 就带凭据；空密码（https://:@host）也要拒绝。
       const authority = parsed.href.slice(parsed.protocol.length + 2).split(/[/?#]/)[0] ?? '';
-      if (!(parsed.protocol === 'https:' || parsed.protocol === 'http:') || parsed.username !== '' || authority.includes('@')) {
+      if (
+        !(parsed.protocol === 'https:' || parsed.protocol === 'http:') ||
+        parsed.username !== '' ||
+        authority.includes('@')
+      ) {
         throw new Error('Invalid provider URL');
       }
     }
@@ -367,9 +423,11 @@ function validateManifest(manifest: unknown, appVersion: string): void {
   if (legacyProviders !== undefined) {
     if (!Array.isArray(legacyProviders)) throw new Error('legacyProviders must be an array');
     for (const alias of legacyProviders) {
-      if (!idValid(text(alias, 'pluginId'))
-        || parseVersionStrict(text(alias, 'version')) === null
-        || !idValid(text(field(alias, 'provider'), 'id'))) {
+      if (
+        !idValid(text(alias, 'pluginId')) ||
+        parseVersionStrict(text(alias, 'version')) === null ||
+        !idValid(text(field(alias, 'provider'), 'id'))
+      ) {
         throw new Error('Invalid historical provider identity');
       }
     }
@@ -385,7 +443,11 @@ function validateManifest(manifest: unknown, appVersion: string): void {
       const models = listField(connection, 'models');
       if (!models) throw new Error('Invalid default model list');
       for (const model of models) {
-        if (field(manifest, 'kind') === 'vendor' ? hasOwn(model, 'protocolPlugin') && field(model, 'protocolPlugin') !== field(manifest, 'id') : field(model, 'protocolPlugin') !== field(manifest, 'id')) {
+        if (
+          field(manifest, 'kind') === 'vendor'
+            ? hasOwn(model, 'protocolPlugin') && field(model, 'protocolPlugin') !== field(manifest, 'id')
+            : field(model, 'protocolPlugin') !== field(manifest, 'id')
+        ) {
           throw new Error('Default models must reference their own package');
         }
       }
@@ -425,7 +487,9 @@ function npmSpec(source: string): NpmSpec {
     nameValid = partValid(name);
   }
   if (name.length > 214 || !nameValid || version.length === 0 || !/^[A-Za-z0-9._+-]+$/.test(version)) {
-    throw new Error('Use an npm package name with an exact version or dist-tag, e.g. npm:@scope/shotloom-plugin-example@1.0.0');
+    throw new Error(
+      'Use an npm package name with an exact version or dist-tag, e.g. npm:@scope/shotloom-plugin-example@1.0.0',
+    );
   }
   if (!pluginPackageName(name)) {
     throw new Error('Plugin package names must start with shotloom-plugin-, e.g. @scope/shotloom-plugin-example');
@@ -443,7 +507,10 @@ function npmMetadataUrl(registry: string, name: string, version: string): string
   const base = npmRegistry(registry);
   const url = new URL(base);
   // Rust 的 path_segments_mut().push(name) 把作用域名字当成单个 segment（/ 编码为 %2F）。
-  const encodedName = name.split('/').map((part) => encodeURIComponent(part).replace(/%40/gi, '@')).join('%2F');
+  const encodedName = name
+    .split('/')
+    .map((part) => encodeURIComponent(part).replace(/%40/gi, '@'))
+    .join('%2F');
   url.pathname = `${url.pathname.replace(/\/+$/, '')}/${encodedName}/${encodeURIComponent(version)}`;
   return url.toString();
 }
@@ -527,7 +594,10 @@ function parseTar(bytes: Buffer): TarEntry[] {
     if (dataEnd > bytes.length) throw new Error('unexpected end of tar archive');
     const data = bytes.subarray(dataStart, dataEnd);
     offset = dataStart + Math.ceil(declaredSize / 512) * 512;
-    if (typeFlag === 'L') { longName = tarString(data); continue; }
+    if (typeFlag === 'L') {
+      longName = tarString(data);
+      continue;
+    }
     if (typeFlag === 'x' || typeFlag === 'g') {
       if (typeFlag === 'x') extendedPath = paxPath(data);
       continue;
@@ -565,8 +635,11 @@ function npmArchiveFiles(bytes: Buffer): Array<[string, Buffer]> {
     if (entry.type !== 'file') throw new Error('Only regular files are allowed in npm plugins');
     if (!entry.name.startsWith('package/')) throw new Error('npm archive must use the package/ root');
     const name = entry.name.slice('package/'.length);
-    if (!safePath(name) || paths.has(name)
-      || name.split('/').some((part) => part.startsWith('.') || part === 'node_modules')) {
+    if (
+      !safePath(name) ||
+      paths.has(name) ||
+      name.split('/').some((part) => part.startsWith('.') || part === 'node_modules')
+    ) {
       throw new Error('Unsafe or duplicate path in npm package; bundle dependencies');
     }
     if (files.length >= MAX_PLUGIN_FILES || total + entry.declaredSize > MAX_EXPANDED) {
@@ -645,7 +718,7 @@ function zipArchiveFiles(bytes: Buffer): Array<[string, Buffer]> {
     }
     total += data.length;
     if (total > MAX_EXPANDED) throw new Error('Expanded plugin exceeds 40 MiB');
-    if ((crc32(data) >>> 0) !== expectedCrc) throw new Error('invalid checksum in plugin archive');
+    if (crc32(data) >>> 0 !== expectedCrc) throw new Error('invalid checksum in plugin archive');
     files.push([name, data]);
   }
   return files;
@@ -771,7 +844,11 @@ async function fetchBytes(url: string, limit: number, timeoutMs = DOWNLOAD_TIMEO
         const location = response.headers.get('location');
         // 没有 Location 的 3xx 在 reqwest 里是正常响应（error_for_status 不拒绝 3xx）。
         if (location) {
-          try { await response.body?.cancel(); } catch { /* 已结束 */ }
+          try {
+            await response.body?.cancel();
+          } catch {
+            /* 已结束 */
+          }
           if (redirects >= MAX_REDIRECTS) throw new Error('Unsafe plugin download redirect');
           let next: URL;
           try {
@@ -784,7 +861,11 @@ async function fetchBytes(url: string, limit: number, timeoutMs = DOWNLOAD_TIMEO
           continue;
         }
       } else if (response.status >= 400) {
-        try { await response.body?.cancel(); } catch { /* 已结束 */ }
+        try {
+          await response.body?.cancel();
+        } catch {
+          /* 已结束 */
+        }
         throw new Error(httpStatusError(response, current));
       }
       if (!response.body) return Buffer.alloc(0);
@@ -798,7 +879,11 @@ async function fetchBytes(url: string, limit: number, timeoutMs = DOWNLOAD_TIMEO
           const chunk = Buffer.from(value);
           total += chunk.length;
           if (total > limit) {
-            try { await reader.cancel(); } catch { /* 已结束 */ }
+            try {
+              await reader.cancel();
+            } catch {
+              /* 已结束 */
+            }
             throw new Error('Download exceeds size limit');
           }
           chunks.push(chunk);
@@ -837,7 +922,11 @@ async function sourceBytes(source: string): Promise<Buffer> {
   }
 }
 
-async function packageFromNpmMetadata(metadata: unknown, name: string, appVersion: string): Promise<{ pkg: ParsedPackage; resolvedSource: string }> {
+async function packageFromNpmMetadata(
+  metadata: unknown,
+  name: string,
+  appVersion: string,
+): Promise<{ pkg: ParsedPackage; resolvedSource: string }> {
   const resolved = text(metadata, 'version');
   const bytes = await fetchBytes(text(field(metadata, 'dist'), 'tarball'), MAX_PACKAGE);
   verifyNpmIntegrity(bytes, text(field(metadata, 'dist'), 'integrity'));
@@ -852,10 +941,16 @@ async function packageFromNpmMetadata(metadata: unknown, name: string, appVersio
   return { pkg, resolvedSource: `npm:${name}@${resolved}` };
 }
 
-async function sourcePackage(env: PluginEnvironment, source: string, registry: string): Promise<{ pkg: ParsedPackage; resolvedSource: string }> {
+async function sourcePackage(
+  env: PluginEnvironment,
+  source: string,
+  registry: string,
+): Promise<{ pkg: ParsedPackage; resolvedSource: string }> {
   if (source.startsWith('npm:')) {
     const spec = npmSpec(source);
-    const metadata = parseJsonBytes(await fetchBytes(npmMetadataUrl(registry, spec.name, spec.version), 2 * 1024 * 1024));
+    const metadata = parseJsonBytes(
+      await fetchBytes(npmMetadataUrl(registry, spec.name, spec.version), 2 * 1024 * 1024),
+    );
     const resolved = text(metadata, 'version');
     if (text(metadata, 'name') !== spec.name || parseVersionStrict(resolved) === null) {
       throw new Error('npm registry returned a different package identity');
@@ -914,19 +1009,26 @@ function installInState(
   for (const alias of listField(manifest, 'legacyProviders') ?? []) identities.push(text(alias, 'pluginId'));
 
   for (const plugin of plugins) {
-    const records = [field(plugin, 'manifest'), ...(listField(plugin, 'history') ?? []).map((item) => field(item, 'manifest'))];
+    const records = [
+      field(plugin, 'manifest'),
+      ...(listField(plugin, 'history') ?? []).map((item) => field(item, 'manifest')),
+    ];
     for (const other of records) {
       if (!isRecord(other)) continue;
       if (field(other, 'id') === field(manifest, 'id')) continue;
       const otherAliases = listField(other, 'legacyProviders');
-      if (identities.includes(text(other, 'id'))
-        || (otherAliases?.some((alias) => identities.includes(text(alias, 'pluginId'))) ?? false)) {
+      if (
+        identities.includes(text(other, 'id')) ||
+        (otherAliases?.some((alias) => identities.includes(text(alias, 'pluginId'))) ?? false)
+      ) {
         throw new Error('Plugin identity already belongs to another package');
       }
       const otherProviders = listField(other, 'providers') ?? [];
       for (const provider of listField(manifest, 'providers') ?? []) {
         if (otherProviders.some((candidate) => field(candidate, 'id') === field(provider, 'id'))) {
-          throw new Error(`Provider id already belongs to another plugin: ${JSON.stringify(field(provider, 'id') ?? null)}`);
+          throw new Error(
+            `Provider id already belongs to another plugin: ${JSON.stringify(field(provider, 'id') ?? null)}`,
+          );
         }
       }
     }
@@ -938,7 +1040,10 @@ function installInState(
   if (previous >= 0) {
     const current = plugins[previous];
     for (const old of [current, ...history]) {
-      if (field(field(old, 'manifest'), 'version') === field(manifest, 'version') && field(old, 'digest') !== pkg.digest) {
+      if (
+        field(field(old, 'manifest'), 'version') === field(manifest, 'version') &&
+        field(old, 'digest') !== pkg.digest
+      ) {
         throw new Error('A version is immutable; increase version before changing its contents');
       }
     }
@@ -967,13 +1072,23 @@ function installInState(
       mkdirSync(dirname(target), { recursive: true });
       renameSync(staging, target);
     } catch (error) {
-      try { rmSync(staging, { recursive: true, force: true }); } catch { /* 清理尽力而为 */ }
+      try {
+        rmSync(staging, { recursive: true, force: true });
+      } catch {
+        /* 清理尽力而为 */
+      }
       throw new Error(errorText(error));
     }
   }
 
-  const prior = vendorInstallState(state as VendorMigrationState, manifest as unknown as VendorMigrationState['plugins'][number]['manifest']);
-  const defaults = field(manifest, 'kind') === 'vendor' && source.startsWith('distribution:') ? prior.connections : listField(manifest, 'defaultConnections') ?? [];
+  const prior = vendorInstallState(
+    state as VendorMigrationState,
+    manifest as unknown as VendorMigrationState['plugins'][number]['manifest'],
+  );
+  const defaults =
+    field(manifest, 'kind') === 'vendor' && source.startsWith('distribution:')
+      ? prior.connections
+      : (listField(manifest, 'defaultConnections') ?? []);
   const record: JsonObject = {
     manifest,
     digest: pkg.digest,
@@ -987,8 +1102,12 @@ function installInState(
   if (previous >= 0) plugins[previous] = record;
   else plugins.push(record);
   if (previous < 0) provisionConnections(state, defaults);
-  else addNewVendorModels((state as VendorMigrationState).connections, record.manifest as VendorMigrationState['plugins'][number]['manifest'],
-    previousVersions.map(item => field(item, 'manifest') as VendorMigrationState['plugins'][number]['manifest']));
+  else
+    addNewVendorModels(
+      (state as VendorMigrationState).connections,
+      record.manifest as VendorMigrationState['plugins'][number]['manifest'],
+      previousVersions.map((item) => field(item, 'manifest') as VendorMigrationState['plugins'][number]['manifest']),
+    );
 }
 
 function provisionDistribution(env: PluginEnvironment, state: unknown): boolean {
@@ -1022,14 +1141,23 @@ function provisionDistribution(env: PluginEnvironment, state: unknown): boolean 
       throw new Error(errorText(error));
     }
     const pkg = parsePackage(packageBytes, env.appVersion);
-    if (text(pkg.manifest, 'id') !== id
-      || !jsonEqual(field(pkg.manifest, 'version'), field(entry, 'version'))
-      || pkg.digest !== text(entry, 'sha256')) {
+    if (
+      text(pkg.manifest, 'id') !== id ||
+      !jsonEqual(field(pkg.manifest, 'version'), field(entry, 'version')) ||
+      pkg.digest !== text(entry, 'sha256')
+    ) {
       throw new Error('Default plugin identity or digest mismatch');
     }
     // 发行包随应用一起分发，默认信任；用户卸载/停用记录不会被重新启动抵消。
     const disabled = (listField(state, 'disabledBuiltins') ?? []).some((value) => value === id);
-    installInState(state, packageRoot(env), pkg, `distribution:${id}@${text(entry, 'version')}`, text(entry, 'sha256'), true);
+    installInState(
+      state,
+      packageRoot(env),
+      pkg,
+      `distribution:${id}@${text(entry, 'version')}`,
+      text(entry, 'sha256'),
+      true,
+    );
     const plugin = (listField(state, 'plugins') ?? []).find((item) => field(field(item, 'manifest'), 'id') === id);
     if (plugin && disabled) assign(plugin, 'enabled', false);
     changed = true;
@@ -1060,11 +1188,12 @@ export async function listProviderPlugins(env: PluginEnvironment): Promise<Provi
   return mutations.run(() => {
     const state = readState(env);
     let changed = provisionDistribution(env, state);
-    withDatabase(env.databaseFile, db => {
+    withDatabase(env.databaseFile, (db) => {
       transaction(db, () => {
         const settings = loadSettings(db, {});
         if (migrateVendorPlugins(state as VendorMigrationState, settings as VendorMigrationSettings)) {
-          saveSettings(db, settings); changed = true;
+          saveSettings(db, settings);
+          changed = true;
         }
         if (changed) saveCatalog(db, PLUGIN_CATALOG, state);
       });
@@ -1107,11 +1236,18 @@ export async function installProviderPackage(
 export async function searchProviderPlugins(args: JsonObject): Promise<unknown> {
   const base = npmRegistry(text(args, 'registry'));
   const url = new URL('/-/v1/search', base);
-  const offset = typeof args.offset === 'number' && Number.isInteger(args.offset) && args.offset >= 0
-    ? Math.min(args.offset, 10_000)
-    : 0;
-  url.search = new URLSearchParams({ text: `shotloom ${text(args, 'query')}`, size: '40', from: String(offset) }).toString();
-  return withNpmPluginIcons(parseJsonBytes(await fetchBytes(url.toString(), 4 * 1024 * 1024)), base, (url, limit) => fetchBytes(url, limit, 8000));
+  const offset =
+    typeof args.offset === 'number' && Number.isInteger(args.offset) && args.offset >= 0
+      ? Math.min(args.offset, 10_000)
+      : 0;
+  url.search = new URLSearchParams({
+    text: `shotloom ${text(args, 'query')}`,
+    size: '40',
+    from: String(offset),
+  }).toString();
+  return withNpmPluginIcons(parseJsonBytes(await fetchBytes(url.toString(), 4 * 1024 * 1024)), base, (url, limit) =>
+    fetchBytes(url, limit, 8000),
+  );
 }
 
 export async function fetchProviderPluginIndex(url: string): Promise<unknown> {
@@ -1164,7 +1300,11 @@ export async function configureProviderPlugins(env: PluginEnvironment, args: Jso
 }
 
 /** enable / remove / rollback：只改目录记录，包文件与历史版本保留给旧任务。 */
-export async function mutateProviderPlugin(env: PluginEnvironment, operation: string, args: JsonObject): Promise<unknown> {
+export async function mutateProviderPlugin(
+  env: PluginEnvironment,
+  operation: string,
+  args: JsonObject,
+): Promise<unknown> {
   return mutations.run(() => {
     const state = readState(env);
     const plugins = listField(state, 'plugins');
@@ -1236,13 +1376,21 @@ function recordMatchesReference(record: unknown, reference: unknown): boolean {
     return true;
   }
   const aliases = listField(manifest, 'legacyProviders');
-  return aliases?.some((alias) => field(alias, 'pluginId') === field(reference, 'id')
-    && field(alias, 'version') === field(reference, 'version')
-    && field(field(alias, 'provider'), 'id') === field(reference, 'providerId')) ?? false;
+  return (
+    aliases?.some(
+      (alias) =>
+        field(alias, 'pluginId') === field(reference, 'id') &&
+        field(alias, 'version') === field(reference, 'version') &&
+        field(field(alias, 'provider'), 'id') === field(reference, 'providerId'),
+    ) ?? false
+  );
 }
 
 function clampCallTimeout(timeoutMs: number): number {
-  return Math.min(Math.max(Number.isFinite(timeoutMs) ? Math.trunc(timeoutMs) : 0, MIN_CALL_TIMEOUT_MS), MAX_CALL_TIMEOUT_MS);
+  return Math.min(
+    Math.max(Number.isFinite(timeoutMs) ? Math.trunc(timeoutMs) : 0, MIN_CALL_TIMEOUT_MS),
+    MAX_CALL_TIMEOUT_MS,
+  );
 }
 
 function isFile(path: string): boolean {
@@ -1258,16 +1406,30 @@ function submissionKey(providerId: string, submissionId: string): string {
 }
 
 function isExecutableModule(manifest: unknown, reference: unknown, presetId: string): boolean {
-  if (field(manifest, 'kind') === 'vendor') return presetId === 'tools' ? isRecord(field(manifest, 'runtime')) : presetId === 'vendor' && field(manifest, 'engine') === 'module';
+  if (field(manifest, 'kind') === 'vendor')
+    return presetId === 'tools'
+      ? isRecord(field(manifest, 'runtime'))
+      : presetId === 'vendor' && field(manifest, 'engine') === 'module';
   const protocol = field(manifest, 'kind') === 'protocol';
-  const legacyProtocol = (listField(manifest, 'legacyProviders') ?? []).some((alias) => field(alias, 'pluginId') === field(reference, 'id')
-    && field(field(alias, 'provider'), 'id') === presetId
-    && field(alias, 'version') === field(reference, 'version'));
+  const legacyProtocol = (listField(manifest, 'legacyProviders') ?? []).some(
+    (alias) =>
+      field(alias, 'pluginId') === field(reference, 'id') &&
+      field(field(alias, 'provider'), 'id') === presetId &&
+      field(alias, 'version') === field(reference, 'version'),
+  );
   if (protocol && (presetId === 'protocol' || legacyProtocol) && field(manifest, 'engine') === 'module') return true;
-  return (listField(manifest, 'providers') ?? []).some((provider) => text(provider, 'id') === presetId && text(provider, 'engine') === 'module');
+  return (listField(manifest, 'providers') ?? []).some(
+    (provider) => text(provider, 'id') === presetId && text(provider, 'engine') === 'module',
+  );
 }
 
-function pluginConfig(state: unknown, settings: unknown, manifest: unknown, providerId: string, presetId: string): JsonObject {
+function pluginConfig(
+  state: unknown,
+  settings: unknown,
+  manifest: unknown,
+  providerId: string,
+  presetId: string,
+): JsonObject {
   const providerConfigs = field(settings, 'providerConfigs');
   const configured = field(providerConfigs, providerId);
   const config: JsonObject = isRecord(configured) ? clone(configured) : {};
@@ -1289,8 +1451,11 @@ export async function callProviderPlugin(env: PluginEnvironment, call: PluginCal
   if (!['submit', 'poll', 'cancel', 'models'].includes(call.method)) throw new Error('Unsupported plugin method');
   const state = readState(env);
   const plugins = listField(state, 'plugins');
-  const plugin = plugins?.find((candidate) => recordMatchesReference(candidate, call.reference)
-    || (listField(candidate, 'history')?.some((item) => recordMatchesReference(item, call.reference)) ?? false));
+  const plugin = plugins?.find(
+    (candidate) =>
+      recordMatchesReference(candidate, call.reference) ||
+      (listField(candidate, 'history')?.some((item) => recordMatchesReference(item, call.reference)) ?? false),
+  );
   if (!plugin) throw new Error('Plugin is not installed');
   if (call.method !== 'poll' && call.method !== 'cancel' && field(plugin, 'enabled') !== true) {
     throw new Error('Plugin is disabled');
@@ -1307,16 +1472,33 @@ export async function callProviderPlugin(env: PluginEnvironment, call: PluginCal
   if (!isExecutableModule(manifest, call.reference, presetId)) {
     throw new Error('Provider is not a module in this plugin');
   }
-  const connections = [...(listField(state, 'connections') ?? []), ...(['poll', 'cancel'].includes(call.method) ? listField(state, 'legacyConnections') ?? [] : [])];
+  const connections = [
+    ...(listField(state, 'connections') ?? []),
+    ...(['poll', 'cancel'].includes(call.method) ? (listField(state, 'legacyConnections') ?? []) : []),
+  ];
   const vendor = field(manifest, 'kind') === 'vendor';
   if (call.providerId !== presetId) {
-    const belongs = connections.some((connection) => text(connection, 'id') === call.providerId
-      && ((text(connection, 'pluginId') === text(call.reference, 'id') && (text(connection, 'presetId') === presetId || vendor && presetId === 'tools' && text(connection, 'presetId') === 'vendor'))
-        || (protocol && (listField(connection, 'models')?.some((model) => text(model, 'protocolPlugin') === text(call.reference, 'id')) ?? false))));
+    const belongs = connections.some(
+      (connection) =>
+        text(connection, 'id') === call.providerId &&
+        ((text(connection, 'pluginId') === text(call.reference, 'id') &&
+          (text(connection, 'presetId') === presetId ||
+            (vendor && presetId === 'tools' && text(connection, 'presetId') === 'vendor'))) ||
+          (protocol &&
+            (listField(connection, 'models')?.some(
+              (model) => text(model, 'protocolPlugin') === text(call.reference, 'id'),
+            ) ??
+              false))),
+    );
     if (!belongs) throw new Error('Connection does not belong to this plugin');
   }
-  if (call.method === 'submit' && call.providerId !== presetId
-    && connections.some((connection) => text(connection, 'id') === call.providerId && field(connection, 'enabled') === false)) {
+  if (
+    call.method === 'submit' &&
+    call.providerId !== presetId &&
+    connections.some(
+      (connection) => text(connection, 'id') === call.providerId && field(connection, 'enabled') === false,
+    )
+  ) {
     throw new Error('Connection is disabled');
   }
 
@@ -1324,32 +1506,77 @@ export async function callProviderPlugin(env: PluginEnvironment, call: PluginCal
   if (processing !== undefined) {
     const modelModes = modelProcessingCapabilities(manifest);
     const capabilities = [...(listField(manifest, 'capabilities') ?? []), ...modelModes];
-    const capability = capabilities.find(c => field(c, 'id') === field(field(processing, 'capability'), 'id'));
-    const operation = (listField(manifest, 'protocols') ?? []).find(p => field(p, 'id') === field(capability, 'operation'));
-    if (field(processing, 'contractVersion') !== 1 || !capability || !operation
-      || !jsonEqual(capability, field(processing, 'capability')) || !jsonEqual(operation, field(processing, 'operation'))
-      || !jsonEqual(call.reference, field(processing, 'reference')) || text(processing, 'digest') !== text(record, 'digest')
-      || text(processing, 'connectionId') !== call.providerId) throw new Error('Invalid pinned processing contract');
-    if (!connections.some(c => text(c, 'id') === call.providerId && text(c, 'pluginId') === text(manifest, 'id') && text(c, 'presetId') === (vendor ? 'vendor' : 'protocol'))) throw new Error('Processing requires a plugin connection');
-    const modelMode = modelModes.find(mode => mode.id === field(capability, 'id'));
-    if (call.method === 'submit' && modelMode && !connections.some(connection => text(connection, 'id') === call.providerId &&
-      listField(connection, 'models')?.some(model => field(model, 'enabled') !== false &&
-        (text(model, 'upstreamModel') || text(model, 'id')) === modelMode.modelId))) throw new Error('Processing model is disabled or unavailable');
+    const capability = capabilities.find((c) => field(c, 'id') === field(field(processing, 'capability'), 'id'));
+    const operation = (listField(manifest, 'protocols') ?? []).find(
+      (p) => field(p, 'id') === field(capability, 'operation'),
+    );
+    if (
+      field(processing, 'contractVersion') !== 1 ||
+      !capability ||
+      !operation ||
+      !jsonEqual(capability, field(processing, 'capability')) ||
+      !jsonEqual(operation, field(processing, 'operation')) ||
+      !jsonEqual(call.reference, field(processing, 'reference')) ||
+      text(processing, 'digest') !== text(record, 'digest') ||
+      text(processing, 'connectionId') !== call.providerId
+    )
+      throw new Error('Invalid pinned processing contract');
+    if (
+      !connections.some(
+        (c) =>
+          text(c, 'id') === call.providerId &&
+          text(c, 'pluginId') === text(manifest, 'id') &&
+          text(c, 'presetId') === (vendor ? 'vendor' : 'protocol'),
+      )
+    )
+      throw new Error('Processing requires a plugin connection');
+    const modelMode = modelModes.find((mode) => mode.id === field(capability, 'id'));
+    if (
+      call.method === 'submit' &&
+      modelMode &&
+      !connections.some(
+        (connection) =>
+          text(connection, 'id') === call.providerId &&
+          listField(connection, 'models')?.some(
+            (model) =>
+              field(model, 'enabled') !== false &&
+              (text(model, 'upstreamModel') || text(model, 'id')) === modelMode.modelId,
+          ),
+      )
+    )
+      throw new Error('Processing model is disabled or unavailable');
     const parameters = field(processing, 'parameters');
     if (!isRecord(parameters)) throw new Error('Invalid processing parameters');
     const parameterErrors = capabilityParameterErrors(field(capability, 'parameters') as never, parameters);
     if (parameterErrors.length) throw new Error(parameterErrors.join('\n'));
-    if (call.method === 'cancel' && field(capability, 'supportsCancel') !== true) throw new Error('Capability does not support remote cancellation');
+    if (call.method === 'cancel' && field(capability, 'supportsCancel') !== true)
+      throw new Error('Capability does not support remote cancellation');
     const inputs = field(processing, 'inputs');
     if (!isRecord(inputs)) throw new Error('Invalid processing inputs');
-    for (const key of Object.keys(inputs)) if (!(listField(capability, 'inputs') ?? []).some(slot => text(slot, 'id') === key)) throw new Error('Unknown processing input');
+    for (const key of Object.keys(inputs))
+      if (!(listField(capability, 'inputs') ?? []).some((slot) => text(slot, 'id') === key))
+        throw new Error('Unknown processing input');
     for (const slot of listField(capability, 'inputs') ?? []) {
       const items = listField(inputs, text(slot, 'id'));
-      if (!items || (field(slot, 'required') === true && !items.length) || (field(slot, 'multiple') !== true && items.length > 1)) throw new Error('Invalid processing input cardinality');
+      if (
+        !items ||
+        (field(slot, 'required') === true && !items.length) ||
+        (field(slot, 'multiple') !== true && items.length > 1)
+      )
+        throw new Error('Invalid processing input cardinality');
       for (const item of items) {
-        const videoAudio = extractsAudio(capability) && field(slot, 'type') === 'audio' && field(item, 'type') === 'video' && text(item, 'filePath');
-        if ((!videoAudio && field(item, 'type') !== field(slot, 'type')) || (!text(item, 'filePath') && !text(item, 'url'))) throw new Error('Invalid processing media input');
-        if (call.method === 'submit' && text(item, 'filePath') && !isFile(text(item, 'filePath'))) throw new Error('Processing input file is unavailable');
+        const videoAudio =
+          extractsAudio(capability) &&
+          field(slot, 'type') === 'audio' &&
+          field(item, 'type') === 'video' &&
+          text(item, 'filePath');
+        if (
+          (!videoAudio && field(item, 'type') !== field(slot, 'type')) ||
+          (!text(item, 'filePath') && !text(item, 'url'))
+        )
+          throw new Error('Invalid processing media input');
+        if (call.method === 'submit' && text(item, 'filePath') && !isFile(text(item, 'filePath')))
+          throw new Error('Processing input file is unavailable');
       }
     }
   }
@@ -1376,13 +1603,21 @@ export async function callProviderPlugin(env: PluginEnvironment, call: PluginCal
         if (!jsonEqual(field(receipt, 'reference'), call.reference)) {
           throw new Error('Submission was pinned to another plugin version');
         }
-        if (processing !== undefined && !jsonEqual(field(receipt, 'processingContract'), processing)) throw new Error('Submission inputs changed');
+        if (processing !== undefined && !jsonEqual(field(receipt, 'processingContract'), processing))
+          throw new Error('Submission inputs changed');
         if (hasOwn(receipt, 'result')) return { value: field(receipt, 'result') };
-        throw new Error('Submission outcome unknown; recover using the provider task id. This submission will not be sent again.');
+        throw new Error(
+          'Submission outcome unknown; recover using the provider task id. This submission will not be sent again.',
+        );
       }
       // 先确认 Node 存在再写“已派发”标记，避免把未派发的提交标成结果未知。
       if (!isFile(executable)) throw new Error('Plugin Node runtime unavailable');
-      if (isRecord(receipts)) receipts[receiptKey] = { reference: clone(call.reference), startedAt: chronoStamp(), ...(processing === undefined ? {} : { processingContract: clone(processing) }) };
+      if (isRecord(receipts))
+        receipts[receiptKey] = {
+          reference: clone(call.reference),
+          startedAt: chronoStamp(),
+          ...(processing === undefined ? {} : { processingContract: clone(processing) }),
+        };
       writeSubmissions(env, receipts);
       return null;
     });
@@ -1435,8 +1670,23 @@ export async function callProviderPlugin(env: PluginEnvironment, call: PluginCal
         temporaryAudio = await createTempDirectory('shotloom-stems');
         const audio = join(temporaryAudio, 'source.mp3');
         const converted = await captureMediaProcess(await resolveMediaTool('ffmpeg'), [
-          '-nostdin', '-loglevel', 'error', '-protocol_whitelist', 'file', '-i', path,
-          '-map', '0:a:0', '-vn', '-ac', '2', '-c:a', 'libmp3lame', '-b:a', '256k', audio,
+          '-nostdin',
+          '-loglevel',
+          'error',
+          '-protocol_whitelist',
+          'file',
+          '-i',
+          path,
+          '-map',
+          '0:a:0',
+          '-vn',
+          '-ac',
+          '2',
+          '-c:a',
+          'libmp3lame',
+          '-b:a',
+          '256k',
+          audio,
         ]);
         if (!converted.ok || !isFile(audio)) throw new Error('No readable audio track');
         if (child.killed) throw new Error('Plugin call cancelled');

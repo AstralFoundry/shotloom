@@ -11,7 +11,7 @@ type RecordState = { active: Version; previous?: Version; enabled: boolean };
 type Pointer = { active: string; previous?: string; enabled: boolean };
 
 async function readAsset(version: Version, path: string) {
-  const asset = version.index.files.find(file => file.path === path);
+  const asset = version.index.files.find((file) => file.path === path);
   if (!asset) throw new Error('Unknown plugin asset');
   const data = await readFile(join(version.directory, asset.path));
   if (data.length !== asset.bytes || createHash('sha256').update(data).digest('hex') !== asset.sha256) {
@@ -38,15 +38,22 @@ export class CreativeRegistry {
     if (missing.length) throw new Error(`${manifest.id} requires unavailable capabilities: ${missing.join(', ')}`);
     const range = manifest.shotloom;
     if (range === undefined) return;
-    if (!this.hostVersion || typeof range !== 'string' || !range.trim() ||
-      !satisfies(this.hostVersion, range.replaceAll(',', ' '), { includePrerelease: true })) {
+    if (
+      !this.hostVersion ||
+      typeof range !== 'string' ||
+      !range.trim() ||
+      !satisfies(this.hostVersion, range.replaceAll(',', ' '), { includePrerelease: true })
+    ) {
       throw new Error(`${manifest.id} requires Shotloom ${range}; current: ${this.hostVersion ?? 'unknown'}`);
     }
   }
 
   private serialize<Result>(operation: () => Promise<Result>) {
     const result = this.changes.then(operation);
-    this.changes = result.then(() => {}, () => {});
+    this.changes = result.then(
+      () => {},
+      () => {},
+    );
     return result;
   }
 
@@ -73,16 +80,25 @@ export class CreativeRegistry {
         const previous = pointer.previous ? await load(pointer.previous).catch(() => undefined) : undefined;
         const active = await load(pointer.active).catch(() => previous);
         if (!active) throw new Error('Missing plugin');
-        this.records.set(id, { active, previous: previous === active ? undefined : previous, enabled: pointer.enabled === true });
-      } catch { failures.push(id); }
+        this.records.set(id, {
+          active,
+          previous: previous === active ? undefined : previous,
+          enabled: pointer.enabled === true,
+        });
+      } catch {
+        failures.push(id);
+      }
     }
     return failures;
   }
 
   list() {
     return [...this.records.values()].map(({ active, previous, enabled }) => ({
-      manifest: structuredClone(active.index.manifest), digest: active.index.digest,
-      enabled, previousVersion: previous?.index.manifest.version, bytes: active.index.expanded,
+      manifest: structuredClone(active.index.manifest),
+      digest: active.index.digest,
+      enabled,
+      previousVersion: previous?.index.manifest.version,
+      bytes: active.index.expanded,
     }));
   }
 
@@ -90,7 +106,8 @@ export class CreativeRegistry {
 
   acquire(id: string, digest: string) {
     const record = this.records.get(id);
-    if (!record?.enabled || record.active.index.digest !== digest || this.switching.has(id)) throw new Error('Plugin unavailable');
+    if (!record?.enabled || record.active.index.digest !== digest || this.switching.has(id))
+      throw new Error('Plugin unavailable');
     this.leases.set(id, (this.leases.get(id) ?? 0) + 1);
     let released = false;
     return () => {
@@ -104,7 +121,11 @@ export class CreativeRegistry {
 
   async asset(id: string, digest: string, path: string) {
     const release = this.acquire(id, digest);
-    try { return await readAsset(this.records.get(id)!.active, path); } finally { release(); }
+    try {
+      return await readAsset(this.records.get(id)!.active, path);
+    } finally {
+      release();
+    }
   }
 
   private async commit(id: string, next?: RecordState) {
@@ -115,7 +136,11 @@ export class CreativeRegistry {
     const old = this.records.get(id);
     try {
       if (next) {
-        const pointer: Pointer = { active: next.active.index.digest, previous: next.previous?.index.digest, enabled: next.enabled };
+        const pointer: Pointer = {
+          active: next.active.index.digest,
+          previous: next.previous?.index.digest,
+          enabled: next.enabled,
+        };
         await writeFile(temporary, JSON.stringify(pointer), { flag: 'wx', flush: true });
         await rename(temporary, target);
         this.records.set(id, next);
@@ -124,7 +149,11 @@ export class CreativeRegistry {
         this.records.delete(id);
       }
       for (const version of [old?.active, old?.previous]) {
-        if (version && version.directory !== next?.active.directory && version.directory !== next?.previous?.directory) {
+        if (
+          version &&
+          version.directory !== next?.active.directory &&
+          version.directory !== next?.previous?.directory
+        ) {
           await rm(version.directory, { recursive: true, force: true }).catch(() => {});
         }
       }

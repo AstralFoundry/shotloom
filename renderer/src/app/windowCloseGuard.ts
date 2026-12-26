@@ -1,17 +1,17 @@
 import { t } from '@/i18n';
-import { confirmAction } from "./ui/confirm/confirmService";
+import { confirmAction } from './ui/confirm/confirmService';
 // 关闭确认守卫：桌面窗口请求关闭时，先把"有没有未保存改动"和"有没有仍在运行的 Agent"
 // 变成一次明确的确认，再放行原生层。它属于应用生命周期，不是 React Hook——
 // 根组件挂载时注册一次，卸载时执行返回的清理函数。
-import { desktopApi } from "@/services/desktopApi";
-import { flushAutoSave, saveProject, store } from "@/store/projectStore";
-import { showErrorMessage } from "@/store/notificationStore";
-import { assertProjectOperationIdle } from "@/services/projectOperationGuards";
+import { desktopApi } from '@/services/desktopApi';
+import { flushAutoSave, saveProject, store } from '@/store/projectStore';
+import { showErrorMessage } from '@/store/notificationStore';
+import { assertProjectOperationIdle } from '@/services/projectOperationGuards';
 
 // 桌面桥的回执与异常按松散 JSON 读取。
 type AnyRecord = Record<string, any>;
 
-let cleanCloseSnapshot = "";
+let cleanCloseSnapshot = '';
 let windowCloseDisposable: (() => void) | undefined;
 
 function createCloseSnapshot() {
@@ -41,7 +41,7 @@ export function registerWindowCloseGuard() {
       const autoSaved = await flushAutoSave();
       if (autoSaved) markProjectClean();
       if (hasUnsavedProjectChanges()) {
-        const shouldSave = await confirmAction({ title: t("ui.windowCloseGuard.text.8b41a3a0") });
+        const shouldSave = await confirmAction({ title: t('ui.windowCloseGuard.text.8b41a3a0') });
         if (shouldSave) {
           const saved = await saveProject();
           if (saved) markProjectClean();
@@ -50,7 +50,7 @@ export function registerWindowCloseGuard() {
             return;
           }
         } else {
-          const shouldDiscard = await confirmAction({ title: t("ui.windowCloseGuard.text.0aff0649"), danger: true });
+          const shouldDiscard = await confirmAction({ title: t('ui.windowCloseGuard.text.0aff0649'), danger: true });
           if (!shouldDiscard) {
             await desktopApi.window.cancelClose?.();
             return;
@@ -59,7 +59,10 @@ export function registerWindowCloseGuard() {
       }
       await desktopApi.window.confirmClose?.(action);
     } catch (error) {
-      showErrorMessage((error as AnyRecord)?.message || t("ui.windowCloseGuard.text.5e330be2"), t("ui.windowCloseGuard.text.4064c8ee"));
+      showErrorMessage(
+        (error as AnyRecord)?.message || t('ui.windowCloseGuard.text.5e330be2'),
+        t('ui.windowCloseGuard.text.4064c8ee'),
+      );
       await desktopApi.window.cancelClose?.();
     }
   });

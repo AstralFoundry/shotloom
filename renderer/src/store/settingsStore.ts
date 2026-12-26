@@ -8,10 +8,7 @@ import { desktopApi } from '@/services/desktopApi';
 import { normalizeCanvasActionShortcuts } from '@/utils/canvasActionShortcuts';
 import { normalizeCanvasAppearance } from '@/utils/canvasAppearance';
 import { normalizeImageStyleLibrary } from '@/utils/imageStylePresets';
-import {
-  defaultCanvasToolbarCustomization,
-  normalizeCanvasToolbarCustomization,
-} from '@/utils/canvasNodeToolbar';
+import { defaultCanvasToolbarCustomization, normalizeCanvasToolbarCustomization } from '@/utils/canvasNodeToolbar';
 import { defaultGenerationModel } from '@/config/defaultGenerationModels';
 import shotloomDefaults from '@/config/shotloom-defaults.generated.json';
 import { clonePlainData } from '@/utils/plainDataClone.ts';
@@ -48,9 +45,13 @@ export const settingsStore = reactive({
   locale: getLocale(),
   themePreference: 'light' as ThemePreference,
   providerConfigs: {} as ProviderConfigs,
-  balance: 0, rawQuota: 0, usedQuota: 0,
-  tokenGroups: [] as TokenGroup[], activeTokenGroupId: '',
-  apiKeyValid: false, accountSyncError: '',
+  balance: 0,
+  rawQuota: 0,
+  usedQuota: 0,
+  tokenGroups: [] as TokenGroup[],
+  activeTokenGroupId: '',
+  apiKeyValid: false,
+  accountSyncError: '',
   projectRootDir: '',
   modelPollIntervalMs: shotloomDefaults.appSettings.modelPollIntervalMs,
   agentAutoEval: shotloomDefaults.appSettings.agentAutoEval,
@@ -69,9 +70,11 @@ export const settingsStore = reactive({
   canvasToolbarCustomization: defaultCanvasToolbarCustomization(),
   canvasAppearance: normalizeCanvasAppearance(),
   imageStyleLibrary: normalizeImageStyleLibrary(),
-  layoutAlgorithm: shotloomDefaults.appSettings.layoutAlgorithm, updatedAt: '',
+  layoutAlgorithm: shotloomDefaults.appSettings.layoutAlgorithm,
+  updatedAt: '',
   runtimeProtection: { ...shotloomDefaults.appSettings.runtimeProtection } as RuntimeProtection,
-  loading: false, syncing: false,
+  loading: false,
+  syncing: false,
 });
 
 /**
@@ -102,7 +105,7 @@ function normalizeTokenGroups(tokenGroups: unknown): TokenGroup[] {
     const group = item as AnyRecord;
     return {
       id: String(group?.id || `group-${index + 1}`),
-      name: String(group?.name || t("ui.settingsStore.text.2430ffee", { value0: String(index + 1) })),
+      name: String(group?.name || t('ui.settingsStore.text.2430ffee', { value0: String(index + 1) })),
       ratio: Number.isFinite(Number(group?.ratio)) ? Number(group.ratio) : 1,
     };
   });
@@ -129,13 +132,17 @@ function toPlainSettings(patch: AnyRecord = {}) {
     locale: rawStore.locale,
     themePreference: rawStore.themePreference,
     providerConfigs: { ...rawStore.providerConfigs },
-    balance: rawStore.balance, rawQuota: rawStore.rawQuota, usedQuota: rawStore.usedQuota,
+    balance: rawStore.balance,
+    rawQuota: rawStore.rawQuota,
+    usedQuota: rawStore.usedQuota,
     tokenGroups: normalizeTokenGroups(rawStore.tokenGroups),
     activeTokenGroupId: rawStore.activeTokenGroupId,
-    apiKeyValid: rawStore.apiKeyValid, accountSyncError: rawStore.accountSyncError,
+    apiKeyValid: rawStore.apiKeyValid,
+    accountSyncError: rawStore.accountSyncError,
     projectRootDir: rawStore.projectRootDir,
     modelPollIntervalMs: rawStore.modelPollIntervalMs,
-    agentAutoEval: rawStore.agentAutoEval, agentAutoLayout: rawStore.agentAutoLayout,
+    agentAutoEval: rawStore.agentAutoEval,
+    agentAutoLayout: rawStore.agentAutoLayout,
     agentCanRunNodes: rawStore.agentCanRunNodes,
     agentShellApproval: rawStore.agentShellApproval,
     agentApprovalPolicy: rawStore.agentApprovalPolicy,
@@ -173,17 +180,19 @@ function applySettings(settings: AnyRecord) {
   settingsStore.accountSyncError = settings.accountSyncError || '';
   settingsStore.projectRootDir = settings.projectRootDir || '';
   settingsStore.modelPollIntervalMs = Number.isFinite(settings.modelPollIntervalMs)
-    ? settings.modelPollIntervalMs : shotloomDefaults.appSettings.modelPollIntervalMs;
-  settingsStore.agentAutoEval = typeof settings.agentAutoEval === 'boolean'
-    ? settings.agentAutoEval : shotloomDefaults.appSettings.agentAutoEval;
-  settingsStore.agentAutoLayout = typeof settings.agentAutoLayout === 'boolean'
-    ? settings.agentAutoLayout : shotloomDefaults.appSettings.agentAutoLayout;
+    ? settings.modelPollIntervalMs
+    : shotloomDefaults.appSettings.modelPollIntervalMs;
+  settingsStore.agentAutoEval =
+    typeof settings.agentAutoEval === 'boolean' ? settings.agentAutoEval : shotloomDefaults.appSettings.agentAutoEval;
+  settingsStore.agentAutoLayout =
+    typeof settings.agentAutoLayout === 'boolean'
+      ? settings.agentAutoLayout
+      : shotloomDefaults.appSettings.agentAutoLayout;
   settingsStore.agentCanRunNodes = settings.agentCanRunNodes === true;
   settingsStore.agentShellApproval = settings.agentShellApproval === 'ask' ? 'ask' : 'full';
   settingsStore.agentApprovalPolicy = settings.agentApprovalPolicy === 'never' ? 'never' : 'ask';
-  settingsStore.agentReasoningEffort = typeof settings.agentReasoningEffort === 'string'
-    ? settings.agentReasoningEffort.trim()
-    : '';
+  settingsStore.agentReasoningEffort =
+    typeof settings.agentReasoningEffort === 'string' ? settings.agentReasoningEffort.trim() : '';
   settingsStore.agentPreferredTextModel = normalizePreferredTextModel(settings.agentPreferredTextModel);
   settingsStore.agentPreferredImageModel = normalizePreferredImageModel(settings.agentPreferredImageModel);
   settingsStore.agentPreferredVideoModel = normalizePreferredVideoModel(settings.agentPreferredVideoModel);
@@ -191,8 +200,10 @@ function applySettings(settings: AnyRecord) {
   settingsStore.canvasToolbarCustomization = normalizeCanvasToolbarCustomization(settings.canvasToolbarCustomization);
   settingsStore.canvasAppearance = normalizeCanvasAppearance(settings.canvasAppearance);
   settingsStore.imageStyleLibrary = normalizeImageStyleLibrary(settings.imageStyleLibrary);
-  settingsStore.layoutAlgorithm = settings.layoutAlgorithm === 'elk-layered' || settings.layoutAlgorithm === 'grid-aligned'
-    ? settings.layoutAlgorithm : shotloomDefaults.appSettings.layoutAlgorithm;
+  settingsStore.layoutAlgorithm =
+    settings.layoutAlgorithm === 'elk-layered' || settings.layoutAlgorithm === 'grid-aligned'
+      ? settings.layoutAlgorithm
+      : shotloomDefaults.appSettings.layoutAlgorithm;
   settingsStore.runtimeProtection = {
     ...shotloomDefaults.appSettings.runtimeProtection,
     ...(settings.runtimeProtection || {}),

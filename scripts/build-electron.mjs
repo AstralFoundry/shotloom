@@ -16,7 +16,9 @@ export const electronOutDir = join(rootDir, 'dist', 'electron');
  */
 function writeNativeMenuCatalog() {
   const pick = (locale) => {
-    const source = JSON.parse(readFileSync(join(rootDir, 'renderer', 'src', 'i18n', 'locales', `${locale}.json`), 'utf8'));
+    const source = JSON.parse(
+      readFileSync(join(rootDir, 'renderer', 'src', 'i18n', 'locales', `${locale}.json`), 'utf8'),
+    );
     return Object.fromEntries(Object.entries(source).filter(([key]) => key.startsWith('native.menu.')));
   };
   mkdirSync(electronOutDir, { recursive: true });
@@ -26,9 +28,29 @@ function writeNativeMenuCatalog() {
 export async function buildElectron({ watch = false } = {}) {
   writeNativeMenuCatalog();
   if (process.platform === 'darwin') {
-    execFileSync('xcrun', ['clang', '-O2', '-fobjc-arc', '-arch', 'arm64', '-arch', 'x86_64', '-mmacosx-version-min=13.0',
-      '-framework', 'Vision', '-framework', 'Foundation', '-framework', 'CoreGraphics', '-framework', 'CoreVideo', '-framework', 'ImageIO',
-      join(rootDir, 'electron/native/ImageLayers.m'), '-o', join(rootDir, 'dist', 'shotloom-image-layers')]);
+    execFileSync('xcrun', [
+      'clang',
+      '-O2',
+      '-fobjc-arc',
+      '-arch',
+      'arm64',
+      '-arch',
+      'x86_64',
+      '-mmacosx-version-min=13.0',
+      '-framework',
+      'Vision',
+      '-framework',
+      'Foundation',
+      '-framework',
+      'CoreGraphics',
+      '-framework',
+      'CoreVideo',
+      '-framework',
+      'ImageIO',
+      join(rootDir, 'electron/native/ImageLayers.m'),
+      '-o',
+      join(rootDir, 'dist', 'shotloom-image-layers'),
+    ]);
   }
   const options = {
     entryPoints: {

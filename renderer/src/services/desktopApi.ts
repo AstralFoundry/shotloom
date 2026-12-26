@@ -23,16 +23,23 @@ function createBrowserFallback() {
   const browserFoldersKey = 'shotloom-browser-folders';
   const browserSnapshotsKey = (directory: string) => `shotloom-browser-snapshots:${normalizeBrowserPath(directory)}`;
 
-  const normalizeBrowserPath = (value: unknown) => String(value || '').replace(/\\/g, '/').replace(/\/+$/, '');
+  const normalizeBrowserPath = (value: unknown) =>
+    String(value || '')
+      .replace(/\\/g, '/')
+      .replace(/\/+$/, '');
   const parentBrowserPath = (value: unknown) => normalizeBrowserPath(value).replace(/\/[^/]+$/, '');
   const browserBaseName = (value: unknown) => normalizeBrowserPath(value).split('/').pop() || '';
-  const readBrowserProjects = (): Record<string, BrowserProjectRecord> => JSON.parse(localStorage.getItem(browserProjectsKey) || '{}');
+  const readBrowserProjects = (): Record<string, BrowserProjectRecord> =>
+    JSON.parse(localStorage.getItem(browserProjectsKey) || '{}');
   const writeBrowserProjects = (projects: Record<string, BrowserProjectRecord>) => {
     localStorage.setItem(browserProjectsKey, JSON.stringify(projects));
   };
   const readBrowserFolders = (): string[] => JSON.parse(localStorage.getItem(browserFoldersKey) || '[]');
   const writeBrowserFolders = (folders: string[]) => {
-    localStorage.setItem(browserFoldersKey, JSON.stringify([...new Set(folders.map(normalizeBrowserPath).filter(Boolean))]));
+    localStorage.setItem(
+      browserFoldersKey,
+      JSON.stringify([...new Set(folders.map(normalizeBrowserPath).filter(Boolean))]),
+    );
   };
   const rememberBrowserFolder = (folderDir: string) => {
     const normalized = normalizeBrowserPath(folderDir);
@@ -41,12 +48,11 @@ function createBrowserFallback() {
   };
   const uniqueBrowserFolder = (parentDir: string, preferredName: string) => {
     const parent = normalizeBrowserPath(parentDir) || 'browser/projects';
-    const name = String(preferredName || t("ui.ProjectCard.text.060f1435")).trim() || t("ui.ProjectCard.text.060f1435");
+    const name = String(preferredName || t('ui.ProjectCard.text.060f1435')).trim() || t('ui.ProjectCard.text.060f1435');
     const projects = Object.values(readBrowserProjects());
-    const occupied = new Set([
-      ...readBrowserFolders(),
-      ...projects.map((record) => record.projectDir),
-    ].map(normalizeBrowserPath));
+    const occupied = new Set(
+      [...readBrowserFolders(), ...projects.map((record) => record.projectDir)].map(normalizeBrowserPath),
+    );
     let candidate = `${parent}/${name}`;
     let suffix = 2;
     while (occupied.has(candidate)) candidate = `${parent}/${name}-${suffix++}`;
@@ -78,10 +84,9 @@ function createBrowserFallback() {
           coverSource: projectCoverSource(record.project),
         }));
       const childFolders: AnyRecord[] = [...folders]
-        .filter((folderDir) =>
-          folderDir !== root &&
-          parentBrowserPath(folderDir) === directory &&
-          !projectDirs.has(folderDir)
+        .filter(
+          (folderDir) =>
+            folderDir !== root && parentBrowserPath(folderDir) === directory && !projectDirs.has(folderDir),
         )
         .map((folderDir) => ({
           kind: 'folder',
@@ -102,8 +107,16 @@ function createBrowserFallback() {
       start: async () => ({ running: false, ready: false }),
       stop: async () => ({ running: false, ready: false }),
       restart: async () => ({ running: false, ready: false }),
-      deleteDirectorSessions: async (_projectKey: string, _nodeId: string, _conversationIds: string[]): Promise<unknown> => undefined,
-      archiveSessions: async (_projectKey: string, _sessionIds: string[] | undefined, _archived: boolean): Promise<unknown> => undefined,
+      deleteDirectorSessions: async (
+        _projectKey: string,
+        _nodeId: string,
+        _conversationIds: string[],
+      ): Promise<unknown> => undefined,
+      archiveSessions: async (
+        _projectKey: string,
+        _sessionIds: string[] | undefined,
+        _archived: boolean,
+      ): Promise<unknown> => undefined,
       onReady: (_callback: () => void) => () => {},
     },
 
@@ -131,11 +144,11 @@ function createBrowserFallback() {
       setEditorSnapshot: async (directory: string, nodeId: string, snapshot: unknown) => {
         const projects = readBrowserProjects();
         const record = projects[`${directory}/project.sqlite`];
-        if (!record) throw new Error(t("errors.340fefdbc0"));
+        if (!record) throw new Error(t('errors.340fefdbc0'));
         record.project.editorSnapshots ||= {};
         record.project.editorSnapshots[nodeId] = snapshot;
         writeBrowserProjects(projects);
-        return {saved: true};
+        return { saved: true };
       },
       selectParent: async () => 'browser',
       getEditorRecord: async (directory: string, nodeId: string, key: string) => {
@@ -145,10 +158,11 @@ function createBrowserFallback() {
       setEditorRecord: async (directory: string, nodeId: string, key: string, value: unknown) => {
         const projects = readBrowserProjects();
         const record = projects[`${directory}/project.sqlite`];
-        if (!record) throw new Error(t("errors.340fefdbc0"));
+        if (!record) throw new Error(t('errors.340fefdbc0'));
         record.project.editorRecords ||= {};
-        const records = record.project.editorRecords[nodeId] ||= {};
-        if (value == null) delete records[key]; else records[key] = value;
+        const records = (record.project.editorRecords[nodeId] ||= {});
+        if (value == null) delete records[key];
+        else records[key] = value;
         writeBrowserProjects(projects);
       },
       // 浏览器预览没有 SQLite：快照按项目目录存在 localStorage，结构保持与桌面一致。
@@ -156,12 +170,18 @@ function createBrowserFallback() {
         try {
           const rows = JSON.parse(localStorage.getItem(browserSnapshotsKey(directory)) || '[]');
           return (Array.isArray(rows) ? rows : []).map(({ payload: _payload, ...meta }: AnyRecord) => meta);
-        } catch { return []; }
+        } catch {
+          return [];
+        }
       },
       snapshotCreate: async (directory: string, record: AnyRecord) => {
         const key = browserSnapshotsKey(directory);
         let rows: AnyRecord[] = [];
-        try { rows = JSON.parse(localStorage.getItem(key) || '[]'); } catch { rows = []; }
+        try {
+          rows = JSON.parse(localStorage.getItem(key) || '[]');
+        } catch {
+          rows = [];
+        }
         const next = [record, ...(Array.isArray(rows) ? rows : [])].slice(0, 20);
         localStorage.setItem(key, JSON.stringify(next));
         return { saved: true };
@@ -170,7 +190,9 @@ function createBrowserFallback() {
         try {
           const rows = JSON.parse(localStorage.getItem(browserSnapshotsKey(directory)) || '[]');
           return (Array.isArray(rows) ? rows : []).find((row: AnyRecord) => row.id === id)?.payload ?? null;
-        } catch { return null; }
+        } catch {
+          return null;
+        }
       },
       createFolder: async (parentDir: string, folderName: string) => uniqueBrowserFolder(parentDir, folderName),
       createLibraryFolder: async (parentDir: string, folderName: string) => {
@@ -184,28 +206,39 @@ function createBrowserFallback() {
         const renamedProjects: Record<string, BrowserProjectRecord> = {};
         for (const record of Object.values(projects)) {
           const projectDir = normalizeBrowserPath(record.projectDir);
-          const nextProjectDir = projectDir === oldDir || projectDir.startsWith(`${oldDir}/`)
-            ? `${newDir}${projectDir.slice(oldDir.length)}`
-            : projectDir;
+          const nextProjectDir =
+            projectDir === oldDir || projectDir.startsWith(`${oldDir}/`)
+              ? `${newDir}${projectDir.slice(oldDir.length)}`
+              : projectDir;
           const filePath = `${nextProjectDir}/project.sqlite`;
-          const project = nextProjectDir === newDir
-            ? { ...record.project, name: browserBaseName(newDir) }
-            : record.project;
+          const project =
+            nextProjectDir === newDir ? { ...record.project, name: browserBaseName(newDir) } : record.project;
           renamedProjects[filePath] = { ...record, projectDir: nextProjectDir, filePath, project };
         }
         writeBrowserProjects(renamedProjects);
-        writeBrowserFolders(readBrowserFolders().map((folderDir: string) =>
-          folderDir === oldDir || folderDir.startsWith(`${oldDir}/`)
-            ? `${newDir}${folderDir.slice(oldDir.length)}`
-            : folderDir
-        ));
+        writeBrowserFolders(
+          readBrowserFolders().map((folderDir: string) =>
+            folderDir === oldDir || folderDir.startsWith(`${oldDir}/`)
+              ? `${newDir}${folderDir.slice(oldDir.length)}`
+              : folderDir,
+          ),
+        );
         return { oldDir, newDir, name: browserBaseName(newDir) };
       },
       cloneLibraryFolder: async (folderDir: string) => ({ ok: true, folderDir: `${folderDir}-copy` }),
       exportLibraryFolder: async () => ({ ok: false }),
       trashLibraryFolder: async () => ({ ok: true }),
-      createWorkFolder: async (_rootDir: string, workName: string) => ({ kind: 'work', name: workName, workDir: `browser/projects/${workName}` }),
-      createSeasonFolder: async (workDir: string, seasonName: string) => ({ kind: 'season', name: seasonName, seasonDir: `${workDir}/${seasonName}`, workDir }),
+      createWorkFolder: async (_rootDir: string, workName: string) => ({
+        kind: 'work',
+        name: workName,
+        workDir: `browser/projects/${workName}`,
+      }),
+      createSeasonFolder: async (workDir: string, seasonName: string) => ({
+        kind: 'season',
+        name: seasonName,
+        seasonDir: `${workDir}/${seasonName}`,
+        workDir,
+      }),
       createEpisodeFolder: async (parentDir: string, workDir: string, episodeName: string) => ({
         projectDir: `${parentDir}/${episodeName}`,
         seriesDir: workDir,
@@ -228,11 +261,15 @@ function createBrowserFallback() {
       ensureRoot: async (rootDir: string) => rootDir || 'browser/projects',
       selectRoot: async () => 'browser/projects',
       listRoot: async (rootDir: string) => listBrowserProjectTree(rootDir),
-      migrateRoot: async (projects: AnyRecord[], targetRoot: string) => ({ root: targetRoot || 'browser/projects', projects, recent: projects || [] }),
-      exportPackage: async () => ({ ok: false, error: t("browser.unsupported.exportPackage") }),
+      migrateRoot: async (projects: AnyRecord[], targetRoot: string) => ({
+        root: targetRoot || 'browser/projects',
+        projects,
+        recent: projects || [],
+      }),
+      exportPackage: async () => ({ ok: false, error: t('browser.unsupported.exportPackage') }),
       importPackage: async () => null,
       openDialog: async () => null,
-      openFolderDialog: async () => ({ ok: false, error: t("browser.unsupported.chooseProjectFolder") }),
+      openFolderDialog: async () => ({ ok: false, error: t('browser.unsupported.chooseProjectFolder') }),
       openFolder: async () => null,
       readFile: async (filePath: string) => {
         const record = readBrowserProjects()[normalizeBrowserPath(filePath)];
@@ -244,10 +281,10 @@ function createBrowserFallback() {
       setWindowProjectName: async () => true,
       focusExistingWindow: async () => false,
       focusOtherWindow: async () => false,
-      showInFolder: async () => ({ ok: false, error: t("browser.unsupported.openFolder") }),
+      showInFolder: async () => ({ ok: false, error: t('browser.unsupported.openFolder') }),
       cloneFolder: async () => null,
       onCloneProgress: () => () => {},
-      trashFolder: async () => ({ ok: false, error: t("browser.unsupported.deleteProjectFolder") }),
+      trashFolder: async () => ({ ok: false, error: t('browser.unsupported.deleteProjectFolder') }),
     },
     recent: {
       list: async () => JSON.parse(localStorage.getItem(recentKey) || '[]'),
@@ -258,8 +295,9 @@ function createBrowserFallback() {
         return next;
       },
       remove: async (filePath: string) => {
-        const next = JSON.parse(localStorage.getItem(recentKey) || '[]')
-          .filter((item: AnyRecord) => item.filePath !== filePath);
+        const next = JSON.parse(localStorage.getItem(recentKey) || '[]').filter(
+          (item: AnyRecord) => item.filePath !== filePath,
+        );
         localStorage.setItem(recentKey, JSON.stringify(next));
         return next;
       },
@@ -294,10 +332,10 @@ function createBrowserFallback() {
       exportFilesPackage: async () => ({ ok: false }),
       trimVideo: async () => null,
       exportVideoProject: async () => {
-        throw new Error(t("errors.e786f06a66"));
+        throw new Error(t('errors.e786f06a66'));
       },
       renderVideoProjectToCanvas: async () => {
-        throw new Error(t("errors.d7fe7594ae"));
+        throw new Error(t('errors.d7fe7594ae'));
       },
       newMediaTaskId: () => '',
       cancelMediaTask: async () => false,
@@ -305,59 +343,80 @@ function createBrowserFallback() {
       // 浏览器预览没有 FFmpeg，读不到真实元数据；调用方按 null 走失败路径。
       probeMedia: async (
         _source: string | null | undefined,
-      ): Promise<{ duration: number | null; width: number | null; height: number | null }> =>
-        ({ duration: null, width: null, height: null }),
-      readArrayBuffer: async (path: string) => isBrowserFile(path) ? readBrowserFile(path) : new ArrayBuffer(0),
+      ): Promise<{ duration: number | null; width: number | null; height: number | null }> => ({
+        duration: null,
+        width: null,
+        height: null,
+      }),
+      readArrayBuffer: async (path: string) => (isBrowserFile(path) ? readBrowserFile(path) : new ArrayBuffer(0)),
       readImagePreview: async (path: string) => {
         if (isBrowserFile(path)) throw new Error(t('media.preview.unreadable'));
         return new ArrayBuffer(0);
       },
       applyColoredPencil: async () => {
-        throw new Error(t("errors.0aa2072862"));
+        throw new Error(t('errors.0aa2072862'));
       },
       cropImageToProject: async () => {
-        throw new Error(t("errors.b7e90e14ec"));
+        throw new Error(t('errors.b7e90e14ec'));
       },
       hasAudio: async () => false,
       separateAudioToProject: async () => {
-        throw new Error(t("errors.1f1c3baaa7"));
+        throw new Error(t('errors.1f1c3baaa7'));
       },
       captureVideoFrameToProject: async () => {
-        throw new Error(t("errors.aca0018390"));
+        throw new Error(t('errors.aca0018390'));
       },
       imageLayers: async (_source: string): Promise<{ width: number; height: number; labels: string } | null> => null,
-      sampleVideoFrames: async (_source: string): Promise<{
+      sampleVideoFrames: async (
+        _source: string,
+      ): Promise<{
         duration: number;
         frames: Array<{ seconds: number; dataUrl: string }>;
       }> => {
-        throw new Error(t("errors.aca0018390"));
+        throw new Error(t('errors.aca0018390'));
       },
       extractAnalysisAudio: async (_source: string): Promise<string> => {
-        throw new Error(t("errors.aca0018390"));
+        throw new Error(t('errors.aca0018390'));
       },
       checksum: async () => ({ checksum: '', checksumAlgorithm: 'sha256', size: 0 }),
       getGlobalAssetRoot: async () => 'browser/local-asset-library/blobs',
-      trash: async (_path: string, _projectDirectory?: string) => ({ ok: false, error: t("browser.unsupported.trash") }),
+      trash: async (_path: string, _projectDirectory?: string) => ({
+        ok: false,
+        error: t('browser.unsupported.trash'),
+      }),
       getDownloadDir: async () => '',
       selectDownloadDir: async () => '',
       clearDownloadDir: async () => '',
-      openFolderPath: async () => ({ ok: false, error: t("browser.unsupported.openFolder") }),
-      openProjectAssets: async () => ({ ok: false, error: t("browser.unsupported.openAssets") }),
-      showItemInFolder: async () => ({ ok: false, error: t("browser.unsupported.revealFile") }),
-      openPath: async () => ({ ok: false, error: t("browser.unsupported.openFile") }),
+      openFolderPath: async () => ({ ok: false, error: t('browser.unsupported.openFolder') }),
+      openProjectAssets: async () => ({ ok: false, error: t('browser.unsupported.openAssets') }),
+      showItemInFolder: async () => ({ ok: false, error: t('browser.unsupported.revealFile') }),
+      openPath: async () => ({ ok: false, error: t('browser.unsupported.openFile') }),
       pathExists: async () => false,
       resolveUniqueFilePath: async (_dir: string, fileName: string) => fileName,
-      writeFileToPath: async (filePath: string, buffer: ArrayBuffer | Uint8Array) => ({ filePath, size: buffer?.byteLength || 0 }),
+      writeFileToPath: async (filePath: string, buffer: ArrayBuffer | Uint8Array) => ({
+        filePath,
+        size: buffer?.byteLength || 0,
+      }),
       copyToProject: async (sourcePath: string, preferredName?: string) => ({
         filePath: sourcePath,
         path: sourcePath,
-        name: preferredName || String(sourcePath || '').split(/[\\/]/).pop() || '',
+        name:
+          preferredName ||
+          String(sourcePath || '')
+            .split(/[\\/]/)
+            .pop() ||
+          '',
         size: 0,
       }),
       copyToDirectory: async (sourcePath: string, _directory: string, preferredName?: string) => ({
         filePath: sourcePath,
         path: sourcePath,
-        name: preferredName || String(sourcePath || '').split(/[/\\]/).pop() || '',
+        name:
+          preferredName ||
+          String(sourcePath || '')
+            .split(/[/\\]/)
+            .pop() ||
+          '',
         size: 0,
       }),
       saveDataUrlToProject: async (dataUrl: string, preferredName = 'resource.png') => {
@@ -365,15 +424,19 @@ function createBrowserFallback() {
         return saveBrowserFile(await response.blob(), preferredName);
       },
       writeFileChunk: async () => {
-        throw new Error(t("errors.3fe609b867"));
+        throw new Error(t('errors.3fe609b867'));
       },
       saveArrayBuffer: async () => null,
       downloadUrlToProject: async () => null,
     },
     localAssets: {
-      getCatalog: async () => JSON.parse(localStorage.getItem('shotloom-local-assets') || 'null') || {
-        storageVersion: 1, materials: [], assets: [], references: [],
-      },
+      getCatalog: async () =>
+        JSON.parse(localStorage.getItem('shotloom-local-assets') || 'null') || {
+          storageVersion: 1,
+          materials: [],
+          assets: [],
+          references: [],
+        },
       setCatalog: async (catalog: AnyRecord) => {
         localStorage.setItem('shotloom-local-assets', JSON.stringify(catalog));
         return catalog;
@@ -381,19 +444,31 @@ function createBrowserFallback() {
     },
     clipboard: {
       stageWorkflow: async (_payload: AnyRecord) => {
-        throw new Error(t("errors.5ba0915f4d"));
+        throw new Error(t('errors.5ba0915f4d'));
       },
       readStagedSentinel: async () => null,
       loadStagedPayload: async () => null,
       readMedia: async () => null,
     },
     skills: {
-      getGlobal: async () => withBuiltInSkills(JSON.parse(localStorage.getItem('shotloom-global-skills') || 'null') || { storageVersion: 1, skills: [] }),
-      setGlobal: async (storage: AnyRecord) => { localStorage.setItem('shotloom-global-skills', JSON.stringify(withoutBuiltInSkills(storage))); return storage; },
+      getGlobal: async () =>
+        withBuiltInSkills(
+          JSON.parse(localStorage.getItem('shotloom-global-skills') || 'null') || { storageVersion: 1, skills: [] },
+        ),
+      setGlobal: async (storage: AnyRecord) => {
+        localStorage.setItem('shotloom-global-skills', JSON.stringify(withoutBuiltInSkills(storage)));
+        return storage;
+      },
     },
     recipes: {
-      getGlobal: async () => withBuiltInRecipes(JSON.parse(localStorage.getItem('shotloom-global-recipes') || 'null') || { storageVersion: 1, recipes: [] }),
-      setGlobal: async (storage: AnyRecord) => { localStorage.setItem('shotloom-global-recipes', JSON.stringify(withoutBuiltInRecipes(storage))); return withBuiltInRecipes(storage); },
+      getGlobal: async () =>
+        withBuiltInRecipes(
+          JSON.parse(localStorage.getItem('shotloom-global-recipes') || 'null') || { storageVersion: 1, recipes: [] },
+        ),
+      setGlobal: async (storage: AnyRecord) => {
+        localStorage.setItem('shotloom-global-recipes', JSON.stringify(withoutBuiltInRecipes(storage)));
+        return withBuiltInRecipes(storage);
+      },
     },
     creativePlugins: {
       supported: false,
@@ -402,32 +477,33 @@ function createBrowserFallback() {
     },
     providerPlugins: createBrowserProviderPlugins(),
     settings: {
-      get: async () => JSON.parse(localStorage.getItem('shotloom-settings') || 'null') || {
-        storageVersion: 7,
-        providerConfigs: {},
-        balance: 0,
-        rawQuota: 0,
-        usedQuota: 0,
-        tokenGroups: [],
-        activeTokenGroupId: '',
-        apiKeyValid: false,
-        accountSyncError: '',
-        projectRootDir: 'browser/projects',
-        modelPollIntervalMs: shotloomDefaults.appSettings.modelPollIntervalMs,
-        agentAutoEval: shotloomDefaults.appSettings.agentAutoEval,
-        agentAutoLayout: shotloomDefaults.appSettings.agentAutoLayout,
-        agentCanRunNodes: false,
-        agentPreferredTextModel: defaultGenerationModel('textGeneration'),
-        agentPreferredImageModel: defaultGenerationModel('imageGeneration'),
+      get: async () =>
+        JSON.parse(localStorage.getItem('shotloom-settings') || 'null') || {
+          storageVersion: 7,
+          providerConfigs: {},
+          balance: 0,
+          rawQuota: 0,
+          usedQuota: 0,
+          tokenGroups: [],
+          activeTokenGroupId: '',
+          apiKeyValid: false,
+          accountSyncError: '',
+          projectRootDir: 'browser/projects',
+          modelPollIntervalMs: shotloomDefaults.appSettings.modelPollIntervalMs,
+          agentAutoEval: shotloomDefaults.appSettings.agentAutoEval,
+          agentAutoLayout: shotloomDefaults.appSettings.agentAutoLayout,
+          agentCanRunNodes: false,
+          agentPreferredTextModel: defaultGenerationModel('textGeneration'),
+          agentPreferredImageModel: defaultGenerationModel('imageGeneration'),
           agentPreferredVideoModel: defaultGenerationModel('videoGeneration'),
           runtimeProtection: { ...shotloomDefaults.appSettings.runtimeProtection },
-        canvasActionShortcuts: {
-          fitView: { type: 'mouse', button: 'middle', gesture: 'singleClick' },
-          autoLayout: { type: 'mouse', button: 'middle', gesture: 'doubleClick' },
+          canvasActionShortcuts: {
+            fitView: { type: 'mouse', button: 'middle', gesture: 'singleClick' },
+            autoLayout: { type: 'mouse', button: 'middle', gesture: 'doubleClick' },
+          },
+          layoutAlgorithm: shotloomDefaults.appSettings.layoutAlgorithm,
+          updatedAt: new Date().toISOString(),
         },
-        layoutAlgorithm: shotloomDefaults.appSettings.layoutAlgorithm,
-        updatedAt: new Date().toISOString(),
-      },
       set: async (settings: AnyRecord) => {
         const next = { ...settings, updatedAt: new Date().toISOString() };
         localStorage.setItem('shotloom-settings', JSON.stringify(next));
@@ -444,7 +520,9 @@ function createBrowserFallback() {
           usedQuota: current.usedQuota || 0,
           tokenGroups: current.tokenGroups || [],
           activeTokenGroupId: current.activeTokenGroupId || '',
-          apiKeyValid: Object.values((current.providerConfigs || {}) as Record<string, AnyRecord>).some((c) => c?.apiKey?.trim()),
+          apiKeyValid: Object.values((current.providerConfigs || {}) as Record<string, AnyRecord>).some((c) =>
+            c?.apiKey?.trim(),
+          ),
           accountSyncError: '',
           projectRootDir: current.projectRootDir || 'browser/projects',
           modelPollIntervalMs: current.modelPollIntervalMs ?? shotloomDefaults.appSettings.modelPollIntervalMs,
@@ -469,32 +547,32 @@ function createBrowserFallback() {
     },
     model: {
       chatCompletion: async () => {
-        throw new Error(t("errors.83126b77ac"));
+        throw new Error(t('errors.83126b77ac'));
       },
       chatCompletionStream: async () => {
-        throw new Error(t("errors.83126b77ac"));
+        throw new Error(t('errors.83126b77ac'));
       },
       imageGeneration: async () => {
-        throw new Error(t("errors.83126b77ac"));
+        throw new Error(t('errors.83126b77ac'));
       },
       videoGeneration: async () => {
-        throw new Error(t("errors.83126b77ac"));
+        throw new Error(t('errors.83126b77ac'));
       },
       videoTask: async () => {
-        throw new Error(t("errors.c53bc7311f"));
+        throw new Error(t('errors.c53bc7311f'));
       },
     },
     diagnostics: {
       build: async () => {
-        throw new Error(t("browser.unsupported.diagnostics"));
+        throw new Error(t('browser.unsupported.diagnostics'));
       },
     },
     update: {
       check: async () => ({ hasUpdate: false, downloaded: false, info: null }),
-      download: async () => ({ ok: false, error: t("browser.unsupported.downloadUpdate") }),
+      download: async () => ({ ok: false, error: t('browser.unsupported.downloadUpdate') }),
       cancelDownload: async () => ({ ok: true }),
       checkFreshness: async () => ({ superseded: false }),
-      executeRestart: async () => ({ ok: false, error: t("browser.unsupported.installUpdate") }),
+      executeRestart: async () => ({ ok: false, error: t('browser.unsupported.installUpdate') }),
     },
     notifyTask: async () => ({ shown: false, reason: 'browser' }),
   };

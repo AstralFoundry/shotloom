@@ -8,14 +8,23 @@ import { t } from '../../../i18n/index.ts';
 import { desktopApi } from '@/services/desktopApi';
 import { normalizeRemoteStatus } from '@/utils/remoteTaskFormatting';
 import {
-  firstProtocolValue, normalizeProtocolResponse, protocolInlineImage, protocolMessageVariables,
-  protocolResultEndpointFile, renderProtocolContentTemplate, renderProtocolTemplate,
+  firstProtocolValue,
+  normalizeProtocolResponse,
+  protocolInlineImage,
+  protocolMessageVariables,
+  protocolResultEndpointFile,
+  renderProtocolContentTemplate,
+  renderProtocolTemplate,
 } from '@/utils/modelProtocol.ts';
 import { multipartArrayFieldName } from '@/utils/modelRequestBody.ts';
 import { providerRequestTimeoutMs } from '@/utils/providerRequestTimeout.ts';
 import type {
-  CompiledProviderRequest, CompileContext, ProviderAdapter,
-  ProviderTask, ProviderTaskState, ResourceRef,
+  CompiledProviderRequest,
+  CompileContext,
+  ProviderAdapter,
+  ProviderTask,
+  ProviderTaskState,
+  ResourceRef,
 } from '../ProviderAdapter';
 import type { CatalogEndpoint, ModelRuntimeContract } from '../../catalog/ModelCatalog';
 import type { DeclarativeAdapterMeta } from './meta';
@@ -42,31 +51,38 @@ function inBodyProtocolError(data: Record<string, any>, contract: ModelRuntimeCo
   if (code === undefined || code === null || code === '') return '';
   const numeric = Number(code);
   if (Number.isFinite(numeric) ? numeric === 0 : String(code).trim() === '0') return '';
-  return pickStr(firstProtocolValue(data, contract.errorMessagePath || contract.errorPath || ''))
-    || t("provider.copy.da9079225f");
+  return (
+    pickStr(firstProtocolValue(data, contract.errorMessagePath || contract.errorPath || '')) ||
+    t('provider.copy.da9079225f')
+  );
 }
 
 async function collectProtocolResourceValues(
   refs: ResourceRef[],
   { preferDataUrl = false, fallbackMimeType = 'application/octet-stream' } = {},
 ): Promise<string[]> {
-  const values = await Promise.all(refs.map(async (ref) => {
-    const direct = pickStr(ref.remoteUrl || ref.url || ref.previewUrl);
-    const remotelyUsable = /^(https?:|data:)/i.test(direct);
-    if (direct && !preferDataUrl && (remotelyUsable || !ref.filePath)) return direct;
-    if (ref.filePath) {
-      try {
-        const buffer = await desktopApi.file.readArrayBuffer?.(ref.filePath);
-        if (buffer?.byteLength) {
-          const bytes = new Uint8Array(buffer);
-          let binary = '';
-          for (let offset = 0; offset < bytes.length; offset += 0x8000) binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
-          return `data:${ref.mimeType || fallbackMimeType};base64,${btoa(binary)}`;
+  const values = await Promise.all(
+    refs.map(async (ref) => {
+      const direct = pickStr(ref.remoteUrl || ref.url || ref.previewUrl);
+      const remotelyUsable = /^(https?:|data:)/i.test(direct);
+      if (direct && !preferDataUrl && (remotelyUsable || !ref.filePath)) return direct;
+      if (ref.filePath) {
+        try {
+          const buffer = await desktopApi.file.readArrayBuffer?.(ref.filePath);
+          if (buffer?.byteLength) {
+            const bytes = new Uint8Array(buffer);
+            let binary = '';
+            for (let offset = 0; offset < bytes.length; offset += 0x8000)
+              binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+            return `data:${ref.mimeType || fallbackMimeType};base64,${btoa(binary)}`;
+          }
+        } catch {
+          /* fall through to a remote value when available */
         }
-      } catch { /* fall through to a remote value when available */ }
-    }
-    return direct;
-  }));
+      }
+      return direct;
+    }),
+  );
   return [...new Set(values.filter(Boolean))];
 }
 
@@ -74,10 +90,12 @@ async function collectProtocolResourceEntries(
   refs: ResourceRef[],
   options: { preferDataUrl?: boolean; fallbackMimeType?: string } = {},
 ): Promise<Array<{ ref: ResourceRef; value: string }>> {
-  const entries = await Promise.all(refs.map(async (ref) => ({
-    ref,
-    value: (await collectProtocolResourceValues([ref], options))[0] || '',
-  })));
+  const entries = await Promise.all(
+    refs.map(async (ref) => ({
+      ref,
+      value: (await collectProtocolResourceValues([ref], options))[0] || '',
+    })),
+  );
   return entries.filter((entry) => Boolean(entry.value));
 }
 
@@ -111,7 +129,8 @@ export class DeclarativeAdapter implements ProviderAdapter {
       contract.requestFields.multipartImage || contract.requestFields.images || 'image',
       refs.length,
     );
-    if (contract.requestTemplate === undefined) throw new Error(t("errors.ba089138d2", { value0: contract.modelId, value1: contract.modeId }));
+    if (contract.requestTemplate === undefined)
+      throw new Error(t('errors.ba089138d2', { value0: contract.modelId, value1: contract.modeId }));
     return {
       taskType: context.taskType,
       endpointPath: contract.endpoint.path,
@@ -124,7 +143,10 @@ export class DeclarativeAdapter implements ProviderAdapter {
         prompt: context.prompt || '',
         messages: [
           { role: 'system', content: '你是文本生成助手。' },
-          { role: 'user', content: `${context.prompt || ''}${context.upstreamContext ? `\n\n${context.upstreamContext}` : ''}` },
+          {
+            role: 'user',
+            content: `${context.prompt || ''}${context.upstreamContext ? `\n\n${context.upstreamContext}` : ''}`,
+          },
         ],
         params,
         duration: context.params?.duration || context.duration || contract.defaultDuration,
@@ -136,9 +158,15 @@ export class DeclarativeAdapter implements ProviderAdapter {
       protocolImageRefs: refs,
       protocolVideoRefs: inputs.videos || [],
       protocolAudioRefs: inputs.audios || [],
-      inputImages: contract.inputFormat === 'multipart'
-        ? refs.map(ref => ({ filePath: ref.filePath || '', fileName: ref.fileName || 'input.png', fieldName: multipartImageField, mimeType: ref.mimeType }))
-        : undefined,
+      inputImages:
+        contract.inputFormat === 'multipart'
+          ? refs.map((ref) => ({
+              filePath: ref.filePath || '',
+              fileName: ref.fileName || 'input.png',
+              fieldName: multipartImageField,
+              mimeType: ref.mimeType,
+            }))
+          : undefined,
       multipart: contract.inputFormat === 'multipart',
       maskResource: context.imageEdit?.maskFile
         ? { filePath: context.imageEdit.maskFile, fileName: 'mask.png', mimeType: 'image/png' }
@@ -160,20 +188,29 @@ export class DeclarativeAdapter implements ProviderAdapter {
       fallbackMimeType: 'image/png',
     });
     const imageUrls = [...new Set(imageEntries.map((entry) => entry.value))];
-    const videoEntries = await collectProtocolResourceEntries(request.protocolVideoRefs || [], { fallbackMimeType: 'video/mp4' });
+    const videoEntries = await collectProtocolResourceEntries(request.protocolVideoRefs || [], {
+      fallbackMimeType: 'video/mp4',
+    });
     const inlineAudio = request.contract?.requestFields?.audioContentFormat === 'inline-data';
-    const audioEntries = await collectProtocolResourceEntries(request.protocolAudioRefs || [], { preferDataUrl: inlineAudio, fallbackMimeType: 'audio/wav' });
+    const audioEntries = await collectProtocolResourceEntries(request.protocolAudioRefs || [], {
+      preferDataUrl: inlineAudio,
+      fallbackMimeType: 'audio/wav',
+    });
     const videoUrls = [...new Set(videoEntries.map((entry) => entry.value))];
     const audioUrls = [...new Set(audioEntries.map((entry) => entry.value))];
-    const inlineImage = imageContentFormat === 'google-inline'
-      ? protocolInlineImage(imageUrls[0])
-      : undefined;
-    if (imageContentFormat === 'google-inline' && (
-      imageEntries.length !== (request.protocolImageRefs || []).length || imageUrls.some((url) => !protocolInlineImage(url))
-    )) {
-      throw new Error(t("errors.e8712483b9", { value0: request.contract?.modelId || t("errors.c9466c30a8") }));
+    const inlineImage = imageContentFormat === 'google-inline' ? protocolInlineImage(imageUrls[0]) : undefined;
+    if (
+      imageContentFormat === 'google-inline' &&
+      (imageEntries.length !== (request.protocolImageRefs || []).length ||
+        imageUrls.some((url) => !protocolInlineImage(url)))
+    ) {
+      throw new Error(t('errors.e8712483b9', { value0: request.contract?.modelId || t('errors.c9466c30a8') }));
     }
-    if (inlineAudio && (audioEntries.length !== (request.protocolAudioRefs || []).length || audioUrls.some((url) => !protocolInlineImage(url)))) {
+    if (
+      inlineAudio &&
+      (audioEntries.length !== (request.protocolAudioRefs || []).length ||
+        audioUrls.some((url) => !protocolInlineImage(url)))
+    ) {
       throw new Error(t('videoReverse.audioUnreadable'));
     }
     const imageRoleForSlot = (slot = '') => {
@@ -224,7 +261,9 @@ export class DeclarativeAdapter implements ProviderAdapter {
       imageUrl: imageUrls[0],
       imageObject: imageUrls[0] ? { url: imageUrls[0] } : undefined,
       imageInputReference: imageUrls[0] ? { image_url: imageUrls[0] } : undefined,
-      referenceImageUrls: imageEntries.filter(({ ref }) => !ref.inputSlot || ref.inputSlot === 'reference').map(({ value }) => value),
+      referenceImageUrls: imageEntries
+        .filter(({ ref }) => !ref.inputSlot || ref.inputSlot === 'reference')
+        .map(({ value }) => value),
       firstFrameImageUrl: imageEntries.find(({ ref }) => ref.inputSlot === 'firstFrame')?.value,
       lastFrameImageUrl: imageEntries.find(({ ref }) => ref.inputSlot === 'lastFrame')?.value,
       videoUrls: videoUrls.length ? videoUrls : undefined,
@@ -237,10 +276,14 @@ export class DeclarativeAdapter implements ProviderAdapter {
       content,
     });
     const controls = {
-      __signal: request.signal, __timeoutMs: request.timeoutMs,
+      __signal: request.signal,
+      __timeoutMs: request.timeoutMs,
       __providerId: request.providerId,
-      __endpointMethod: request.endpointMethod, __endpointPath: request.endpointPath,
-      __endpointScope: request.endpointScope, __headers: request.headers, __auth: request.auth,
+      __endpointMethod: request.endpointMethod,
+      __endpointPath: request.endpointPath,
+      __endpointScope: request.endpointScope,
+      __headers: request.headers,
+      __auth: request.auth,
       __responseEncoding: request.responseEncoding,
     };
     if (request.taskType === 'imageGeneration' || request.multipart) {
@@ -270,21 +313,32 @@ export class DeclarativeAdapter implements ProviderAdapter {
     return this.submittedTask(data, request);
   }
 
-  async poll(
-    task: ProviderTask,
-    contract: ModelRuntimeContract,
-    signal?: AbortSignal,
-  ): Promise<ProviderTaskState> {
-    const data = await this.taskRequest(contract.taskEndpoint!, task.remoteTaskId, contract, signal, contract.taskRequestTemplate);
+  async poll(task: ProviderTask, contract: ModelRuntimeContract, signal?: AbortSignal): Promise<ProviderTaskState> {
+    const data = await this.taskRequest(
+      contract.taskEndpoint!,
+      task.remoteTaskId,
+      contract,
+      signal,
+      contract.taskRequestTemplate,
+    );
     const inBodyError = inBodyProtocolError(data, contract);
     if (inBodyError) {
       return { status: 'failed', progress: 0, error: inBodyError, result: { raw: data }, raw: data };
     }
     const statusValue = firstProtocolValue(data, contract.statusPath || '');
-    const omittedPending = statusValue === undefined && contract.pendingWhenStatusMissing
-      && firstProtocolValue(data, contract.taskIdPath || '') === task.remoteTaskId;
+    const omittedPending =
+      statusValue === undefined &&
+      contract.pendingWhenStatusMissing &&
+      firstProtocolValue(data, contract.taskIdPath || '') === task.remoteTaskId;
     const rawStatus = omittedPending ? 'running' : pickScalar(statusValue);
-    if (!rawStatus) throw new Error(t("errors.cfc17e36f7", { value0: contract.modelId, value1: contract.modeId, value2: String(contract.statusPath) }));
+    if (!rawStatus)
+      throw new Error(
+        t('errors.cfc17e36f7', {
+          value0: contract.modelId,
+          value1: contract.modeId,
+          value2: String(contract.statusPath),
+        }),
+      );
     const status = contract.pollStatusMap?.[rawStatus] || normalizeRemoteStatus(rawStatus);
     let resultData = data;
     if (status === 'completed' && contract.taskResultEndpoint) {
@@ -296,10 +350,12 @@ export class DeclarativeAdapter implements ProviderAdapter {
     const errorValue = firstProtocolValue(data, contract.errorPath || '');
     return {
       status,
-      progress: status === 'completed' ? 100 : Math.max(0, Math.min(100, (Number(progressValue) || 0) * (contract.progressScale || 1))),
-      result: status === 'completed'
-        ? this.completedProtocolResult(resultData, contract, task.remoteTaskId)
-        : { raw: data },
+      progress:
+        status === 'completed'
+          ? 100
+          : Math.max(0, Math.min(100, (Number(progressValue) || 0) * (contract.progressScale || 1))),
+      result:
+        status === 'completed' ? this.completedProtocolResult(resultData, contract, task.remoteTaskId) : { raw: data },
       error: pickStr(errorValue),
     };
   }
@@ -307,33 +363,59 @@ export class DeclarativeAdapter implements ProviderAdapter {
   async cancel(task: { remoteTaskId: string; modelContract?: ModelRuntimeContract }): Promise<void> {
     const contract = task.modelContract;
     if (!contract?.cancelEndpoint) throw new Error(t('plugins.cancelUnsupported'));
-    const data = await this.taskRequest(contract.cancelEndpoint, task.remoteTaskId, contract, undefined, contract.cancelRequestTemplate);
+    const data = await this.taskRequest(
+      contract.cancelEndpoint,
+      task.remoteTaskId,
+      contract,
+      undefined,
+      contract.cancelRequestTemplate,
+    );
     const error = inBodyProtocolError(data, contract);
     if (error) throw new Error(error);
   }
 
-  private taskRequest(endpoint: CatalogEndpoint, taskId: string, contract: ModelRuntimeContract, signal?: AbortSignal, template?: unknown): Promise<Record<string, any>> {
+  private taskRequest(
+    endpoint: CatalogEndpoint,
+    taskId: string,
+    contract: ModelRuntimeContract,
+    signal?: AbortSignal,
+    template?: unknown,
+  ): Promise<Record<string, any>> {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     if (!endpoint?.path) throw new Error(t('plugins.invalidTaskEndpoint', { endpoint: contract.modelId }));
     const segments = taskId.split('/');
-    if (!taskId || segments.some(segment => !segment || segment === '.' || segment === '..')) throw new Error(t('plugins.invalidTaskId'));
+    if (!taskId || segments.some((segment) => !segment || segment === '.' || segment === '..'))
+      throw new Error(t('plugins.invalidTaskId'));
     return desktopApi.model.videoTask({
-      taskId, endpointPath: endpoint.path.replaceAll('{taskId}', segments.map(encodeURIComponent).join('/')),
-      endpointScope: endpoint.scope, endpointMethod: endpoint.method,
+      taskId,
+      endpointPath: endpoint.path.replaceAll('{taskId}', segments.map(encodeURIComponent).join('/')),
+      endpointScope: endpoint.scope,
+      endpointMethod: endpoint.method,
       body: template === undefined ? undefined : renderProtocolTemplate(template, { taskId }),
-      providerId: this.id, headers: contract.headers, auth: contract.auth, signal, timeoutMs: 60000,
+      providerId: this.id,
+      headers: contract.headers,
+      auth: contract.auth,
+      signal,
+      timeoutMs: 60000,
     });
   }
 
   private submittedTask(data: Record<string, any>, request: CompiledProviderRequest): ProviderTask {
     const contract = request.contract;
-    if (!contract) throw new Error(t("errors.99a26b2ae7"));
+    if (!contract) throw new Error(t('errors.99a26b2ae7'));
     const inBodyError = inBodyProtocolError(data, contract);
     if (inBodyError) {
       return { remoteTaskId: '', status: 'failed', progress: 0, result: { raw: data }, error: inBodyError, raw: data };
     }
     const tid = contract.isAsync ? pickStr(firstProtocolValue(data, contract.taskIdPath || '')) : '';
-    if (contract.isAsync && !tid) throw new Error(t("errors.630e295c02", { value0: contract.modelId, value1: contract.modeId, value2: String(contract.taskIdPath) }));
+    if (contract.isAsync && !tid)
+      throw new Error(
+        t('errors.630e295c02', {
+          value0: contract.modelId,
+          value1: contract.modeId,
+          value2: String(contract.taskIdPath),
+        }),
+      );
     const result = contract.isAsync ? { raw: data } : this.protocolResult(data, contract);
     return {
       remoteTaskId: tid,
@@ -346,8 +428,14 @@ export class DeclarativeAdapter implements ProviderAdapter {
   }
 
   private protocolResult(data: Record<string, any>, contract: ModelRuntimeContract): Record<string, unknown> {
-    if (!contract.resultUrlPath && !contract.resultTextPath && !contract.resultBase64Path && !contract.resultHexPath && !contract.resultBody) {
-      throw new Error(t("errors.264d3f5b4b", { value0: contract.modelId, value1: contract.modeId }));
+    if (
+      !contract.resultUrlPath &&
+      !contract.resultTextPath &&
+      !contract.resultBase64Path &&
+      !contract.resultHexPath &&
+      !contract.resultBody
+    ) {
+      throw new Error(t('errors.264d3f5b4b', { value0: contract.modelId, value1: contract.modeId }));
     }
     return normalizeProtocolResponse(data, contract);
   }

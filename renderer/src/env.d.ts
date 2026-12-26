@@ -7,7 +7,7 @@ interface Window {
 }
 
 // CSS Module 的类名映射在构建时由 Vite 生成，运行时才存在。
-declare module "*.module.css" {
+declare module '*.module.css' {
   const classes: Record<string, string>;
   export default classes;
 }

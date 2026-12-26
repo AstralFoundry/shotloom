@@ -71,7 +71,12 @@ export interface AnglePreset {
 }
 
 export const ANGLE_PRESETS: readonly AnglePreset[] = Object.freeze([
-  { id: 'custom', label: t('imageRecipe.angle.preset.custom'), horizontalAngle: DEFAULT_ANGLE_PARAMS.horizontalAngle, pitchAngle: 0 },
+  {
+    id: 'custom',
+    label: t('imageRecipe.angle.preset.custom'),
+    horizontalAngle: DEFAULT_ANGLE_PARAMS.horizontalAngle,
+    pitchAngle: 0,
+  },
   { id: 'front', label: t('imageRecipe.angle.preset.front'), horizontalAngle: 0, pitchAngle: 0 },
   { id: 'left', label: t('imageRecipe.angle.preset.left'), horizontalAngle: -90, pitchAngle: 0 },
   { id: 'right', label: t('imageRecipe.angle.preset.right'), horizontalAngle: 90, pitchAngle: 0 },
@@ -81,11 +86,14 @@ export const ANGLE_PRESETS: readonly AnglePreset[] = Object.freeze([
 ]);
 
 export function anglePresetId(params: Pick<ImageAngleParams, 'horizontalAngle' | 'pitchAngle'>): AnglePreset['id'] {
-  return ANGLE_PRESETS.find((preset) => (
-    preset.id !== 'custom'
-    && preset.horizontalAngle === params.horizontalAngle
-    && preset.pitchAngle === params.pitchAngle
-  ))?.id ?? 'custom';
+  return (
+    ANGLE_PRESETS.find(
+      (preset) =>
+        preset.id !== 'custom' &&
+        preset.horizontalAngle === params.horizontalAngle &&
+        preset.pitchAngle === params.pitchAngle,
+    )?.id ?? 'custom'
+  );
 }
 
 /** 景别文案同时服务面板读数与提示词，避免两处各定一次阈值。 */
@@ -234,27 +242,61 @@ function isHexColor(value: string): boolean {
 }
 
 export function normalizeAngleParams(value: unknown): ImageAngleParams {
-  const source = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+  const source = value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
   return {
-    horizontalAngle: Math.round(clampNumber(source.horizontalAngle, ANGLE_HORIZONTAL_RANGE.min, ANGLE_HORIZONTAL_RANGE.max, DEFAULT_ANGLE_PARAMS.horizontalAngle)),
-    pitchAngle: Math.round(clampNumber(source.pitchAngle, ANGLE_PITCH_RANGE.min, ANGLE_PITCH_RANGE.max, DEFAULT_ANGLE_PARAMS.pitchAngle)),
-    cameraDistance: Math.round(clampNumber(source.cameraDistance, ANGLE_DISTANCE_RANGE.min, ANGLE_DISTANCE_RANGE.max, DEFAULT_ANGLE_PARAMS.cameraDistance) * 10) / 10,
+    horizontalAngle: Math.round(
+      clampNumber(
+        source.horizontalAngle,
+        ANGLE_HORIZONTAL_RANGE.min,
+        ANGLE_HORIZONTAL_RANGE.max,
+        DEFAULT_ANGLE_PARAMS.horizontalAngle,
+      ),
+    ),
+    pitchAngle: Math.round(
+      clampNumber(source.pitchAngle, ANGLE_PITCH_RANGE.min, ANGLE_PITCH_RANGE.max, DEFAULT_ANGLE_PARAMS.pitchAngle),
+    ),
+    cameraDistance:
+      Math.round(
+        clampNumber(
+          source.cameraDistance,
+          ANGLE_DISTANCE_RANGE.min,
+          ANGLE_DISTANCE_RANGE.max,
+          DEFAULT_ANGLE_PARAMS.cameraDistance,
+        ) * 10,
+      ) / 10,
     wideAngle: pickBoolean(source.wideAngle, DEFAULT_ANGLE_PARAMS.wideAngle),
   };
 }
 
 export function normalizeLightingOptions(value: unknown): ImageLightingOptions {
-  const source = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+  const source = value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
   const presetId = pickString(source.stylePresetId, '');
   const lightColor = pickString(source.lightColor, DEFAULT_LIGHTING_OPTIONS.lightColor);
   return {
-    azimuth: Math.round(clampNumber(source.azimuth, LIGHT_POSITION_RANGE.azimuth.min, LIGHT_POSITION_RANGE.azimuth.max, DEFAULT_LIGHTING_OPTIONS.azimuth)),
-    elevation: Math.round(clampNumber(source.elevation, LIGHT_POSITION_RANGE.elevation.min, LIGHT_POSITION_RANGE.elevation.max, DEFAULT_LIGHTING_OPTIONS.elevation)),
+    azimuth: Math.round(
+      clampNumber(
+        source.azimuth,
+        LIGHT_POSITION_RANGE.azimuth.min,
+        LIGHT_POSITION_RANGE.azimuth.max,
+        DEFAULT_LIGHTING_OPTIONS.azimuth,
+      ),
+    ),
+    elevation: Math.round(
+      clampNumber(
+        source.elevation,
+        LIGHT_POSITION_RANGE.elevation.min,
+        LIGHT_POSITION_RANGE.elevation.max,
+        DEFAULT_LIGHTING_OPTIONS.elevation,
+      ),
+    ),
     brightness: Math.round(clampNumber(source.brightness, 0, 100, DEFAULT_LIGHTING_OPTIONS.brightness)),
     rimLight: pickBoolean(source.rimLight, DEFAULT_LIGHTING_OPTIONS.rimLight),
     stylePresetId: LIGHTING_STYLE_PRESETS.some((preset) => preset.id === presetId) ? presetId : '',
     smartMode: pickBoolean(source.smartMode, DEFAULT_LIGHTING_OPTIONS.smartMode),
-    smartDescription: typeof source.smartDescription === 'string' ? source.smartDescription.slice(0, 2000) : DEFAULT_LIGHTING_OPTIONS.smartDescription,
+    smartDescription:
+      typeof source.smartDescription === 'string'
+        ? source.smartDescription.slice(0, 2000)
+        : DEFAULT_LIGHTING_OPTIONS.smartDescription,
     lightColor: isHexColor(lightColor) ? lightColor : DEFAULT_LIGHTING_OPTIONS.lightColor,
     promptTemplate: pickString(source.promptTemplate, DEFAULT_LIGHTING_OPTIONS.promptTemplate),
   };
@@ -306,21 +348,22 @@ export function describeLightDirection(azimuth: number, elevation: number): stri
   const normalizedAzimuth = ((Math.round(azimuth) % 360) + 360) % 360;
   if (elevation >= 60) return '主光来自正上方，强烈的顶光从头顶向下压';
   if (elevation <= -60) return '主光来自正下方，强烈的底光从下方向上抬';
-  const horizontal = normalizedAzimuth >= 345 || normalizedAzimuth <= 15
-    ? '来自正前方，正面顺光'
-    : normalizedAzimuth < 75
-      ? '来自右前方约 45 度'
-      : normalizedAzimuth <= 105
-        ? '来自右侧，接近纯侧光'
-        : normalizedAzimuth < 165
-          ? '来自右后方，形成轮廓光与边缘高光'
-          : normalizedAzimuth <= 195
-            ? '来自主体正后方，形成强逆光与剪影'
-            : normalizedAzimuth < 255
-              ? '来自左后方，形成轮廓光与边缘高光'
-              : normalizedAzimuth <= 285
-                ? '来自左侧，接近纯侧光'
-                : '来自左前方约 45 度';
+  const horizontal =
+    normalizedAzimuth >= 345 || normalizedAzimuth <= 15
+      ? '来自正前方，正面顺光'
+      : normalizedAzimuth < 75
+        ? '来自右前方约 45 度'
+        : normalizedAzimuth <= 105
+          ? '来自右侧，接近纯侧光'
+          : normalizedAzimuth < 165
+            ? '来自右后方，形成轮廓光与边缘高光'
+            : normalizedAzimuth <= 195
+              ? '来自主体正后方，形成强逆光与剪影'
+              : normalizedAzimuth < 255
+                ? '来自左后方，形成轮廓光与边缘高光'
+                : normalizedAzimuth <= 285
+                  ? '来自左侧，接近纯侧光'
+                  : '来自左前方约 45 度';
   const tilt = elevation >= 30 ? '，并向下倾斜' : elevation <= -30 ? '，并向上倾斜' : '';
   return `主光${horizontal}${tilt}`;
 }
@@ -363,7 +406,5 @@ export function composeLightingPrompt(options: ImageLightingOptions): string {
 }
 
 export function composeImageRecipePrompt(recipe: ImageRecipe): string {
-  return recipe.kind === 'angle'
-    ? composeAnglePrompt(recipe.params)
-    : composeLightingPrompt(recipe.params);
+  return recipe.kind === 'angle' ? composeAnglePrompt(recipe.params) : composeLightingPrompt(recipe.params);
 }

@@ -1,10 +1,7 @@
 import { t } from '@/i18n/index';
 import { isRecord } from '@/utils/typeGuards';
 import { isGenerationNodeType } from '@/domain/graph/NodeType';
-import {
-  supportedAgentActionTypes,
-  validateAgentActionContract,
-} from '@/services/agentActionContract';
+import { supportedAgentActionTypes, validateAgentActionContract } from '@/services/agentActionContract';
 import { CANVAS_ARTIFACT_TYPES, type AgentAction } from '@/services/agentTypes';
 import { getGenerationInputModes, isModelForType } from '@/domain/catalog/ModelCatalog';
 
@@ -20,7 +17,8 @@ function hasValue(value: unknown): boolean {
 
 function validateNodeRefList(action: AgentAction, key: keyof AgentAction): string {
   if (action[key] === undefined) return '';
-  if (!Array.isArray(action[key])) return t('agent.validation.array', { value0: String(action.type), value1: String(key) });
+  if (!Array.isArray(action[key]))
+    return t('agent.validation.array', { value0: String(action.type), value1: String(key) });
   return '';
 }
 
@@ -36,13 +34,11 @@ export function validateAgentActionShape(value: unknown): AgentActionValidation 
   const contractResult = validateAgentActionContract(action);
   if (!contractResult.valid) return contractResult;
 
-  if (action.artifactType !== undefined
-    && !CANVAS_ARTIFACT_TYPES.includes(action.artifactType)) {
+  if (action.artifactType !== undefined && !CANVAS_ARTIFACT_TYPES.includes(action.artifactType)) {
     return { valid: false, error: t('agent.validation.artifactType', { value0: String(String(action.artifactType)) }) };
   }
 
-  if (action.type === 'set_artifact_type'
-    && (!hasValue(action.nodeId) || !hasValue(action.artifactType))) {
+  if (action.type === 'set_artifact_type' && (!hasValue(action.nodeId) || !hasValue(action.artifactType))) {
     return { valid: false, error: t('agent.validation.artifactFields') };
   }
 
@@ -50,7 +46,8 @@ export function validateAgentActionShape(value: unknown): AgentActionValidation 
     if (!isGenerationNodeType(action.nodeType)) {
       return { valid: false, error: t('agent.validation.nodeType', { value0: String(action.nodeType) }) };
     }
-    if (action.config !== undefined && !isRecord(action.config)) return { valid: false, error: t('agent.validation.createConfig') };
+    if (action.config !== undefined && !isRecord(action.config))
+      return { valid: false, error: t('agent.validation.createConfig') };
     if (!hasValue(action.prompt)) {
       return { valid: false, error: t('agent.validation.createPrompt') };
     }
@@ -59,15 +56,25 @@ export function validateAgentActionShape(value: unknown): AgentActionValidation 
     }
     const model = String(action.model || '');
     if (model && !isModelForType(String(action.nodeType || ''), model)) {
-      return { valid: false, error: t('agent.validation.createModel', { value0: String(model), value1: String(action.nodeType) }) };
+      return {
+        valid: false,
+        error: t('agent.validation.createModel', { value0: String(model), value1: String(action.nodeType) }),
+      };
     }
     if (action.inputMode && !getGenerationInputModes(model).some((item) => item.value === action.inputMode)) {
-      return { valid: false, error: t('agent.validation.inputMode', { value0: String(action.inputMode), value1: String(model) }) };
+      return {
+        valid: false,
+        error: t('agent.validation.inputMode', { value0: String(action.inputMode), value1: String(model) }),
+      };
     }
   }
 
-  if (action.type === 'place_asset_on_canvas'
-    && !hasValue(action.assetId) && !hasValue(action.materialId) && !hasValue(action.assetName)) {
+  if (
+    action.type === 'place_asset_on_canvas' &&
+    !hasValue(action.assetId) &&
+    !hasValue(action.materialId) &&
+    !hasValue(action.assetName)
+  ) {
     return { valid: false, error: t('agent.validation.assetFields') };
   }
 
@@ -81,7 +88,10 @@ export function validateAgentActionShape(value: unknown): AgentActionValidation 
     if (hasValue(action.model)) {
       const existingType = String(action.nodeType || '');
       if (existingType && !isModelForType(existingType, String(action.model))) {
-        return { valid: false, error: t('agent.validation.updateModel', { value0: String(action.model), value1: String(existingType) }) };
+        return {
+          valid: false,
+          error: t('agent.validation.updateModel', { value0: String(action.model), value1: String(existingType) }),
+        };
       }
     }
   }
@@ -98,15 +108,13 @@ export function validateAgentActionShape(value: unknown): AgentActionValidation 
   }
 
   if (action.type === 'delete_edge') {
-    if (!hasValue(action.edgeId)
-      && (!hasValue(action.source) || !hasValue(action.target))) {
+    if (!hasValue(action.edgeId) && (!hasValue(action.source) || !hasValue(action.target))) {
       return { valid: false, error: t('agent.validation.deleteEdge') };
     }
   }
 
   if (action.type === 'toggle_edge') {
-    if (!hasValue(action.edgeId)
-      && (!hasValue(action.source) || !hasValue(action.target))) {
+    if (!hasValue(action.edgeId) && (!hasValue(action.source) || !hasValue(action.target))) {
       return { valid: false, error: t('agent.validation.toggleEdge') };
     }
     if (action.enabled !== undefined && typeof action.enabled !== 'boolean') {

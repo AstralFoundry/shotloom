@@ -41,16 +41,21 @@ export function createNodeMediaCatalog(project?: MediaProject | null) {
   function selected(node: MediaRecord): MediaRecord {
     const items = outputs(node);
     const selectedId = String(node.selectedOutputNodeId || '');
-    return items.find((item) => String(item.id) === selectedId)
-      || items.find((item) => item.selected)
-      || items.at(-1)
-      || node.uploadedFile
-      || node;
+    return (
+      items.find((item) => String(item.id) === selectedId) ||
+      items.find((item) => item.selected) ||
+      items.at(-1) ||
+      node.uploadedFile ||
+      node
+    );
   }
   return { outputs, selected };
 }
 
-export function selectedNodeMedia(node: MediaRecord | null | undefined, project?: MediaProject | null): MediaRecord | null {
+export function selectedNodeMedia(
+  node: MediaRecord | null | undefined,
+  project?: MediaProject | null,
+): MediaRecord | null {
   return node ? createNodeMediaCatalog(project).selected(node) : null;
 }
 

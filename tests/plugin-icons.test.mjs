@@ -23,37 +23,57 @@ test('plugin icon uses a bundled raster asset without requiring a built-in brand
   assert.equal(pkg.manifest.icon, 'icon.png');
   assert.equal(pkg.manifest.iconData, packagedPluginIcon('icon.png', pkg.files['icon.png']));
   assert.ok(pluginIconSource(pkg.manifest.iconData));
-  for (const path of ['../icon.png', '/icon.png', 'https://example.com/icon.png', 'icon.svg', 'assets//icon.png']) assert.equal(pluginIconPath(path), false, path);
+  for (const path of ['../icon.png', '/icon.png', 'https://example.com/icon.png', 'icon.svg', 'assets//icon.png'])
+    assert.equal(pluginIconPath(path), false, path);
   assert.throws(() => packagedPluginIcon('missing.png', undefined), /existing/);
   assert.throws(() => packagedPluginIcon('huge.png', new Uint8Array(65537)), /64 KiB/);
   assert.equal(pluginIconSource('data:image/svg+xml;base64,PHN2Zz4='), undefined);
   const env = await createRendererEnv();
   try {
     const { ProviderBrandIcon } = await env.load('app/components/ProviderBrandIcon.tsx');
-    const html = renderToStaticMarkup(createElement(ProviderBrandIcon, { icon: 'unknown-vendor', src: pkg.manifest.iconData }));
+    const html = renderToStaticMarkup(
+      createElement(ProviderBrandIcon, { icon: 'unknown-vendor', src: pkg.manifest.iconData }),
+    );
     assert.ok(html.includes(pkg.manifest.iconData));
     const { providerManifestErrors } = await env.load('domain/provider/plugins/ProviderPlugins');
     assert.deepEqual(providerManifestErrors(pkg.manifest), []);
     assert.ok(providerManifestErrors({ ...pkg.manifest, icon: '../icon.png' }).length);
-  } finally { await env.dispose(); }
+  } finally {
+    await env.dispose();
+  }
 });
 
 test('market resolves current package assets and tolerates unavailable metadata', async () => {
   const env = await createRendererEnv();
   try {
-  const { withNpmPluginIcons } = await env.load('../../shared/npmPluginIcons');
-  const { readFileSync } = await import('node:fs');
-  const bytes = readFileSync('plugin-packages/vendor.starrouter/icon.png');
-  const search = { objects: [{ package: { name: '@author/shotloom-plugin-images', version: '0.0.0-stage' } }], total: 1 };
-  const result = await withNpmPluginIcons(search, 'https://registry.npmjs.org/', async url => {
-    if (url.endsWith('/latest')) return new TextEncoder().encode(JSON.stringify({ name: '@author/shotloom-plugin-images', version: '1.0.1', shotloomPlugin: 'manifest.json', shotloomIcon: 'assets/icon.png' }));
-    assert.equal(url, 'https://cdn.jsdelivr.net/npm/@author/shotloom-plugin-images@1.0.1/assets/icon.png');
-    return bytes;
-  });
-  assert.equal(result.objects[0].package.version, '1.0.1');
-  assert.equal(result.objects[0].package.shotloomIcon, packagedPluginIcon('assets/icon.png', bytes));
-  const offline = await withNpmPluginIcons(search, 'https://registry.npmjs.org/', async () => { throw new Error('offline'); });
-  assert.equal(offline.objects.length, 1);
-  assert.equal(offline.objects[0].package.shotloomIcon, undefined);
-  } finally { await env.dispose(); }
+    const { withNpmPluginIcons } = await env.load('../../shared/npmPluginIcons');
+    const { readFileSync } = await import('node:fs');
+    const bytes = readFileSync('plugin-packages/vendor.starrouter/icon.png');
+    const search = {
+      objects: [{ package: { name: '@author/shotloom-plugin-images', version: '0.0.0-stage' } }],
+      total: 1,
+    };
+    const result = await withNpmPluginIcons(search, 'https://registry.npmjs.org/', async (url) => {
+      if (url.endsWith('/latest'))
+        return new TextEncoder().encode(
+          JSON.stringify({
+            name: '@author/shotloom-plugin-images',
+            version: '1.0.1',
+            shotloomPlugin: 'manifest.json',
+            shotloomIcon: 'assets/icon.png',
+          }),
+        );
+      assert.equal(url, 'https://cdn.jsdelivr.net/npm/@author/shotloom-plugin-images@1.0.1/assets/icon.png');
+      return bytes;
+    });
+    assert.equal(result.objects[0].package.version, '1.0.1');
+    assert.equal(result.objects[0].package.shotloomIcon, packagedPluginIcon('assets/icon.png', bytes));
+    const offline = await withNpmPluginIcons(search, 'https://registry.npmjs.org/', async () => {
+      throw new Error('offline');
+    });
+    assert.equal(offline.objects.length, 1);
+    assert.equal(offline.objects[0].package.shotloomIcon, undefined);
+  } finally {
+    await env.dispose();
+  }
 });

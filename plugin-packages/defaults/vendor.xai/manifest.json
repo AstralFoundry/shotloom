@@ -46,13 +46,7 @@
         },
         "outputConstraints": {
           "maxCount": 4,
-          "formats": [
-            "png",
-            "jpeg",
-            "webp",
-            "gif",
-            "svg"
-          ]
+          "formats": ["png", "jpeg", "webp", "gif", "svg"]
         },
         "params": [
           {
@@ -111,14 +105,7 @@
             "label": "质量",
             "type": "select",
             "default": "auto",
-            "options": [
-              "auto",
-              "low",
-              "medium",
-              "high",
-              "xhigh",
-              "max"
-            ],
+            "options": ["auto", "low", "medium", "high", "xhigh", "max"],
             "optionLabels": {
               "auto": "自动",
               "low": "低",
@@ -142,11 +129,7 @@
             "label": "背景",
             "type": "select",
             "default": "auto",
-            "options": [
-              "auto",
-              "opaque",
-              "transparent"
-            ],
+            "options": ["auto", "opaque", "transparent"],
             "optionLabels": {
               "auto": "自动",
               "opaque": "不透明",
@@ -164,13 +147,7 @@
             "label": "输出格式",
             "type": "select",
             "default": "png",
-            "options": [
-              "png",
-              "jpeg",
-              "webp",
-              "gif",
-              "svg"
-            ],
+            "options": ["png", "jpeg", "webp", "gif", "svg"],
             "optionLabels": {
               "png": "无损格式",
               "jpeg": "照片格式",
@@ -198,11 +175,7 @@
             "label": "张数",
             "type": "select",
             "default": 1,
-            "options": [
-              1,
-              2,
-              4
-            ],
+            "options": [1, 2, 4],
             "numeric": true,
             "labelKey": "catalog.label.33abb92abd"
           },
@@ -212,11 +185,7 @@
             "labelKey": "catalog.image.complexity",
             "type": "select",
             "default": "low",
-            "options": [
-              "low",
-              "medium",
-              "high"
-            ],
+            "options": ["low", "medium", "high"],
             "optionLabels": {
               "low": "低",
               "medium": "中",
@@ -305,21 +274,13 @@
           "images": {
             "min": 1,
             "max": 16,
-            "roles": [
-              "referenceImage"
-            ],
+            "roles": ["referenceImage"],
             "maskRequired": true
           }
         },
         "outputConstraints": {
           "maxCount": 4,
-          "formats": [
-            "png",
-            "jpeg",
-            "webp",
-            "gif",
-            "svg"
-          ]
+          "formats": ["png", "jpeg", "webp", "gif", "svg"]
         },
         "params": [
           {
@@ -378,14 +339,7 @@
             "label": "质量",
             "type": "select",
             "default": "auto",
-            "options": [
-              "auto",
-              "low",
-              "medium",
-              "high",
-              "xhigh",
-              "max"
-            ],
+            "options": ["auto", "low", "medium", "high", "xhigh", "max"],
             "optionLabels": {
               "auto": "自动",
               "low": "低",
@@ -409,11 +363,7 @@
             "label": "背景",
             "type": "select",
             "default": "auto",
-            "options": [
-              "auto",
-              "opaque",
-              "transparent"
-            ],
+            "options": ["auto", "opaque", "transparent"],
             "optionLabels": {
               "auto": "自动",
               "opaque": "不透明",
@@ -431,13 +381,7 @@
             "label": "输出格式",
             "type": "select",
             "default": "png",
-            "options": [
-              "png",
-              "jpeg",
-              "webp",
-              "gif",
-              "svg"
-            ],
+            "options": ["png", "jpeg", "webp", "gif", "svg"],
             "optionLabels": {
               "png": "无损格式",
               "jpeg": "照片格式",
@@ -465,11 +409,7 @@
             "label": "张数",
             "type": "select",
             "default": 1,
-            "options": [
-              1,
-              2,
-              4
-            ],
+            "options": [1, 2, 4],
             "numeric": true,
             "labelKey": "catalog.label.33abb92abd"
           },
@@ -479,11 +419,7 @@
             "labelKey": "catalog.image.complexity",
             "type": "select",
             "default": "low",
-            "options": [
-              "low",
-              "medium",
-              "high"
-            ],
+            "options": ["low", "medium", "high"],
             "optionLabels": {
               "low": "低",
               "medium": "中",
@@ -568,11 +504,7 @@
         },
         "outputConstraints": {
           "maxCount": 4,
-          "formats": [
-            "png",
-            "jpeg",
-            "webp"
-          ]
+          "formats": ["png", "jpeg", "webp"]
         },
         "params": [
           {
@@ -625,14 +557,7 @@
             "label": "质量",
             "type": "select",
             "default": "auto",
-            "options": [
-              "auto",
-              "low",
-              "medium",
-              "high",
-              "xhigh",
-              "max"
-            ],
+            "options": ["auto", "low", "medium", "high", "xhigh", "max"],
             "optionLabels": {
               "auto": "自动",
               "low": "低",
@@ -656,11 +581,7 @@
             "label": "背景",
             "type": "select",
             "default": "auto",
-            "options": [
-              "auto",
-              "opaque",
-              "transparent"
-            ],
+            "options": ["auto", "opaque", "transparent"],
             "optionLabels": {
               "auto": "自动",
               "opaque": "不透明",
@@ -678,11 +599,7 @@
             "label": "输出格式",
             "type": "select",
             "default": "png",
-            "options": [
-              "png",
-              "jpeg",
-              "webp"
-            ],
+            "options": ["png", "jpeg", "webp"],
             "optionLabels": {
               "png": "无损格式",
               "jpeg": "照片格式",
@@ -700,11 +617,7 @@
             "label": "张数",
             "type": "select",
             "default": 1,
-            "options": [
-              1,
-              2,
-              4
-            ],
+            "options": [1, 2, 4],
             "numeric": true,
             "labelKey": "catalog.label.33abb92abd"
           }
@@ -745,19 +658,13 @@
           "images": {
             "min": 1,
             "max": 16,
-            "roles": [
-              "referenceImage"
-            ],
+            "roles": ["referenceImage"],
             "maskRequired": true
           }
         },
         "outputConstraints": {
           "maxCount": 4,
-          "formats": [
-            "png",
-            "jpeg",
-            "webp"
-          ]
+          "formats": ["png", "jpeg", "webp"]
         },
         "params": [
           {
@@ -810,14 +717,7 @@
             "label": "质量",
             "type": "select",
             "default": "auto",
-            "options": [
-              "auto",
-              "low",
-              "medium",
-              "high",
-              "xhigh",
-              "max"
-            ],
+            "options": ["auto", "low", "medium", "high", "xhigh", "max"],
             "optionLabels": {
               "auto": "自动",
               "low": "低",
@@ -841,11 +741,7 @@
             "label": "背景",
             "type": "select",
             "default": "auto",
-            "options": [
-              "auto",
-              "opaque",
-              "transparent"
-            ],
+            "options": ["auto", "opaque", "transparent"],
             "optionLabels": {
               "auto": "自动",
               "opaque": "不透明",
@@ -863,11 +759,7 @@
             "label": "输出格式",
             "type": "select",
             "default": "png",
-            "options": [
-              "png",
-              "jpeg",
-              "webp"
-            ],
+            "options": ["png", "jpeg", "webp"],
             "optionLabels": {
               "png": "无损格式",
               "jpeg": "照片格式",
@@ -885,11 +777,7 @@
             "label": "张数",
             "type": "select",
             "default": 1,
-            "options": [
-              1,
-              2,
-              4
-            ],
+            "options": [1, 2, 4],
             "numeric": true,
             "labelKey": "catalog.label.33abb92abd"
           }
@@ -927,10 +815,7 @@
         },
         "outputConstraints": {
           "maxCount": 4,
-          "formats": [
-            "png",
-            "jpg"
-          ]
+          "formats": ["png", "jpg"]
         },
         "params": [
           {
@@ -945,13 +830,7 @@
             "label": "比例",
             "type": "select",
             "default": "1:1",
-            "options": [
-              "1:1",
-              "16:9",
-              "9:16",
-              "4:3",
-              "3:4"
-            ],
+            "options": ["1:1", "16:9", "9:16", "4:3", "3:4"],
             "labelKey": "catalog.label.c27f341ce5"
           },
           {
@@ -960,11 +839,7 @@
             "type": "select",
             "default": 1,
             "numeric": true,
-            "options": [
-              1,
-              2,
-              4
-            ],
+            "options": [1, 2, 4],
             "labelKey": "catalog.label.33abb92abd"
           }
         ],
@@ -1003,10 +878,7 @@
         },
         "outputConstraints": {
           "maxCount": 4,
-          "formats": [
-            "png",
-            "jpg"
-          ]
+          "formats": ["png", "jpg"]
         },
         "params": [
           {
@@ -1021,17 +893,7 @@
             "label": "比例",
             "type": "select",
             "default": "1:1",
-            "options": [
-              "1:1",
-              "16:9",
-              "9:16",
-              "4:3",
-              "3:4",
-              "3:2",
-              "2:3",
-              "21:9",
-              "5:2"
-            ],
+            "options": ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "21:9", "5:2"],
             "labelKey": "catalog.label.c27f341ce5"
           },
           {
@@ -1039,10 +901,7 @@
             "label": "清晰度",
             "type": "select",
             "default": "1k",
-            "options": [
-              "1k",
-              "2k"
-            ],
+            "options": ["1k", "2k"],
             "labelKey": "catalog.label.5f6ab300dd"
           },
           {
@@ -1050,11 +909,7 @@
             "label": "质量",
             "type": "select",
             "default": "auto",
-            "options": [
-              "low",
-              "medium",
-              "auto"
-            ],
+            "options": ["low", "medium", "auto"],
             "optionLabels": {
               "low": "低",
               "medium": "中",
@@ -1073,11 +928,7 @@
             "type": "select",
             "default": 1,
             "numeric": true,
-            "options": [
-              1,
-              2,
-              4
-            ],
+            "options": [1, 2, 4],
             "labelKey": "catalog.label.33abb92abd"
           }
         ],
@@ -1129,9 +980,7 @@
           "supportsStructuredOutput": true,
           "maxTokens": 16384
         },
-        "capabilities": [
-          "reasoning"
-        ],
+        "capabilities": ["reasoning"],
         "params": [
           {
             "key": "maxTokens",
@@ -1139,11 +988,7 @@
             "type": "select",
             "default": 8192,
             "numeric": true,
-            "options": [
-              4096,
-              8192,
-              16384
-            ],
+            "options": [4096, 8192, 16384],
             "labelKey": "catalog.label.c6f7a87b1e"
           },
           {
@@ -1151,13 +996,7 @@
             "label": "推理强度",
             "type": "select",
             "default": "medium",
-            "options": [
-              "low",
-              "medium",
-              "high",
-              "xhigh",
-              "max"
-            ],
+            "options": ["low", "medium", "high", "xhigh", "max"],
             "optionLabels": {
               "low": "低",
               "medium": "中",
@@ -1220,9 +1059,7 @@
           "supportsStructuredOutput": true,
           "maxTokens": 16384
         },
-        "capabilities": [
-          "reasoning"
-        ],
+        "capabilities": ["reasoning"],
         "params": [
           {
             "key": "maxTokens",
@@ -1230,11 +1067,7 @@
             "type": "select",
             "default": 8192,
             "numeric": true,
-            "options": [
-              4096,
-              8192,
-              16384
-            ],
+            "options": [4096, 8192, 16384],
             "labelKey": "catalog.label.c6f7a87b1e"
           }
         ],
@@ -1283,9 +1116,7 @@
           },
           "images": {
             "max": 1,
-            "roles": [
-              "referenceImage"
-            ]
+            "roles": ["referenceImage"]
           }
         },
         "outputConstraints": {
@@ -1293,9 +1124,7 @@
           "supportsStructuredOutput": true,
           "maxTokens": 393216
         },
-        "capabilities": [
-          "reasoning"
-        ],
+        "capabilities": ["reasoning"],
         "params": [
           {
             "key": "maxTokens",
@@ -1303,16 +1132,7 @@
             "type": "select",
             "default": 8192,
             "numeric": true,
-            "options": [
-              4096,
-              8192,
-              16384,
-              32768,
-              65536,
-              131072,
-              262144,
-              393216
-            ],
+            "options": [4096, 8192, 16384, 32768, 65536, 131072, 262144, 393216],
             "labelKey": "catalog.label.c6f7a87b1e"
           },
           {
@@ -1320,12 +1140,7 @@
             "label": "推理强度",
             "type": "select",
             "default": "high",
-            "options": [
-              "none",
-              "low",
-              "high",
-              "max"
-            ],
+            "options": ["none", "low", "high", "max"],
             "optionLabels": {
               "none": "关闭",
               "low": "低",
@@ -1394,11 +1209,7 @@
             "type": "select",
             "default": 8192,
             "numeric": true,
-            "options": [
-              4096,
-              8192,
-              16384
-            ],
+            "options": [4096, 8192, 16384],
             "labelKey": "catalog.label.c6f7a87b1e"
           },
           {
@@ -1406,14 +1217,7 @@
             "label": "推理强度",
             "type": "select",
             "default": "medium",
-            "options": [
-              "none",
-              "minimal",
-              "low",
-              "medium",
-              "high",
-              "xhigh"
-            ],
+            "options": ["none", "minimal", "low", "medium", "high", "xhigh"],
             "optionLabels": {
               "none": "关闭",
               "minimal": "极简",
@@ -1433,9 +1237,7 @@
             }
           }
         ],
-        "capabilities": [
-          "reasoning"
-        ],
+        "capabilities": ["reasoning"],
         "labelKey": "catalog.label.9612898b53"
       }
     },
@@ -1479,40 +1281,18 @@
         "id": "text-or-image-to-video",
         "label": "文生/图生视频",
         "inputMode": "firstFrame",
-        "inputSlots": [
-          "firstFrame"
-        ],
+        "inputSlots": ["firstFrame"],
         "inputConstraints": {
           "images": {
             "min": 0,
             "max": 1,
-            "roles": [
-              "referenceImage"
-            ]
+            "roles": ["referenceImage"]
           }
         },
         "outputConstraints": {
-          "durations": [
-            1,
-            2,
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15
-          ],
+          "durations": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
           "defaultDuration": 8,
-          "formats": [
-            "mp4"
-          ]
+          "formats": ["mp4"]
         },
         "params": [
           {
@@ -1528,23 +1308,7 @@
             "type": "select",
             "default": 8,
             "numeric": true,
-            "options": [
-              1,
-              2,
-              3,
-              4,
-              5,
-              6,
-              7,
-              8,
-              9,
-              10,
-              11,
-              12,
-              13,
-              14,
-              15
-            ],
+            "options": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
             "labelKey": "catalog.label.29d0552d2e"
           },
           {
@@ -1552,17 +1316,7 @@
             "label": "比例",
             "type": "select",
             "default": "16:9",
-            "options": [
-              "1:1",
-              "16:9",
-              "9:16",
-              "4:3",
-              "3:4",
-              "3:2",
-              "2:3",
-              "21:9",
-              "5:2"
-            ],
+            "options": ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "21:9", "5:2"],
             "labelKey": "catalog.label.c27f341ce5"
           },
           {
@@ -1570,11 +1324,7 @@
             "label": "分辨率",
             "type": "select",
             "default": "720p",
-            "options": [
-              "480p",
-              "720p",
-              "1080p"
-            ],
+            "options": ["480p", "720p", "1080p"],
             "labelKey": "catalog.label.cde9b52b23"
           },
           {
@@ -1624,10 +1374,7 @@
               },
               "outputConstraints": {
                 "maxCount": 4,
-                "formats": [
-                  "png",
-                  "jpg"
-                ]
+                "formats": ["png", "jpg"]
               },
               "params": [
                 {
@@ -1642,17 +1389,7 @@
                   "label": "比例",
                   "type": "select",
                   "default": "1:1",
-                  "options": [
-                    "1:1",
-                    "16:9",
-                    "9:16",
-                    "4:3",
-                    "3:4",
-                    "3:2",
-                    "2:3",
-                    "21:9",
-                    "5:2"
-                  ],
+                  "options": ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "21:9", "5:2"],
                   "labelKey": "catalog.label.c27f341ce5"
                 },
                 {
@@ -1660,10 +1397,7 @@
                   "label": "清晰度",
                   "type": "select",
                   "default": "1k",
-                  "options": [
-                    "1k",
-                    "2k"
-                  ],
+                  "options": ["1k", "2k"],
                   "labelKey": "catalog.label.5f6ab300dd"
                 },
                 {
@@ -1671,11 +1405,7 @@
                   "label": "质量",
                   "type": "select",
                   "default": "auto",
-                  "options": [
-                    "low",
-                    "medium",
-                    "auto"
-                  ],
+                  "options": ["low", "medium", "auto"],
                   "optionLabels": {
                     "low": "低",
                     "medium": "中",
@@ -1694,11 +1424,7 @@
                   "type": "select",
                   "default": 1,
                   "numeric": true,
-                  "options": [
-                    1,
-                    2,
-                    4
-                  ],
+                  "options": [1, 2, 4],
                   "labelKey": "catalog.label.33abb92abd"
                 }
               ],
@@ -1732,9 +1458,7 @@
                 "supportsStructuredOutput": true,
                 "maxTokens": 16384
               },
-              "capabilities": [
-                "reasoning"
-              ],
+              "capabilities": ["reasoning"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -1742,11 +1466,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384
-                  ],
+                  "options": [4096, 8192, 16384],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -1765,9 +1485,7 @@
                 "supportsStructuredOutput": true,
                 "maxTokens": 16384
               },
-              "capabilities": [
-                "structured-output"
-              ],
+              "capabilities": ["structured-output"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -1775,11 +1493,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384
-                  ],
+                  "options": [4096, 8192, 16384],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -1798,9 +1512,7 @@
                 "supportsStructuredOutput": true,
                 "maxTokens": 16384
               },
-              "capabilities": [
-                "structured-output"
-              ],
+              "capabilities": ["structured-output"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -1808,11 +1520,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384
-                  ],
+                  "options": [4096, 8192, 16384],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -1835,40 +1543,18 @@
               "id": "text-or-image-to-video",
               "label": "文生/图生视频",
               "inputMode": "firstFrame",
-              "inputSlots": [
-                "firstFrame"
-              ],
+              "inputSlots": ["firstFrame"],
               "inputConstraints": {
                 "images": {
                   "min": 0,
                   "max": 1,
-                  "roles": [
-                    "referenceImage"
-                  ]
+                  "roles": ["referenceImage"]
                 }
               },
               "outputConstraints": {
-                "durations": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10,
-                  11,
-                  12,
-                  13,
-                  14,
-                  15
-                ],
+                "durations": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                 "defaultDuration": 8,
-                "formats": [
-                  "mp4"
-                ]
+                "formats": ["mp4"]
               },
               "params": [
                 {
@@ -1884,23 +1570,7 @@
                   "type": "select",
                   "default": 8,
                   "numeric": true,
-                  "options": [
-                    1,
-                    2,
-                    3,
-                    4,
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10,
-                    11,
-                    12,
-                    13,
-                    14,
-                    15
-                  ],
+                  "options": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                   "labelKey": "catalog.label.29d0552d2e"
                 },
                 {
@@ -1908,17 +1578,7 @@
                   "label": "比例",
                   "type": "select",
                   "default": "16:9",
-                  "options": [
-                    "1:1",
-                    "16:9",
-                    "9:16",
-                    "4:3",
-                    "3:4",
-                    "3:2",
-                    "2:3",
-                    "21:9",
-                    "5:2"
-                  ],
+                  "options": ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "21:9", "5:2"],
                   "labelKey": "catalog.label.c27f341ce5"
                 },
                 {
@@ -1926,11 +1586,7 @@
                   "label": "分辨率",
                   "type": "select",
                   "default": "720p",
-                  "options": [
-                    "480p",
-                    "720p",
-                    "1080p"
-                  ],
+                  "options": ["480p", "720p", "1080p"],
                   "labelKey": "catalog.label.cde9b52b23"
                 },
                 {

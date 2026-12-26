@@ -5,10 +5,14 @@ import { LatestSaveQueue } from '../renderer/src/services/latestSaveQueue.ts';
 test('latest save queue serializes writes and supersedes intermediate snapshots', async () => {
   const saves = [];
   const releases = [];
-  const queue = new LatestSaveQueue((value) => new Promise((resolve) => {
-    saves.push(value);
-    releases.push(() => resolve({ value }));
-  }), { maxRetryAttempts: 0 });
+  const queue = new LatestSaveQueue(
+    (value) =>
+      new Promise((resolve) => {
+        saves.push(value);
+        releases.push(() => resolve({ value }));
+      }),
+    { maxRetryAttempts: 0 },
+  );
 
   const first = queue.enqueue('first', { key: '1', scope: 'project' });
   const second = queue.enqueue('second', { key: '2', scope: 'project' });
@@ -31,11 +35,14 @@ test('latest save queue serializes writes and supersedes intermediate snapshots'
 
 test('latest save queue retries the newest failed snapshot once', async () => {
   let attempts = 0;
-  const queue = new LatestSaveQueue(async (value) => {
-    attempts += 1;
-    if (attempts === 1) throw new Error('temporary');
-    return { value };
-  }, { maxRetryAttempts: 1 });
+  const queue = new LatestSaveQueue(
+    async (value) => {
+      attempts += 1;
+      if (attempts === 1) throw new Error('temporary');
+      return { value };
+    },
+    { maxRetryAttempts: 1 },
+  );
   const result = await queue.enqueue('current', { key: 'current', scope: 'project' });
   assert.equal(result.value, 'current');
   assert.equal(attempts, 2);

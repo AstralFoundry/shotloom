@@ -1,8 +1,16 @@
 import { defineCommand } from '../registry';
 import type { CommandArgs } from '../registry';
 import {
-  bindHarnessSession, deleteDirectorHarnessSessions, harnessBridgeStatus, harnessStatus, harnessTransport, respondHarnessTool,
-  restartHarnessRuntime, setHarnessSessionsArchived, startHarnessRuntime, stopHarnessRuntime,
+  bindHarnessSession,
+  deleteDirectorHarnessSessions,
+  harnessBridgeStatus,
+  harnessStatus,
+  harnessTransport,
+  respondHarnessTool,
+  restartHarnessRuntime,
+  setHarnessSessionsArchived,
+  startHarnessRuntime,
+  stopHarnessRuntime,
 } from '../../core/harness';
 
 /**
@@ -45,17 +53,21 @@ defineCommand('harness_set_sessions_archived', (args) => {
 defineCommand('harness_delete_director_sessions', (args) => {
   const projectKey = String(args.projectKey ?? '');
   const nodeId = String(args.nodeId ?? '');
-  const conversationIds = Array.isArray(args.conversationIds) ? args.conversationIds.filter((id): id is string => typeof id === 'string' && Boolean(id)) : [];
-  if (!projectKey || !nodeId || !conversationIds.length) throw new Error('World engine session deletion requires its project, node and conversations');
+  const conversationIds = Array.isArray(args.conversationIds)
+    ? args.conversationIds.filter((id): id is string => typeof id === 'string' && Boolean(id))
+    : [];
+  if (!projectKey || !nodeId || !conversationIds.length)
+    throw new Error('World engine session deletion requires its project, node and conversations');
   return deleteDirectorHarnessSessions(projectKey, nodeId, conversationIds);
 });
 
 defineCommand('harness_transport', (args) => {
   const message = args.message;
   const channel = args.channel;
-  const channelId = channel && typeof channel === 'object'
-    ? String((channel as Record<string, unknown>).__shotloomChannelId ?? '')
-    : '';
+  const channelId =
+    channel && typeof channel === 'object'
+      ? String((channel as Record<string, unknown>).__shotloomChannelId ?? '')
+      : '';
   if (!message || typeof message !== 'object') throw new Error('Missing transport message');
   if (!channelId) throw new Error('Missing transport channel');
   harnessTransport(message as Record<string, unknown>, channelId);

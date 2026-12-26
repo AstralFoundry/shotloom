@@ -50,7 +50,7 @@ function validProxyUrl(value: string): string | null {
 }
 
 export function resolvedSystemProxyUrl(): string | null {
-  const environment = JSON.stringify(PROXY_ENV_KEYS.map(key => process.env[key] ?? ''));
+  const environment = JSON.stringify(PROXY_ENV_KEYS.map((key) => process.env[key] ?? ''));
   if (cachedUrl !== undefined && cachedEnvironment === environment && Date.now() < cacheExpiresAt) return cachedUrl;
   cachedEnvironment = environment;
   cacheExpiresAt = Date.now() + SYSTEM_PROXY_CACHE_MS;
@@ -81,8 +81,9 @@ export function resolvedSystemProxyUrl(): string | null {
 
 function isLoopback(hostname: string): boolean {
   const host = hostname.replace(/^\[|\]$/g, '').toLowerCase();
-  return host === 'localhost' || host === '::1' || host === '0.0.0.0'
-    || /^127\./.test(host) || host.endsWith('.localhost');
+  return (
+    host === 'localhost' || host === '::1' || host === '0.0.0.0' || /^127\./.test(host) || host.endsWith('.localhost')
+  );
 }
 
 const CONNECT_TIMEOUT_MS = 15_000;
@@ -93,10 +94,7 @@ const directAgent = new Agent({ ...responseTimeouts, connectTimeout: CONNECT_TIM
  * 与 reqwest 的 `Proxy::custom` 一致：只对非回环目标使用代理。
  * 建连独立限时，连接后的响应等待由网关 AbortSignal 管理。
  */
-export async function fetchThroughSystemProxy(
-  url: string,
-  init: RequestInit,
-): Promise<Response> {
+export async function fetchThroughSystemProxy(url: string, init: RequestInit): Promise<Response> {
   const proxy = resolvedSystemProxyUrl();
   if (proxy !== cachedAgentUrl) {
     void cachedAgent?.close().catch(() => undefined);
@@ -104,7 +102,11 @@ export async function fetchThroughSystemProxy(
     cachedAgentUrl = proxy;
   }
   let hostname = '';
-  try { hostname = new URL(url).hostname; } catch { hostname = ''; }
+  try {
+    hostname = new URL(url).hostname;
+  } catch {
+    hostname = '';
+  }
   let dispatcher: Agent | ProxyAgent = directAgent;
   if (proxy && hostname && !isLoopback(hostname)) {
     cachedAgent ??= new ProxyAgent({

@@ -11,7 +11,9 @@ export const PROJECT_FILE = 'project.sqlite';
 export const SHARED_ASSET_LIBRARY_FILE = 'assets.sqlite';
 
 export function sanitizeName(value: string, fallback: string): string {
-  const sanitized = String(value || '').trim().replace(/[/\\:*?"<>|]/g, '-');
+  const sanitized = String(value || '')
+    .trim()
+    .replace(/[/\\:*?"<>|]/g, '-');
   return sanitized || fallback;
 }
 
@@ -64,12 +66,48 @@ export async function fileResult(path: string): Promise<FileResult> {
 
 /** 打开系统程序的边界：只允许目录与媒体文件，可执行 bundle/脚本一律拒绝。 */
 const MEDIA_EXTENSIONS = [
-  'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'tif', 'tiff', 'heic', 'heif', 'avif', 'mp4',
-  'mov', 'm4v', 'webm', 'avi', 'mkv', 'mp3', 'wav', 'aac', 'm4a', 'ogg', 'flac', 'opus',
+  'png',
+  'jpg',
+  'jpeg',
+  'webp',
+  'gif',
+  'bmp',
+  'tif',
+  'tiff',
+  'heic',
+  'heif',
+  'avif',
+  'mp4',
+  'mov',
+  'm4v',
+  'webm',
+  'avi',
+  'mkv',
+  'mp3',
+  'wav',
+  'aac',
+  'm4a',
+  'ogg',
+  'flac',
+  'opus',
 ];
 const EXECUTABLE_BUNDLE_SUFFIXES = [
-  'app', 'pkg', 'dmg', 'command', 'workflow', 'band', 'component', 'framework', 'kext',
-  'bundle', 'plugin', 'service', 'xpc', 'prefpane', 'mdimporter', 'qlgenerator',
+  'app',
+  'pkg',
+  'dmg',
+  'command',
+  'workflow',
+  'band',
+  'component',
+  'framework',
+  'kext',
+  'bundle',
+  'plugin',
+  'service',
+  'xpc',
+  'prefpane',
+  'mdimporter',
+  'qlgenerator',
 ];
 
 export function isMediaExtension(path: string): boolean {
@@ -110,12 +148,14 @@ export async function copyFileResult(source: string, target: string): Promise<Fi
 }
 
 /** 校验和对象可能是几 GB 的视频：分块喂哈希器，不整体读进内存。 */
-export async function fileChecksum(path: string): Promise<{ checksum: string; checksumAlgorithm: string; size: number }> {
+export async function fileChecksum(
+  path: string,
+): Promise<{ checksum: string; checksumAlgorithm: string; size: number }> {
   const digest = createHash('sha256');
   const size = statSync(path).size;
   await new Promise<void>((resolve, reject) => {
     const stream = createReadStream(path);
-    stream.on('data', chunk => digest.update(chunk));
+    stream.on('data', (chunk) => digest.update(chunk));
     stream.on('error', reject);
     stream.on('end', resolve);
   });
@@ -125,8 +165,8 @@ export async function fileChecksum(path: string): Promise<{ checksum: string; ch
 export function listDirectories(root: string): { name: string; path: string }[] {
   if (!existsSync(root)) return [];
   return readdirSync(root, { withFileTypes: true })
-    .filter(entry => entry.isDirectory())
-    .map(entry => ({ name: entry.name, path: join(root, entry.name) }))
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => ({ name: entry.name, path: join(root, entry.name) }))
     .sort((left, right) => left.name.localeCompare(right.name));
 }
 

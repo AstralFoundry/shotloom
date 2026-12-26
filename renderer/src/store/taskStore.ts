@@ -4,11 +4,7 @@ import { recordDiagnosticEvent } from '@/services/diagnosticsService';
 import { isActiveTaskStatus } from '@/domain/tasks/TaskStatus';
 import { canvasNodeDimensions, defaultCanvasNodeDimensions } from '@/domain/graph/CanvasNodeDimensions';
 import { recordCanvasHistory } from '@/store/canvasHistoryStore';
-import {
-  createSubmissionId,
-  resolveSubmission,
-  submissionFingerprint,
-} from '@/domain/tasks/Submission';
+import { createSubmissionId, resolveSubmission, submissionFingerprint } from '@/domain/tasks/Submission';
 // task/node/remote 回执保留扩展字段；任务状态的公共定义由领域模块维护。
 import { store, touchProject, flushProjectCheckpoint } from '@/store/projectStore';
 import { desktopApi } from '@/services/desktopApi';
@@ -26,10 +22,7 @@ import {
   pollRemoteGenerationTask,
   submitRemoteGenerationTask,
 } from '@/services/modelTaskService';
-import {
-  archiveGeneratedOutput,
-  extractGeneratedFiles,
-} from '@/services/generatedResultArchive';
+import { archiveGeneratedOutput, extractGeneratedFiles } from '@/services/generatedResultArchive';
 import { evaluateGenerationTask } from '@/store/agentEvaluationStore';
 import { generationOutputError } from '@/utils/generationResultValidation';
 import { compactGeneratedOutput } from '@/utils/generatedOutputParsing.ts';
@@ -81,13 +74,15 @@ function remainingTaskTimeoutMs(task: AnyRecord | null | undefined, { resuming =
  * @returns {Object|null}
  */
 export function findLatestTaskForNode(nodeId: string): AnyRecord | null {
-  return ((store.project.tasks || []) as AnyRecord[])
-    .filter((task: AnyRecord) => task.nodeId === nodeId)
-    .sort((a, b) => {
-      const aTime = Date.parse(a.startedAt || a.createdAt || a.completedAt || 0) || 0;
-      const bTime = Date.parse(b.startedAt || b.createdAt || b.completedAt || 0) || 0;
-      return bTime - aTime;
-    })[0] || null;
+  return (
+    ((store.project.tasks || []) as AnyRecord[])
+      .filter((task: AnyRecord) => task.nodeId === nodeId)
+      .sort((a, b) => {
+        const aTime = Date.parse(a.startedAt || a.createdAt || a.completedAt || 0) || 0;
+        const bTime = Date.parse(b.startedAt || b.createdAt || b.completedAt || 0) || 0;
+        return bTime - aTime;
+      })[0] || null
+  );
 }
 
 /**
@@ -95,9 +90,7 @@ export function findLatestTaskForNode(nodeId: string): AnyRecord | null {
  * 页面路由可以自由切换，但在这些请求终止前不能替换整个项目上下文。
  */
 export function hasActiveGenerationTasks() {
-  return ((store.project.tasks || []) as AnyRecord[]).some((task: AnyRecord) =>
-    isActiveTaskStatus(task.status)
-  );
+  return ((store.project.tasks || []) as AnyRecord[]).some((task: AnyRecord) => isActiveTaskStatus(task.status));
 }
 
 /**
@@ -115,7 +108,8 @@ export function isHistoricalModelTask(task: AnyRecord | null | undefined) {
 }
 
 const REMOTE_TASK_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/;
-const SUBMIT_STAGE_ERROR_PATTERN = /模型网络请求失败|error sending request|远程模型提交失败|提交失败|超时|timeout|timed out|remote model submission failed|model network request failed/i;
+const SUBMIT_STAGE_ERROR_PATTERN =
+  /模型网络请求失败|error sending request|远程模型提交失败|提交失败|超时|timeout|timed out|remote model submission failed|model network request failed/i;
 
 /**
  * 失败任务是否可以用厂商任务 ID 找回。
@@ -123,11 +117,11 @@ const SUBMIT_STAGE_ERROR_PATTERN = /模型网络请求失败|error sending reque
  */
 export function canAdoptRemoteTask(task: AnyRecord | null | undefined) {
   return Boolean(
-    task
-    && failedTaskStatuses.has(task.status)
-    && !task.remoteTaskId
-    && !isHistoricalModelTask(task)
-    && (task.submissionUncertain === true || SUBMIT_STAGE_ERROR_PATTERN.test(String(task.error || ''))),
+    task &&
+      failedTaskStatuses.has(task.status) &&
+      !task.remoteTaskId &&
+      !isHistoricalModelTask(task) &&
+      (task.submissionUncertain === true || SUBMIT_STAGE_ERROR_PATTERN.test(String(task.error || ''))),
   );
 }
 
@@ -164,7 +158,10 @@ async function finishTaskSuccess(node: AnyRecord, task: AnyRecord, result: AnyRe
   if (settingsStore.agentAutoEval) {
     task.agentEvaluation = evaluateGenerationTask({ project: store.project, node, task });
   }
-  await desktopApi.notifyTask({ title: t("ui.taskStore.text.583fb8d4", { value0: nodeTypeLabel(node.type) }), body: node.title });
+  await desktopApi.notifyTask({
+    title: t('ui.taskStore.text.583fb8d4', { value0: nodeTypeLabel(node.type) }),
+    body: node.title,
+  });
   touchProject();
 }
 
@@ -224,24 +221,30 @@ function applyRemoteTaskUpdate(node: AnyRecord, task: AnyRecord, remote: AnyReco
   const progress = Math.max(task.progress || 0, remote.progress || 0);
   task.progress = progress;
   node.progress = progress;
-  const changed = previous.remoteTaskId !== (task.remoteTaskId || '')
-    || previous.taskStatus !== task.status
-    || previous.nodeStatus !== node.status
-    || previous.taskProgress !== (Number(task.progress) || 0)
-    || previous.nodeProgress !== (Number(node.progress) || 0);
+  const changed =
+    previous.remoteTaskId !== (task.remoteTaskId || '') ||
+    previous.taskStatus !== task.status ||
+    previous.nodeStatus !== node.status ||
+    previous.taskProgress !== (Number(task.progress) || 0) ||
+    previous.nodeProgress !== (Number(node.progress) || 0);
   if (changed) {
     touchProject({ sessionDelay: 500, coalesceSession: true });
   }
 }
 
-async function finishRemoteTaskIfTerminal(node: AnyRecord, task: AnyRecord, remote: AnyRecord, owningProjectId = store.project?.id || '') {
+async function finishRemoteTaskIfTerminal(
+  node: AnyRecord,
+  task: AnyRecord,
+  remote: AnyRecord,
+  owningProjectId = store.project?.id || '',
+) {
   const owningProject = store.project;
   if (remote.status === 'completed') {
     // 任务所属项目已被切走：此时 store.project 指向另一个项目，任何归档写入
     // 都会污染它。保持节点状态并停止本地轮询，避免跨项目写入。
     if ((store.project?.id || '') !== owningProjectId) {
       node.status = 'failed';
-      node.error = t("ui.taskStore.text.9064425e");
+      node.error = t('ui.taskStore.text.9064425e');
       touchProject();
       return true;
     }
@@ -264,24 +267,34 @@ async function finishRemoteTaskIfTerminal(node: AnyRecord, task: AnyRecord, remo
       if (node.type === 'videoGeneration' && archivedFiles[0]?.filePath) {
         const probe = await desktopApi.file.probeMedia?.(archivedFiles[0].filePath).catch(() => null);
         if (probe) {
-          const requestedRatioParts = String(task.requestPayload?.aspectRatio || '').split(':').map(Number);
+          const requestedRatioParts = String(task.requestPayload?.aspectRatio || '')
+            .split(':')
+            .map(Number);
           const requestedRatioW = requestedRatioParts[0] as number;
           const requestedRatioH = requestedRatioParts[1] as number;
-          const requestedRatio = requestedRatioW > 0 && requestedRatioH > 0
-            ? requestedRatioW / requestedRatioH
-            : null;
-          const actualRatio = Number(probe.width) > 0 && Number(probe.height) > 0
-            ? Number(probe.width) / Number(probe.height)
-            : null;
+          const requestedRatio = requestedRatioW > 0 && requestedRatioH > 0 ? requestedRatioW / requestedRatioH : null;
+          const actualRatio =
+            Number(probe.width) > 0 && Number(probe.height) > 0 ? Number(probe.width) / Number(probe.height) : null;
           if (requestedRatio && actualRatio && Math.abs(actualRatio - requestedRatio) / requestedRatio > 0.08) {
-            mediaContractError = t("ui.taskStore.text.3925cb5f", { value0: task.requestPayload.aspectRatio, value1: probe.width, value2: probe.height });
+            mediaContractError = t('ui.taskStore.text.3925cb5f', {
+              value0: task.requestPayload.aspectRatio,
+              value1: probe.width,
+              value2: probe.height,
+            });
           }
           const requestedDuration = Number(task.requestPayload?.duration);
           const actualDuration = Number(probe.duration);
           const durationTolerance = Math.max(1, requestedDuration * 0.25);
-          if (!mediaContractError && requestedDuration > 0 && actualDuration > 0
-            && Math.abs(actualDuration - requestedDuration) > durationTolerance) {
-            mediaContractError = t("ui.taskStore.text.4d58de63", { value0: requestedDuration, value1: actualDuration.toFixed(2) });
+          if (
+            !mediaContractError &&
+            requestedDuration > 0 &&
+            actualDuration > 0 &&
+            Math.abs(actualDuration - requestedDuration) > durationTolerance
+          ) {
+            mediaContractError = t('ui.taskStore.text.4d58de63', {
+              value0: requestedDuration,
+              value1: actualDuration.toFixed(2),
+            });
           }
         }
       }
@@ -299,7 +312,7 @@ async function finishRemoteTaskIfTerminal(node: AnyRecord, task: AnyRecord, remo
         return true;
       }
     } catch (error) {
-      archiveError = (error as AnyRecord)?.message || t("ui.taskStore.text.32da42c9");
+      archiveError = (error as AnyRecord)?.message || t('ui.taskStore.text.32da42c9');
     }
     if (store.project !== owningProject) return true;
     if (archiveError) {
@@ -326,7 +339,7 @@ async function finishRemoteTaskIfTerminal(node: AnyRecord, task: AnyRecord, remo
     return true;
   }
   if (['failed', 'timeout', 'cancelled', 'error'].includes(remote.status)) {
-    finishTaskFailure(node, task, remote.status, remote.error || t("ui.taskStore.text.c0c8405a"));
+    finishTaskFailure(node, task, remote.status, remote.error || t('ui.taskStore.text.c0c8405a'));
     task.result = {
       ...(task.result || {}),
       remoteTaskId: task.remoteTaskId || remote.remoteTaskId,
@@ -338,15 +351,28 @@ async function finishRemoteTaskIfTerminal(node: AnyRecord, task: AnyRecord, remo
   return false;
 }
 
-function attachRemoteTaskPolling(node: AnyRecord, task: AnyRecord, controller: AbortController, { immediate = false, resuming = false }: { immediate?: boolean; resuming?: boolean } = {}) {
+function attachRemoteTaskPolling(
+  node: AnyRecord,
+  task: AnyRecord,
+  controller: AbortController,
+  { immediate = false, resuming = false }: { immediate?: boolean; resuming?: boolean } = {},
+) {
   const active = activeTaskTimers.get(node.id) || {
     controller,
     taskId: task.id,
-    timeout: window.setTimeout(() => {
-      if (isActiveTaskStatus(task.status)) {
-        finishTaskFailure(node, task, 'timeout', t("ui.taskStore.text.3afed47e", { value0: task.timeoutMs || DEFAULT_GENERATION_TIMEOUT_MS }));
-      }
-    }, remainingTaskTimeoutMs(task, { resuming })),
+    timeout: window.setTimeout(
+      () => {
+        if (isActiveTaskStatus(task.status)) {
+          finishTaskFailure(
+            node,
+            task,
+            'timeout',
+            t('ui.taskStore.text.3afed47e', { value0: task.timeoutMs || DEFAULT_GENERATION_TIMEOUT_MS }),
+          );
+        }
+      },
+      remainingTaskTimeoutMs(task, { resuming }),
+    ),
   };
   activeTaskTimers.set(node.id, active);
   const intervalMs = Math.max(500, Number(settingsStore.modelPollIntervalMs) || 1500);
@@ -367,17 +393,23 @@ function attachRemoteTaskPolling(node: AnyRecord, task: AnyRecord, controller: A
         processingContract: task.requestPayload?.processingContract,
         signal: controller.signal,
       });
-      if (store.project !== owningProject || activeTaskTimers.get(node.id) !== active || !isActiveTaskStatus(task.status)) return;
+      if (
+        store.project !== owningProject ||
+        activeTaskTimers.get(node.id) !== active ||
+        !isActiveTaskStatus(task.status)
+      )
+        return;
       active.pollFailureCount = 0;
       delete task.lastPollError;
       applyRemoteTaskUpdate(node, task, remote);
       await finishRemoteTaskIfTerminal(node, task, remote, owningProjectId);
     } catch (error) {
-      if (controller.signal.aborted || store.project !== owningProject || activeTaskTimers.get(node.id) !== active) return;
+      if (controller.signal.aborted || store.project !== owningProject || activeTaskTimers.get(node.id) !== active)
+        return;
       active.pollFailureCount = Number(active.pollFailureCount || 0) + 1;
-      task.lastPollError = formatRemoteTaskError(error) || t("ui.taskStore.text.a35c88be");
+      task.lastPollError = formatRemoteTaskError(error) || t('ui.taskStore.text.a35c88be');
       if (active.pollFailureCount >= 3) {
-        finishTaskFailure(node, task, 'error', t("ui.taskStore.text.ca2687ad", { value0: task.lastPollError }));
+        finishTaskFailure(node, task, 'error', t('ui.taskStore.text.ca2687ad', { value0: task.lastPollError }));
       } else {
         touchProject();
       }
@@ -393,26 +425,37 @@ function attachRemoteTaskPolling(node: AnyRecord, task: AnyRecord, controller: A
 /** Fold legacy processing cards into durable tasks and direct source/result links. */
 function collapseLegacyProcessingNodes() {
   const project = store.project;
-  const nodes = (project.nodes as AnyRecord[]).filter(node => node.type === 'pluginProcessing');
+  const nodes = (project.nodes as AnyRecord[]).filter((node) => node.type === 'pluginProcessing');
   if (!nodes.length) return;
   let changed = false;
   for (const node of nodes) {
-    const tasks = (project.tasks as AnyRecord[]).filter(task => task.nodeId === node.id && task.requestPayload?.processingContract);
+    const tasks = (project.tasks as AnyRecord[]).filter(
+      (task) => task.nodeId === node.id && task.requestPayload?.processingContract,
+    );
     // Preserve unrecognized records instead of discarding work without a durable task.
     if (!tasks.length) continue;
     changed = true;
     const contract = tasks[0]!.requestPayload.processingContract;
-    const sourceIds = [...new Set<string>(Object.values(contract.inputs as Record<string, Array<{ nodeId: string }>>).flat().map(input => input.nodeId))];
+    const sourceIds = [
+      ...new Set<string>(
+        Object.values(contract.inputs as Record<string, Array<{ nodeId: string }>>)
+          .flat()
+          .map((input) => input.nodeId),
+      ),
+    ];
     for (const task of tasks) {
       task.processingNodeSnapshot ||= JSON.parse(JSON.stringify(node));
       task.sourceNodeIds = sourceIds;
     }
-    for (const edge of (project.edges as AnyRecord[]).filter(edge => edge.source === node.id)) {
-      for (const source of sourceIds.filter(id => project.nodes.some((item: AnyRecord) => item.id === id))) {
-        if (!project.edges.some((item: AnyRecord) => item.source === source && item.target === edge.target)) project.edges.push({ ...edge, id: `${edge.id}:direct:${source}`, source });
+    for (const edge of (project.edges as AnyRecord[]).filter((edge) => edge.source === node.id)) {
+      for (const source of sourceIds.filter((id) => project.nodes.some((item: AnyRecord) => item.id === id))) {
+        if (!project.edges.some((item: AnyRecord) => item.source === source && item.target === edge.target))
+          project.edges.push({ ...edge, id: `${edge.id}:direct:${source}`, source });
       }
     }
-    for (const result of project.nodes as AnyRecord[]) if (result.generatedFrom?.nodeId === node.id) result.generatedFrom = { ...result.generatedFrom, nodeId: sourceIds[0], sourceNodeIds: sourceIds };
+    for (const result of project.nodes as AnyRecord[])
+      if (result.generatedFrom?.nodeId === node.id)
+        result.generatedFrom = { ...result.generatedFrom, nodeId: sourceIds[0], sourceNodeIds: sourceIds };
     project.edges = project.edges.filter((edge: AnyRecord) => edge.source !== node.id && edge.target !== node.id);
     project.nodes = project.nodes.filter((item: AnyRecord) => item.id !== node.id);
   }
@@ -429,11 +472,12 @@ export function resumeRemoteTasks() {
   if (reconciled) touchProject();
   const recoverableArchiveTasks = new Map<string, AnyRecord>();
   for (const task of (store.project.tasks || []) as AnyRecord[]) {
-    const recoverable = failedTaskStatuses.has(task.status)
-      && task.result?.archiveError
-      && !(task.result?.archivedFiles || []).length
-      && extractGeneratedFiles(task.result?.output).length > 0
-      && Number(task.archiveRecoveryCount || 0) < 2;
+    const recoverable =
+      failedTaskStatuses.has(task.status) &&
+      task.result?.archiveError &&
+      !(task.result?.archivedFiles || []).length &&
+      extractGeneratedFiles(task.result?.output).length > 0 &&
+      Number(task.archiveRecoveryCount || 0) < 2;
     if (!recoverable) continue;
     const previous = recoverableArchiveTasks.get(task.nodeId);
     const taskTime = Date.parse(task.completedAt || task.createdAt || 0) || 0;
@@ -441,18 +485,20 @@ export function resumeRemoteTasks() {
     if (!previous || taskTime > previousTime) recoverableArchiveTasks.set(task.nodeId, task);
   }
   for (const task of (store.project.tasks || []) as AnyRecord[]) {
-    const node = (store.project.nodes as AnyRecord[]).find((item: AnyRecord) => item.id === task.nodeId)
-      || (task.requestPayload?.processingContract ? task.processingNodeSnapshot : undefined);
+    const node =
+      (store.project.nodes as AnyRecord[]).find((item: AnyRecord) => item.id === task.nodeId) ||
+      (task.requestPayload?.processingContract ? task.processingNodeSnapshot : undefined);
     if (!node) continue;
     // 远端已经成功、仅本地归档失败时，复用保存下来的 URL/Base64。同一节点
     // 每次只恢复最新的一条，避免并发写入；后续轮次再依次保全更早结果。
     // 全程不重新提交模型任务，因此不会重复生成或计费。
-    const recoverableArchive = failedTaskStatuses.has(task.status)
-      && recoverableArchiveTasks.get(task.nodeId)?.id === task.id
-      && task.result?.archiveError
-      && !(task.result?.archivedFiles || []).length
-      && extractGeneratedFiles(task.result?.output).length > 0
-      && Number(task.archiveRecoveryCount || 0) < 2;
+    const recoverableArchive =
+      failedTaskStatuses.has(task.status) &&
+      recoverableArchiveTasks.get(task.nodeId)?.id === task.id &&
+      task.result?.archiveError &&
+      !(task.result?.archivedFiles || []).length &&
+      extractGeneratedFiles(task.result?.output).length > 0 &&
+      Number(task.archiveRecoveryCount || 0) < 2;
     if (recoverableArchive) {
       task.archiveRecoveryCount = Number(task.archiveRecoveryCount || 0) + 1;
       task.status = 'running';
@@ -476,7 +522,12 @@ export function resumeRemoteTasks() {
     if (remainingTaskTimeoutMs(task) <= 0) {
       const active = activeTaskTimers.get(node.id);
       if (!task.remoteTaskId) {
-        finishTaskFailure(node, task, 'timeout', t("ui.taskStore.text.3afed47e", { value0: task.timeoutMs || DEFAULT_GENERATION_TIMEOUT_MS }));
+        finishTaskFailure(
+          node,
+          task,
+          'timeout',
+          t('ui.taskStore.text.3afed47e', { value0: task.timeoutMs || DEFAULT_GENERATION_TIMEOUT_MS }),
+        );
         continue;
       }
       // 有服务端句柄的视频可能已经在后台完成。总时限到期后先进行一次最终恢复查询。
@@ -499,7 +550,7 @@ export function resumeRemoteTasks() {
     }
     if (activeTaskTimers.has(node.id)) continue;
     if (!task.remoteTaskId) {
-      finishTaskFailure(node, task, 'error', t("ui.taskStore.text.e14ca195"));
+      finishTaskFailure(node, task, 'error', t('ui.taskStore.text.e14ca195'));
       continue;
     }
     const controller = new AbortController();
@@ -518,7 +569,7 @@ async function startRemoteTask(node: AnyRecord, task: AnyRecord, requestPayload:
     taskId: task.id,
     timeout: window.setTimeout(() => {
       if (isActiveTaskStatus(task.status)) {
-        finishTaskFailure(node, task, 'timeout', t("ui.taskStore.text.3afed47e", { value0: task.timeoutMs }));
+        finishTaskFailure(node, task, 'timeout', t('ui.taskStore.text.3afed47e', { value0: task.timeoutMs }));
       }
     }, task.timeoutMs),
   });
@@ -535,7 +586,8 @@ async function startRemoteTask(node: AnyRecord, task: AnyRecord, requestPayload:
     const active = activeTaskTimers.get(node.id);
     if (!active || active.taskId !== task.id || !isActiveTaskStatus(task.status)) return;
     applyRemoteTaskUpdate(node, task, submitted);
-    if (task.requestPayload?.processingContract && !(await flushProjectCheckpoint({ force: true }))) throw new Error('Could not persist remote processing receipt');
+    if (task.requestPayload?.processingContract && !(await flushProjectCheckpoint({ force: true })))
+      throw new Error('Could not persist remote processing receipt');
     if (store.project !== owningProject) return;
     if (await finishRemoteTaskIfTerminal(node, task, submitted)) return;
     attachRemoteTaskPolling(node, task, controller);
@@ -544,25 +596,51 @@ async function startRemoteTask(node: AnyRecord, task: AnyRecord, requestPayload:
     if (store.project !== owningProject) return;
     const active = activeTaskTimers.get(node.id);
     if (!active || active.taskId !== task.id) return;
-    finishTaskFailure(node, task, 'error', formatRemoteTaskError(error) || t("ui.taskStore.text.fee54fe0"));
+    finishTaskFailure(node, task, 'error', formatRemoteTaskError(error) || t('ui.taskStore.text.fee54fe0'));
   }
 }
 
 /** Persist the task and its private processing context before dispatch; no canvas node is needed. */
-export async function startPluginProcessingTask(node: AnyRecord, processingContract: ProcessingContract, submissionId: string) {
-  if (!store.projectDir || desktopApi.platform === 'browser') throw new Error('Save a desktop project before running plugin actions');
+export async function startPluginProcessingTask(
+  node: AnyRecord,
+  processingContract: ProcessingContract,
+  submissionId: string,
+) {
+  if (!store.projectDir || desktopApi.platform === 'browser')
+    throw new Error('Save a desktop project before running plugin actions');
   const project = store.project;
   const requestPayload = { processingContract };
   const fingerprint = submissionFingerprint(requestPayload);
   const previous = resolveSubmission(project.tasks as AnyRecord[], { submissionId, fingerprint });
   if (previous.action === 'conflict') throw new Error('Submission ID already belongs to different inputs');
   if (previous.action === 'reuse') return previous.task as AnyRecord;
-  if ((project.tasks as AnyRecord[]).some(t => t.submissionId === submissionId && t.submissionUncertain)) throw new Error('Submission outcome unknown; recover the original task');
+  if ((project.tasks as AnyRecord[]).some((t) => t.submissionId === submissionId && t.submissionUncertain))
+    throw new Error('Submission outcome unknown; recover the original task');
   const now = new Date().toISOString();
-  const task: AnyRecord = { id: uid(), nodeId: node.id, title: node.title, type: 'pluginProcessing',
-    sourceNodeIds: [...new Set(Object.values(processingContract.inputs).flat().map(input => input.nodeId))],
-    requestPayload, processingNodeSnapshot: JSON.parse(JSON.stringify(node)), submissionId, requestFingerprint: fingerprint,
-    status: 'running', progress: 0, timeoutMs: DEFAULT_GENERATION_TIMEOUT_MS, attempt: 1, startedAt: now, createdAt: now, error: '' };
+  const task: AnyRecord = {
+    id: uid(),
+    nodeId: node.id,
+    title: node.title,
+    type: 'pluginProcessing',
+    sourceNodeIds: [
+      ...new Set(
+        Object.values(processingContract.inputs)
+          .flat()
+          .map((input) => input.nodeId),
+      ),
+    ],
+    requestPayload,
+    processingNodeSnapshot: JSON.parse(JSON.stringify(node)),
+    submissionId,
+    requestFingerprint: fingerprint,
+    status: 'running',
+    progress: 0,
+    timeoutMs: DEFAULT_GENERATION_TIMEOUT_MS,
+    attempt: 1,
+    startedAt: now,
+    createdAt: now,
+    error: '',
+  };
   node.status = 'running';
   const view = processingContract.capability.view;
   const stems = view?.result === 'tracks';
@@ -581,15 +659,27 @@ export async function startPluginProcessingTask(node: AnyRecord, processingContr
       const size = canvasNodeDimensions(other);
       const otherLeft = Number(other.x || 0);
       const otherTop = Number(other.y || 0);
-      if (otherLeft + size.width > left && otherLeft < left + width && otherTop + size.height + 64 > top
-        && otherTop < top + height) top = otherTop + size.height + 64;
+      if (
+        otherLeft + size.width > left &&
+        otherLeft < left + width &&
+        otherTop + size.height + 64 > top &&
+        otherTop < top + height
+      )
+        top = otherTop + size.height + 64;
     }
     task.layerSectionId = uid();
     project.nodes.push({
-      id: task.layerSectionId, type: 'canvasSection', title: `${label} · ${node.title}`,
-      x: left, y: top, canvasWidth: width, canvasHeight: height,
+      id: task.layerSectionId,
+      type: 'canvasSection',
+      title: `${label} · ${node.title}`,
+      x: left,
+      y: top,
+      canvasWidth: width,
+      canvasHeight: height,
       ...(stems && { stemTaskId: task.id }),
-      canvasSectionAutoLayout: true, layerTaskId: task.id, createdAt: now,
+      canvasSectionAutoLayout: true,
+      layerTaskId: task.id,
+      createdAt: now,
     });
   }
   project.tasks.unshift(task);
@@ -613,16 +703,16 @@ export async function startPluginProcessingTask(node: AnyRecord, processingContr
  */
 export function runNode(node: AnyRecord | null | undefined, options: AnyRecord = {}): AnyRecord | null {
   if (!node) {
-    showToast(t("ui.taskStore.text.2d62db18"));
+    showToast(t('ui.taskStore.text.2d62db18'));
     return null;
   }
   if (!['imageGeneration', 'videoGeneration', 'audioGeneration', 'textGeneration'].includes(node.type)) {
-    showToast(t("ui.taskStore.text.33c1a883"));
+    showToast(t('ui.taskStore.text.33c1a883'));
     return null;
   }
   reconcileOrphanedNodeTaskState(node, (store.project.tasks || []) as AnyRecord[]);
   if (isActiveTaskStatus(node.status)) {
-    showToast(t("ui.taskStore.text.0e11dfc3"));
+    showToast(t('ui.taskStore.text.0e11dfc3'));
     return findLatestTaskForNode(node.id);
   }
   if (options.onlyRetryFailed && !['idle', ...failedTaskStatuses].includes(node.status || 'idle')) {
@@ -634,13 +724,13 @@ export function runNode(node: AnyRecord | null | undefined, options: AnyRecord =
   const submissionId = createSubmissionId(options.submissionId || uid());
   const replay = resolveSubmission(store.project.tasks as AnyRecord[], { submissionId });
   if (replay.action === 'reuse') {
-    showToast(t("ui.taskStore.submission.reused"));
+    showToast(t('ui.taskStore.submission.reused'));
     return replay.task;
   }
 
   const credentialStatus = getModelCredentialStatus(node.model);
   if (!credentialStatus.available) {
-    const error = t("errors.1c827b494a", { value0: credentialStatus.message });
+    const error = t('errors.1c827b494a', { value0: credentialStatus.message });
     node.error = error;
     showToast(error);
     touchProject();
@@ -649,7 +739,7 @@ export function runNode(node: AnyRecord | null | undefined, options: AnyRecord =
 
   const readiness = generationUpstreamReadiness(node, store.project);
   if (!readiness.ready) {
-    const error = t("ui.taskStore.text.0c5b3cbd", { value0: readiness.issues.join('；') });
+    const error = t('ui.taskStore.text.0c5b3cbd', { value0: readiness.issues.join('；') });
     node.error = error;
     showToast(error);
     touchProject();
@@ -667,7 +757,9 @@ export function runNode(node: AnyRecord | null | undefined, options: AnyRecord =
       ...summarizeGenerationPayload(buildGenerationPayload(node, store.project)),
     };
   } catch (error) {
-    const message = t("ui.taskStore.text.45fcb232", { value0: (error as AnyRecord)?.message || t("ui.taskStore.text.962f78af") });
+    const message = t('ui.taskStore.text.45fcb232', {
+      value0: (error as AnyRecord)?.message || t('ui.taskStore.text.962f78af'),
+    });
     node.status = 'failed';
     node.progress = 0;
     node.error = message;
@@ -678,9 +770,12 @@ export function runNode(node: AnyRecord | null | undefined, options: AnyRecord =
   // 参数编译完成后才能判定「同一编号是否换了内容」：同编号不同指纹说明调用方
   // 复用了一个已经发过别的内容的编号，直接拒绝，避免拿旧身份发出新请求。
   const requestFingerprint = submissionFingerprint(requestPayload);
-  const submission = resolveSubmission(store.project.tasks as AnyRecord[], { submissionId, fingerprint: requestFingerprint });
+  const submission = resolveSubmission(store.project.tasks as AnyRecord[], {
+    submissionId,
+    fingerprint: requestFingerprint,
+  });
   if (submission.action === 'conflict') {
-    const message = t("ui.taskStore.submission.conflict");
+    const message = t('ui.taskStore.submission.conflict');
     node.error = message;
     showToast(message);
     touchProject();
@@ -694,7 +789,9 @@ export function runNode(node: AnyRecord | null | undefined, options: AnyRecord =
     type: node.type,
     model: requestPayload.model,
     requestPayload,
-    ...(typeof options.storyboardRowsAtSubmission === "string" ? { storyboardRowsAtSubmission: options.storyboardRowsAtSubmission } : {}),
+    ...(typeof options.storyboardRowsAtSubmission === 'string'
+      ? { storyboardRowsAtSubmission: options.storyboardRowsAtSubmission }
+      : {}),
     submissionId,
     requestFingerprint,
     attempt,
@@ -728,40 +825,58 @@ export function runNode(node: AnyRecord | null | undefined, options: AnyRecord =
 export function cancelTask(taskId: string) {
   const task = (store.project.tasks as AnyRecord[]).find((item: AnyRecord) => item.id === taskId);
   if (!task || !isActiveTaskStatus(task.status)) return false;
-  const node = (store.project.nodes as AnyRecord[]).find((item: AnyRecord) => item.id === task.nodeId) || task.processingNodeSnapshot;
+  const node =
+    (store.project.nodes as AnyRecord[]).find((item: AnyRecord) => item.id === task.nodeId) ||
+    task.processingNodeSnapshot;
   if (task.requestPayload?.processingContract) {
     if (!task.remoteTaskId || pendingProcessingCancellations.has(task)) return false;
     const project = store.project;
     pendingProcessingCancellations.add(task);
-    void cancelRemoteGenerationTask({ remoteTaskId: task.remoteTaskId, processingContract: task.requestPayload.processingContract })
-      .then(confirmed => {
+    void cancelRemoteGenerationTask({
+      remoteTaskId: task.remoteTaskId,
+      processingContract: task.requestPayload.processingContract,
+    })
+      .then((confirmed) => {
         if (store.project !== project || !project.tasks.includes(task) || !isActiveTaskStatus(task.status)) return;
-        if (!confirmed) { showToast(t('pluginActions.cancelUnconfirmed')); return; }
-        if (node) finishTaskFailure(node, task, 'cancelled', t('ui.taskStore.text.6df9b765'));
-        else { task.status = 'cancelled'; task.completedAt = new Date().toISOString(); touchProject(); }
-      }).catch(error => {
-        if (store.project === project && project.tasks.includes(task) && isActiveTaskStatus(task.status)) {
-          showToast(`${t('pluginActions.cancelUnconfirmed')} ${error instanceof Error ? error.message : String(error)}`);
+        if (!confirmed) {
+          showToast(t('pluginActions.cancelUnconfirmed'));
+          return;
         }
-      }).finally(() => pendingProcessingCancellations.delete(task));
+        if (node) finishTaskFailure(node, task, 'cancelled', t('ui.taskStore.text.6df9b765'));
+        else {
+          task.status = 'cancelled';
+          task.completedAt = new Date().toISOString();
+          touchProject();
+        }
+      })
+      .catch((error) => {
+        if (store.project === project && project.tasks.includes(task) && isActiveTaskStatus(task.status)) {
+          showToast(
+            `${t('pluginActions.cancelUnconfirmed')} ${error instanceof Error ? error.message : String(error)}`,
+          );
+        }
+      })
+      .finally(() => pendingProcessingCancellations.delete(task));
     return true;
   }
   if (task.remoteTaskId) {
     cancelRemoteGenerationTask({
       remoteTaskId: task.remoteTaskId,
       modelContract: task.requestPayload?.modelContract,
-        processingContract: task.requestPayload?.processingContract,
-    }).then((confirmed: boolean) => {
-      // 上游异步任务没有可声明的取消端点时，本地停止轮询并不影响远端任务：
-      // 如实告知用户，避免误以为已停止计费/执行。
-      if (!confirmed) showToast(t("ui.taskStore.text.63150ca0"));
-    }).catch(() => {});
+      processingContract: task.requestPayload?.processingContract,
+    })
+      .then((confirmed: boolean) => {
+        // 上游异步任务没有可声明的取消端点时，本地停止轮询并不影响远端任务：
+        // 如实告知用户，避免误以为已停止计费/执行。
+        if (!confirmed) showToast(t('ui.taskStore.text.63150ca0'));
+      })
+      .catch(() => {});
   }
   if (node) {
-    finishTaskFailure(node, task, 'cancelled', t("ui.taskStore.text.6df9b765"));
+    finishTaskFailure(node, task, 'cancelled', t('ui.taskStore.text.6df9b765'));
   } else {
     task.status = 'cancelled';
-    task.error = t("ui.taskStore.text.6df9b765");
+    task.error = t('ui.taskStore.text.6df9b765');
     task.completedAt = new Date().toISOString();
     touchProject();
   }
@@ -774,7 +889,9 @@ export function cancelTask(taskId: string) {
  * @returns {boolean}
  */
 export function cancelNode(nodeId: string) {
-  const task = (store.project.tasks as AnyRecord[]).find((item: AnyRecord) => item.nodeId === nodeId && isActiveTaskStatus(item.status));
+  const task = (store.project.tasks as AnyRecord[]).find(
+    (item: AnyRecord) => item.nodeId === nodeId && isActiveTaskStatus(item.status),
+  );
   return task ? cancelTask(task.id) : false;
 }
 
@@ -785,17 +902,25 @@ export function cancelNode(nodeId: string) {
  */
 /** Recover existing processing work without submitting or charging again. */
 export function recoverPluginProcessingTask(taskId: string): boolean {
-  const task = (store.project.tasks as AnyRecord[]).find(t => t.id === taskId);
+  const task = (store.project.tasks as AnyRecord[]).find((t) => t.id === taskId);
   if (!task?.requestPayload?.processingContract || isActiveTaskStatus(task.status)) return false;
-  const node = (store.project.nodes as AnyRecord[]).find(n => n.id === task.nodeId) || task.processingNodeSnapshot;
+  const node = (store.project.nodes as AnyRecord[]).find((n) => n.id === task.nodeId) || task.processingNodeSnapshot;
   if (!node) return false;
   if (task.result?.archiveError && task.result.output) {
-    task.status = 'running'; task.error = ''; node.status = 'running';
-    void finishRemoteTaskIfTerminal(node, task, { status: 'completed', result: task.result.output, remoteTaskId: task.remoteTaskId });
+    task.status = 'running';
+    task.error = '';
+    node.status = 'running';
+    void finishRemoteTaskIfTerminal(node, task, {
+      status: 'completed',
+      result: task.result.output,
+      remoteTaskId: task.remoteTaskId,
+    });
     return true;
   }
   if (!task.remoteTaskId) return false;
-  task.status = 'running'; task.error = ''; node.status = 'running';
+  task.status = 'running';
+  task.error = '';
+  node.status = 'running';
   attachRemoteTaskPolling(node, task, new AbortController(), { immediate: true, resuming: true });
   touchProject();
   return true;
@@ -804,14 +929,20 @@ export function recoverPluginProcessingTask(taskId: string): boolean {
 export function retryTask(taskId: string): AnyRecord | null {
   const task = (store.project.tasks as AnyRecord[]).find((item: AnyRecord) => item.id === taskId);
   if (!task || !failedTaskStatuses.has(task.status)) return null;
-  if (task.requestPayload?.processingContract) { recoverPluginProcessingTask(taskId); return task; }
-  if (task.submissionUncertain === true) { showToast(t('plugins.submissionUnknown')); return null; }
+  if (task.requestPayload?.processingContract) {
+    recoverPluginProcessingTask(taskId);
+    return task;
+  }
+  if (task.submissionUncertain === true) {
+    showToast(t('plugins.submissionUnknown'));
+    return null;
+  }
   const node = (store.project.nodes as AnyRecord[]).find((item: AnyRecord) => item.id === task.nodeId);
   if (!node) return null;
   const nextRetryCount = Number(task.retryCount || 0) + 1;
   const maxRetries = normalizedInteger(task.maxRetries ?? node.maxRetries, 2);
   if (nextRetryCount > maxRetries) {
-    showToast(t("ui.taskStore.text.6a4eab5f"));
+    showToast(t('ui.taskStore.text.6a4eab5f'));
     return null;
   }
   return runNode(node, { retryCount: nextRetryCount, submissionId: task.submissionId });
@@ -823,7 +954,9 @@ export function retryTask(taskId: string): AnyRecord | null {
  * @returns {Object|null}
  */
 export function retryNode(nodeId: string): AnyRecord | null {
-  const task = (store.project.tasks as AnyRecord[]).find((item: AnyRecord) => item.nodeId === nodeId && failedTaskStatuses.has(item.status));
+  const task = (store.project.tasks as AnyRecord[]).find(
+    (item: AnyRecord) => item.nodeId === nodeId && failedTaskStatuses.has(item.status),
+  );
   return task ? retryTask(task.id) : null;
 }
 
@@ -833,19 +966,22 @@ export function retryNode(nodeId: string): AnyRecord | null {
  */
 export async function adoptRemoteTask(taskId: string, remoteTaskId: string) {
   const task = (store.project.tasks as AnyRecord[]).find((item: AnyRecord) => item.id === taskId);
-  if (!task) return { success: false, error: t("ui.taskStore.text.d7cdbde2") };
+  if (!task) return { success: false, error: t('ui.taskStore.text.d7cdbde2') };
   const node = (store.project.nodes as AnyRecord[]).find((item: AnyRecord) => item.id === task.nodeId);
-  if (!node) return { success: false, error: t("ui.taskStore.text.5f6ee5eb") };
+  if (!node) return { success: false, error: t('ui.taskStore.text.5f6ee5eb') };
   if (!canAdoptRemoteTask(task)) {
-    return { success: false, error: task.remoteTaskId ? t("ui.taskStore.text.87b72789") : t("ui.taskStore.text.ac205af3") };
+    return {
+      success: false,
+      error: task.remoteTaskId ? t('ui.taskStore.text.87b72789') : t('ui.taskStore.text.ac205af3'),
+    };
   }
   const remoteId = String(remoteTaskId || '').trim();
   if (!REMOTE_TASK_ID_PATTERN.test(remoteId)) {
-    return { success: false, error: t("ui.taskStore.text.7406d106") };
+    return { success: false, error: t('ui.taskStore.text.7406d106') };
   }
   const modelContract = task.requestPayload?.modelContract;
   if (!modelContract?.isAsync || !modelContract?.taskEndpoint?.path) {
-    return { success: false, error: t("ui.taskStore.text.76aa9c8d") };
+    return { success: false, error: t('ui.taskStore.text.76aa9c8d') };
   }
 
   clearActiveTaskForNode(node.id);
@@ -866,11 +1002,19 @@ export async function adoptRemoteTask(taskId: string, remoteTaskId: string) {
   activeTaskTimers.set(node.id, {
     controller,
     taskId: task.id,
-    timeout: window.setTimeout(() => {
-      if (isActiveTaskStatus(task.status)) {
-        finishTaskFailure(node, task, 'timeout', t("ui.taskStore.text.3afed47e", { value0: task.timeoutMs || DEFAULT_GENERATION_TIMEOUT_MS }));
-      }
-    }, remainingTaskTimeoutMs(task, { resuming: true })),
+    timeout: window.setTimeout(
+      () => {
+        if (isActiveTaskStatus(task.status)) {
+          finishTaskFailure(
+            node,
+            task,
+            'timeout',
+            t('ui.taskStore.text.3afed47e', { value0: task.timeoutMs || DEFAULT_GENERATION_TIMEOUT_MS }),
+          );
+        }
+      },
+      remainingTaskTimeoutMs(task, { resuming: true }),
+    ),
   });
 
   try {
@@ -888,12 +1032,12 @@ export async function adoptRemoteTask(taskId: string, remoteTaskId: string) {
     }
     return { success: true, task, remote };
   } catch (error) {
-    if (controller.signal.aborted) return { success: false, error: t("ui.taskStore.text.b63c506c") };
+    if (controller.signal.aborted) return { success: false, error: t('ui.taskStore.text.b63c506c') };
     // 单次查询失败不立刻判死：挂回正常轮询，由它按 3 次失败/总时限收口。
-    task.lastPollError = formatRemoteTaskError(error) || t("ui.taskStore.text.a35c88be");
+    task.lastPollError = formatRemoteTaskError(error) || t('ui.taskStore.text.a35c88be');
     touchProject();
     attachRemoteTaskPolling(node, task, controller, { immediate: false, resuming: true });
-    showToast(t("ui.taskStore.text.7c50287a", { value0: task.lastPollError }));
+    showToast(t('ui.taskStore.text.7c50287a', { value0: task.lastPollError }));
     return { success: true, warning: task.lastPollError };
   }
 }
@@ -904,8 +1048,10 @@ export async function adoptRemoteTask(taskId: string, remoteTaskId: string) {
  * @returns {boolean}
  */
 export function canRetryTask(task: AnyRecord | null | undefined) {
-  if (task?.requestPayload?.processingContract) return failedTaskStatuses.has(task.status) && Boolean(task.remoteTaskId || task.result?.archiveError);
-  if (!task || task.submissionUncertain === true || !failedTaskStatuses.has(task.status) || isHistoricalModelTask(task)) return false;
+  if (task?.requestPayload?.processingContract)
+    return failedTaskStatuses.has(task.status) && Boolean(task.remoteTaskId || task.result?.archiveError);
+  if (!task || task.submissionUncertain === true || !failedTaskStatuses.has(task.status) || isHistoricalModelTask(task))
+    return false;
   const maxRetries = normalizedInteger(task.maxRetries, 2);
   return Number(task.retryCount || 0) < maxRetries;
 }
@@ -914,7 +1060,7 @@ export function canRetryTask(task: AnyRecord | null | undefined) {
  * 清除所有任务记录（取消运行中的任务并清空列表）。
  */
 export function clearTasks() {
-  for (const task of (store.project.tasks as AnyRecord[])) {
+  for (const task of store.project.tasks as AnyRecord[]) {
     if (isActiveTaskStatus(task.status)) cancelTask(task.id);
   }
   store.project.tasks = [];

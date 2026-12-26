@@ -38,7 +38,10 @@ export function saveSettings(db: DatabaseSync, value: unknown): void {
   orm(db).delete(models.settings).where(ne(models.settings.key, 'downloadDirectory')).run();
   for (const [key, payload] of Object.entries(value)) {
     if (key === 'downloadDirectory') continue;
-    orm(db).insert(models.settings).values({ key, payload: JSON.stringify(payload) }).run();
+    orm(db)
+      .insert(models.settings)
+      .values({ key, payload: JSON.stringify(payload) })
+      .run();
   }
 }
 
@@ -49,18 +52,23 @@ export function settingsField(db: DatabaseSync, key: string): unknown {
 
 export function setSettingsField(db: DatabaseSync, key: string, payload: unknown): void {
   const value = JSON.stringify(payload);
-  orm(db).insert(models.settings).values({ key, payload: value })
-    .onConflictDoUpdate({ target: models.settings.key, set: { payload: value } }).run();
+  orm(db)
+    .insert(models.settings)
+    .values({ key, payload: value })
+    .onConflictDoUpdate({ target: models.settings.key, set: { payload: value } })
+    .run();
 }
 
 export function setTokenGroup(file: string, id: unknown, defaults: unknown): unknown {
-  return withDatabase(file, (db) => transaction(db, () => {
-    let settings = loadSettings(db, {}) as Record<string, unknown>;
-    if (Object.keys(settings).length === 0) settings = { ...(isRecord(defaults) ? defaults : {}) };
-    settings.activeTokenGroupId = id;
-    saveSettings(db, settings);
-    return settings;
-  }));
+  return withDatabase(file, (db) =>
+    transaction(db, () => {
+      let settings = loadSettings(db, {}) as Record<string, unknown>;
+      if (Object.keys(settings).length === 0) settings = { ...(isRecord(defaults) ? defaults : {}) };
+      settings.activeTokenGroupId = id;
+      saveSettings(db, settings);
+      return settings;
+    }),
+  );
 }
 
 // ── 目录 ────────────────────────────────────────────────────────────────────
@@ -77,17 +85,21 @@ export function loadCatalog(db: DatabaseSync, kind: string): unknown {
   if (kind === 'provider-plugins' || kind === 'provider-plugin-submissions') {
     return metadataValue(db, kind);
   }
-  const collection = CATALOG_COLLECTIONS.find(item => item.kind === kind);
+  const collection = CATALOG_COLLECTIONS.find((item) => item.kind === kind);
   if (!collection) throw new Error(unknownCatalog(kind));
   const metadata = orm(db).select().from(models.catalog_metadata).where(eq(models.catalog_metadata.scope, kind)).get();
   if (!metadata) return undefined;
   const value = parsePayload<Record<string, unknown>>(metadata.payload);
-  value[collection.key] = (orm(db).select().from(models.collectionTables[collection.table]).orderBy(asc(models.collectionTables[collection.table].position)).all())
-    .map(row => parsePayload(row.payload));
+  value[collection.key] = orm(db)
+    .select()
+    .from(models.collectionTables[collection.table])
+    .orderBy(asc(models.collectionTables[collection.table].position))
+    .all()
+    .map((row) => parsePayload(row.payload));
   if (kind === 'assets') {
     // 素材目录把 materials 挂回同一份快照，和 Rust 侧 catalog() 的合并行为一致。
     const materials = orm(db).select().from(models.materials).orderBy(asc(models.materials.position)).all();
-    value.materials = materials.map(row => parsePayload(row.payload));
+    value.materials = materials.map((row) => parsePayload(row.payload));
   }
   return value;
 }
@@ -106,7 +118,7 @@ export function saveCatalog(db: DatabaseSync, kind: string, value: unknown): voi
     saveCollection(db, 'materials', { materials: Array.isArray(value.materials) ? value.materials : [] });
     return;
   }
-  const collection = CATALOG_COLLECTIONS.find(item => item.kind === kind);
+  const collection = CATALOG_COLLECTIONS.find((item) => item.kind === kind);
   if (!collection) throw new Error(unknownCatalog(kind));
   if (!isRecord(value)) throw new Error(localizedError('native.storage.1f02fc7c88', {}, '目录必须是对象'));
   saveCollection(db, collection.table, value);
@@ -116,9 +128,13 @@ function unknownCatalog(kind: string): string {
   return localizedError('native.storage.46f6ec5e08', { kind }, `未知目录：${kind}`);
 }
 
-function saveCollection(db: DatabaseSync, table: 'skills' | 'recipes' | 'assets' | 'materials', value: Record<string, unknown>): void {
+function saveCollection(
+  db: DatabaseSync,
+  table: 'skills' | 'recipes' | 'assets' | 'materials',
+  value: Record<string, unknown>,
+): void {
   const key = table === 'assets' ? 'assets' : table === 'materials' ? 'materials' : table;
-  const rows = Array.isArray(value[key]) ? value[key] as unknown[] : [];
+  const rows = Array.isArray(value[key]) ? (value[key] as unknown[]) : [];
   orm(db).delete(models.collectionTables[table]).run();
   rows.forEach((payload, position) => {
     const id = isRecord(payload) && typeof payload.id === 'string' && payload.id ? payload.id : '';
@@ -133,8 +149,13 @@ function saveCollection(db: DatabaseSync, table: 'skills' | 'recipes' | 'assets'
 // ── 最近项目 ────────────────────────────────────────────────────────────────
 
 export function recentList(db: DatabaseSync): unknown[] {
-  return (orm(db).select().from(models.recent_projects).orderBy(desc(models.recent_projects.opened_at)).limit(20).all())
-    .map(row => parsePayload(row.payload));
+  return orm(db)
+    .select()
+    .from(models.recent_projects)
+    .orderBy(desc(models.recent_projects.opened_at))
+    .limit(20)
+    .all()
+    .map((row) => parsePayload(row.payload));
 }
 
 export function addRecent(db: DatabaseSync, project: unknown): void {
@@ -144,8 +165,11 @@ export function addRecent(db: DatabaseSync, project: unknown): void {
   const filePath = project.filePath;
   const openedAt = Date.now() * 1000;
   const value = { file_path: filePath, opened_at: openedAt, payload: JSON.stringify(project) };
-  orm(db).insert(models.recent_projects).values(value)
-    .onConflictDoUpdate({ target: models.recent_projects.file_path, set: value }).run();
+  orm(db)
+    .insert(models.recent_projects)
+    .values(value)
+    .onConflictDoUpdate({ target: models.recent_projects.file_path, set: value })
+    .run();
 }
 
 export function removeRecent(db: DatabaseSync, filePath: string): void {
@@ -161,8 +185,11 @@ export function loadRecovery(db: DatabaseSync, kind: string): unknown {
 
 export function saveRecovery(db: DatabaseSync, kind: string, payload: unknown): void {
   const value = { kind: kind, payload: JSON.stringify(payload) };
-  orm(db).insert(models.recovery_records).values(value)
-    .onConflictDoUpdate({ target: models.recovery_records.kind, set: value }).run();
+  orm(db)
+    .insert(models.recovery_records)
+    .values(value)
+    .onConflictDoUpdate({ target: models.recovery_records.kind, set: value })
+    .run();
 }
 
 export function loadClipboard(db: DatabaseSync, id: string): unknown {
@@ -173,19 +200,29 @@ export function loadClipboard(db: DatabaseSync, id: string): unknown {
 
 export function saveClipboard(db: DatabaseSync, id: string, payload: unknown): void {
   const value = { id: id, payload: JSON.stringify(payload) };
-  orm(db).insert(models.clipboard_records).values(value)
-    .onConflictDoUpdate({ target: models.clipboard_records.id, set: value }).run();
+  orm(db)
+    .insert(models.clipboard_records)
+    .values(value)
+    .onConflictDoUpdate({ target: models.clipboard_records.id, set: value })
+    .run();
 }
 
 export function windowProject(db: DatabaseSync, label: string): string | null {
-  const row = orm(db).select().from(models.workspace_sessions).where(eq(models.workspace_sessions.window_label, label)).get();
+  const row = orm(db)
+    .select()
+    .from(models.workspace_sessions)
+    .where(eq(models.workspace_sessions.window_label, label))
+    .get();
   return row && typeof row.project_dir === 'string' ? row.project_dir : null;
 }
 
 export function bindWindowProject(db: DatabaseSync, label: string, directory: string | null): void {
   const value = { window_label: label, project_dir: directory };
-  orm(db).insert(models.workspace_sessions).values(value)
-    .onConflictDoUpdate({ target: models.workspace_sessions.window_label, set: value }).run();
+  orm(db)
+    .insert(models.workspace_sessions)
+    .values(value)
+    .onConflictDoUpdate({ target: models.workspace_sessions.window_label, set: value })
+    .run();
 }
 
 export function downloadDirectory(db: DatabaseSync): unknown {

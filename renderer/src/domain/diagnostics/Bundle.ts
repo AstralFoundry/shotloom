@@ -82,9 +82,7 @@ export function buildDiagnosticsBundle(input: DiagnosticsInput, now = Date.now()
       status: input.tasks.length > BUNDLE_LIMITS.maxTasks ? 'truncated' : 'complete',
       count: taskSlice.length,
       bytes: 0,
-      ...(input.tasks.length > BUNDLE_LIMITS.maxTasks
-        ? { note: `只保留最近 ${BUNDLE_LIMITS.maxTasks} 条任务` }
-        : {}),
+      ...(input.tasks.length > BUNDLE_LIMITS.maxTasks ? { note: `只保留最近 ${BUNDLE_LIMITS.maxTasks} 条任务` } : {}),
     },
     { source: 'runtime', status: 'complete', count: 1, bytes: 0 },
     { source: 'models', status: 'complete', count: 1, bytes: 0 },
@@ -94,12 +92,16 @@ export function buildDiagnosticsBundle(input: DiagnosticsInput, now = Date.now()
   const build = (): Record<string, string> => {
     const files: Record<string, string> = {
       'README.txt': README,
-      'manifest.json': JSON.stringify({
-        format: 'shotloom.diagnostics',
-        formatVersion: 1,
-        createdAt,
-        coverage,
-      }, null, 2),
+      'manifest.json': JSON.stringify(
+        {
+          format: 'shotloom.diagnostics',
+          formatVersion: 1,
+          createdAt,
+          coverage,
+        },
+        null,
+        2,
+      ),
       'events.jsonl': jsonl(events),
       'tasks.jsonl': jsonl(taskSlice),
       'runtime.json': JSON.stringify(redactValue(input.runtime), null, 2),
@@ -107,10 +109,16 @@ export function buildDiagnosticsBundle(input: DiagnosticsInput, now = Date.now()
       'coverage.json': JSON.stringify(coverage, null, 2),
     };
     for (const entry of coverage) {
-      const name = entry.source === 'events' ? 'events.jsonl'
-        : entry.source === 'tasks' ? 'tasks.jsonl'
-          : entry.source === 'runtime' ? 'runtime.json'
-            : entry.source === 'models' ? 'models.json' : 'manifest.json';
+      const name =
+        entry.source === 'events'
+          ? 'events.jsonl'
+          : entry.source === 'tasks'
+            ? 'tasks.jsonl'
+            : entry.source === 'runtime'
+              ? 'runtime.json'
+              : entry.source === 'models'
+                ? 'models.json'
+                : 'manifest.json';
       entry.bytes = utf8ByteLength(files[name] || '');
     }
     return files;
@@ -125,7 +133,11 @@ export function buildDiagnosticsBundle(input: DiagnosticsInput, now = Date.now()
     if (events.length > 0) {
       events.splice(0, Math.max(1, Math.ceil(events.length / 2)));
       coverage.splice(0, 1, {
-        source: 'events', status: 'truncated', count: events.length, bytes: coverage[0]?.bytes ?? 0, note: '体积超限，事件被裁剪',
+        source: 'events',
+        status: 'truncated',
+        count: events.length,
+        bytes: coverage[0]?.bytes ?? 0,
+        note: '体积超限，事件被裁剪',
       });
       truncated = true;
       files = build();
@@ -135,7 +147,11 @@ export function buildDiagnosticsBundle(input: DiagnosticsInput, now = Date.now()
     if (taskSlice.length > 0) {
       taskSlice.splice(0, Math.max(1, Math.ceil(taskSlice.length / 2)));
       coverage.splice(1, 1, {
-        source: 'tasks', status: 'truncated', count: taskSlice.length, bytes: coverage[1]?.bytes ?? 0, note: '体积超限，任务被裁剪',
+        source: 'tasks',
+        status: 'truncated',
+        count: taskSlice.length,
+        bytes: coverage[1]?.bytes ?? 0,
+        note: '体积超限，任务被裁剪',
       });
       truncated = true;
       files = build();

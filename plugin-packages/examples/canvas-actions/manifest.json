@@ -65,18 +65,11 @@
           "label": "Copies",
           "type": "number",
           "default": 1,
-          "enum": [
-            1,
-            2,
-            3
-          ],
+          "enum": [1, 2, 3],
           "required": true
         }
       ],
-      "surfaces": [
-        "toolbar",
-        "contextMenu"
-      ],
+      "surfaces": ["toolbar", "contextMenu"],
       "supportsCancel": true
     },
     {
@@ -107,18 +100,11 @@
           "label": "Copies",
           "type": "number",
           "default": 1,
-          "enum": [
-            1,
-            2,
-            3
-          ],
+          "enum": [1, 2, 3],
           "required": true
         }
       ],
-      "surfaces": [
-        "toolbar",
-        "contextMenu"
-      ],
+      "surfaces": ["toolbar", "contextMenu"],
       "supportsCancel": true
     }
   ],

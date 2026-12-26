@@ -43,11 +43,7 @@ defineCommand('generation_request', (args) => {
 });
 
 defineCommand('generation_stream', (args) => {
-  return runGenerationStream(
-    parseGenerationRequest(args.request),
-    gatewayEnvironment(),
-    emitGenerationStreamEvent,
-  );
+  return runGenerationStream(parseGenerationRequest(args.request), gatewayEnvironment(), emitGenerationStreamEvent);
 });
 
 defineCommand('generation_download', (args) => {

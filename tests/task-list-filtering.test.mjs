@@ -30,7 +30,15 @@ test('任务搜索命中界面上看得见的中文标签，而不只是原始�
   const haystack = taskSearchText(historicalFailure);
   // 之前只拼 type/status 的英文枚举，输入「图片生成」「历史模型」一条都搜不到。
   // 「错误」是这一行换模型之前的真实结果，状态筛选按它分桶，搜索也要按它命中。
-  for (const term of ['图片生成', '历史模型', '错误', '三清三人组参考板', 'gpt-image-2.5-sunburst', 'node-9', '#b2c3d4e5']) {
+  for (const term of [
+    '图片生成',
+    '历史模型',
+    '错误',
+    '三清三人组参考板',
+    'gpt-image-2.5-sunburst',
+    'node-9',
+    '#b2c3d4e5',
+  ]) {
     assert.ok(haystack.includes(term), `搜不到界面上的 ${term}`);
   }
   assert.ok(haystack.includes('imagegeneration'), '原始枚举也要能搜，便于直接贴日志');

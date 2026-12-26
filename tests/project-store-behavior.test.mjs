@@ -42,9 +42,10 @@ test('画布保存状态保留写入期间的新改动，失败后可重试', as
   const originalSave = desktopApi.project.save;
   try {
     let finishWrite;
-    desktopApi.project.save = (...args) => new Promise(resolve => {
-      finishWrite = () => resolve(originalSave(...args));
-    });
+    desktopApi.project.save = (...args) =>
+      new Promise((resolve) => {
+        finishWrite = () => resolve(originalSave(...args));
+      });
     const pending = projectStore.saveProject();
     assert.equal(projectStore.projectSaveStatus(), 'saving');
     store.project.name = 'edit while saving';
@@ -53,7 +54,9 @@ test('画布保存状态保留写入期间的新改动，失败后可重试', as
     await pending;
     assert.equal(projectStore.projectSaveStatus(), 'unsaved');
 
-    desktopApi.project.save = async () => { throw new Error('disk full'); };
+    desktopApi.project.save = async () => {
+      throw new Error('disk full');
+    };
     await assert.rejects(projectStore.saveProject(), /disk full/);
     assert.equal(projectStore.projectSaveStatus(), 'failed');
 
@@ -98,7 +101,11 @@ test('createNewProject 使用的任务清理钩子随 projectStore 一路可用'
   // projectStore 在切换项目前会调用 taskStore.stopActiveTaskPolling；
   // 这里确认 projectStore 已成功加载（其 import 图健康），且该钩子确实存在。
   assert.equal(typeof projectStore.createNewProject, 'function');
-  assert.equal(typeof projectStore.stopActiveTaskPolling, 'undefined', 'stopActiveTaskPolling 属于 taskStore，而非 projectStore');
+  assert.equal(
+    typeof projectStore.stopActiveTaskPolling,
+    'undefined',
+    'stopActiveTaskPolling 属于 taskStore，而非 projectStore',
+  );
 });
 
 test('opening an unreadable project preserves the current project instead of normalizing an empty replacement', async () => {
@@ -110,10 +117,14 @@ test('opening an unreadable project preserves the current project instead of nor
     assert.equal(store.project, previous.project);
     assert.equal(store.filePath, previous.path);
     assert.equal(store.projectDir, previous.dir);
-    desktopApi.project.readFile = async () => { throw new Error('无法读取磁盘文件'); };
+    desktopApi.project.readFile = async () => {
+      throw new Error('无法读取磁盘文件');
+    };
     await assert.rejects(projectStore.openRecentProject('/broken/project.shotloom.json'), /无法读取磁盘文件/);
     assert.equal(store.project, previous.project);
-  } finally { desktopApi.project.readFile = readFile; }
+  } finally {
+    desktopApi.project.readFile = readFile;
+  }
 });
 
 test('active generation cannot report a new window opened when the native window API refuses', async () => {
@@ -124,13 +135,19 @@ test('active generation cannot report a new window opened when the native window
   let attempts = 0;
   try {
     store.project.tasks = [{ id: 'active-generation', status: 'running' }];
-    desktopApi.window.createNew = async () => { attempts++; return false; };
+    desktopApi.window.createNew = async () => {
+      attempts++;
+      return false;
+    };
     await assert.rejects(controller.openProject('/another/project.shotloom.json'), /生成任务.*暂不支持/);
     assert.equal(attempts, 1);
     assert.equal(store.project, previous.project);
     assert.equal(store.filePath, previous.path);
     assert.equal(store.project.tasks[0].status, 'running');
-  } finally { store.project.tasks = originalTasks; desktopApi.window.createNew = createNew; }
+  } finally {
+    store.project.tasks = originalTasks;
+    desktopApi.window.createNew = createNew;
+  }
 });
 
 test('loading and saving removes retired Agent sessions without removing product facts or official sessions', async () => {
@@ -139,8 +156,20 @@ test('loading and saving removes retired Agent sessions without removing product
   original.nodes.push({ id: 'real-text', type: 'text', content: '保留正文' });
   original.harnessSessions[0].harnessSessionId = 'official-session';
   original.productionPlans = [{ schemaVersion: 2, id: 'real-plan', title: '保留制作计划' }];
-  const retired = ['agentConversations', 'activeAgentConversationId', 'agentRuns', 'agentRuntimeEvents',
-    'agentInteractions', 'agentSteps', 'goal', 'planMode', 'todoItems', 'projectionJournal', 'projectionCheckpoint', 'projectionSeq'];
+  const retired = [
+    'agentConversations',
+    'activeAgentConversationId',
+    'agentRuns',
+    'agentRuntimeEvents',
+    'agentInteractions',
+    'agentSteps',
+    'goal',
+    'planMode',
+    'todoItems',
+    'projectionJournal',
+    'projectionCheckpoint',
+    'projectionSeq',
+  ];
   for (const key of retired) original[key] = [{ content: 'retired history' }];
   const loaded = normalizeProject(original);
   for (const key of retired) assert.equal(Object.hasOwn(loaded, key), false, key);
@@ -170,7 +199,10 @@ test('renaming an open SQLite project carries the committed revision into the ne
       nextRevision = snapshot.storageRevision;
       return { filePath: `${newDir}/project.sqlite`, project: { ...snapshot, storageRevision: 6 } };
     };
-    await controller.rename({ kind: 'project', name: store.project.name, projectDir: oldDir, filePath: store.filePath }, 'renamed');
+    await controller.rename(
+      { kind: 'project', name: store.project.name, projectDir: oldDir, filePath: store.filePath },
+      'renamed',
+    );
     await projectStore.saveProject();
     assert.equal(nextRevision, 5);
     assert.equal(store.project.storageRevision, 6);

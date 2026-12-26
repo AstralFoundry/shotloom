@@ -67,7 +67,9 @@ export class StaleProductionPlanRevisionError extends Error {
   readonly currentRevision: number;
 
   constructor(expectedRevision: number, currentRevision: number) {
-    super(t("ui.productionPlanStore.text.40867c06", { value0: String(expectedRevision), value1: String(currentRevision) }));
+    super(
+      t('ui.productionPlanStore.text.40867c06', { value0: String(expectedRevision), value1: String(currentRevision) }),
+    );
     this.name = 'StaleProductionPlanRevisionError';
     this.expectedRevision = expectedRevision;
     this.currentRevision = currentRevision;
@@ -76,7 +78,7 @@ export class StaleProductionPlanRevisionError extends Error {
 
 function assertExpectedRevision(plan: ProductionPlan, expectedRevision: number): void {
   if (!Number.isInteger(expectedRevision) || expectedRevision < 1) {
-    throw new Error(t("ui.productionPlanStore.text.7b3475fd"));
+    throw new Error(t('ui.productionPlanStore.text.7b3475fd'));
   }
   if (plan.revision !== expectedRevision) {
     throw new StaleProductionPlanRevisionError(expectedRevision, plan.revision);
@@ -104,9 +106,11 @@ function normalizePlanStructure(stages: ProductionPlanStage[]): string[] {
     const requestedId = String(item.id || '').trim();
     if (!requestedId || knownIds.has(requestedId)) {
       item.id = generatedId('work', index);
-      warnings.push(requestedId
-        ? t("ui.productionPlanStore.text.4bbf346d", { value0: String(requestedId) })
-        : t("ui.productionPlanStore.text.cf54c6b8", { value0: String(index + 1) }));
+      warnings.push(
+        requestedId
+          ? t('ui.productionPlanStore.text.4bbf346d', { value0: String(requestedId) })
+          : t('ui.productionPlanStore.text.cf54c6b8', { value0: String(index + 1) }),
+      );
     } else {
       item.id = requestedId;
     }
@@ -114,12 +118,12 @@ function normalizePlanStructure(stages: ProductionPlanStage[]): string[] {
 
     item.title = String(item.title || '').trim();
     if (!item.title) {
-      item.title = t("ui.productionPlanStore.text.c0b7277b", { value0: String(index + 1) });
-      warnings.push(t("ui.productionPlanStore.text.33d77c09", { value0: String(item.id) }));
+      item.title = t('ui.productionPlanStore.text.c0b7277b', { value0: String(index + 1) });
+      warnings.push(t('ui.productionPlanStore.text.33d77c09', { value0: String(item.id) }));
     }
     item.prompt = String(item.prompt || '').trim() || undefined;
     if (!item.prompt) {
-      warnings.push(t("ui.productionPlanStore.text.98612ca0", { value0: String(item.id) }));
+      warnings.push(t('ui.productionPlanStore.text.98612ca0', { value0: String(item.id) }));
     }
   });
 
@@ -127,7 +131,10 @@ function normalizePlanStructure(stages: ProductionPlanStage[]): string[] {
     const dependencies = Array.isArray(item.dependsOn) ? item.dependsOn.map(String) : [];
     const validDependencies = dependencies.filter((dependencyId, index) => {
       const valid = knownIds.has(dependencyId) && dependencyId !== item.id;
-      if (!valid) warnings.push(t("ui.productionPlanStore.text.a4dca711", { value0: String(item.id), value1: String(dependencyId) }));
+      if (!valid)
+        warnings.push(
+          t('ui.productionPlanStore.text.a4dca711', { value0: String(item.id), value1: String(dependencyId) }),
+        );
       return valid && dependencies.indexOf(dependencyId) === index;
     });
     item.dependsOn = validDependencies;
@@ -145,31 +152,44 @@ function validateRuntimeRefs(stage: ProductionPlanStage, requireOutputs: boolean
 
   for (const item of stage.workItems) {
     const ref = refsByWorkItem.get(item.id);
-    if (!ref?.nodeId) throw new Error(t("ui.productionPlanStore.text.2b4ed0f5", { value0: String(item.id) }));
+    if (!ref?.nodeId) throw new Error(t('ui.productionPlanStore.text.2b4ed0f5', { value0: String(item.id) }));
     const node = nodeById.get(ref.nodeId);
-    if (!node) throw new Error(t("ui.productionPlanStore.text.0b9fad43", { value0: String(item.id), value1: String(ref.nodeId) }));
+    if (!node)
+      throw new Error(
+        t('ui.productionPlanStore.text.0b9fad43', { value0: String(item.id), value1: String(ref.nodeId) }),
+      );
 
     const requiredType = expectedNodeType(item.outputType);
     if (String(node.type) !== requiredType) {
-      throw new Error(t("ui.productionPlanStore.text.9e32d67f", { value0: String(item.id), value1: String(requiredType), value2: String(String(node.type || 'unknown')) }));
+      throw new Error(
+        t('ui.productionPlanStore.text.9e32d67f', {
+          value0: String(item.id),
+          value1: String(requiredType),
+          value2: String(String(node.type || 'unknown')),
+        }),
+      );
     }
-    if (!String(node.prompt || '').trim()) throw new Error(t("ui.productionPlanStore.text.86f6ee7a", { value0: String(item.id) }));
-    if (!String(node.model || '').trim()) throw new Error(t("ui.productionPlanStore.text.b14c2201", { value0: String(item.id) }));
+    if (!String(node.prompt || '').trim())
+      throw new Error(t('ui.productionPlanStore.text.86f6ee7a', { value0: String(item.id) }));
+    if (!String(node.model || '').trim())
+      throw new Error(t('ui.productionPlanStore.text.b14c2201', { value0: String(item.id) }));
     if (!requireOutputs) continue;
 
     const task = ref.taskId ? taskById.get(ref.taskId) : undefined;
     const hasCompletedTask = task?.status === 'completed' && String(task.nodeId || '') === ref.nodeId;
-    if (!hasCompletedTask) throw new Error(t("ui.productionPlanStore.text.7c6383de", { value0: String(item.id) }));
+    if (!hasCompletedTask) throw new Error(t('ui.productionPlanStore.text.7c6383de', { value0: String(item.id) }));
   }
-
 }
 
 export function activeProductionPlan(conversationId: string): ProductionPlan | undefined {
   const projectKey = getAgentProjectKey();
-  const found = plans().find((plan) => plan.schemaVersion === 2
-    && plan.conversationId === conversationId
-    && plan.projectKey === projectKey
-    && plan.stages.some((stage) => stage.status !== 'done'));
+  const found = plans().find(
+    (plan) =>
+      plan.schemaVersion === 2 &&
+      plan.conversationId === conversationId &&
+      plan.projectKey === projectKey &&
+      plan.stages.some((stage) => stage.status !== 'done'),
+  );
   return found ? clone(found) : undefined;
 }
 
@@ -201,7 +221,11 @@ export function writeProductionPlan(input: {
   goal: string;
   executionMode: ProductionExecutionMode;
   sources?: string[] | undefined;
-  stages: Array<Pick<ProductionPlanStage, 'title' | 'description' | 'workItems' | 'completionCriteria'> & { id?: string | undefined }>;
+  stages: Array<
+    Pick<ProductionPlanStage, 'title' | 'description' | 'workItems' | 'completionCriteria'> & {
+      id?: string | undefined;
+    }
+  >;
 }): ProductionPlan {
   const now = new Date().toISOString();
   const normalizedStages: ProductionPlanStage[] = input.stages.map((stage, index) => {
@@ -255,15 +279,16 @@ export function patchProductionPlanStage(
   patch: JsonObject,
 ): ProductionPlan {
   const plan = plans().find((item) => item.schemaVersion === 2 && item.id === planId);
-  if (!plan) throw new Error(t("ui.productionPlanStore.text.deb2e322"));
+  if (!plan) throw new Error(t('ui.productionPlanStore.text.deb2e322'));
   assertExpectedRevision(plan, expectedRevision);
   const stage = plan.stages.find((item) => item.id === stageId);
-  if (!stage) throw new Error(t("ui.productionPlanStore.text.e94d2b8b"));
+  if (!stage) throw new Error(t('ui.productionPlanStore.text.e94d2b8b'));
 
   if (patch.title != null) stage.title = String(patch.title).trim();
   if (patch.description != null) stage.description = String(patch.description).trim();
   if (patch.summary != null) stage.summary = String(patch.summary).trim();
-  if (Array.isArray(patch.completionCriteria)) stage.completionCriteria = patch.completionCriteria.map(String).filter(Boolean);
+  if (Array.isArray(patch.completionCriteria))
+    stage.completionCriteria = patch.completionCriteria.map(String).filter(Boolean);
   if (Array.isArray(patch.workItems)) {
     stage.workItems = clone(patch.workItems as ProductionPlanWorkItem[]);
     stage.authored = stage.workItems.length > 0;
@@ -285,11 +310,11 @@ export function updateProductionPlanStage(input: {
   blockedReason?: string | undefined;
 }): ProductionPlan {
   const plan = plans().find((item) => item.schemaVersion === 2 && item.id === input.planId);
-  if (!plan) throw new Error(t("ui.productionPlanStore.text.deb2e322"));
+  if (!plan) throw new Error(t('ui.productionPlanStore.text.deb2e322'));
   assertExpectedRevision(plan, input.expectedRevision);
   const index = plan.stages.findIndex((item) => item.id === input.stageId);
   const stage = plan.stages[index];
-  if (!stage) throw new Error(t("ui.productionPlanStore.text.e94d2b8b"));
+  if (!stage) throw new Error(t('ui.productionPlanStore.text.e94d2b8b'));
 
   const refs = new Map(stage.runtimeRefs.map((ref) => [ref.workItemId, ref]));
   for (const ref of input.runtimeRefs || []) refs.set(ref.workItemId, clone(ref));

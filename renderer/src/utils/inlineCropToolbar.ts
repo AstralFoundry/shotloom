@@ -1,4 +1,9 @@
-export function inlineCropToolbarPosition({ node, viewport, canvas, mode }: {
+export function inlineCropToolbarPosition({
+  node,
+  viewport,
+  canvas,
+  mode,
+}: {
   node: { x: number; y: number; width: number; height: number };
   viewport: { x: number; y: number; zoom: number };
   canvas: { width: number; height: number };

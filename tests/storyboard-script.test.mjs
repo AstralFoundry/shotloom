@@ -7,14 +7,27 @@ after(() => env.dispose());
 
 test('分镜脚本解析接受模型数组、shots 包装与中文业务字段', async () => {
   const { parseStoryboardScriptResult } = await env.load('domain/graph/StoryboardScript');
-  const rows = parseStoryboardScriptResult(JSON.stringify({
-    shots: [
-      { shotNumber: 2, durationSeconds: 6, 画面: '雨夜街头', 景别: '全景', 台词: '别回头', 图片提示词: '雨夜', 视频提示词: '雨落' },
-      { shotNumber: 1, durationSeconds: 3, plot: '推门', imagePrompt: '门', videoPrompt: '推门' },
-    ],
-  }));
+  const rows = parseStoryboardScriptResult(
+    JSON.stringify({
+      shots: [
+        {
+          shotNumber: 2,
+          durationSeconds: 6,
+          画面: '雨夜街头',
+          景别: '全景',
+          台词: '别回头',
+          图片提示词: '雨夜',
+          视频提示词: '雨落',
+        },
+        { shotNumber: 1, durationSeconds: 3, plot: '推门', imagePrompt: '门', videoPrompt: '推门' },
+      ],
+    }),
+  );
   assert.equal(rows.length, 2);
-  assert.deepEqual(rows.map((row) => row.shotNumber), [1, 2]);
+  assert.deepEqual(
+    rows.map((row) => row.shotNumber),
+    [1, 2],
+  );
   assert.equal(rows[0].plot, '雨夜街头');
   assert.equal(rows[1].plot, '推门');
   assert.equal(rows[0].dialogue, '别回头');
@@ -34,7 +47,11 @@ test('编辑镜头只覆盖可编辑字段，保留行 ID、产出节点与状�
   const { createStoryboardShot, patchStoryboardShot } = await env.load('domain/graph/StoryboardScript');
   const shot = {
     ...createStoryboardShot(1, { plot: '原画面', durationSeconds: 4 }),
-    id: 'shot-a', imageNodeId: 'image-a', videoNodeId: 'video-a', status: 'completed', error: '',
+    id: 'shot-a',
+    imageNodeId: 'image-a',
+    videoNodeId: 'video-a',
+    status: 'completed',
+    error: '',
   };
   const patched = patchStoryboardShot(shot, { plot: '  新画面  ', durationSeconds: '5.5', imagePrompt: '图' });
   assert.equal(patched.id, 'shot-a');
@@ -57,8 +74,12 @@ test('镜头行保留去重后的关联参考图，编辑其它字段不会清�
 test('单镜提示词优先专用提示词，缺失时退回画面、景别、台词', async () => {
   const { createStoryboardShot, storyboardShotPrompt } = await env.load('domain/graph/StoryboardScript');
   const shot = createStoryboardShot(1, {
-    plot: '人物回头', shotSize: '近景', camera: '手持', dialogue: '走',
-    imagePrompt: '', videoPrompt: '',
+    plot: '人物回头',
+    shotSize: '近景',
+    camera: '手持',
+    dialogue: '走',
+    imagePrompt: '',
+    videoPrompt: '',
   });
   assert.match(storyboardShotPrompt(shot, 'image'), /人物回头/);
   assert.match(storyboardShotPrompt(shot, 'image'), /景别：近景/);
@@ -73,7 +94,10 @@ test('镜头数量上限与重新编号只作用于真实行', async () => {
   const rows = Array.from({ length: MAX_STORYBOARD_SHOTS + 5 }, (_, index) => ({ plot: `镜头${index}` }));
   const normalized = normalizeStoryboardShots(rows);
   assert.equal(normalized.length, MAX_STORYBOARD_SHOTS);
-  assert.deepEqual(normalized.slice(0, 3).map((row) => row.shotNumber), [1, 2, 3]);
+  assert.deepEqual(
+    normalized.slice(0, 3).map((row) => row.shotNumber),
+    [1, 2, 3],
+  );
 });
 
 test('自动拆分与单镜时长自动写进模型合同，而不是编造固定镜头数', async () => {
@@ -109,8 +133,18 @@ test('文本生成请求把分镜脚本视图编译成逐镜 JSON 合同', async
 });
 
 test('逐字段编辑不会重置其它镜头内容，连续编辑与重新加载保持原文', async () => {
-  const { createStoryboardShot, patchStoryboardShot, normalizeStoryboardShots } = await env.load('domain/graph/StoryboardScript');
-  let shot = createStoryboardShot(1, { plot: '雨夜街头', dialogue: '别回头', durationSeconds: 9, camera: '手持', imagePrompt: '图片提示', videoPrompt: '视频提示', sound: '雨声' });
+  const { createStoryboardShot, patchStoryboardShot, normalizeStoryboardShots } = await env.load(
+    'domain/graph/StoryboardScript',
+  );
+  let shot = createStoryboardShot(1, {
+    plot: '雨夜街头',
+    dialogue: '别回头',
+    durationSeconds: 9,
+    camera: '手持',
+    imagePrompt: '图片提示',
+    videoPrompt: '视频提示',
+    sound: '雨声',
+  });
   shot = patchStoryboardShot(shot, { dialogue: '  快走 \n' });
   shot = patchStoryboardShot(shot, { camera: '固定机位' });
   const [restored] = normalizeStoryboardShots(JSON.parse(JSON.stringify([shot])));

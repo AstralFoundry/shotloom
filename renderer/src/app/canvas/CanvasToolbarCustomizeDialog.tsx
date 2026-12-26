@@ -1,6 +1,6 @@
 import { t } from '@/i18n';
-import { Button, Checkbox, Modal, Tabs } from "antd";
-import { useEffect, useState } from "react";
+import { Button, Checkbox, Modal, Tabs } from 'antd';
+import { useEffect, useState } from 'react';
 import {
   DndContext,
   KeyboardSensor,
@@ -9,17 +9,12 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  rectSortingStrategy,
-  sortableKeyboardCoordinates,
-  useSortable,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import { IconSymbol } from "../components/IconSymbol";
-import { useWorkbenchSurfaceRoot } from "../layout/workbenchSurface";
-import { saveAppSettings } from "../../store/settingsStore.ts";
+} from '@dnd-kit/core';
+import { SortableContext, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { IconSymbol } from '../components/IconSymbol';
+import { useWorkbenchSurfaceRoot } from '../layout/workbenchSurface';
+import { saveAppSettings } from '../../store/settingsStore.ts';
 import {
   nodeToolbarTools,
   defaultCanvasToolbarCustomization,
@@ -28,13 +23,13 @@ import {
   type CanvasToolbarCustomization,
   type NodeToolDefinition,
   type NodeToolbarScope,
-} from "../../utils/canvasNodeToolbar.ts";
+} from '../../utils/canvasNodeToolbar.ts';
 
 const SCOPE_TAB_LABELS: Record<NodeToolbarScope, string> = {
-  audio: t("plugins.audio"),
-  text: t("ui.canvasAdapter.label.f1926e9b"),
-  image: t("ui.CanvasToolbarCustomizeDialog.image.167e8c64"),
-  video: t("ui.CanvasToolbarCustomizeDialog.video.1a4fa42b"),
+  audio: t('plugins.audio'),
+  text: t('ui.canvasAdapter.label.f1926e9b'),
+  image: t('ui.CanvasToolbarCustomizeDialog.image.167e8c64'),
+  video: t('ui.CanvasToolbarCustomizeDialog.video.1a4fa42b'),
 };
 
 /**
@@ -46,24 +41,23 @@ async function writeCustomization(next: CanvasToolbarCustomization) {
 }
 
 function ToolIcon({ tool }: { tool: NodeToolDefinition }) {
-  return tool.iconUrl
-    ? <img className="canvas-plugin-tool-icon" alt="" src={tool.iconUrl} />
-    : <IconSymbol name={tool.icon} />;
+  return tool.iconUrl ? (
+    <img className="canvas-plugin-tool-icon" alt="" src={tool.iconUrl} />
+  ) : (
+    <IconSymbol name={tool.icon} />
+  );
 }
 
-function PinnedToolTile({ tool, onToggle }: {
-  tool: NodeToolDefinition;
-  onToggle: () => void;
-}) {
+function PinnedToolTile({ tool, onToggle }: { tool: NodeToolDefinition; onToggle: () => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: tool.id });
   return (
     <button
       ref={setNodeRef}
       type="button"
-      className={`canvas-toolbar-tile is-pinned${isDragging ? " is-dragging" : ""}`}
+      className={`canvas-toolbar-tile is-pinned${isDragging ? ' is-dragging' : ''}`}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       onClick={onToggle}
-      aria-label={t("ui.CanvasToolbarCustomizeDialog.text.b4e60e51", { value0: tool.label })}
+      aria-label={t('ui.CanvasToolbarCustomizeDialog.text.b4e60e51', { value0: tool.label })}
       {...attributes}
       {...listeners}
     >
@@ -74,12 +68,14 @@ function PinnedToolTile({ tool, onToggle }: {
   );
 }
 
-function AvailableToolTile({ tool, onToggle }: {
-  tool: NodeToolDefinition;
-  onToggle: () => void;
-}) {
+function AvailableToolTile({ tool, onToggle }: { tool: NodeToolDefinition; onToggle: () => void }) {
   return (
-    <button type="button" className="canvas-toolbar-tile" onClick={onToggle} aria-label={t("ui.CanvasToolbarCustomizeDialog.text.c08eca90", { value0: tool.label })}>
+    <button
+      type="button"
+      className="canvas-toolbar-tile"
+      onClick={onToggle}
+      aria-label={t('ui.CanvasToolbarCustomizeDialog.text.c08eca90', { value0: tool.label })}
+    >
       <ToolIcon tool={tool} />
       <span>{tool.label}</span>
       <IconSymbol className="canvas-toolbar-tile-mark" name="plus" />
@@ -87,7 +83,12 @@ function AvailableToolTile({ tool, onToggle }: {
   );
 }
 
-export function CanvasToolbarCustomizeDialog({ open, onClose, customization, initialScope = "image" }: {
+export function CanvasToolbarCustomizeDialog({
+  open,
+  onClose,
+  customization,
+  initialScope = 'image',
+}: {
   open: boolean;
   initialScope?: NodeToolbarScope;
   onClose: () => void;
@@ -99,7 +100,9 @@ export function CanvasToolbarCustomizeDialog({ open, onClose, customization, ini
 }) {
   const surface = useWorkbenchSurfaceRoot();
   const [scope, setScope] = useState<NodeToolbarScope>(initialScope);
-  useEffect(() => { if (open) setScope(initialScope); }, [open, initialScope]);
+  useEffect(() => {
+    if (open) setScope(initialScope);
+  }, [open, initialScope]);
   const sensors = useSensors(
     // 4px 激活距离：否则一次点击就被 dnd-kit 当成一次拖拽，加/减按钮点不动。
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -123,15 +126,15 @@ export function CanvasToolbarCustomizeDialog({ open, onClose, customization, ini
       ...customization,
       pinned: {
         ...customization.pinned,
-        [scope]: pinnedSet.has(toolId)
-          ? pinned.filter((id) => id !== toolId)
-          : [...pinned, toolId],
+        [scope]: pinnedSet.has(toolId) ? pinned.filter((id) => id !== toolId) : [...pinned, toolId],
       },
       hidden: {
         ...customization.hidden,
         [scope]: tool?.autoPin
           ? pinnedSet.has(toolId)
-            ? (hidden.includes(toolId) ? hidden : [...hidden, toolId])
+            ? hidden.includes(toolId)
+              ? hidden
+              : [...hidden, toolId]
             : hidden.filter((id) => id !== toolId)
           : hidden,
       },
@@ -140,7 +143,7 @@ export function CanvasToolbarCustomizeDialog({ open, onClose, customization, ini
   }
 
   function onDragEnd(event: DragEndEvent) {
-    const overId = event.over ? String(event.over.id) : "";
+    const overId = event.over ? String(event.over.id) : '';
     const activeId = String(event.active.id);
     const from = pinned.indexOf(activeId);
     const to = overId ? pinned.indexOf(overId) : -1;
@@ -158,7 +161,7 @@ export function CanvasToolbarCustomizeDialog({ open, onClose, customization, ini
       open={open}
       centered
       width={760}
-      title={t("ui.CanvasNodeToolbar.label.17e589f3")}
+      title={t('ui.CanvasNodeToolbar.label.17e589f3')}
       onCancel={onClose}
       getContainer={() => surface}
       className="canvas-toolbar-customize-modal"
@@ -166,22 +169,24 @@ export function CanvasToolbarCustomizeDialog({ open, onClose, customization, ini
       footer={[
         <Button
           key="reset"
-          onClick={() => void writeCustomization({
-            ...customization,
-            pinned: {
-              ...customization.pinned,
-              [scope]: defaultCanvasToolbarCustomization().pinned[scope],
-            },
-            hidden: {
-              ...customization.hidden,
-              [scope]: [],
-            },
-          })}
+          onClick={() =>
+            void writeCustomization({
+              ...customization,
+              pinned: {
+                ...customization.pinned,
+                [scope]: defaultCanvasToolbarCustomization().pinned[scope],
+              },
+              hidden: {
+                ...customization.hidden,
+                [scope]: [],
+              },
+            })
+          }
         >
-          {t("ui.CameraControlPanel.text.a191935b")}
+          {t('ui.CameraControlPanel.text.a191935b')}
         </Button>,
         <Button key="done" type="primary" onClick={onClose}>
-          {t("ui.ReactWorkbench.text.33246f6a")}
+          {t('ui.ReactWorkbench.text.33246f6a')}
         </Button>,
       ]}
     >
@@ -194,38 +199,44 @@ export function CanvasToolbarCustomizeDialog({ open, onClose, customization, ini
             label: SCOPE_TAB_LABELS[item],
           }))}
         />
-        <p className="canvas-toolbar-hint">{t("ui.CanvasToolbarCustomizeDialog.text.9d69ed28")}</p>
+        <p className="canvas-toolbar-hint">{t('ui.CanvasToolbarCustomizeDialog.text.9d69ed28')}</p>
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={pinned} strategy={rectSortingStrategy}>
             <div className="canvas-toolbar-zone">
-              <h3>{t("ui.CanvasToolbarCustomizeDialog.text.6bf018da")}</h3>
+              <h3>{t('ui.CanvasToolbarCustomizeDialog.text.6bf018da')}</h3>
               <div className="canvas-toolbar-tiles">
                 {pinnedTools.map((tool) => (
                   <PinnedToolTile key={tool.id} tool={tool} onToggle={() => toggle(tool.id)} />
                 ))}
-                {!pinnedTools.length && <span className="canvas-toolbar-empty">{t("ui.CanvasToolbarCustomizeDialog.text.3376c519")}</span>}
+                {!pinnedTools.length && (
+                  <span className="canvas-toolbar-empty">{t('ui.CanvasToolbarCustomizeDialog.text.3376c519')}</span>
+                )}
               </div>
             </div>
           </SortableContext>
           <div className="canvas-toolbar-zone">
-            <h3>{t("ui.CanvasToolbarCustomizeDialog.text.7c4be2e3")}</h3>
+            <h3>{t('ui.CanvasToolbarCustomizeDialog.text.7c4be2e3')}</h3>
             <div className="canvas-toolbar-tiles">
               {availableTools.map((tool) => (
                 <AvailableToolTile key={tool.id} tool={tool} onToggle={() => toggle(tool.id)} />
               ))}
-              {!availableTools.length && <span className="canvas-toolbar-empty">{t("ui.CanvasToolbarCustomizeDialog.text.14dba8a9")}</span>}
+              {!availableTools.length && (
+                <span className="canvas-toolbar-empty">{t('ui.CanvasToolbarCustomizeDialog.text.14dba8a9')}</span>
+              )}
             </div>
           </div>
         </DndContext>
         <Checkbox
           className="canvas-toolbar-option"
           checked={customization.showLabels}
-          onChange={(event) => void writeCustomization({
-            ...customization,
-            showLabels: event.target.checked,
-          })}
+          onChange={(event) =>
+            void writeCustomization({
+              ...customization,
+              showLabels: event.target.checked,
+            })
+          }
         >
-          {t("ui.CanvasToolbarCustomizeDialog.text.430f2fcf")}
+          {t('ui.CanvasToolbarCustomizeDialog.text.430f2fcf')}
         </Checkbox>
       </div>
     </Modal>

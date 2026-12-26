@@ -27,14 +27,18 @@ test('状态引擎按职责分流且例外必须登记', () => {
     stdio: 'pipe',
   });
   // 领域 store 不得改用界面引擎；唯一登记例外是提示条。
-  const zustandStores = readdirSync(new URL('../renderer/src/store', import.meta.url))
-    .filter((name) => name.endsWith('.ts') && /from 'zustand/.test(read(`renderer/src/store/${name}`)));
+  const zustandStores = readdirSync(new URL('../renderer/src/store', import.meta.url)).filter(
+    (name) => name.endsWith('.ts') && /from 'zustand/.test(read(`renderer/src/store/${name}`)),
+  );
   assert.deepEqual(zustandStores, ['notificationStore.ts']);
   // 界面 store 不得另起领域引擎。
-  const uiStores = readdirSync(new URL('../renderer/src/app/store', import.meta.url))
-    .filter((name) => name.endsWith('.ts'));
-  assert.deepEqual(uiStores.filter((name) =>
-    /domainReactivity/.test(read(`renderer/src/app/store/${name}`))), []);
+  const uiStores = readdirSync(new URL('../renderer/src/app/store', import.meta.url)).filter((name) =>
+    name.endsWith('.ts'),
+  );
+  assert.deepEqual(
+    uiStores.filter((name) => /domainReactivity/.test(read(`renderer/src/app/store/${name}`))),
+    [],
+  );
 });
 
 test('vendored 世界引擎的契约只属于宿主适配层', () => {
@@ -58,7 +62,7 @@ test('vendored 世界引擎的契约只属于宿主适配层', () => {
   assert.doesNotMatch(bridge, /legacyWorkspaceProtocol/);
   assert.doesNotMatch(bridge, /previs-world-app/);
   assert.match(bridge, /from ['"]\.\/creativeWorkspaceBridge['"]/);
-  assert.match(read('renderer/src/app/canvas/PrevisWorldNode.tsx'), /from "\.\.\/adapters\/previsBridge"/);
+  assert.match(read('renderer/src/app/canvas/PrevisWorldNode.tsx'), /from\s+["']\.\.\/adapters\/previsBridge["']/);
 });
 
 test('目录清单由分层表登记，不再有按语法形态分装的杂物层', () => {
@@ -72,9 +76,12 @@ test('目录清单由分层表登记，不再有按语法形态分装的杂物�
     stdio: 'pipe',
   });
   const topEntries = readdirSync(new URL('../renderer/src', import.meta.url), { withFileTypes: true });
-  assert.deepEqual(topEntries.filter((entry) => entry.isDirectory() && ['composables', 'types'].includes(entry.name)), []);
+  assert.deepEqual(
+    topEntries.filter((entry) => entry.isDirectory() && ['composables', 'types'].includes(entry.name)),
+    [],
+  );
   // 环境声明集中在一份文件里。
-  assert.match(read('renderer/src/env.d.ts'), /declare module "\*\.module\.css"/);
+  assert.match(read('renderer/src/env.d.ts'), /declare\s+module\s+["']\*\.module\.css["']/);
   // 关闭确认属于应用生命周期，并且不再是伪装成 Hook 的注册函数。
   const guard = read('renderer/src/app/windowCloseGuard.ts');
   assert.match(guard, /export function registerWindowCloseGuard\(\)/);
@@ -82,7 +89,8 @@ test('目录清单由分层表登记，不再有按语法形态分装的杂物�
   assert.match(read('renderer/src/app/ReactWorkbench.tsx'), /disposeClose = registerWindowCloseGuard\(\)/);
 });
 
-test('内部 import 说明符必须解析到真实源文件', () => {  const script = read('scripts/verify-module-discipline.mjs');
+test('内部 import 说明符必须解析到真实源文件', () => {
+  const script = read('scripts/verify-module-discipline.mjs');
   // JS→TS 迁移后残留的 `./x.js` 说明符能被 tsc 解析，却会在 Vite/Tauri 运行时 404。
   assert.match(script, /function resolvesInternalSpecifier/);
   assert.match(script, /说明符没有对应的源文件/);

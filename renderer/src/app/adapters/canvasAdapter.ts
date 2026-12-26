@@ -3,27 +3,27 @@ import { creativeNodePlugins, nativeNodeAvailable } from '../../store/creativePl
 import { getModelCredentialStatus } from '@/store/settingsStore';
 import { defaultCanvasNodeDimensions } from '@/domain/graph/CanvasNodeDimensions';
 import { t } from '@/i18n';
-import { confirmAction } from "../ui/confirm/confirmService";
-import { editorCanvasCandidate } from "../../services/editorMediaCatalog";
-import { createNodeMediaCatalog, localMediaPath, selectedNodeMedia } from "../../utils/nodeMedia.ts";
-import { textNodeContent } from "../../utils/textNodeContent";
-import { findMaterialCanvasTarget } from "./canvas/canvasMediaSelection";
-import type { Connection } from "@xyflow/react";
-import { canvasNodeDimensions, layoutAgentNodes } from "../../services/agentLayoutService";
-import { createColoredPencilImageNode } from "../../services/coloredPencilNodeService";
+import { confirmAction } from '../ui/confirm/confirmService';
+import { editorCanvasCandidate } from '../../services/editorMediaCatalog';
+import { createNodeMediaCatalog, localMediaPath, selectedNodeMedia } from '../../utils/nodeMedia.ts';
+import { textNodeContent } from '../../utils/textNodeContent';
+import { findMaterialCanvasTarget } from './canvas/canvasMediaSelection';
+import type { Connection } from '@xyflow/react';
+import { canvasNodeDimensions, layoutAgentNodes } from '../../services/agentLayoutService';
+import { createColoredPencilImageNode } from '../../services/coloredPencilNodeService';
 // Canonical edge persistence: addCanvasEdge(store.project, connection.source, connection.target).
-import { desktopApi } from "../../services/desktopApi.ts";
-import { saveBrowserFile } from "../../services/browserFileStorage";
-import { openMediaViewer } from "../store/overlayStore";
+import { desktopApi } from '../../services/desktopApi.ts';
+import { saveBrowserFile } from '../../services/browserFileStorage';
+import { openMediaViewer } from '../store/overlayStore';
 import {
   applyMaterialToCanvas,
   copyFileIntoProjectAssets,
   inferFileResourceType,
   registerImportedMaterial,
-} from "../../store/assetStore.ts";
-import { useLocalAssetInProject } from "../../store/localAssetLibraryStore.ts";
-import { addCanvasEdge, wouldCreateCanvasCycle } from "../../store/canvasGraphStore.ts";
-import { getGenerationInputModes, getModelIdsByType } from "../../domain/catalog/ModelCatalog";
+} from '../../store/assetStore.ts';
+import { useLocalAssetInProject } from '../../store/localAssetLibraryStore.ts';
+import { addCanvasEdge, wouldCreateCanvasCycle } from '../../store/canvasGraphStore.ts';
+import { getGenerationInputModes, getModelIdsByType } from '../../domain/catalog/ModelCatalog';
 import {
   defaultInputSlot,
   type GenerationInputModeDescriptor,
@@ -31,16 +31,16 @@ import {
   reconcileGenerationInputEdges,
   type GenerationInputMode,
   type GenerationInputSlot,
-} from "../../domain/graph/GenerationInputContract";
-import { validateAgentInputRole } from "../../services/agentInputRole";
-import { pasteStagedWorkflow, stageSelectedWorkflow } from "../../store/clipboardStore.ts";
+} from '../../domain/graph/GenerationInputContract';
+import { validateAgentInputRole } from '../../services/agentInputRole';
+import { pasteStagedWorkflow, stageSelectedWorkflow } from '../../store/clipboardStore.ts';
 import {
   recordCanvasHistory,
   recordCanvasHistoryState,
   recordCanvasPositionHistory,
   redoCanvas,
   undoCanvas,
-} from "../../store/canvasHistoryStore.ts";
+} from '../../store/canvasHistoryStore.ts';
 import {
   addNode,
   deleteNodeById,
@@ -48,31 +48,39 @@ import {
   ensureGenerationConfig,
   selectNode,
   setSelectedNodeIds,
-} from "../../store/nodeStore.ts";
+} from '../../store/nodeStore.ts';
 import {
   noteCanvasViewportActivity,
   persistCanvasViewport,
   flushProjectCheckpoint,
   store as rawStore,
   touchProject,
-} from "../../store/projectStore.ts";
+} from '../../store/projectStore.ts';
 import {
   archiveResourceNode,
   connectResourceToNode,
   replaceResourceNode,
   selectGeneratedOutput,
-} from "../../store/resourceNodeStore.ts";
-import { runNode } from "../../store/taskStore.ts";
-import { uid } from "../../utils/format.ts";
-import { updatedTextVersions } from "../../utils/textNodeVersions.ts";
-import { canvasSectionBounds, canvasSectionMembers, retainCanvasSectionMembership, fitCanvasSectionsToMembers, moveCanvasSectionNodes, arrangeCanvasSection, canvasSectionDropTarget } from "../../domain/graph/CanvasSections.ts";
-import { showSuccessToast, showToast } from "../../store/notificationStore";
+} from '../../store/resourceNodeStore.ts';
+import { runNode } from '../../store/taskStore.ts';
+import { uid } from '../../utils/format.ts';
+import { updatedTextVersions } from '../../utils/textNodeVersions.ts';
+import {
+  canvasSectionBounds,
+  canvasSectionMembers,
+  retainCanvasSectionMembership,
+  fitCanvasSectionsToMembers,
+  moveCanvasSectionNodes,
+  arrangeCanvasSection,
+  canvasSectionDropTarget,
+} from '../../domain/graph/CanvasSections.ts';
+import { showSuccessToast, showToast } from '../../store/notificationStore';
 import type {
   WorkflowCanvasController,
   WorkflowNodeActions,
   WorkflowNodeData,
   WorkflowReferenceCandidate,
-} from "../canvas/WorkflowCanvas";
+} from '../canvas/WorkflowCanvas';
 import {
   cropImage,
   createAnnotationNode,
@@ -81,22 +89,28 @@ import {
   captureVideoFrame,
   extractAudio,
   saveToAssets,
-} from "./canvas/canvasMediaActions";
-import { buildCanvasViewData } from "./canvas/canvasViewData";
-import { createUploadedNode } from "./canvas/canvasUploadActions";
-import { applyImageRecipe } from "./canvas/imageRecipeActions";
-import { applyMaskEdit } from "./canvas/imageMaskActions";
-import { applyEmotionEdit } from "./canvas/imageEmotionActions";
-import { createImageReversePromptNode } from "./canvas/imageReversePromptActions";
-import { createVideoReversePromptNode } from "./canvas/videoReversePromptActions";
+} from './canvas/canvasMediaActions';
+import { buildCanvasViewData } from './canvas/canvasViewData';
+import { createUploadedNode } from './canvas/canvasUploadActions';
+import { applyImageRecipe } from './canvas/imageRecipeActions';
+import { applyMaskEdit } from './canvas/imageMaskActions';
+import { applyEmotionEdit } from './canvas/imageEmotionActions';
+import { createImageReversePromptNode } from './canvas/imageReversePromptActions';
+import { createVideoReversePromptNode } from './canvas/videoReversePromptActions';
+import { openWorkspaceVideoEditor, createClipNode } from './canvas/videoEditorActions';
+import { canvasVideoSources, mergeCanvasVideos } from '@/services/canvasVideoMergeService';
 import {
-  openWorkspaceVideoEditor,
-  createClipNode,
-} from "./canvas/videoEditorActions";
-import { canvasVideoSources, mergeCanvasVideos } from "@/services/canvasVideoMergeService";
-import { isStoryboardScriptNode, STORYBOARD_CONTEXT_HANDLE, storyboardShotIdFromHandle } from "@/domain/graph/StoryboardScript";
-import { connectStoryboardContext, connectStoryboardRowAsset, connectStoryboardRowOutput, createStoryboardScriptNode } from "@/services/storyboardScriptService";
-import { batchTableData, isCanvasImageNode, setBatchCellReference } from "@/services/batchTableService";
+  isStoryboardScriptNode,
+  STORYBOARD_CONTEXT_HANDLE,
+  storyboardShotIdFromHandle,
+} from '@/domain/graph/StoryboardScript';
+import {
+  connectStoryboardContext,
+  connectStoryboardRowAsset,
+  connectStoryboardRowOutput,
+  createStoryboardScriptNode,
+} from '@/services/storyboardScriptService';
+import { batchTableData, isCanvasImageNode, setBatchCellReference } from '@/services/batchTableService';
 import { batchColumnHandle, parseBatchCellEdgeId, parseBatchCellHandle } from '@/domain/graph/BatchTable';
 
 const store: any = rawStore;
@@ -110,7 +124,9 @@ let focusNodesHandler: FocusNodesHandler | null = null;
 let pendingFocusNodeIds: string[] | null = null;
 
 const referenceRoleByKind = {
-  image: "referenceImage", video: "inputVideo", audio: "referenceAudio",
+  image: 'referenceImage',
+  video: 'inputVideo',
+  audio: 'referenceAudio',
 } as const;
 
 /**
@@ -120,51 +136,73 @@ const referenceRoleByKind = {
 function referenceCandidates(targetId: string): WorkflowReferenceCandidate[] {
   const target = store.project.nodes.find((item: any) => item.id === targetId);
   if (!target) return [];
-  const modes = getGenerationInputModes(String(target.model || ""));
+  const modes = getGenerationInputModes(String(target.model || ''));
   const mode = modes.find((item) => item.value === target.inputMode) || modes[0];
   if (!mode) return [];
-  const activeEdges = (store.project.edges || []).filter((edge: any) => edge.target === targetId && edge.data?.skipTaskInput !== true);
-  const count = (role: string) => activeEdges.filter((edge: any) => {
-    const source = store.project.nodes.find((item: any) => item.id === edge.source);
-    return validateAgentInputRole(store.project, source, target, "auto").role === role;
-  }).length;
-  const capacity = (kind: "image" | "video" | "audio") =>
-    kind === "image" ? mode.maxImages : kind === "video" ? mode.maxVideos : mode.maxAudios;
+  const activeEdges = (store.project.edges || []).filter(
+    (edge: any) => edge.target === targetId && edge.data?.skipTaskInput !== true,
+  );
+  const count = (role: string) =>
+    activeEdges.filter((edge: any) => {
+      const source = store.project.nodes.find((item: any) => item.id === edge.source);
+      return validateAgentInputRole(store.project, source, target, 'auto').role === role;
+    }).length;
+  const capacity = (kind: 'image' | 'video' | 'audio') =>
+    kind === 'image' ? mode.maxImages : kind === 'video' ? mode.maxVideos : mode.maxAudios;
   const nodes: WorkflowReferenceCandidate[] = [];
   // 已经以节点形式出现在候选里的素材不再作为素材条目重复列出。
   const covered = new Set<string>();
   for (const source of store.project.nodes) {
     if (source.id === targetId || source.archived || !(Number(source.x) < Number(target.x))) continue;
     if (wouldCreateCanvasCycle(store.project, source.id, targetId)) continue;
-    const validation = validateAgentInputRole(store.project, source, target, "auto");
+    const validation = validateAgentInputRole(store.project, source, target, 'auto');
     if (!validation.valid) continue;
-    const kind = validation.role === "referenceImage" ? "image"
-      : validation.role === "inputVideo" ? "video"
-        : validation.role === "referenceAudio" ? "audio" : "";
+    const kind =
+      validation.role === 'referenceImage'
+        ? 'image'
+        : validation.role === 'inputVideo'
+          ? 'video'
+          : validation.role === 'referenceAudio'
+            ? 'audio'
+            : '';
     if (!kind) continue;
     const connected = activeEdges.some((edge: any) => edge.source === source.id);
     if (!capacity(kind) || (!connected && count(validation.role) >= capacity(kind))) continue;
     const media = selectedNodeMedia(source, store.project) || source;
-    const name = String(source.title || source.uploadedFile?.name || source.fileName || t("ui.canvasAdapter.text.198d2966", { value0: kind === "image" ? t("ui.canvasMediaActions.text.be8da62e") : kind === "video" ? t("ui.canvasMediaActions.text.fa4e33b6") : t("ui.canvasAdapter.label.461189f1") })).trim();
+    const name = String(
+      source.title ||
+        source.uploadedFile?.name ||
+        source.fileName ||
+        t('ui.canvasAdapter.text.198d2966', {
+          value0:
+            kind === 'image'
+              ? t('ui.canvasMediaActions.text.be8da62e')
+              : kind === 'video'
+                ? t('ui.canvasMediaActions.text.fa4e33b6')
+                : t('ui.canvasAdapter.label.461189f1'),
+        }),
+    ).trim();
     nodes.push({
-      id: source.id, name, kind,
-      group: connected ? "current" : "asset",
+      id: source.id,
+      name,
+      kind,
+      group: connected ? 'current' : 'asset',
       media,
     });
     for (const key of [source.materialId, media.materialId, localMediaPath(media)]) {
       if (key) covered.add(String(key));
     }
-    const mediaKey = String(media.id || "");
-    if (mediaKey.startsWith("material:")) covered.add(mediaKey.slice("material:".length));
+    const mediaKey = String(media.id || '');
+    if (mediaKey.startsWith('material:')) covered.add(mediaKey.slice('material:'.length));
   }
   const materials = (store.project.materials || []).flatMap((material: any): WorkflowReferenceCandidate[] => {
     const kind = inferFileResourceType(material);
-    if (kind !== "image" && kind !== "video" && kind !== "audio") return [];
-    const path = String(material.path || material.filePath || "");
+    if (kind !== 'image' && kind !== 'video' && kind !== 'audio') return [];
+    const path = String(material.path || material.filePath || '');
     if (!path || covered.has(String(material.id)) || covered.has(path)) return [];
     if (count(referenceRoleByKind[kind]) >= capacity(kind)) return [];
-    const name = String(material.name || material.fileName || path.split(/[\\/]/).pop() || "").trim();
-    return [{ id: String(material.id), name, kind, group: "asset", media: material }];
+    const name = String(material.name || material.fileName || path.split(/[\\/]/).pop() || '').trim();
+    return [{ id: String(material.id), name, kind, group: 'asset', media: material }];
   });
   return [...nodes, ...materials];
 }
@@ -177,23 +215,31 @@ async function referenceSourceNode(targetId: string, candidateId: string) {
   const material = (store.project.materials || []).find((item: any) => String(item.id) === candidateId);
   if (!target || !material) return null;
   // 素材变成画布引用会连带建节点、连线和写引用，撤销要一起回到引用前的画布。
-  recordCanvasHistory(t("ui.canvasAdapter.text.51d6e89f"));
+  recordCanvasHistory(t('ui.canvasAdapter.text.51d6e89f'));
   const reusable = store.project.nodes.find((item: any) => {
     if (item.archived || item.id === targetId) return false;
-    if (String(item.materialId || "") !== candidateId
-      && String(selectedNodeMedia(item, store.project)?.materialId || "") !== candidateId) return false;
-    return !wouldCreateCanvasCycle(store.project, item.id, targetId)
-      && validateAgentInputRole(store.project, item, target, "auto").valid;
+    if (
+      String(item.materialId || '') !== candidateId &&
+      String(selectedNodeMedia(item, store.project)?.materialId || '') !== candidateId
+    )
+      return false;
+    return (
+      !wouldCreateCanvasCycle(store.project, item.id, targetId) &&
+      validateAgentInputRole(store.project, item, target, 'auto').valid
+    );
   });
   if (reusable) return reusable;
   const incomingCount = (store.project.edges || []).filter(
     (edge: any) => edge.target === targetId && edge.data?.skipTaskInput !== true,
   ).length;
   try {
-    return await createUploadedNode({ ...material, path: String(material.path || material.filePath || "") }, {
-      x: Number(target.x || 0) - 340,
-      y: Number(target.y || 0) + incomingCount * 36,
-    });
+    return await createUploadedNode(
+      { ...material, path: String(material.path || material.filePath || '') },
+      {
+        x: Number(target.x || 0) - 340,
+        y: Number(target.y || 0) + incomingCount * 36,
+      },
+    );
   } catch (error) {
     showToast(error instanceof Error ? error.message : String(error));
     return null;
@@ -207,7 +253,7 @@ export function focusCanvasNodes(nodeIds: string[]) {
 }
 
 export function renameTextNodeVersion(nodeId: string, versionId: string, name: string) {
-  const node: any = store.project.nodes.find((item: any) => item.id === nodeId && item.type === "textGeneration");
+  const node: any = store.project.nodes.find((item: any) => item.id === nodeId && item.type === 'textGeneration');
   const version = node?.textVersions?.find((item: any) => item.id === versionId);
   if (!version) return false;
   version.name = name.trim().slice(0, 80);
@@ -216,15 +262,25 @@ export function renameTextNodeVersion(nodeId: string, versionId: string, name: s
 }
 
 export function copyTextNodeVersion(nodeId: string, versionId: string) {
-  const source: any = store.project.nodes.find((item: any) => item.id === nodeId && item.type === "textGeneration");
+  const source: any = store.project.nodes.find((item: any) => item.id === nodeId && item.type === 'textGeneration');
   const version = source?.textVersions?.find((item: any) => item.id === versionId);
   if (!source || !version) return false;
-  recordCanvasHistory(t("ui.canvasAdapter.text.2d866e8e"));
-  const copy: any = addNode("textGeneration");
-  copy.title = String(version.name || t("ui.canvasAdapter.text.2429d214", { value0: source.title || t("ui.canvasAdapter.label.f1926e9b") })).slice(0, 80);
-  copy.prompt = "";
+  recordCanvasHistory(t('ui.canvasAdapter.text.2d866e8e'));
+  const copy: any = addNode('textGeneration');
+  copy.title = String(
+    version.name ||
+      t('ui.canvasAdapter.text.2429d214', { value0: source.title || t('ui.canvasAdapter.label.f1926e9b') }),
+  ).slice(0, 80);
+  copy.prompt = '';
   copy.textContent = version.content;
-  copy.textVersions = [{ id: uid(), content: version.content, createdAt: new Date().toISOString(), name: t("ui.canvasAdapter.name.24eddf1f") }];
+  copy.textVersions = [
+    {
+      id: uid(),
+      content: version.content,
+      createdAt: new Date().toISOString(),
+      name: t('ui.canvasAdapter.name.24eddf1f'),
+    },
+  ];
   copy.x = Math.round((Number(source.x) || 0) + canvasNodeDimensions(source).width + 80);
   copy.y = Math.round(Number(source.y) || 0);
   setSelectedNodeIds([copy.id]);
@@ -240,9 +296,13 @@ export function canvasViewData() {
 const portGenerationTypes = ['textGeneration', 'imageGeneration', 'videoGeneration', 'audioGeneration'];
 
 function portInputModeSupports(mode: GenerationInputModeDescriptor, role: string) {
-  return role === 'referenceImage' ? mode.maxImages > 0
-    : role === 'inputVideo' ? mode.maxVideos > 0
-      : role === 'referenceAudio' ? mode.maxAudios > 0 : true;
+  return role === 'referenceImage'
+    ? mode.maxImages > 0
+    : role === 'inputVideo'
+      ? mode.maxVideos > 0
+      : role === 'referenceAudio'
+        ? mode.maxAudios > 0
+        : true;
 }
 
 function portCreationPlan(node: WorkflowNodeData, type: string, side: 'left' | 'right'): { models: string[] } | null {
@@ -262,8 +322,9 @@ function portCreationPlan(node: WorkflowNodeData, type: string, side: 'left' | '
 
   const targetModel = side === 'left' ? String(node.model || '') : '';
   const candidates = targetModel ? [targetModel] : getModelIdsByType(target.type);
-  const models = candidates.filter(model =>
-    getGenerationInputModes(model).some(mode => portInputModeSupports(mode, validation.role)));
+  const models = candidates.filter((model) =>
+    getGenerationInputModes(model).some((mode) => portInputModeSupports(mode, validation.role)),
+  );
   return models.length ? { models } : null;
 }
 
@@ -271,13 +332,18 @@ export const canvasController: WorkflowCanvasController = {
   createSection(position) {
     const viewport = store.project.canvasViewport || { x: 0, y: 0, zoom: 1 };
     const fallback = position || { x: (120 - viewport.x) / viewport.zoom, y: (100 - viewport.y) / viewport.zoom };
-    const selected = position ? [] : store.project.nodes.filter((node: WorkflowNodeData) => store.selectedNodeIds.includes(node.id));
+    const selected = position
+      ? []
+      : store.project.nodes.filter((node: WorkflowNodeData) => store.selectedNodeIds.includes(node.id));
     const bounds = canvasSectionBounds(selected, fallback);
     recordCanvasHistory(t('canvas.section.create'));
     const count = store.project.nodes.filter((node: WorkflowNodeData) => node.type === 'canvasSection').length;
     const node = addNode('canvasSection');
     retainCanvasSectionMembership(store.project.nodes);
-    Object.assign(node, bounds, { title: `${t('canvas.section.default')} ${count + 1}`, canvasSectionAutoLayout: true });
+    Object.assign(node, bounds, {
+      title: `${t('canvas.section.default')} ${count + 1}`,
+      canvasSectionAutoLayout: true,
+    });
     for (const member of selected) {
       if (member.type !== 'canvasSection' && !member.archived) member.canvasSectionId = node.id;
     }
@@ -286,7 +352,8 @@ export const canvasController: WorkflowCanvasController = {
   moveNodes(positions, options = {}) {
     if (!positions.length) return;
     if (options.recordHistory !== false) {
-      if (store.project.nodes.some((node: WorkflowNodeData) => node.type === 'canvasSection')) recordCanvasHistory(t('ui.canvasHistoryStore.text.c4aa4abc'));
+      if (store.project.nodes.some((node: WorkflowNodeData) => node.type === 'canvasSection'))
+        recordCanvasHistory(t('ui.canvasHistoryStore.text.c4aa4abc'));
       else recordCanvasPositionHistory(positions.map((item) => item.id));
     }
     moveCanvasSectionNodes(store.project.nodes, positions);
@@ -311,14 +378,15 @@ export const canvasController: WorkflowCanvasController = {
       }
       return setBatchCellReference(connection.target, batchCell.rowId, batchCell.columnId, connection.source);
     }
-    if (history) recordCanvasHistory(t("ui.canvasAdapter.text.7a1f52e5"));
+    if (history) recordCanvasHistory(t('ui.canvasAdapter.text.7a1f52e5'));
     const incomingShot = storyboardShotIdFromHandle(connection.targetHandle, 'in');
     const outgoingShot = storyboardShotIdFromHandle(connection.sourceHandle, 'out');
     if (incomingShot || outgoingShot) {
       const connected = incomingShot
         ? connectStoryboardRowAsset(connection.source, connection.target, incomingShot)
         : connectStoryboardRowOutput(connection.source, outgoingShot, connection.target);
-      if (!connected) showToast(t(incomingShot ? 'canvas.storyboard.rowAssetConnection' : 'canvas.storyboard.rowOutputConnection'));
+      if (!connected)
+        showToast(t(incomingShot ? 'canvas.storyboard.rowAssetConnection' : 'canvas.storyboard.rowOutputConnection'));
       return connected;
     }
     if (connection.targetHandle === STORYBOARD_CONTEXT_HANDLE) {
@@ -332,18 +400,27 @@ export const canvasController: WorkflowCanvasController = {
         return false;
       }
       const result = addCanvasEdge(store.project, connection.source, connection.target, {
-        edge: { sourceHandle: connection.sourceHandle, targetHandle: connection.targetHandle,
-          data: { inputRole: 'referenceImage', creationSource: 'manual' } },
+        edge: {
+          sourceHandle: connection.sourceHandle,
+          targetHandle: connection.targetHandle,
+          data: { inputRole: 'referenceImage', creationSource: 'manual' },
+        },
       });
       if (!result.ok) showToast(result.error);
       return result.ok;
     }
-    if (target?.type === "clipStudio") {
+    if (target?.type === 'clipStudio') {
       const candidate = editorCanvasCandidate(String(connection.source));
-      if (!candidate) { showToast(t("ui.canvasAdapter.text.d210e170")); return false; }
+      if (!candidate) {
+        showToast(t('ui.canvasAdapter.text.d210e170'));
+        return false;
+      }
       const result = addCanvasEdge(store.project, connection.source, connection.target, {
-        edge: { sourceHandle: connection.sourceHandle, targetHandle: connection.targetHandle,
-          data: { skipTaskInput: true, derivation: "clip-source", assetId: candidate.key, creationSource: "manual" } },
+        edge: {
+          sourceHandle: connection.sourceHandle,
+          targetHandle: connection.targetHandle,
+          data: { skipTaskInput: true, derivation: 'clip-source', assetId: candidate.key, creationSource: 'manual' },
+        },
       });
       if (!result.ok) showToast(result.error);
       return result.ok;
@@ -361,8 +438,12 @@ export const canvasController: WorkflowCanvasController = {
           showToast(t('canvas.batch.onlyImages'));
           return false;
         }
-        const exists = (store.project.edges || []).some((edge: any) => edge.source === connection.source
-          && edge.target === connection.target && edge.data?.batchColumnId === columnId);
+        const exists = (store.project.edges || []).some(
+          (edge: any) =>
+            edge.source === connection.source &&
+            edge.target === connection.target &&
+            edge.data?.batchColumnId === columnId,
+        );
         if (exists) return true;
         store.project.edges.push({
           id: uid(),
@@ -384,43 +465,51 @@ export const canvasController: WorkflowCanvasController = {
       if (!result.ok) showToast(result.error || t('canvas.batch.onlyImages'));
       return result.ok;
     }
-    const validation = validateAgentInputRole(store.project, source, target, "auto");
+    const validation = validateAgentInputRole(store.project, source, target, 'auto');
     if (!validation.valid) {
-      showToast(validation.error || t("ui.canvasAdapter.text.2c056f18"));
+      showToast(validation.error || t('ui.canvasAdapter.text.2c056f18'));
       return false;
     }
-    const availableModes = getGenerationInputModes(String(target?.model || ""));
+    const availableModes = getGenerationInputModes(String(target?.model || ''));
     const supportsRole = (item: GenerationInputModeDescriptor) => portInputModeSupports(item, validation.role);
-    const activeMode = availableModes.find((item) => item.value === target?.inputMode && supportsRole(item))
-      || availableModes.find(supportsRole);
-    if (activeMode && validation.role !== "textContext") target.inputMode = activeMode.value;
+    const activeMode =
+      availableModes.find((item) => item.value === target?.inputMode && supportsRole(item)) ||
+      availableModes.find(supportsRole);
+    if (activeMode && validation.role !== 'textContext') target.inputMode = activeMode.value;
     const occupied = (store.project.edges || [])
       .filter((edge: any) => edge.target === target?.id)
       .map((edge: any) => edge.data?.inputSlot)
       .filter(Boolean) as GenerationInputSlot[];
-    const inputSlot = validation.role === "textContext" ? undefined : defaultInputSlot(
-      (activeMode?.value || "reference") as GenerationInputMode,
-      validation.role,
-      occupied,
-    );
+    const inputSlot =
+      validation.role === 'textContext'
+        ? undefined
+        : defaultInputSlot((activeMode?.value || 'reference') as GenerationInputMode, validation.role, occupied);
     const result = addCanvasEdge(store.project, connection.source, connection.target, {
       edge: {
         sourceHandle: connection.sourceHandle,
         targetHandle: connection.targetHandle,
-        kind: "typed-input",
-        data: { inputRole: validation.role, ...(inputSlot ? { inputSlot } : {}), required: true, creationSource: "manual" },
+        kind: 'typed-input',
+        data: {
+          inputRole: validation.role,
+          ...(inputSlot ? { inputSlot } : {}),
+          required: true,
+          creationSource: 'manual',
+        },
       },
     });
-    if (!result.ok) showToast(result.error || t("ui.canvasAdapter.text.2c056f18"));
+    if (!result.ok) showToast(result.error || t('ui.canvasAdapter.text.2c056f18'));
     return result.ok;
   },
   portNodeTypes(nodeId, side) {
     const node = store.project.nodes.find((item: WorkflowNodeData) => item.id === nodeId && !item.archived);
-    const candidates = side === 'left' ? portGenerationTypes : [...portGenerationTypes, 'storyboardScript', 'batchTable'];
-    return node ? candidates.filter(type => portCreationPlan(node, type, side)) : [];
+    const candidates =
+      side === 'left' ? portGenerationTypes : [...portGenerationTypes, 'storyboardScript', 'batchTable'];
+    return node ? candidates.filter((type) => portCreationPlan(node, type, side)) : [];
   },
   async createNodeFromPort(nodeId, side, type) {
-    const anchor: WorkflowNodeData | undefined = store.project.nodes.find((node: WorkflowNodeData) => node.id === nodeId && !node.archived);
+    const anchor: WorkflowNodeData | undefined = store.project.nodes.find(
+      (node: WorkflowNodeData) => node.id === nodeId && !node.archived,
+    );
     if (!anchor) return;
     const plan = portCreationPlan(anchor, type, side);
     if (!plan) return;
@@ -428,29 +517,38 @@ export const canvasController: WorkflowCanvasController = {
     const size = defaultCanvasNodeDimensions(type);
     const x = Math.round(Number(anchor.x || 0) + (side === 'left' ? -size.width - 96 : anchorSize.width + 96));
     const y = Math.round(Number(anchor.y || 0) + (anchorSize.height - size.height) / 2);
-    recordCanvasHistory(t("ui.canvasAdapter.text.9d160ec2"));
-    const node = type === 'storyboardScript'
-      ? createStoryboardScriptNode({ x, y }, { history: false, select: false })
-      : addNode(type, { select: false });
+    recordCanvasHistory(t('ui.canvasAdapter.text.9d160ec2'));
+    const node =
+      type === 'storyboardScript'
+        ? createStoryboardScriptNode({ x, y }, { history: false, select: false })
+        : addNode(type, { select: false });
     const id = node.id;
     if (!id) return;
     node.x = x;
     node.y = type === 'storyboardScript' ? Math.round(Number(anchor.y || 0)) : y;
-    node.canvasSectionId = canvasSectionDropTarget({ ...node, id, type: node.type || type }, store.project.nodes)?.id ?? null;
-    const fallbackModel = plan.models.find(model => getModelCredentialStatus(model).available) || plan.models[0];
+    node.canvasSectionId =
+      canvasSectionDropTarget({ ...node, id, type: node.type || type }, store.project.nodes)?.id ?? null;
+    const fallbackModel = plan.models.find((model) => getModelCredentialStatus(model).available) || plan.models[0];
     if (side === 'right' && fallbackModel && !plan.models.includes(String(node.model || ''))) {
       node.model = fallbackModel;
       ensureGenerationConfig(node);
     }
     const firstColumn = type === 'batchTable' ? batchTableData(node).columns[0] : undefined;
-    const targetHandle = type === 'storyboardScript' ? STORYBOARD_CONTEXT_HANDLE
-      : firstColumn ? batchColumnHandle(firstColumn.id) : 'port-left';
-    const created = await this.connect({
-      source: side === 'left' ? id : nodeId,
-      target: side === 'left' ? nodeId : id,
-      sourceHandle: 'port-right',
-      targetHandle,
-    }, { history: false });
+    const targetHandle =
+      type === 'storyboardScript'
+        ? STORYBOARD_CONTEXT_HANDLE
+        : firstColumn
+          ? batchColumnHandle(firstColumn.id)
+          : 'port-left';
+    const created = await this.connect(
+      {
+        source: side === 'left' ? id : nodeId,
+        target: side === 'left' ? nodeId : id,
+        sourceHandle: 'port-right',
+        targetHandle,
+      },
+      { history: false },
+    );
     if (!created) {
       deleteNodeById(id);
       return;
@@ -464,37 +562,53 @@ export const canvasController: WorkflowCanvasController = {
   async createNodeAt(type, position) {
     if (!nativeNodeAvailable(type)) return;
     if (type.startsWith('creative:')) {
-      const plugin = creativeNodePlugins().find(item => item.key === type);
+      const plugin = creativeNodePlugins().find((item) => item.key === type);
       if (!plugin) return;
       const { id, version, schema } = plugin.manifest;
       const { title: name, width, height } = plugin.node;
       recordCanvasHistory(name);
       const node = addNode('creative');
       Object.assign(node, {
-        title: name, x: Math.round(position.x), y: Math.round(position.y),
-        ...(width && { canvasWidth: width }), ...(height && { canvasHeight: height }),
-        creative: { id, version, schema, revision: 0, state: null, ...(plugin.node.id && { nodeType: plugin.node.id }) },
+        title: name,
+        x: Math.round(position.x),
+        y: Math.round(position.y),
+        ...(width && { canvasWidth: width }),
+        ...(height && { canvasHeight: height }),
+        creative: {
+          id,
+          version,
+          schema,
+          revision: 0,
+          state: null,
+          ...(plugin.node.id && { nodeType: plugin.node.id }),
+        },
       });
       touchProject();
       return;
     }
-    if (type === '__markdown__') { canvasCommands.createCanvasMarkdown(position); return; }
-    if (type === 'canvasSection') { this.createSection?.(position); return; }
+    if (type === '__markdown__') {
+      canvasCommands.createCanvasMarkdown(position);
+      return;
+    }
+    if (type === 'canvasSection') {
+      this.createSection?.(position);
+      return;
+    }
     if (type === 'storyboardScript') {
       const node: any = createStoryboardScriptNode(position);
       node.canvasSectionId = canvasSectionDropTarget(node, store.project.nodes)?.id ?? null;
       touchProject();
       return;
     }
-    if (type === "__upload__") {
+    if (type === '__upload__') {
       const file = await desktopApi.file.pickResource();
       if (file) {
-        recordCanvasHistory(t("ui.canvasAdapter.text.d3ac5ec3"));
+        recordCanvasHistory(t('ui.canvasAdapter.text.d3ac5ec3'));
         await createUploadedNode(file, position);
       }
       return;
     }
-    recordCanvasHistory(t("ui.canvasAdapter.text.9d160ec2"));
+    recordCanvasHistory(t('ui.canvasAdapter.text.9d160ec2'));
     const node: any = addNode(type);
     node.x = Math.round(position.x);
     node.y = Math.round(position.y);
@@ -510,39 +624,40 @@ export const canvasController: WorkflowCanvasController = {
         if (source) break;
       }
     }
-    if (!source && artifactId.startsWith("material:")) {
-      const materialId = artifactId.slice("material:".length);
+    if (!source && artifactId.startsWith('material:')) {
+      const materialId = artifactId.slice('material:'.length);
       source = (project.materials || []).find((item: any) => item.id === materialId);
     }
-    if (!source) return showToast(t("ui.canvasAdapter.text.b14319bb"));
-    const rawPath = String(source.filePath || source.path || "");
+    if (!source) return showToast(t('ui.canvasAdapter.text.b14319bb'));
+    const rawPath = String(source.filePath || source.path || '');
     const remotePath = /^(https?:|blob:|data:)/i.test(rawPath);
-    const filePath = remotePath ? "" : rawPath;
-    const url = String(source.previewUrl || source.url || source.resourceUrl || (remotePath ? rawPath : ""));
-    const content = String(source.content || source.textContent || "");
-    if (!filePath && !url && !content) return showToast(t("ui.canvasAdapter.text.d100a7bd"));
-    const declaredType = String(source.resourceType || source.mediaType || "").toLowerCase();
+    const filePath = remotePath ? '' : rawPath;
+    const url = String(source.previewUrl || source.url || source.resourceUrl || (remotePath ? rawPath : ''));
+    const content = String(source.content || source.textContent || '');
+    if (!filePath && !url && !content) return showToast(t('ui.canvasAdapter.text.d100a7bd'));
+    const declaredType = String(source.resourceType || source.mediaType || '').toLowerCase();
     const inferredType = inferFileResourceType({ ...source, name: source.fileName || source.title });
-    const resourceType = ["image", "video", "audio", "text"].find((kind) =>
-      declaredType.includes(kind)
-    ) || (inferredType === "file" && content ? "text" : inferredType);
-    const nodeType = {
-      image: "imageGeneration",
-      video: "videoGeneration",
-      audio: "audioGeneration",
-      text: "textGeneration",
-    }[resourceType] || "textGeneration";
-    const title = String(source.fileName || source.title || source.name || t("ui.canvasAdapter.text.38198529"));
-    recordCanvasHistory(t("ui.canvasAdapter.text.40570e0c"));
+    const resourceType =
+      ['image', 'video', 'audio', 'text'].find((kind) => declaredType.includes(kind)) ||
+      (inferredType === 'file' && content ? 'text' : inferredType);
+    const nodeType =
+      {
+        image: 'imageGeneration',
+        video: 'videoGeneration',
+        audio: 'audioGeneration',
+        text: 'textGeneration',
+      }[resourceType] || 'textGeneration';
+    const title = String(source.fileName || source.title || source.name || t('ui.canvasAdapter.text.38198529'));
+    recordCanvasHistory(t('ui.canvasAdapter.text.40570e0c'));
     const node: any = addNode(nodeType);
     node.title = title;
     node.x = Math.round(position.x);
     node.y = Math.round(position.y);
     node.resourceType = resourceType;
-    node.sourceType = "agent-artifact";
+    node.sourceType = 'agent-artifact';
     node.sourceArtifactId = artifactId;
     node.content = content;
-    if (resourceType === "text") node.textContent = content;
+    if (resourceType === 'text') node.textContent = content;
     node.uploadedFile = {
       name: title,
       fileName: title,
@@ -550,9 +665,9 @@ export const canvasController: WorkflowCanvasController = {
       filePath,
       previewUrl: url,
       resourceType,
-      mimeType: String(source.mimeType || ""),
+      mimeType: String(source.mimeType || ''),
       content,
-      source: "agent-artifact",
+      source: 'agent-artifact',
     };
     touchProject();
   },
@@ -565,16 +680,12 @@ export const canvasController: WorkflowCanvasController = {
       setBatchCellReference(cell.tableId, cell.rowId, cell.columnId, '');
       return;
     }
-    const edge = edgeId
-      ? store.project.edges.find((item: any) => item.id === edgeId)
-      : undefined;
-    const clip = edge && store.project.nodes.find((item: any) => item.id === edge.target && item.type === "clipStudio");
+    const edge = edgeId ? store.project.edges.find((item: any) => item.id === edgeId) : undefined;
+    const clip = edge && store.project.nodes.find((item: any) => item.id === edge.target && item.type === 'clipStudio');
     const remove = () => {
-      recordCanvasHistory(t("ui.canvasAdapter.text.e89139b8"));
+      recordCanvasHistory(t('ui.canvasAdapter.text.e89139b8'));
       if (edgeId) {
-        store.project.edges = store.project.edges.filter(
-          (item: { id: string }) => item.id !== edgeId,
-        );
+        store.project.edges = store.project.edges.filter((item: { id: string }) => item.id !== edgeId);
         store.selectedEdgeId = null;
         touchProject();
       } else deleteSelectedNodes();
@@ -584,34 +695,37 @@ export const canvasController: WorkflowCanvasController = {
       return;
     }
     void confirmAction({
-      title: t("ui.canvasAdapter.text.03eb83ea", { value0: edge?.data?.clipIds?.length || 0 }),
+      title: t('ui.canvasAdapter.text.03eb83ea', { value0: edge?.data?.clipIds?.length || 0 }),
       danger: true,
     }).then((confirmed) => {
       if (confirmed) remove();
     });
   },
   async copySelection(withUpstream = false) {
-    try { await stageSelectedWorkflow({ withUpstream }); }
-    catch (cause) { showToast(cause instanceof Error ? cause.message : String(cause)); }
+    try {
+      await stageSelectedWorkflow({ withUpstream });
+    } catch (cause) {
+      showToast(cause instanceof Error ? cause.message : String(cause));
+    }
   },
   async pasteSelection(position) {
     try {
       const pasted = await pasteStagedWorkflow(position);
       if (pasted) return;
       const media = await desktopApi.clipboard.readMedia?.();
-      if (!media) return showToast(t("ui.canvasAdapter.text.b78cd0e2"));
-      recordCanvasHistory(t("ui.canvasAdapter.text.d745aaeb"));
+      if (!media) return showToast(t('ui.canvasAdapter.text.b78cd0e2'));
+      recordCanvasHistory(t('ui.canvasAdapter.text.d745aaeb'));
       await createUploadedNode(media, position);
-    } catch (cause) { showToast(cause instanceof Error ? cause.message : String(cause)); }
+    } catch (cause) {
+      showToast(cause instanceof Error ? cause.message : String(cause));
+    }
   },
   undo: undoCanvas,
   redo: redoCanvas,
   runSelection() {
     const ids = new Set(store.selectedNodeIds || []);
-    const nodes = (store.project.nodes || []).filter(
-      (node: any) => ids.has(node.id) && /Generation$/.test(node.type),
-    );
-    if (!nodes.length) return showToast(t("ui.canvasAdapter.text.637a5e4c"));
+    const nodes = (store.project.nodes || []).filter((node: any) => ids.has(node.id) && /Generation$/.test(node.type));
+    if (!nodes.length) return showToast(t('ui.canvasAdapter.text.637a5e4c'));
     nodes.forEach((node: any) => runNode(node));
   },
   registerFitView(handler) {
@@ -630,31 +744,43 @@ export const nodeActions: WorkflowNodeActions = {
   beginCreativeSection(id, input) {
     const project = store.project;
     const source = project.nodes.find((item: WorkflowNodeData) => item.id === id);
-    const existing = project.nodes.find((node: WorkflowNodeData) =>
-      node.type === 'canvasSection' && !node.archived && node.creativeTask?.taskId === input.taskId);
+    const existing = project.nodes.find(
+      (node: WorkflowNodeData) =>
+        node.type === 'canvasSection' && !node.archived && node.creativeTask?.taskId === input.taskId,
+    );
     const failure = input.failureLabel ? { failureLabel: input.failureLabel } : {};
     if (existing) {
       const label = input.label || existing.creativeTask?.label || '任务运行中';
-      if (existing.creativeTask?.status !== 'running' || existing.creativeTask.label !== label
-        || existing.creativeTask.failureLabel !== input.failureLabel) {
+      if (
+        existing.creativeTask?.status !== 'running' ||
+        existing.creativeTask.label !== label ||
+        existing.creativeTask.failureLabel !== input.failureLabel
+      ) {
         Object.assign(existing, { creativeTask: { ...failure, taskId: input.taskId, label, status: 'running' } });
         touchProject();
       }
-      if (input.focus !== false) window.setTimeout(() => {
-        if (store.project === project) focusCanvasNodes([existing.id]);
-      }, CANVAS_SETTLE_MS + 80);
+      if (input.focus !== false)
+        window.setTimeout(() => {
+          if (store.project === project) focusCanvasNodes([existing.id]);
+        }, CANVAS_SETTLE_MS + 80);
       return existing.id;
     }
     recordCanvasHistory(input.title);
     const section = addNode('canvasSection', { select: false });
-    Object.assign(section, { title: input.title, canvasSectionAutoLayout: true,
+    Object.assign(section, {
+      title: input.title,
+      canvasSectionAutoLayout: true,
       x: source ? Number(source.x) + Number(source.canvasWidth || 360) + 96 : 120,
-      y: Number(source?.y || 0), canvasWidth: 900, canvasHeight: 420,
-      creativeTask: { ...failure, taskId: input.taskId, label: input.label || '任务运行中', status: 'running' } });
+      y: Number(source?.y || 0),
+      canvasWidth: 900,
+      canvasHeight: 420,
+      creativeTask: { ...failure, taskId: input.taskId, label: input.label || '任务运行中', status: 'running' },
+    });
     touchProject();
-    if (input.focus !== false) window.setTimeout(() => {
-      if (store.project === project) focusCanvasNodes([section.id]);
-    }, CANVAS_SETTLE_MS + 80);
+    if (input.focus !== false)
+      window.setTimeout(() => {
+        if (store.project === project) focusCanvasNodes([section.id]);
+      }, CANVAS_SETTLE_MS + 80);
     return section.id;
   },
   async publishCreativeGroup(id, title, items, check, options) {
@@ -663,8 +789,12 @@ export const nodeActions: WorkflowNodeActions = {
     const source = project.nodes.find((item: WorkflowNodeData) => item.id === id);
     const verify = () => {
       check();
-      if (project !== store.project || directory !== store.projectDir ||
-        (id && (!source || source.archived || !project.nodes.includes(source)))) throw new Error('Plugin source unavailable');
+      if (
+        project !== store.project ||
+        directory !== store.projectDir ||
+        (id && (!source || source.archived || !project.nodes.includes(source)))
+      )
+        throw new Error('Plugin source unavailable');
     };
     const saved = [];
     for (const item of items) {
@@ -676,27 +806,45 @@ export const nodeActions: WorkflowNodeActions = {
     }
     verify();
     recordCanvasHistory(title);
-    const targetGroupSection = options?.sectionId ? project.nodes.find((item: WorkflowNodeData) =>
-      item.id === options.sectionId && item.type === 'canvasSection' && !item.archived) : undefined;
+    const targetGroupSection = options?.sectionId
+      ? project.nodes.find(
+          (item: WorkflowNodeData) => item.id === options.sectionId && item.type === 'canvasSection' && !item.archived,
+        )
+      : undefined;
     const section = targetGroupSection ?? addNode('canvasSection', { select: false });
     if (targetGroupSection) {
       delete targetGroupSection.creativeTask;
       Object.assign(targetGroupSection, { title });
     } else {
-      Object.assign(section, { title, canvasSectionAutoLayout: true,
+      Object.assign(section, {
+        title,
+        canvasSectionAutoLayout: true,
         x: source ? Number(source.x) + Number(source.canvasWidth || 360) + 96 : 120,
-        y: Number(source?.y || 0), canvasWidth: 900, canvasHeight: 420 });
+        y: Number(source?.y || 0),
+        canvasWidth: 900,
+        canvasHeight: 420,
+      });
     }
-    const members = saved.map(file => {
+    const members = saved.map((file) => {
       const nodeType = `${file.resourceType}Generation`;
       const output = addNode(nodeType, { select: false });
       const { material } = registerImportedMaterial(file, {
-        resourceType: file.resourceType, sourceType: 'creative', nodeType, reuseExisting: false,
+        resourceType: file.resourceType,
+        sourceType: 'creative',
+        nodeType,
+        reuseExisting: false,
       });
       material.nodeId = output.id;
-      Object.assign(output, { title: file.name, prompt: '', canvasSectionId: section.id, materialId: material.id,
-        filePath: file.path, resourceType: file.resourceType, sourceType: 'creative',
-        uploadedFile: { ...file, materialId: material.id, source: 'creative' } });
+      Object.assign(output, {
+        title: file.name,
+        prompt: '',
+        canvasSectionId: section.id,
+        materialId: material.id,
+        filePath: file.path,
+        resourceType: file.resourceType,
+        sourceType: 'creative',
+        uploadedFile: { ...file, materialId: material.id, source: 'creative' },
+      });
       if (source) {
         output.generatedFrom = { nodeId: id, type: 'creative' };
         addCanvasEdge(project, id, output.id, { touch: false });
@@ -705,26 +853,42 @@ export const nodeActions: WorkflowNodeActions = {
     });
     arrangeCanvasSection(section, members);
     touchProject();
-    return { sectionId: section.id, nodeIds: members.map(member => member.id) };
+    return { sectionId: section.id, nodeIds: members.map((member) => member.id) };
   },
   reserveCreativeImageOutputs(sectionId, taskId, titles, details) {
     const project = store.project;
-    const section = project.nodes.find((node: WorkflowNodeData) =>
-      node.id === sectionId && node.type === 'canvasSection' && !node.archived && node.creativeTask?.taskId === taskId);
+    const section = project.nodes.find(
+      (node: WorkflowNodeData) =>
+        node.id === sectionId &&
+        node.type === 'canvasSection' &&
+        !node.archived &&
+        node.creativeTask?.taskId === taskId,
+    );
     if (!section) throw new Error('Task section unavailable');
     const prompts = details?.prompts ?? [];
     const model = details?.model ?? '';
     const members = titles.map((title, index) => {
-      const existing = project.nodes.find((node: WorkflowNodeData) => node.canvasSectionId === sectionId &&
-        !node.archived && node.creativeOutput?.taskId === taskId && node.creativeOutput.index === index);
+      const existing = project.nodes.find(
+        (node: WorkflowNodeData) =>
+          node.canvasSectionId === sectionId &&
+          !node.archived &&
+          node.creativeOutput?.taskId === taskId &&
+          node.creativeOutput.index === index,
+      );
       const prompt = typeof prompts[index] === 'string' ? prompts[index] : '';
       if (existing) {
         if (prompt && !existing.prompt) existing.prompt = prompt;
         return existing;
       }
       const node = addNode('imageGeneration', { select: false });
-      Object.assign(node, { title, prompt, canvasSectionId: sectionId, creativeOutput: { taskId, index },
-        status: 'running', progress: 0 });
+      Object.assign(node, {
+        title,
+        prompt,
+        canvasSectionId: sectionId,
+        creativeOutput: { taskId, index },
+        status: 'running',
+        progress: 0,
+      });
       if (model && model !== node.model && getModelIdsByType('imageGeneration').includes(model)) {
         node.model = model;
         const mode = getGenerationInputModes(model)[0]?.value;
@@ -735,7 +899,7 @@ export const nodeActions: WorkflowNodeActions = {
     });
     arrangeCanvasSection(section, members);
     touchProject();
-    return members.map(node => node.id);
+    return members.map((node) => node.id);
   },
   async publishCreativeLayers(id, title, layers, check, options) {
     const project = store.project;
@@ -744,15 +908,32 @@ export const nodeActions: WorkflowNodeActions = {
     const taskId = options?.taskId;
     const slot = options?.slot;
     const slots = options?.slots ?? [];
-    const ownedSection = () => project.nodes.find((node: WorkflowNodeData) => node.id === options?.sectionId &&
-      node.type === 'canvasSection' && !node.archived && node.creativeTask?.taskId === taskId);
-    const ownedSlot = (index: number) => project.nodes.find((node: WorkflowNodeData) => node.type === 'imageGeneration' &&
-      node.id === slots[index] && node.canvasSectionId === options?.sectionId && !node.archived &&
-      node.creativeOutput?.taskId === taskId && node.creativeOutput?.index === index);
+    const ownedSection = () =>
+      project.nodes.find(
+        (node: WorkflowNodeData) =>
+          node.id === options?.sectionId &&
+          node.type === 'canvasSection' &&
+          !node.archived &&
+          node.creativeTask?.taskId === taskId,
+      );
+    const ownedSlot = (index: number) =>
+      project.nodes.find(
+        (node: WorkflowNodeData) =>
+          node.type === 'imageGeneration' &&
+          node.id === slots[index] &&
+          node.canvasSectionId === options?.sectionId &&
+          !node.archived &&
+          node.creativeOutput?.taskId === taskId &&
+          node.creativeOutput?.index === index,
+      );
     const verify = () => {
       check();
-      if (project !== store.project || directory !== store.projectDir ||
-        (id && (!source || source.archived || !project.nodes.includes(source)))) throw new Error('Plugin source unavailable');
+      if (
+        project !== store.project ||
+        directory !== store.projectDir ||
+        (id && (!source || source.archived || !project.nodes.includes(source)))
+      )
+        throw new Error('Plugin source unavailable');
       if (taskId && !ownedSection()) throw new Error('Task section unavailable');
       if (slot !== undefined && !ownedSlot(slot)) throw new Error('Task output unavailable');
       if (slot === undefined && slots.slice(0, layers.length).some((_, index) => !ownedSlot(index)))
@@ -765,40 +946,76 @@ export const nodeActions: WorkflowNodeActions = {
       const path = file?.filePath || file?.path;
       if (!path) throw new Error('Unable to save plugin media');
       const { name: _name, data: _data, ...layerMetadata } = layer;
-      saved.push({ ...file, name: layer.name, path, type: layer.mime, mimeType: layer.mime, resourceType: 'image',
-        layer: { ...layerMetadata, name: layer.name } });
+      saved.push({
+        ...file,
+        name: layer.name,
+        path,
+        type: layer.mime,
+        mimeType: layer.mime,
+        resourceType: 'image',
+        layer: { ...layerMetadata, name: layer.name },
+      });
     }
     verify();
     recordCanvasHistory(title);
-    const targetLayerSection = options?.sectionId ? project.nodes.find((item: WorkflowNodeData) =>
-      item.id === options.sectionId && item.type === 'canvasSection' && !item.archived) : undefined;
+    const targetLayerSection = options?.sectionId
+      ? project.nodes.find(
+          (item: WorkflowNodeData) => item.id === options.sectionId && item.type === 'canvasSection' && !item.archived,
+        )
+      : undefined;
     const section = targetLayerSection ?? addNode('canvasSection', { select: false });
     if (targetLayerSection && slot === undefined) {
       delete targetLayerSection.creativeTask;
       Object.assign(targetLayerSection, { title });
     } else if (!targetLayerSection) {
-      Object.assign(section, { title, canvasSectionAutoLayout: true,
+      Object.assign(section, {
+        title,
+        canvasSectionAutoLayout: true,
         x: source ? Number(source.x) + Number(source.canvasWidth || 360) + 96 : 120,
-        y: Number(source?.y || 0), canvasWidth: 900, canvasHeight: 420 });
+        y: Number(source?.y || 0),
+        canvasWidth: 900,
+        canvasHeight: 420,
+      });
     }
     const members = saved.map((file, index) => {
       const nodeType = 'imageGeneration';
       const outputIndex = slot ?? index;
       const output = (taskId ? ownedSlot(outputIndex) : undefined) ?? addNode(nodeType, { select: false });
       const { material } = registerImportedMaterial(file, {
-        resourceType: 'image', sourceType: 'creative', nodeType, reuseExisting: false,
+        resourceType: 'image',
+        sourceType: 'creative',
+        nodeType,
+        reuseExisting: false,
       });
       material.metadata = { ...(material.metadata || {}), layer: file.layer };
       material.nodeId = output.id;
-      const layer = { ...file.layer, group: section.id, index: outputIndex, ...(slot !== undefined ? { zIndex: slot } : {}) };
+      const layer = {
+        ...file.layer,
+        group: section.id,
+        index: outputIndex,
+        ...(slot !== undefined ? { zIndex: slot } : {}),
+      };
       delete output.creativeOutput;
-      Object.assign(output, { title: file.name, canvasSectionId: section.id, materialId: material.id,
-        filePath: file.path, resourceType: 'image', sourceType: 'creative', status: 'completed', progress: 100, error: '',
+      Object.assign(output, {
+        title: file.name,
+        canvasSectionId: section.id,
+        materialId: material.id,
+        filePath: file.path,
+        resourceType: 'image',
+        sourceType: 'creative',
+        status: 'completed',
+        progress: 100,
+        error: '',
         uploadedFile: { ...file, layer, materialId: material.id, source: 'creative' },
         ...(source ? { generatedFrom: { nodeId: id, type: 'creative' } } : {}),
-        imageLayer: layer });
-      if (source) addCanvasEdge(project, id, output.id, { touch: false, kind: 'derived-output',
-        edge: { data: { skipTaskInput: true, derivation: 'image-layer' } } });
+        imageLayer: layer,
+      });
+      if (source)
+        addCanvasEdge(project, id, output.id, {
+          touch: false,
+          kind: 'derived-output',
+          edge: { data: { skipTaskInput: true, derivation: 'image-layer' } },
+        });
       return output;
     });
     if (slot === undefined && taskId) {
@@ -809,15 +1026,17 @@ export const nodeActions: WorkflowNodeActions = {
     }
     if (slot === undefined) arrangeCanvasSection(section, project.nodes);
     touchProject();
-    return { sectionId: section.id, nodeIds: members.map(member => member.id) };
+    return { sectionId: section.id, nodeIds: members.map((member) => member.id) };
   },
   createClipNode,
   updateDirectorScene(id, scene, base) {
-    const node = store.project.nodes.find((item: WorkflowNodeData) => item.id === id && item.type === 'threeDDirector' && !item.archived);
+    const node = store.project.nodes.find(
+      (item: WorkflowNodeData) => item.id === id && item.type === 'threeDDirector' && !item.archived,
+    );
     if (!node) return undefined;
     const data = (node.directorData || {}) as Record<string, unknown>;
     const current = readPrevisScene(data.scene);
-    if (base !== undefined && (base?.id !== (current?.id) || base?.updatedAt !== current?.updatedAt)) return current;
+    if (base !== undefined && (base?.id !== current?.id || base?.updatedAt !== current?.updatedAt)) return current;
     if (JSON.stringify(current) !== JSON.stringify(scene)) {
       node.directorData = { ...data, scene };
       node.updatedAt = new Date().toISOString();
@@ -828,8 +1047,9 @@ export const nodeActions: WorkflowNodeActions = {
   update(id, patch) {
     const node = store.project.nodes.find((item: WorkflowNodeData) => item.id === id);
     if (node) {
-      if (node.type === 'canvasSection' && Object.keys(patch).some(key => node[key] !== patch[key])) recordCanvasHistory(t('canvas.section.edit'));
-      if (node.type === "textGeneration" && Object.hasOwn(patch, "textContent")) {
+      if (node.type === 'canvasSection' && Object.keys(patch).some((key) => node[key] !== patch[key]))
+        recordCanvasHistory(t('canvas.section.edit'));
+      if (node.type === 'textGeneration' && Object.hasOwn(patch, 'textContent')) {
         const versions = updatedTextVersions(node, patch.textContent);
         if (versions.length !== (Array.isArray(node.textVersions) ? node.textVersions.length : 0)) {
           patch = { ...patch, textVersions: versions };
@@ -846,7 +1066,9 @@ export const nodeActions: WorkflowNodeActions = {
     selectNode(id);
   },
   arrangeSection(id) {
-    const section = store.project.nodes.find((node: WorkflowNodeData) => node.id === id && node.type === 'canvasSection');
+    const section = store.project.nodes.find(
+      (node: WorkflowNodeData) => node.id === id && node.type === 'canvasSection',
+    );
     if (!section) return;
     recordCanvasHistory(t('canvas.section.arrange'));
     retainCanvasSectionMembership(store.project.nodes);
@@ -854,21 +1076,26 @@ export const nodeActions: WorkflowNodeActions = {
     touchProject();
   },
   selectSectionContents(id) {
-    const section = store.project.nodes.find((node: WorkflowNodeData) => node.id === id && node.type === 'canvasSection');
-    if (section) setSelectedNodeIds(canvasSectionMembers(section, store.project.nodes as WorkflowNodeData[]).map(node => node.id));
+    const section = store.project.nodes.find(
+      (node: WorkflowNodeData) => node.id === id && node.type === 'canvasSection',
+    );
+    if (section)
+      setSelectedNodeIds(
+        canvasSectionMembers(section, store.project.nodes as WorkflowNodeData[]).map((node) => node.id),
+      );
   },
   delete(id) {
-    recordCanvasHistory(t("ui.canvasAdapter.text.ff37dc39"));
+    recordCanvasHistory(t('ui.canvasAdapter.text.ff37dc39'));
     deleteNodeById(id);
   },
   async upload(id) {
     const node = store.project.nodes.find((item: WorkflowNodeData) => item.id === id);
     if (!node || !/Generation$/.test(node.type)) return;
     const uploadKinds: Record<string, { type: string; label: string }> = {
-      imageGeneration: { type: "image", label: t("ui.canvasMediaActions.text.be8da62e") },
-      videoGeneration: { type: "video", label: t("ui.canvasMediaActions.text.fa4e33b6") },
-      audioGeneration: { type: "audio", label: t("ui.canvasAdapter.label.461189f1") },
-      textGeneration: { type: "text", label: t("ui.canvasAdapter.label.f1926e9b") },
+      imageGeneration: { type: 'image', label: t('ui.canvasMediaActions.text.be8da62e') },
+      videoGeneration: { type: 'video', label: t('ui.canvasMediaActions.text.fa4e33b6') },
+      audioGeneration: { type: 'audio', label: t('ui.canvasAdapter.label.461189f1') },
+      textGeneration: { type: 'text', label: t('ui.canvasAdapter.label.f1926e9b') },
     };
     const expected = uploadKinds[String(node.type)];
     if (!expected) return;
@@ -876,12 +1103,12 @@ export const nodeActions: WorkflowNodeActions = {
     if (!picked) return;
     const pickedType = inferFileResourceType(picked);
     if (pickedType !== expected.type) {
-      showToast(t("ui.canvasAdapter.text.5eb30d9b", { value0: expected.label }));
+      showToast(t('ui.canvasAdapter.text.5eb30d9b', { value0: expected.label }));
       return;
     }
     const file: any = await copyFileIntoProjectAssets(picked);
-    const path = String(file.path || file.filePath || "");
-    if (!path) return showToast(t("ui.canvasAdapter.text.401f5cb5"));
+    const path = String(file.path || file.filePath || '');
+    if (!path) return showToast(t('ui.canvasAdapter.text.401f5cb5'));
     const registered: any = file.reusedMaterialId
       ? {
           material: store.project.materials.find((item: any) => item.id === file.reusedMaterialId),
@@ -889,49 +1116,49 @@ export const nodeActions: WorkflowNodeActions = {
         }
       : registerImportedMaterial(file, {
           resourceType: expected.type,
-          source: "node-upload",
-          sourceType: "node-upload",
+          source: 'node-upload',
+          sourceType: 'node-upload',
           nodeType: node.type,
-          assetTag: t("ui.canvasAdapter.assetTag.7e6ec243"),
+          assetTag: t('ui.canvasAdapter.assetTag.7e6ec243'),
         });
-    if (!registered.material) return showToast(t("ui.canvasAdapter.text.0dca47b9"));
-    let textContent = "";
-    if (expected.type === "text") {
+    if (!registered.material) return showToast(t('ui.canvasAdapter.text.0dca47b9'));
+    let textContent = '';
+    if (expected.type === 'text') {
       try {
         const buffer = await desktopApi.file.readArrayBuffer?.(path);
         if (buffer) textContent = new TextDecoder().decode(buffer);
       } catch {
-        return showToast(t("ui.canvasAdapter.text.9b06f7a0"));
+        return showToast(t('ui.canvasAdapter.text.9b06f7a0'));
       }
     }
-    recordCanvasHistory(t("ui.canvasAdapter.text.3b3e5ecf"));
+    recordCanvasHistory(t('ui.canvasAdapter.text.3b3e5ecf'));
     Object.assign(node, {
       materialId: registered.material.id,
-      assetId: registered.asset?.id || "",
+      assetId: registered.asset?.id || '',
       resourceType: expected.type,
-      sourceType: "node-upload",
+      sourceType: 'node-upload',
       uploadedFile: {
-        name: file.name || file.fileName || t("ui.canvasAdapter.text.484a03ac"),
+        name: file.name || file.fileName || t('ui.canvasAdapter.text.484a03ac'),
         path,
         filePath: path,
-        type: file.type || file.mimeType || "",
+        type: file.type || file.mimeType || '',
         size: file.size || 0,
         materialId: registered.material.id,
-        assetId: registered.asset?.id || "",
+        assetId: registered.asset?.id || '',
         resourceType: expected.type,
-        source: "node-upload",
+        source: 'node-upload',
         ...(textContent ? { content: textContent } : {}),
       },
-      ...(expected.type === "text" ? { textContent } : {}),
+      ...(expected.type === 'text' ? { textContent } : {}),
       updatedAt: new Date().toISOString(),
     });
     touchProject();
-    showToast(t("ui.canvasAdapter.text.05a56c84"));
+    showToast(t('ui.canvasAdapter.text.05a56c84'));
   },
   async addReference(id, requestedSlot) {
     const target = store.project.nodes.find((item: WorkflowNodeData) => item.id === id);
     if (!target || !/Generation$/.test(target.type)) return;
-    const modes = getGenerationInputModes(String(target.model || ""));
+    const modes = getGenerationInputModes(String(target.model || ''));
     const currentMode = modes.find((item) => item.value === target.inputMode);
     // An @ mention means the user is identifying an upstream asset. When the
     // selected model exposes a real multi-reference mode, enter that mode
@@ -939,29 +1166,51 @@ export const nodeActions: WorkflowNodeActions = {
     // Models that only expose firstFrame naturally fall back to their declared
     // mode and remain limited to one image.
     const referenceMode = !requestedSlot
-      ? modes.find((item) => item.value === "reference" && item.maxImages > 0)
+      ? modes.find((item) => item.value === 'reference' && item.maxImages > 0)
       : undefined;
     const mode = referenceMode || currentMode || modes[0];
-    if (!mode) return showToast(t("ui.canvasAdapter.text.ad5cf842"));
-    const slot = String(requestedSlot || mode.slots[0] || "reference") as GenerationInputSlot;
-    const expectedKind = ["firstFrame", "lastFrame", "reference"].includes(slot) && mode.maxVideos === 0 && mode.maxAudios === 0
-      ? "image" : undefined;
+    if (!mode) return showToast(t('ui.canvasAdapter.text.ad5cf842'));
+    const slot = String(requestedSlot || mode.slots[0] || 'reference') as GenerationInputSlot;
+    const expectedKind =
+      ['firstFrame', 'lastFrame', 'reference'].includes(slot) && mode.maxVideos === 0 && mode.maxAudios === 0
+        ? 'image'
+        : undefined;
     const picked = await desktopApi.file.pickResource(expectedKind);
     if (!picked) return;
     const pickedType = inferFileResourceType(picked);
-    const maxForKind = pickedType === "image" ? mode.maxImages : pickedType === "video" ? mode.maxVideos : pickedType === "audio" ? mode.maxAudios : 0;
-    if (!maxForKind) return showToast(t("ui.canvasAdapter.text.b6bc1616", { value0: mode.label, value1: pickedType === "image" ? t("ui.canvasMediaActions.text.be8da62e") : pickedType === "video" ? t("ui.canvasMediaActions.text.fa4e33b6") : pickedType === "audio" ? t("ui.canvasAdapter.label.461189f1") : t("ui.canvasAdapter.text.17226b0a") }));
+    const maxForKind =
+      pickedType === 'image'
+        ? mode.maxImages
+        : pickedType === 'video'
+          ? mode.maxVideos
+          : pickedType === 'audio'
+            ? mode.maxAudios
+            : 0;
+    if (!maxForKind)
+      return showToast(
+        t('ui.canvasAdapter.text.b6bc1616', {
+          value0: mode.label,
+          value1:
+            pickedType === 'image'
+              ? t('ui.canvasMediaActions.text.be8da62e')
+              : pickedType === 'video'
+                ? t('ui.canvasMediaActions.text.fa4e33b6')
+                : pickedType === 'audio'
+                  ? t('ui.canvasAdapter.label.461189f1')
+                  : t('ui.canvasAdapter.text.17226b0a'),
+        }),
+      );
     const incomingCount = (store.project.edges || []).filter(
       (edge: any) => edge.target === id && edge.data?.skipTaskInput !== true,
     ).length;
-    recordCanvasHistory(t("ui.canvasAdapter.text.c65f9eb1"));
+    recordCanvasHistory(t('ui.canvasAdapter.text.c65f9eb1'));
     const source: any = await createUploadedNode(picked, {
       x: Number(target.x || 0) - 340,
       y: Number(target.y || 0) + incomingCount * 36,
     });
     if (!source?.id) return;
-    const validation = validateAgentInputRole(store.project, source, target, "auto");
-    if (!validation.valid) return showToast(validation.error || t("ui.canvasAdapter.text.aafdc6fb"));
+    const validation = validateAgentInputRole(store.project, source, target, 'auto');
+    if (!validation.valid) return showToast(validation.error || t('ui.canvasAdapter.text.aafdc6fb'));
     target.inputMode = mode.value;
     if (referenceMode && currentMode?.value !== mode.value) {
       const incoming = (store.project.edges || []).filter((edge: any) => edge.target === id);
@@ -970,15 +1219,17 @@ export const nodeActions: WorkflowNodeActions = {
         ...reconcileGenerationInputEdges(incoming, mode),
       ];
     }
-    const occupied = (store.project.edges || []).filter((edge: any) => edge.target === id)
-      .map((edge: any) => edge.data?.inputSlot).filter(Boolean);
+    const occupied = (store.project.edges || [])
+      .filter((edge: any) => edge.target === id)
+      .map((edge: any) => edge.data?.inputSlot)
+      .filter(Boolean);
     const resolvedSlot = requestedSlot || defaultInputSlot(mode.value, validation.role, occupied);
     const result = addCanvasEdge(store.project, source.id, id, {
       touch: false,
-      edge: { kind: "typed-input", data: { inputRole: validation.role, inputSlot: resolvedSlot, required: true } },
+      edge: { kind: 'typed-input', data: { inputRole: validation.role, inputSlot: resolvedSlot, required: true } },
     });
     if (!result.ok) {
-      showToast(result.error || t("ui.canvasAdapter.text.aafdc6fb"));
+      showToast(result.error || t('ui.canvasAdapter.text.aafdc6fb'));
       return;
     }
     setSelectedNodeIds([id]);
@@ -992,27 +1243,34 @@ export const nodeActions: WorkflowNodeActions = {
     const target = store.project.nodes.find((item: any) => item.id === id);
     const source: any = await referenceSourceNode(id, sourceId);
     if (!candidate || !target || !source) return null;
-    const validation = validateAgentInputRole(store.project, source, target, "auto");
+    const validation = validateAgentInputRole(store.project, source, target, 'auto');
     if (!validation.valid) {
-      showToast(validation.error || t("ui.canvasAdapter.text.a9e581d5"));
+      showToast(validation.error || t('ui.canvasAdapter.text.a9e581d5'));
       return null;
     }
     const referenceId = String(source.id);
-    const modes = getGenerationInputModes(String(target.model || ""));
+    const modes = getGenerationInputModes(String(target.model || ''));
     const currentMode = modes.find((item) => item.value === target.inputMode);
-    const referenceMode = modes.find((item) => item.value === "reference" && item.maxImages > 0);
+    const referenceMode = modes.find((item) => item.value === 'reference' && item.maxImages > 0);
     const mode = referenceMode || currentMode || modes[0];
     if (!mode) return null;
     const occupied = (store.project.edges || [])
       .filter((edge: any) => edge.target === id && edge.data?.skipTaskInput !== true)
-      .map((edge: any) => edge.data?.inputSlot).filter(Boolean);
+      .map((edge: any) => edge.data?.inputSlot)
+      .filter(Boolean);
     const existing = (store.project.edges || []).find((edge: any) => edge.target === id && edge.source === referenceId);
-    const existingSlot = String(existing?.data?.inputSlot || "") as GenerationInputSlot;
-    const slot = existingSlot && isSlotValidForMode(mode.value, existingSlot, validation.role)
-      ? existingSlot : defaultInputSlot(mode.value, validation.role, occupied);
+    const existingSlot = String(existing?.data?.inputSlot || '') as GenerationInputSlot;
+    const slot =
+      existingSlot && isSlotValidForMode(mode.value, existingSlot, validation.role)
+        ? existingSlot
+        : defaultInputSlot(mode.value, validation.role, occupied);
     const currentRefs = Array.isArray(target.promptReferences) ? target.promptReferences : [];
     const previous = currentRefs.find((ref: any) => ref.nodeId === referenceId);
-    const baseAlias = String(candidate.name || t("ui.canvasAdapter.text.75e00c77")).replace(/[@\s]+/g, "-").replace(/[()（）\[\]{}]/g, "").slice(0, 48) || t("ui.canvasAdapter.text.75e00c77");
+    const baseAlias =
+      String(candidate.name || t('ui.canvasAdapter.text.75e00c77'))
+        .replace(/[@\s]+/g, '-')
+        .replace(/[()（）\[\]{}]/g, '')
+        .slice(0, 48) || t('ui.canvasAdapter.text.75e00c77');
     let alias = String(previous?.alias || baseAlias);
     if (!previous) {
       let suffix = 2;
@@ -1022,14 +1280,14 @@ export const nodeActions: WorkflowNodeActions = {
     const safeEnd = Math.max(safeStart, Math.min(end, draft.length));
     const inserted = `@${alias} `;
     const prompt = `${draft.slice(0, safeStart)}${inserted}${draft.slice(safeEnd)}`;
-    if (referenceId === sourceId) recordCanvasHistory(t("ui.canvasAdapter.text.51d6e89f"));
+    if (referenceId === sourceId) recordCanvasHistory(t('ui.canvasAdapter.text.51d6e89f'));
     const result = addCanvasEdge(store.project, referenceId, id, {
       touch: false,
       updateExisting: true,
-      edge: { kind: "typed-input", data: { inputRole: validation.role, inputSlot: slot, required: true } },
+      edge: { kind: 'typed-input', data: { inputRole: validation.role, inputSlot: slot, required: true } },
     });
     if (!result.ok) {
-      showToast(result.error || t("ui.canvasAdapter.text.34f1740b"));
+      showToast(result.error || t('ui.canvasAdapter.text.34f1740b'));
       return null;
     }
     target.inputMode = mode.value;
@@ -1048,33 +1306,28 @@ export const nodeActions: WorkflowNodeActions = {
   },
   setInputMode(id, value) {
     const target: any = store.project.nodes.find((item: WorkflowNodeData) => item.id === id);
-    const mode = getGenerationInputModes(String(target?.model || "")).find((item) => item.value === value);
+    const mode = getGenerationInputModes(String(target?.model || '')).find((item) => item.value === value);
     if (!target || !mode) return;
-    recordCanvasHistory(t("ui.canvasAdapter.text.860272e2"));
+    recordCanvasHistory(t('ui.canvasAdapter.text.860272e2'));
     target.inputMode = mode.value;
     const incoming = (store.project.edges || []).filter((edge: any) => edge.target === id);
     const reconciled = reconcileGenerationInputEdges(incoming, mode);
-    store.project.edges = [
-      ...(store.project.edges || []).filter((edge: any) => edge.target !== id),
-      ...reconciled,
-    ];
+    store.project.edges = [...(store.project.edges || []).filter((edge: any) => edge.target !== id), ...reconciled];
     touchProject();
   },
   removeIncomingEdge(id, edgeId) {
-    const edge = (store.project.edges || []).find(
-      (item: any) => item.id === edgeId && item.target === id,
-    );
+    const edge = (store.project.edges || []).find((item: any) => item.id === edgeId && item.target === id);
     if (!edge) return;
     const target = store.project.nodes.find((item: any) => item.id === id);
     const remove = () => {
-      recordCanvasHistory(t("ui.canvasAdapter.text.806747d8"));
+      recordCanvasHistory(t('ui.canvasAdapter.text.806747d8'));
       store.project.edges = store.project.edges.filter((item: any) => item.id !== edgeId);
       store.selectedEdgeId = null;
       touchProject();
     };
-    if (target?.type === "clipStudio") {
+    if (target?.type === 'clipStudio') {
       void confirmAction({
-        title: t("ui.canvasAdapter.text.03eb83ea", { value0: edge.data?.clipIds?.length || 0 }),
+        title: t('ui.canvasAdapter.text.03eb83ea', { value0: edge.data?.clipIds?.length || 0 }),
         danger: true,
       }).then((confirmed) => {
         if (confirmed) remove();
@@ -1090,14 +1343,12 @@ export const nodeActions: WorkflowNodeActions = {
   useResource(id) {
     const target = (store.project.nodes || []).find(
       (node: WorkflowNodeData) =>
-        node.id !== id &&
-        (store.selectedNodeIds || []).includes(node.id) &&
-        /Generation$/.test(node.type),
+        node.id !== id && (store.selectedNodeIds || []).includes(node.id) && /Generation$/.test(node.type),
     );
-    if (!target) return showToast(t("ui.canvasAdapter.text.bce01e8d"));
-    recordCanvasHistory(t("ui.canvasAdapter.text.4d5a67ae"));
+    if (!target) return showToast(t('ui.canvasAdapter.text.bce01e8d'));
+    recordCanvasHistory(t('ui.canvasAdapter.text.4d5a67ae'));
     const result = connectResourceToNode(store.project, id, target.id);
-    showToast(result.ok ? t("ui.canvasAdapter.text.19863255") : result.error || t("ui.canvasAdapter.text.2c056f18"));
+    showToast(result.ok ? t('ui.canvasAdapter.text.19863255') : result.error || t('ui.canvasAdapter.text.2c056f18'));
   },
   saveToAssets,
   cropImage,
@@ -1118,17 +1369,15 @@ export const nodeActions: WorkflowNodeActions = {
     const resourceType = inferFileResourceType(file);
     const registered = file.reusedMaterialId
       ? {
-          material: store.project.materials.find(
-            (item: WorkflowNodeData) => item.id === file.reusedMaterialId,
-          ),
+          material: store.project.materials.find((item: WorkflowNodeData) => item.id === file.reusedMaterialId),
         }
       : registerImportedMaterial(file, {
           resourceType,
-          source: "resource-replace",
-          sourceType: "resource-replace",
+          source: 'resource-replace',
+          sourceType: 'resource-replace',
         });
-    if (!registered.material) return showToast(t("ui.canvasAdapter.text.63551caf"));
-    recordCanvasHistory(t("ui.canvasAdapter.text.43ccbabf"));
+    if (!registered.material) return showToast(t('ui.canvasAdapter.text.63551caf'));
+    recordCanvasHistory(t('ui.canvasAdapter.text.43ccbabf'));
     const result = replaceResourceNode(store.project, id, {
       title: registered.material.name,
       content: registered.material.path || registered.material.name,
@@ -1136,19 +1385,19 @@ export const nodeActions: WorkflowNodeActions = {
       filePath: registered.material.path,
       materialId: registered.material.id,
       resourceType,
-      source: "resource-replace",
+      source: 'resource-replace',
     });
-    showToast(result.ok ? t("ui.canvasAdapter.text.4086b257") : result.error || t("ui.canvasAdapter.text.8f1950e0"));
+    showToast(result.ok ? t('ui.canvasAdapter.text.4086b257') : result.error || t('ui.canvasAdapter.text.8f1950e0'));
   },
   archiveResource(id) {
-    recordCanvasHistory(t("ui.canvasAdapter.text.54265bf6"));
+    recordCanvasHistory(t('ui.canvasAdapter.text.54265bf6'));
     const result = archiveResourceNode(store.project, id);
-    showToast(result.ok ? t("ui.canvasAdapter.text.de659a32") : result.error || t("ui.canvasAdapter.text.29a3cfdc"));
+    showToast(result.ok ? t('ui.canvasAdapter.text.de659a32') : result.error || t('ui.canvasAdapter.text.29a3cfdc'));
   },
   selectOutput(nodeId, outputId) {
-    recordCanvasHistory(t("ui.canvasAdapter.text.34f1b40b"));
+    recordCanvasHistory(t('ui.canvasAdapter.text.34f1b40b'));
     const result = selectGeneratedOutput(store.project, nodeId, outputId);
-    if (!result.ok) showToast(result.error || t("ui.canvasAdapter.text.b92418f8"));
+    if (!result.ok) showToast(result.error || t('ui.canvasAdapter.text.b92418f8'));
   },
   async getDirectorIncomingImages(id) {
     const incomingEdges = (store.project.edges || []).filter(
@@ -1157,13 +1406,11 @@ export const nodeActions: WorkflowNodeActions = {
     const results: Array<{ edgeId: string; nodeId: string; name: string; url: string }> = [];
     for (const edge of incomingEdges) {
       const sourceId = edge.source;
-      const node: any = (store.project.nodes || []).find(
-        (item: any) => item.id === sourceId && !item.archived,
-      );
+      const node: any = (store.project.nodes || []).find((item: any) => item.id === sourceId && !item.archived);
       if (!node) continue;
       const candidate: any = selectedNodeMedia(node, store.project);
       const mediaType = inferFileResourceType(candidate);
-      if (mediaType !== "image" && !(mediaType === "file" && node.type === "imageGeneration")) continue;
+      if (mediaType !== 'image' && !(mediaType === 'file' && node.type === 'imageGeneration')) continue;
       const value = String(
         candidate.url ||
           candidate.remoteUrl ||
@@ -1171,7 +1418,7 @@ export const nodeActions: WorkflowNodeActions = {
           candidate.previewUrl ||
           candidate.filePath ||
           candidate.path ||
-          "",
+          '',
       );
       if (!value) continue;
       let url = value;
@@ -1180,22 +1427,22 @@ export const nodeActions: WorkflowNodeActions = {
           const buffer = await desktopApi.file.readArrayBuffer?.(value);
           if (!buffer?.byteLength) continue;
           const bytes = new Uint8Array(buffer);
-          let binary = "";
+          let binary = '';
           const chunkSize = 0x8000;
           for (let offset = 0; offset < bytes.length; offset += chunkSize) {
             binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
           }
-          const mimeType = String(candidate.mimeType || candidate.type || "image/png");
+          const mimeType = String(candidate.mimeType || candidate.type || 'image/png');
           url = `data:${mimeType};base64,${btoa(binary)}`;
         } catch {
           continue;
         }
       }
       results.push({
-        edgeId: String(edge.id || ""),
+        edgeId: String(edge.id || ''),
         nodeId: node.id,
         name: String(
-          candidate.title || candidate.name || candidate.fileName || node.title || t("ui.canvasAdapter.text.c8798a29"),
+          candidate.title || candidate.name || candidate.fileName || node.title || t('ui.canvasAdapter.text.c8798a29'),
         ),
         url,
       });
@@ -1203,20 +1450,18 @@ export const nodeActions: WorkflowNodeActions = {
     return results;
   },
   removeDirectorIncomingEdge(id, edgeId) {
-    const edge = (store.project.edges || []).find(
-      (item: any) => item.id === edgeId && item.target === id,
-    );
+    const edge = (store.project.edges || []).find((item: any) => item.id === edgeId && item.target === id);
     if (!edge) return;
-    recordCanvasHistory(t("ui.canvasAdapter.text.ea56bf47"));
+    recordCanvasHistory(t('ui.canvasAdapter.text.ea56bf47'));
     store.project.edges = store.project.edges.filter((item: any) => item.id !== edgeId);
     store.selectedEdgeId = null;
     touchProject();
   },
   createDirectorVideo(imageId, title, prompt) {
     const image: any = store.project.nodes.find((node: any) => node.id === imageId && !node.archived);
-    if (!image) throw new Error("截图节点已不存在");
-    const output: any = addNode("videoGeneration", { select: false });
-    output.title = title.replace(/\.[^.]+$/, "");
+    if (!image) throw new Error('截图节点已不存在');
+    const output: any = addNode('videoGeneration', { select: false });
+    output.title = title.replace(/\.[^.]+$/, '');
     output.prompt = prompt;
     output.x = (Number(image.x) || 0) + 430;
     output.y = Number(image.y) || 0;
@@ -1224,53 +1469,68 @@ export const nodeActions: WorkflowNodeActions = {
     touchProject();
   },
   async flushDirectorScene(id) {
-    if (!store.project.nodes.some((node: any) => node.id === id && !node.archived)) throw new Error("世界引擎节点已不存在");
-    if (!await flushProjectCheckpoint()) throw new Error("世界引擎场景保存失败，请重试");
+    if (!store.project.nodes.some((node: any) => node.id === id && !node.archived))
+      throw new Error('世界引擎节点已不存在');
+    if (!(await flushProjectCheckpoint())) throw new Error('世界引擎场景保存失败，请重试');
   },
   exportDirectorPrompt(id, title, prompt) {
     const director: any = store.project.nodes.find((node: any) => node.id === id && !node.archived);
-    if (!director) throw new Error("世界引擎节点已不存在");
-    recordCanvasHistory(t("ui.canvasAdapter.text.3dfb5419"));
-    const output: any = addNode("textGeneration", { select: false });
+    if (!director) throw new Error('世界引擎节点已不存在');
+    recordCanvasHistory(t('ui.canvasAdapter.text.3dfb5419'));
+    const output: any = addNode('textGeneration', { select: false });
     output.title = title;
     output.content = prompt;
     output.textContent = prompt;
-    output.status = "completed";
+    output.status = 'completed';
     output.x = (Number(director.x) || 0) + 600;
     output.y = Number(director.y) || 0;
-    output.generatedFrom = { nodeId: id, type: "3d-director" };
+    output.generatedFrom = { nodeId: id, type: '3d-director' };
     addCanvasEdge(store.project, id, output.id, { touch: false });
     touchProject();
   },
   async exportDirectorAsset(id, dataUrl, name, kind, directorContext) {
-    if (directorContext?.exportHostProjectId && directorContext.exportHostProjectId !== store.project.id) throw Error('导出产物属于其他工程，未创建节点');
+    if (directorContext?.exportHostProjectId && directorContext.exportHostProjectId !== store.project.id)
+      throw Error('导出产物属于其他工程，未创建节点');
     const exportProject = store.project;
     const exportProjectDir = store.projectDir;
     const artifactId = typeof directorContext?.exportArtifactId === 'string' ? directorContext.exportArtifactId : '';
-    const existing = artifactId && store.project.nodes.find((node: any) => !node.archived && node.directorContext?.exportArtifactId === artifactId && node.materialId);
+    const existing =
+      artifactId &&
+      store.project.nodes.find(
+        (node: any) => !node.archived && node.directorContext?.exportArtifactId === artifactId && node.materialId,
+      );
     if (existing) return { nodeId: existing.id, materialId: existing.materialId, filePath: existing.filePath };
     const director: any = (store.project.nodes || []).find(
-      (item: any) => item.id === id && !item.archived && ['threeDDirector', 'creative', 'imageGeneration', 'videoGeneration', 'audioGeneration'].includes(item.type),
+      (item: any) =>
+        item.id === id &&
+        !item.archived &&
+        ['threeDDirector', 'creative', 'imageGeneration', 'videoGeneration', 'audioGeneration'].includes(item.type),
     );
-    if ((!director && id) || !dataUrl.startsWith("data:")) {
-      showToast(t("ui.canvasAdapter.text.3bcc4e1a"));
+    if ((!director && id) || !dataUrl.startsWith('data:')) {
+      showToast(t('ui.canvasAdapter.text.3bcc4e1a'));
       return null;
     }
-    recordCanvasHistory(t("ui.canvasAdapter.text.3dfb5419"));
-    const fallbackName = kind === "video" ? "3d-director.webm" : "3d-director.png";
+    recordCanvasHistory(t('ui.canvasAdapter.text.3dfb5419'));
+    const fallbackName = kind === 'video' ? '3d-director.webm' : '3d-director.png';
     const preferredName = name.trim() || fallbackName;
     const file: any = await desktopApi.file.saveDataUrlToProject(dataUrl, preferredName);
     if (director && !store.project.nodes.some((item: any) => item === director && !item.archived)) return null;
-    const sourceType = director ? (director.type !== 'threeDDirector' ? 'creative' : '3d-director') : directorContext ? '3d-director' : 'creative';
+    const sourceType = director
+      ? director.type !== 'threeDDirector'
+        ? 'creative'
+        : '3d-director'
+      : directorContext
+        ? '3d-director'
+        : 'creative';
     const outputType = kind === 'audio' ? 'audioGeneration' : kind === 'video' ? 'videoGeneration' : 'imageGeneration';
-    if (store.project !== exportProject || store.projectDir !== exportProjectDir) throw Error('工程已切换，未在新工程创建导出节点；请回到原工程重试入库');
-    const path = String(file?.filePath || file?.path || "");
+    if (store.project !== exportProject || store.projectDir !== exportProjectDir)
+      throw Error('工程已切换，未在新工程创建导出节点；请回到原工程重试入库');
+    const path = String(file?.filePath || file?.path || '');
     if (!path) {
-      showToast(t("ui.canvasAdapter.text.b95b836a"));
+      showToast(t('ui.canvasAdapter.text.b95b836a'));
       return null;
     }
-    const mimeType =
-      dataUrl.slice(5, dataUrl.indexOf(";")) || (kind === "video" ? "video/webm" : "image/png");
+    const mimeType = dataUrl.slice(5, dataUrl.indexOf(';')) || (kind === 'video' ? 'video/webm' : 'image/png');
     const registered: any = registerImportedMaterial(
       {
         ...file,
@@ -1292,10 +1552,14 @@ export const nodeActions: WorkflowNodeActions = {
     // Selecting the new output closes the director detail and destroys that job.
     const output: any = addNode(outputType, { select: !director });
     output.title = preferredName;
-    output.prompt = "";
+    output.prompt = '';
     if (directorContext) output.directorContext = directorContext;
-    output.x = director ? Math.round((Number(director.x) || 0) + 430) : Math.round((120 - (store.project.canvasViewport?.x || 0)) / (store.project.canvasViewport?.zoom || 1));
-    output.y = director ? Math.round(Number(director.y) || 0) : Math.round((100 - (store.project.canvasViewport?.y || 0)) / (store.project.canvasViewport?.zoom || 1));
+    output.x = director
+      ? Math.round((Number(director.x) || 0) + 430)
+      : Math.round((120 - (store.project.canvasViewport?.x || 0)) / (store.project.canvasViewport?.zoom || 1));
+    output.y = director
+      ? Math.round(Number(director.y) || 0)
+      : Math.round((100 - (store.project.canvasViewport?.y || 0)) / (store.project.canvasViewport?.zoom || 1));
     output.materialId = registered.material.id;
     output.resourceType = kind;
     output.sourceType = sourceType;
@@ -1313,13 +1577,20 @@ export const nodeActions: WorkflowNodeActions = {
     registered.material.nodeId = output.id;
     registered.material.nodeType = output.type;
     if (director) {
-      if (director.type === 'creative' || director.type === 'threeDDirector') director.selectedOutputNodeId = `material:${registered.material.id}`;
+      if (director.type === 'creative' || director.type === 'threeDDirector')
+        director.selectedOutputNodeId = `material:${registered.material.id}`;
       director.updatedAt = new Date().toISOString();
       addCanvasEdge(store.project, id, output.id, { touch: false });
     }
     if (!director) setSelectedNodeIds([output.id]);
     touchProject();
-    showToast(kind === 'audio' ? '音频已添加到画布' : kind === "video" ? t("ui.canvasAdapter.text.07952638") : t("ui.canvasAdapter.text.2b29d01f"));
+    showToast(
+      kind === 'audio'
+        ? '音频已添加到画布'
+        : kind === 'video'
+          ? t('ui.canvasAdapter.text.07952638')
+          : t('ui.canvasAdapter.text.2b29d01f'),
+    );
     return { nodeId: output.id, materialId: registered.material.id, filePath: path };
   },
   notify(message) {
@@ -1328,20 +1599,24 @@ export const nodeActions: WorkflowNodeActions = {
   async applyColoredPencil(id) {
     const node = store.project.nodes.find((item: any) => item.id === id);
     if (!node) return;
-    recordCanvasHistory(t("ui.canvasAdapter.text.63764c75"));
+    recordCanvasHistory(t('ui.canvasAdapter.text.63764c75'));
     const result = await createColoredPencilImageNode(store.project, node);
     touchProject();
-    if (!result.ok) showToast(result.error || t("ui.canvasAdapter.text.0fc25d77"));
+    if (!result.ok) showToast(result.error || t('ui.canvasAdapter.text.0fc25d77'));
     else if (result.node) {
       setSelectedNodeIds([result.node.id]);
-      showSuccessToast(t("ui.canvasAdapter.text.67880af4", { value0: result.node.title || t("ui.canvasAdapter.text.caaf5b56") }));
+      showSuccessToast(
+        t('ui.canvasAdapter.text.67880af4', { value0: result.node.title || t('ui.canvasAdapter.text.caaf5b56') }),
+      );
     }
   },
 };
 
 async function editCanvasMarkdown(id: string) {
   const project = store.project;
-  const node = project.nodes.find((item: WorkflowNodeData) => item.id === id && item.type === 'textGeneration' && !item.archived);
+  const node = project.nodes.find(
+    (item: WorkflowNodeData) => item.id === id && item.type === 'textGeneration' && !item.archived,
+  );
   if (!node) return;
   const catalog = createNodeMediaCatalog(project);
   const selected = catalog.selected(node);
@@ -1365,21 +1640,23 @@ async function editCanvasMarkdown(id: string) {
     kind: 'text',
     title: node.title || t('canvas.assetView.untitledMarkdown'),
     filePath: path,
-    onSave: text => {
+    onSave: (text) => {
       if (store.project !== project || !project.nodes.includes(node)) return;
       const outputs = isOutput ? createNodeMediaCatalog(project).outputs(node) : [];
       nodeActions.update(id, {
         textContent: text,
         textFormat: 'markdown',
         updatedAt: new Date().toISOString(),
-        ...(outputs.some(output => output.id === selected.id) && {
-          generatedOutputs: outputs.map(output => output.id === selected.id ? { ...output, content: text } : output),
+        ...(outputs.some((output) => output.id === selected.id) && {
+          generatedOutputs: outputs.map((output) =>
+            output.id === selected.id ? { ...output, content: text } : output,
+          ),
         }),
       });
     },
     getTextVersions: () => node.textVersions || [],
     onRenameVersion: (versionId, name) => renameTextNodeVersion(id, versionId, name),
-    onCopyVersion: versionId => copyTextNodeVersion(id, versionId),
+    onCopyVersion: (versionId) => copyTextNodeVersion(id, versionId),
   });
 }
 
@@ -1413,12 +1690,17 @@ export const canvasCommands = {
     for (const { file, index } of entries) {
       if (store.project !== project) throw new Error(t('assets.browser.projectChanged'));
       try {
-        const source = desktopApi.platform === 'browser'
-          ? await saveBrowserFile(file, file.name)
-          : { path: desktopApi.file.pathForFile(file), name: file.name, size: file.size, mimeType: file.type };
+        const source =
+          desktopApi.platform === 'browser'
+            ? await saveBrowserFile(file, file.name)
+            : { path: desktopApi.file.pathForFile(file), name: file.name, size: file.size, mimeType: file.type };
         if (store.project !== project) throw new Error(t('assets.browser.projectChanged'));
         if (!source.path) throw new Error(t('canvas.insert.fileUnavailable'));
-        const node = await createUploadedNode(source, canvasInsertPosition(position, index), desktopApi.platform !== 'browser');
+        const node = await createUploadedNode(
+          source,
+          canvasInsertPosition(position, index),
+          desktopApi.platform !== 'browser',
+        );
         if (!node) throw new Error(t('canvas.insert.fileUnavailable'));
       } catch (error) {
         failures.push({ file, error: error instanceof Error ? error.message : String(error) });
@@ -1429,10 +1711,12 @@ export const canvasCommands = {
   fitView() {
     fitViewHandler?.();
   },
-  autoLayout(options: { mode?: "workflow" | "horizontal" | "vertical" | "grid"; includeConnected?: boolean } = {}) {
+  autoLayout(options: { mode?: 'workflow' | 'horizontal' | 'vertical' | 'grid'; includeConnected?: boolean } = {}) {
     const ids = store.selectedNodeIds?.length
       ? [...store.selectedNodeIds]
-      : store.selectedNodeId ? [store.selectedNodeId] : [];
+      : store.selectedNodeId
+        ? [store.selectedNodeId]
+        : [];
     const before = {
       nodes: JSON.parse(JSON.stringify(store.project.nodes || [])),
       edges: JSON.parse(JSON.stringify(store.project.edges || [])),
@@ -1441,23 +1725,26 @@ export const canvasCommands = {
       selectedNodeIds: [...(store.selectedNodeIds || [])],
     };
     const result = layoutAgentNodes(store.project, ids, {
-      scope: ids.length ? "selection" : "all",
-      mode: options.mode || "workflow",
+      scope: ids.length ? 'selection' : 'all',
+      mode: options.mode || 'workflow',
       includeConnected: ids.length ? options.includeConnected === true : false,
     });
     if (result.movedCount) {
-      recordCanvasHistoryState(t("ui.canvasAdapter.text.7ea05931"), before);
+      recordCanvasHistoryState(t('ui.canvasAdapter.text.7ea05931'), before);
       if (options.includeConnected && ids.length) setSelectedNodeIds(result.nodeIds);
       touchProject();
-      showSuccessToast(t("ui.canvasAdapter.text.735cbf79", { value0: result.movedCount }));
+      showSuccessToast(t('ui.canvasAdapter.text.735cbf79', { value0: result.movedCount }));
       return true;
-    }
-    else showToast(t("ui.canvasAdapter.text.8354ee30"));
+    } else showToast(t('ui.canvasAdapter.text.8354ee30'));
     return false;
   },
-  async applyMaterial(item: any, scope?: "library" | "local" | "files", placement?: { position: { x: number; y: number }; index: number }) {
+  async applyMaterial(
+    item: any,
+    scope?: 'library' | 'local' | 'files',
+    placement?: { position: { x: number; y: number }; index: number },
+  ) {
     const project = store.project;
-    if (scope === "files" && !placement) {
+    if (scope === 'files' && !placement) {
       const target = findMaterialCanvasTarget(store.project, item);
       if (target) {
         if (target.outputId) nodeActions.update(target.nodeId, { selectedOutputNodeId: target.outputId });
@@ -1466,7 +1753,7 @@ export const canvasCommands = {
       }
     }
     let material = item;
-    if (item.storageScope === "library" && item.localLibraryAssetId) {
+    if (item.storageScope === 'library' && item.localLibraryAssetId) {
       const referenced = await useLocalAssetInProject(item, { copy: true });
       material = { ...referenced.material, assetId: referenced.asset.id };
     }
@@ -1479,9 +1766,12 @@ export const canvasCommands = {
       }
     }
     if (store.project !== project) throw new Error(t('assets.browser.projectChanged'));
-    const node = applyMaterialToCanvas(material, placement && canvasInsertPosition(placement.position, placement.index));
+    const node = applyMaterialToCanvas(
+      material,
+      placement && canvasInsertPosition(placement.position, placement.index),
+    );
     if (!node) throw new Error(t('assets.browser.insertFailed'));
-    if (scope === "files" && !placement) focusCanvasNodes([node.id]);
+    if (scope === 'files' && !placement) focusCanvasNodes([node.id]);
     return node;
   },
   openBlankVideoEditor() {
@@ -1490,13 +1780,9 @@ export const canvasCommands = {
   },
   async exportSelectedAssets() {
     const ids = new Set(
-      store.selectedNodeIds?.length
-        ? store.selectedNodeIds
-        : store.selectedNodeId
-          ? [store.selectedNodeId]
-          : [],
+      store.selectedNodeIds?.length ? store.selectedNodeIds : store.selectedNodeId ? [store.selectedNodeId] : [],
     );
-    if (!ids.size) return showToast(t("ui.canvasAdapter.text.d0d4eb0b"));
+    if (!ids.size) return showToast(t('ui.canvasAdapter.text.d0d4eb0b'));
     const paths = new Set<string>();
     for (const node of store.project.nodes || []) {
       if (ids.has(node.id) || ids.has(node.generatedFrom?.nodeId)) {
@@ -1508,42 +1794,37 @@ export const canvasCommands = {
     for (const material of store.project.materials || []) {
       const referenced = (store.project.nodes || []).some(
         (node: any) =>
-          ids.has(node.id) &&
-          (node.materialId === material.id || node.uploadedFile?.materialId === material.id),
+          ids.has(node.id) && (node.materialId === material.id || node.uploadedFile?.materialId === material.id),
       );
       if (ids.has(material.nodeId) || referenced) {
         [material.path, material.filePath].filter(Boolean).forEach((value) => paths.add(value));
       }
     }
-    if (!paths.size) return showToast(t("ui.canvasAdapter.text.d4efbaae"));
+    if (!paths.size) return showToast(t('ui.canvasAdapter.text.d4efbaae'));
     try {
       const sources = [...paths];
-      const result = sources.length === 1
-        ? await desktopApi.file.exportFile(sources[0])
-        : await desktopApi.file.exportFilesPackage(
-            sources,
-            `${store.project.name || "project"}-selected-assets`,
-          );
+      const result =
+        sources.length === 1
+          ? await desktopApi.file.exportFile(sources[0])
+          : await desktopApi.file.exportFilesPackage(sources, `${store.project.name || 'project'}-selected-assets`);
       if (result?.ok) {
         showToast(
           sources.length === 1
-            ? t("ui.canvasAdapter.text.ef2b810b", { value0: result.filePath || result.path || t("ui.canvasAdapter.text.67eaece5") })
+            ? t('ui.canvasAdapter.text.ef2b810b', {
+                value0: result.filePath || result.path || t('ui.canvasAdapter.text.67eaece5'),
+              })
             : result.direct
-              ? t("ui.canvasAdapter.text.bba5d362", { value0: result.count, value1: result.filePath })
-              : t("ui.canvasAdapter.text.8023e806", { value0: result.count }),
+              ? t('ui.canvasAdapter.text.bba5d362', { value0: result.count, value1: result.filePath })
+              : t('ui.canvasAdapter.text.8023e806', { value0: result.count }),
         );
       }
     } catch (cause) {
-      showToast(cause instanceof Error ? cause.message : t("ui.canvasAdapter.text.219d9bc3"));
+      showToast(cause instanceof Error ? cause.message : t('ui.canvasAdapter.text.219d9bc3'));
     }
   },
   async mergeSelectedVideos() {
     const ids = new Set(
-      store.selectedNodeIds?.length
-        ? store.selectedNodeIds
-        : store.selectedNodeId
-          ? [store.selectedNodeId]
-          : [],
+      store.selectedNodeIds?.length ? store.selectedNodeIds : store.selectedNodeId ? [store.selectedNodeId] : [],
     );
     const nodes = (store.project.nodes || [])
       .filter((node: any) => ids.has(node.id) && !node.archived)
@@ -1551,9 +1832,9 @@ export const canvasCommands = {
     const sources = canvasVideoSources(nodes.map((node: any) => node.id));
     try {
       await mergeCanvasVideos(sources);
-      showToast(t("ui.canvasAdapter.text.9174d1eb", { value0: sources.length }));
+      showToast(t('ui.canvasAdapter.text.9174d1eb', { value0: sources.length }));
     } catch (cause) {
-      showToast(cause instanceof Error ? cause.message : t("ui.canvasAdapter.text.3b5e1c5d"));
+      showToast(cause instanceof Error ? cause.message : t('ui.canvasAdapter.text.3b5e1c5d'));
     }
   },
 };

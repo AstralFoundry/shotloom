@@ -59,12 +59,15 @@ test('模型目录把 Images Edit 模式声明成可蒙版编辑', () => {
 
 test('局部重绘会派生带源图与蒙版的节点，并生成可提交的 imageEdit', () => {
   resetProject(sourceImage());
-  assert.equal(applyMaskEdit('src-image', {
-    prompt: '把外套换成红色风衣',
-    maskFilePath: '/tmp/mask.png',
-    model: 'starrouter-gpt-image-2.6-sunburst',
-    config: { size: '1536x1024', quality: 'high' },
-  }), true);
+  assert.equal(
+    applyMaskEdit('src-image', {
+      prompt: '把外套换成红色风衣',
+      maskFilePath: '/tmp/mask.png',
+      model: 'starrouter-gpt-image-2.6-sunburst',
+      config: { size: '1536x1024', quality: 'high' },
+    }),
+    true,
+  );
   assert.equal(store.project.nodes.length, 2);
 
   const derived = store.project.nodes[1];
@@ -103,7 +106,10 @@ test('局部重绘会派生带源图与蒙版的节点，并生成可提交的 i
 
 test('不支持蒙版的模型不建节点，缺少蒙版或提示词也不落节点', () => {
   resetProject(sourceImage());
-  assert.equal(applyMaskEdit('src-image', { prompt: '改一下', maskFilePath: '/tmp/mask.png', model: 'no-such-model' }), false);
+  assert.equal(
+    applyMaskEdit('src-image', { prompt: '改一下', maskFilePath: '/tmp/mask.png', model: 'no-such-model' }),
+    false,
+  );
   assert.equal(store.project.nodes.length, 1);
 
   resetProject(sourceImage());
@@ -125,16 +131,25 @@ test('局部重绘的工具栏、覆盖层与动作接线完整', () => {
   const styles = readSource('renderer/styles/image-recipes.css');
   const icon = readSource('renderer/src/app/components/IconSymbol.tsx');
 
-  assert.match(registry, /id: "mask-edit", label: t\("imageMask\.tool\.label"\), icon: "brush"/);
-  assert.match(registry, /image: \["crop", "annotate", "split-grid", "image-layers", "watermark", "angle", "lighting", "mask-edit", "emotion", "reverse-prompt", "history", "collect-asset"\]/);
-  assert.match(toolbar, /case "mask-edit":[\s\S]*?pressed: imageMaskOpen[\s\S]*?onClick: onImageMaskOpen/);
-  assert.match(canvas, /applyMaskEdit: \(id: string, input: \{[\s\S]*?prompt: string;[\s\S]*?maskFilePath: string;[\s\S]*?model\?: string;[\s\S]*?config\?: Record<string, unknown>;[\s\S]*?\}\) => boolean/);
+  assert.match(
+    registry,
+    /id:\s+["']mask-edit["'],\s+label:\s+t\(["']imageMask\.tool\.label["']\),\s+icon:\s+["']brush["']/,
+  );
+  assert.match(
+    registry,
+    /image:\s+\[\s*["']crop["'],\s+["']annotate["'],\s+["']split-grid["'],\s+["']image-layers["'],\s+["']watermark["'],\s+["']angle["'],\s+["']lighting["'],\s+["']mask-edit["'],\s+["']emotion["'],\s+["']reverse-prompt["'],\s+["']history["'],\s+["']collect-asset["']\s*,?\s*\]/,
+  );
+  assert.match(toolbar, /case\s+["']mask-edit["']:[\s\S]*?pressed:\s+imageMaskOpen[\s\S]*?onClick:\s+onImageMaskOpen/);
+  assert.match(
+    canvas,
+    /applyMaskEdit:\s+\(\s*id:\s*string,\s*input:\s+\{[\s\S]*?prompt:\s*string;[\s\S]*?maskFilePath:\s*string;[\s\S]*?model\?:\s*string;[\s\S]*?config\?:\s*Record<string,\s*unknown>;[\s\S]*?\}\s*,?\s*\)\s*=>\s*boolean/,
+  );
   assert.match(canvas, /setImageMaskOpen\(\(current\) => !current\)/);
   assert.match(overlays, /<ImageMaskEditor[\s\S]*?models=\{maskModels\}[\s\S]*?initialModel=\{String\(node\.model/);
   assert.match(overlays, /actions\.applyMaskEdit\(node\.id, \{ prompt, maskFilePath, model, config \}\)/);
   assert.match(overlays, /desktopApi\.file\.saveDataUrlToProject\(maskDataUrl/);
   assert.match(overlays, /import \{ listMaskEditModels \} from '@\/domain\/graph\/imageMask'/);
-  assert.match(adapter, /import \{ applyMaskEdit \} from "\.\/canvas\/imageMaskActions"/);
+  assert.match(adapter, /import\s+\{\s+applyMaskEdit\s+\}\s+from\s+["']\.\/canvas\/imageMaskActions["']/);
   assert.match(adapter, /^  applyMaskEdit,$/m);
 
   // 蒙版导出：白底 + 挖空涂抹区；画布本身用不透明像素，靠 CSS 透明度显示。

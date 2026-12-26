@@ -1,10 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readLocalizedSource as readSource } from './helpers/sourceContract.mjs';
-import { assetLibraryKey, assetMediaKind, assetMatchesSearch } from '../renderer/src/domain/asset/AssetLibraryCatalog.ts';
+import {
+  assetLibraryKey,
+  assetMediaKind,
+  assetMatchesSearch,
+} from '../renderer/src/domain/asset/AssetLibraryCatalog.ts';
 
 test('collections keep distinct identities when assets share one material', () => {
-  assert.notEqual(assetLibraryKey({ id: 'material', assetId: 'character' }), assetLibraryKey({ id: 'material', assetId: 'scene' }));
+  assert.notEqual(
+    assetLibraryKey({ id: 'material', assetId: 'character' }),
+    assetLibraryKey({ id: 'material', assetId: 'scene' }),
+  );
   assert.equal(assetLibraryKey({ path: '/assets/shot.png' }), '/assets/shot.png');
 });
 test('media filters use metadata and extensions', () => {

@@ -21,8 +21,9 @@ async function recoveryFixture(t, { platform = 'win32', bytes = 1_610_612_736 } 
   let now = epoch;
   let sample = bytes;
   let samples = 0;
-  let vmStat = 'Mach Virtual Memory Statistics: (page size of 4096 bytes)\n'
-    + 'Pages free: 100.\nPages inactive: 200.\nPages speculative: 3.\n';
+  let vmStat =
+    'Mach Virtual Memory Statistics: (page size of 4096 bytes)\n' +
+    'Pages free: 100.\nPages inactive: 200.\nPages speculative: 3.\n';
   let meminfo = 'MemTotal:       8388608 kB\nMemFree: 99 kB\nMemAvailable: 1234567 kB\n';
   const fixture = {
     app: { getVersion: () => '0.9.2-test' },
@@ -91,39 +92,68 @@ async function recoveryFixture(t, { platform = 'win32', bytes = 1_610_612_736 } 
   };
   const bundled = await build({
     stdin: { contents: "export * from './electron/core/recovery';", resolveDir: repoRoot },
-    bundle: true, platform: 'node', format: 'cjs', write: false, logLevel: 'silent',
-    plugins: [{
-      name: 'recovery-boundaries',
-      setup(builder) {
-        builder.onResolve({ filter: /.*/ }, args =>
-          Object.hasOwn(replacements, args.path) ? { path: args.path, namespace: 'recovery-test' } : undefined);
-        builder.onLoad({ filter: /.*/, namespace: 'recovery-test' }, args =>
-          ({ contents: replacements[args.path] }));
+    bundle: true,
+    platform: 'node',
+    format: 'cjs',
+    write: false,
+    logLevel: 'silent',
+    plugins: [
+      {
+        name: 'recovery-boundaries',
+        setup(builder) {
+          builder.onResolve({ filter: /.*/ }, (args) =>
+            Object.hasOwn(replacements, args.path) ? { path: args.path, namespace: 'recovery-test' } : undefined,
+          );
+          builder.onLoad({ filter: /.*/, namespace: 'recovery-test' }, (args) => ({
+            contents: replacements[args.path],
+          }));
+        },
       },
-    }],
+    ],
   });
   const module = { exports: {} };
-  runInNewContext(bundled.outputFiles[0].text, {
-    module, exports: module.exports, __fixture: fixture, console,
-    process: { platform, pid: 12345, memoryUsage: () => ({ rss: 8_388_608 }) },
-    Date: { now: () => now },
-    setInterval(callback, delay) {
-      assert.ok(delay > 0);
-      const timer = { callback, delay, next: now + delay, unref() {} };
-      timers.set(timer, timer);
-      return timer;
+  runInNewContext(
+    bundled.outputFiles[0].text,
+    {
+      module,
+      exports: module.exports,
+      __fixture: fixture,
+      console,
+      process: { platform, pid: 12345, memoryUsage: () => ({ rss: 8_388_608 }) },
+      Date: { now: () => now },
+      setInterval(callback, delay) {
+        assert.ok(delay > 0);
+        const timer = { callback, delay, next: now + delay, unref() {} };
+        timers.set(timer, timer);
+        return timer;
+      },
+      clearInterval(timer) {
+        timers.delete(timer);
+      },
+      require(name) {
+        throw new Error('Unstubbed import: ' + name);
+      },
     },
-    clearInterval(timer) { timers.delete(timer); },
-    require(name) { throw new Error('Unstubbed import: ' + name); },
-  }, { filename: 'electron-recovery.test.bundle.cjs' });
+    { filename: 'electron-recovery.test.bundle.cjs' },
+  );
   const api = module.exports;
   t.after(() => api.stopRecovery());
   return {
-    api, events, commands, reads, records,
+    api,
+    events,
+    commands,
+    reads,
+    records,
     current: () => structuredClone(api.recoveryStatus().current),
-    setBytes(value) { sample = value; },
-    setVmStat(value) { vmStat = value; },
-    setMeminfo(value) { meminfo = value; },
+    setBytes(value) {
+      sample = value;
+    },
+    setVmStat(value) {
+      vmStat = value;
+    },
+    setMeminfo(value) {
+      meminfo = value;
+    },
     samples: () => samples,
     timers: () => timers.size,
     advance(ms) {
@@ -141,7 +171,7 @@ async function recoveryFixture(t, { platform = 'win32', bytes = 1_610_612_736 } 
   };
 }
 
-test('Windows initialization persists available physical memory in KiB (null regression)', async t => {
+test('Windows initialization persists available physical memory in KiB (null regression)', async (t) => {
   const f = await recoveryFixture(t);
   f.api.initializeRecovery();
   assert.equal(f.current().availableMemoryKb, 1_572_864);
@@ -151,7 +181,7 @@ test('Windows initialization persists available physical memory in KiB (null reg
   assert.equal(f.samples(), 1);
 });
 
-test('Windows heartbeat refreshes sampling and persistence only after 30 seconds', async t => {
+test('Windows heartbeat refreshes sampling and persistence only after 30 seconds', async (t) => {
   const f = await recoveryFixture(t);
   f.api.initializeRecovery();
   f.setBytes(2_147_483_648);
@@ -165,27 +195,31 @@ test('Windows heartbeat refreshes sampling and persistence only after 30 seconds
   assert.equal(f.samples(), 2);
 });
 
-test('Windows low memory needs three consecutive heartbeats before broadcasting', async t => {
+test('Windows low memory needs three consecutive heartbeats before broadcasting', async (t) => {
   const f = await recoveryFixture(t, { bytes: 768 * mib });
   f.api.initializeRecovery();
   f.advance(60_000);
   assert.equal(f.events.length, 0);
   f.advance(30_000);
-  assert.deepEqual(f.events, [{
-    name: 'system-memory-pressure',
-    payload: { level: 'low', availableMemoryKb: 786432, rssKb: 8192 },
-  }]);
+  assert.deepEqual(f.events, [
+    {
+      name: 'system-memory-pressure',
+      payload: { level: 'low', availableMemoryKb: 786432, rssKb: 8192 },
+    },
+  ]);
 });
 
-test('Windows critical memory broadcasts on the first heartbeat', async t => {
+test('Windows critical memory broadcasts on the first heartbeat', async (t) => {
   const f = await recoveryFixture(t, { bytes: 256 * mib });
   f.api.initializeRecovery();
   assert.equal(f.events.length, 0);
   f.advance(30_000);
-  assert.deepEqual(f.events, [{
-    name: 'system-memory-pressure',
-    payload: { level: 'critical', availableMemoryKb: 262144, rssKb: 8192 },
-  }]);
+  assert.deepEqual(f.events, [
+    {
+      name: 'system-memory-pressure',
+      payload: { level: 'critical', availableMemoryKb: 262144, rssKb: 8192 },
+    },
+  ]);
 });
 
 for (const [name, bytes, wantKb, afterFirst, afterThird] of [
@@ -195,7 +229,7 @@ for (const [name, bytes, wantKb, afterFirst, afterThird] of [
   ['one byte below 512 MiB', 536_870_911, 524_287, 'critical', 'critical'],
   ['zero physical memory', 0, 0, 'critical', 'critical'],
 ]) {
-  test('Windows memory boundary: ' + name, async t => {
+  test('Windows memory boundary: ' + name, async (t) => {
     const f = await recoveryFixture(t, { bytes });
     f.api.initializeRecovery();
     assert.equal(f.current().availableMemoryKb, wantKb);
@@ -208,9 +242,12 @@ for (const [name, bytes, wantKb, afterFirst, afterThird] of [
 }
 
 for (const [name, bytes] of [
-  ['NaN', NaN], ['Infinity', Infinity], ['negative', -1], ['exception', new Error('sampler failed')],
+  ['NaN', NaN],
+  ['Infinity', Infinity],
+  ['negative', -1],
+  ['exception', new Error('sampler failed')],
 ]) {
-  test('Windows invalid memory remains unknown and heartbeat continues: ' + name, async t => {
+  test('Windows invalid memory remains unknown and heartbeat continues: ' + name, async (t) => {
     const f = await recoveryFixture(t, { bytes });
     f.api.initializeRecovery();
     assert.equal(f.records.get('runtime').availableMemoryKb, null);
@@ -225,8 +262,11 @@ for (const [name, bytes] of [
   });
 }
 
-for (const [name, resetSample] of [['normal', 2_147_483_648], ['unknown', NaN]]) {
-  test('Windows ' + name + ' memory breaks the low-memory consecutive count', async t => {
+for (const [name, resetSample] of [
+  ['normal', 2_147_483_648],
+  ['unknown', NaN],
+]) {
+  test('Windows ' + name + ' memory breaks the low-memory consecutive count', async (t) => {
     const f = await recoveryFixture(t, { bytes: 768 * mib });
     f.api.initializeRecovery();
     f.advance(60_000);
@@ -245,7 +285,7 @@ for (const [name, bytes, firstAt, cooldown] of [
   ['low', 768 * mib, 90_000, 600_000],
   ['critical', 256 * mib, 30_000, 120_000],
 ]) {
-  test('Windows ' + name + ' notifications respect the existing cooldown', async t => {
+  test('Windows ' + name + ' notifications respect the existing cooldown', async (t) => {
     const f = await recoveryFixture(t, { bytes });
     f.api.initializeRecovery();
     f.advance(firstAt);
@@ -258,7 +298,7 @@ for (const [name, bytes, firstAt, cooldown] of [
   });
 }
 
-test('markCleanExit persists a clean journal and stops sampling', async t => {
+test('markCleanExit persists a clean journal and stops sampling', async (t) => {
   const f = await recoveryFixture(t);
   f.api.initializeRecovery();
   f.advance(30_000);
@@ -273,7 +313,7 @@ test('markCleanExit persists a clean journal and stops sampling', async t => {
   assert.equal(f.events.length, 0);
 });
 
-test('stopRecovery removes the timer without marking an unclean session clean', async t => {
+test('stopRecovery removes the timer without marking an unclean session clean', async (t) => {
   const f = await recoveryFixture(t);
   f.api.initializeRecovery();
   f.api.stopRecovery();
@@ -284,7 +324,7 @@ test('stopRecovery removes the timer without marking an unclean session clean', 
   assert.equal(f.current().cleanExit, false);
 });
 
-test('Windows recovery never calls child_process or reads a platform memory file', async t => {
+test('Windows recovery never calls child_process or reads a platform memory file', async (t) => {
   const f = await recoveryFixture(t);
   f.api.initializeRecovery();
   f.advance(120_000);
@@ -293,19 +333,21 @@ test('Windows recovery never calls child_process or reads a platform memory file
   assert.deepEqual(f.reads, []);
 });
 
-test('macOS retains free + inactive + speculative vm_stat page accounting', async t => {
+test('macOS retains free + inactive + speculative vm_stat page accounting', async (t) => {
   const f = await recoveryFixture(t, { platform: 'darwin' });
   f.api.initializeRecovery();
   assert.equal(f.current().availableMemoryKb, 1212);
-  f.setVmStat('Mach Virtual Memory Statistics: (page size of 16384 bytes)\n'
-    + 'Pages free: 2.\nPages inactive: 3.\nPages speculative: 1.\n');
+  f.setVmStat(
+    'Mach Virtual Memory Statistics: (page size of 16384 bytes)\n' +
+      'Pages free: 2.\nPages inactive: 3.\nPages speculative: 1.\n',
+  );
   f.advance(30_000);
   assert.equal(f.current().availableMemoryKb, 96);
   assert.deepEqual(f.commands, ['vm_stat', 'vm_stat']);
   assert.equal(f.samples(), 0);
 });
 
-test('Linux retains MemAvailable rather than MemFree sampling', async t => {
+test('Linux retains MemAvailable rather than MemFree sampling', async (t) => {
   const f = await recoveryFixture(t, { platform: 'linux' });
   f.api.initializeRecovery();
   assert.equal(f.current().availableMemoryKb, 1_234_567);

@@ -7,16 +7,32 @@ test('canvas preferences restore defaults for old settings and invalid values', 
   for (const input of [undefined, null, [], { pattern: 'unknown', color: '#fff', edges: false }]) {
     assert.deepEqual(normalizeCanvasAppearance(input), { pattern: 'dots', color: 'default', edges: 'all' });
   }
-  assert.deepEqual(normalizeCanvasAppearance({ pattern: 'grid', color: 'sage', edges: 'manual', extra: true }),
-    { pattern: 'grid', color: 'sage', edges: 'manual' });
+  assert.deepEqual(normalizeCanvasAppearance({ pattern: 'grid', color: 'sage', edges: 'manual', extra: true }), {
+    pattern: 'grid',
+    color: 'sage',
+    edges: 'manual',
+  });
 });
 
 test('connection display only filters presentation using recorded creation source', () => {
-  const edges = [{ id: 'legacy' }, { id: 'manual', data: { creationSource: 'manual' } }, { id: 'agent', data: { creationSource: 'agent' } }];
+  const edges = [
+    { id: 'legacy' },
+    { id: 'manual', data: { creationSource: 'manual' } },
+    { id: 'agent', data: { creationSource: 'agent' } },
+  ];
   const snapshot = structuredClone(edges);
-  assert.deepEqual(edges.filter(edge => canvasEdgeVisible(edge, 'manual')).map(edge => edge.id), ['manual']);
-  assert.deepEqual(edges.filter(edge => canvasEdgeVisible(edge, 'hidden')), []);
-  assert.deepEqual(edges.filter(edge => canvasEdgeVisible(edge, 'all')), edges);
+  assert.deepEqual(
+    edges.filter((edge) => canvasEdgeVisible(edge, 'manual')).map((edge) => edge.id),
+    ['manual'],
+  );
+  assert.deepEqual(
+    edges.filter((edge) => canvasEdgeVisible(edge, 'hidden')),
+    [],
+  );
+  assert.deepEqual(
+    edges.filter((edge) => canvasEdgeVisible(edge, 'all')),
+    edges,
+  );
   assert.deepEqual(edges, snapshot);
 });
 
@@ -36,12 +52,12 @@ test('canvas preferences survive settings reload and user connection paths recor
     const { canvasController } = await env.load('app/adapters/canvasAdapter');
     const { selectNode } = await env.load('store/nodeStore');
     store.project = createProject();
-    store.project.nodes = ['a', 'b', 'c'].map(id => ({ id, type: 'textGeneration', x: 0, y: 0 }));
+    store.project.nodes = ['a', 'b', 'c'].map((id) => ({ id, type: 'textGeneration', x: 0, y: 0 }));
     assert.equal(canvasController.connect({ source: 'a', target: 'b' }), true);
     store.connectFromId = 'b';
     selectNode('c');
     assert.equal(store.project.edges.length, 2);
-    assert.ok(store.project.edges.every(edge => canvasEdgeVisible(edge, 'manual')));
+    assert.ok(store.project.edges.every((edge) => canvasEdgeVisible(edge, 'manual')));
   } finally {
     await env.dispose();
   }

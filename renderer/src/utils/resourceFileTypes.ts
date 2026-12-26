@@ -7,10 +7,10 @@ export const RESOURCE_FILE_EXTENSIONS = Object.freeze({
 });
 
 const RESOURCE_FILE_LABELS = Object.freeze({
-  image: t("ui.canvasMediaActions.text.be8da62e"),
-  video: t("ui.canvasMediaActions.text.fa4e33b6"),
-  audio: t("ui.canvasAdapter.label.461189f1"),
-  text: t("ui.canvasAdapter.label.f1926e9b"),
+  image: t('ui.canvasMediaActions.text.be8da62e'),
+  video: t('ui.canvasMediaActions.text.fa4e33b6'),
+  audio: t('ui.canvasAdapter.label.461189f1'),
+  text: t('ui.canvasAdapter.label.f1926e9b'),
 });
 
 export function resourceFileDialogFilters(resourceType: string) {

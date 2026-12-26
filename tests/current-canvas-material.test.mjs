@@ -8,7 +8,9 @@ before(async () => {
   ({ store } = await env.load('store/projectStore'));
   ({ createProject } = await env.load('store/projectNormalization'));
   ({ canvasCommands: commands, canvasController: controller } = await env.load('app/adapters/canvasAdapter'));
-  controller.registerFocusNodes(ids => { focused = ids; });
+  controller.registerFocusNodes((ids) => {
+    focused = ids;
+  });
 });
 beforeEach(() => {
   store.project = createProject();
@@ -23,7 +25,9 @@ after(async () => {
 const material = { id: 'cat', name: 'cat.png', path: '/project/cat.png', resourceType: 'image' };
 
 test('current canvas locates an existing upload by path without adding a node', async () => {
-  store.project.nodes = [{ id: 'upload', type: 'imageGeneration', title: 'renamed', uploadedFile: { path: material.path } }];
+  store.project.nodes = [
+    { id: 'upload', type: 'imageGeneration', title: 'renamed', uploadedFile: { path: material.path } },
+  ];
   await commands.applyMaterial(material, 'files');
   assert.equal(store.project.nodes.length, 1);
   assert.deepEqual([...store.selectedNodeIds], ['upload']);
@@ -31,9 +35,17 @@ test('current canvas locates an existing upload by path without adding a node', 
 });
 
 test('current canvas selects the matching historical output before focusing its node', async () => {
-  store.project.nodes = [{ id: 'generator', type: 'imageGeneration', selectedOutputNodeId: 'new', generatedOutputs: [
-    { id: 'old', filePath: material.path }, { id: 'new', filePath: '/project/new.png' },
-  ] }];
+  store.project.nodes = [
+    {
+      id: 'generator',
+      type: 'imageGeneration',
+      selectedOutputNodeId: 'new',
+      generatedOutputs: [
+        { id: 'old', filePath: material.path },
+        { id: 'new', filePath: '/project/new.png' },
+      ],
+    },
+  ];
   await commands.applyMaterial(material, 'files');
   assert.equal(store.project.nodes.length, 1);
   assert.equal(store.project.nodes[0].selectedOutputNodeId, 'old');
@@ -52,7 +64,9 @@ test('missing and archived resources create one node, and repeated clicks reuse 
 });
 
 test('same names do not reuse unrelated media and other asset scopes still insert nodes', async () => {
-  store.project.nodes = [{ id: 'unrelated', title: material.name, type: 'imageGeneration', uploadedFile: { path: '/other/cat.png' } }];
+  store.project.nodes = [
+    { id: 'unrelated', title: material.name, type: 'imageGeneration', uploadedFile: { path: '/other/cat.png' } },
+  ];
   await commands.applyMaterial(material, 'files');
   assert.equal(store.project.nodes.length, 2);
   assert.notEqual(focused[0], 'unrelated');

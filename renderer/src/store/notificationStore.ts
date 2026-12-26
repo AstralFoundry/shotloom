@@ -26,7 +26,10 @@ interface NotificationState {
 
 let nextId = 0;
 const titles = (): Record<ToastTone, string> => ({
-  default: t('notification.info'), success: t('notification.success'), warning: t('notification.warning'), error: t('notification.error'),
+  default: t('notification.info'),
+  success: t('notification.success'),
+  warning: t('notification.warning'),
+  error: t('notification.error'),
 });
 // 唯一跨层通知入口；不持久化、不解析文案猜测严重程度，由调用方指定。
 export const useNotificationStore = create<NotificationState>((set) => ({
@@ -34,26 +37,51 @@ export const useNotificationStore = create<NotificationState>((set) => ({
   messages: [],
   showToast: (message, tone = 'default') => {
     if (!String(message || '').trim()) return;
-    set(state => {
-      if (state.toasts.some(item => item.message === message && item.tone === tone)) return state;
-      return { toasts: [...state.toasts, {
-        id: ++nextId, message: String(message), tone,
-        duration: tone === 'error' || tone === 'warning' ? 0 : 3600,
-      }] };
+    set((state) => {
+      if (state.toasts.some((item) => item.message === message && item.tone === tone)) return state;
+      return {
+        toasts: [
+          ...state.toasts,
+          {
+            id: ++nextId,
+            message: String(message),
+            tone,
+            duration: tone === 'error' || tone === 'warning' ? 0 : 3600,
+          },
+        ],
+      };
     });
   },
-  dismissToast: id => set(state => ({ toasts: state.toasts.filter(item => item.id !== id) })),
+  dismissToast: (id) => set((state) => ({ toasts: state.toasts.filter((item) => item.id !== id) })),
   showMessage: (message, options = {}) => {
     if (!String(message || '').trim()) return;
     const tone = options.tone || 'default';
-    set(state => {
-      if (state.messages.some(item => item.message === message && item.title === (options.title || titles()[tone]) && item.details === options.details && item.tone === tone)) return state;
-      return { messages: [...state.messages, {
-        ...options, id: ++nextId, message: String(message), tone, title: options.title || titles()[tone],
-      }] };
+    set((state) => {
+      if (
+        state.messages.some(
+          (item) =>
+            item.message === message &&
+            item.title === (options.title || titles()[tone]) &&
+            item.details === options.details &&
+            item.tone === tone,
+        )
+      )
+        return state;
+      return {
+        messages: [
+          ...state.messages,
+          {
+            ...options,
+            id: ++nextId,
+            message: String(message),
+            tone,
+            title: options.title || titles()[tone],
+          },
+        ],
+      };
     });
   },
-  dismissMessage: id => set(state => ({ messages: state.messages.filter(item => item.id !== id) })),
+  dismissMessage: (id) => set((state) => ({ messages: state.messages.filter((item) => item.id !== id) })),
 }));
 
 export const showToast = (message: string, tone?: ToastTone) =>

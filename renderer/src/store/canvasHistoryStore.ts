@@ -5,11 +5,7 @@ import { reconcileBoundHarnessSessions } from '@/services/harnessSessionStore';
 import { getAgentProjectKey } from '@/services/agentProjectIdentity';
 import { desktopApi } from '@/services/desktopApi';
 import { flushDirectorSessionDeletes, setHarnessSessionsArchived } from '@/services/harnessArchive';
-import {
-  applyCanvasTransaction,
-  captureCanvasTransaction,
-  type CanvasTransaction,
-} from '@/utils/canvasTransaction.ts';
+import { applyCanvasTransaction, captureCanvasTransaction, type CanvasTransaction } from '@/utils/canvasTransaction.ts';
 
 // 与 projectStore 互为循环引用，只能在调用时读取它的 `store` 绑定。
 
@@ -21,7 +17,7 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value));
 }
 
-function snapshot(label = t("ui.canvasHistoryStore.text.51ff2c28")) {
+function snapshot(label = t('ui.canvasHistoryStore.text.51ff2c28')) {
   return {
     label,
     createdAt: new Date().toISOString(),
@@ -47,20 +43,30 @@ export const canRedoCanvas = computed(
 
 function restore(entry: { [key: string]: any }) {
   const project = store.project;
-  const previous = new Set((project.harnessSessions || []).filter((session: { directorNodeId?: string }) => !session.directorNodeId)
-    .map((session: { harnessSessionId?: string }) => session.harnessSessionId).filter(Boolean));
+  const previous = new Set(
+    (project.harnessSessions || [])
+      .filter((session: { directorNodeId?: string }) => !session.directorNodeId)
+      .map((session: { harnessSessionId?: string }) => session.harnessSessionId)
+      .filter(Boolean),
+  );
   const projectKey = getAgentProjectKey();
   const syncSessions = () => {
     void flushDirectorSessionDeletes(project, projectKey, () => {
       if (store.project === project) touchProject();
-    }).catch(error => console.error('World engine session deletion is pending', error));
-    const current = new Set((store.project.harnessSessions || []).filter((session: { directorNodeId?: string }) => !session.directorNodeId).map((session: { harnessSessionId?: string }) => session.harnessSessionId).filter(Boolean));
-    const restored = [...current].filter(id => !previous.has(id));
-    const trashed = [...previous].filter(id => !current.has(id));
-    if (desktopApi.platform !== 'browser' && (restored.length || trashed.length)) void (async () => {
-      if (trashed.length) await setHarnessSessionsArchived(projectKey, trashed as string[], true);
-      if (restored.length) await setHarnessSessionsArchived(projectKey, restored as string[], false);
-    })().catch(error => console.error('Failed to reconcile canvas sessions', error));
+    }).catch((error) => console.error('World engine session deletion is pending', error));
+    const current = new Set(
+      (store.project.harnessSessions || [])
+        .filter((session: { directorNodeId?: string }) => !session.directorNodeId)
+        .map((session: { harnessSessionId?: string }) => session.harnessSessionId)
+        .filter(Boolean),
+    );
+    const restored = [...current].filter((id) => !previous.has(id));
+    const trashed = [...previous].filter((id) => !current.has(id));
+    if (desktopApi.platform !== 'browser' && (restored.length || trashed.length))
+      void (async () => {
+        if (trashed.length) await setHarnessSessionsArchived(projectKey, trashed as string[], true);
+        if (restored.length) await setHarnessSessionsArchived(projectKey, restored as string[], false);
+      })().catch((error) => console.error('Failed to reconcile canvas sessions', error));
   };
   if (entry?.kind === 'canvas-transaction') {
     applyCanvasTransaction(store.project, entry as CanvasTransaction);
@@ -73,9 +79,7 @@ function restore(entry: { [key: string]: any }) {
   }
   if (entry?.kind === 'node-positions') {
     const positions = new Map<string, { id: string; x: number; y: number }>(
-      (entry.positions || []).map(
-        (item: { id: string; x: number; y: number }) => [item.id, item] as const,
-      ),
+      (entry.positions || []).map((item: { id: string; x: number; y: number }) => [item.id, item] as const),
     );
     for (const node of store.project.nodes || []) {
       const position = positions.get(node.id);
@@ -119,7 +123,7 @@ function nodePositionSnapshot(nodeIds: string[], label: string) {
   };
 }
 
-export function recordCanvasPositionHistory(nodeIds: string[], label = t("ui.canvasHistoryStore.text.c4aa4abc")) {
+export function recordCanvasPositionHistory(nodeIds: string[], label = t('ui.canvasHistoryStore.text.c4aa4abc')) {
   ensureHistory();
   store.project.canvasHistory.unshift(nodePositionSnapshot(nodeIds, label));
   store.project.canvasHistory = store.project.canvasHistory.slice(0, MAX_CANVAS_HISTORY);
@@ -131,7 +135,7 @@ export function recordCanvasTransactionHistory(label: string | undefined, transa
   store.project.canvasHistory.unshift({
     ...transaction,
     kind: 'canvas-transaction',
-    label: label || t("ui.canvasHistoryStore.text.51ff2c28"),
+    label: label || t('ui.canvasHistoryStore.text.51ff2c28'),
     createdAt: new Date().toISOString(),
   });
   store.project.canvasHistory = store.project.canvasHistory.slice(0, MAX_CANVAS_HISTORY);
@@ -145,7 +149,7 @@ export function recordCanvasTransactionHistory(label: string | undefined, transa
 export function recordCanvasHistoryState(label: string, state: { [key: string]: any } = {}) {
   ensureHistory();
   store.project.canvasHistory.unshift({
-    label: label || t("ui.canvasHistoryStore.text.51ff2c28"),
+    label: label || t('ui.canvasHistoryStore.text.51ff2c28'),
     createdAt: new Date().toISOString(),
     nodes: clone(state.nodes || []),
     edges: clone(state.edges || []),
@@ -170,15 +174,15 @@ export function undoCanvas() {
             previous.edges.map((item: { id: string }) => item.id),
             { selectedNodeId: store.selectedNodeId, selectedNodeIds: store.selectedNodeIds },
           ),
-          label: t("ui.canvasHistoryStore.text.ab729947"),
+          label: t('ui.canvasHistoryStore.text.ab729947'),
           createdAt: new Date().toISOString(),
         }
       : previous.kind === 'node-positions'
-      ? nodePositionSnapshot(
-          previous.positions.map((item: { id: string }) => item.id),
-          t("ui.canvasHistoryStore.text.d8a98b07"),
-        )
-      : snapshot(t("ui.canvasHistoryStore.text.3514256b")),
+        ? nodePositionSnapshot(
+            previous.positions.map((item: { id: string }) => item.id),
+            t('ui.canvasHistoryStore.text.d8a98b07'),
+          )
+        : snapshot(t('ui.canvasHistoryStore.text.3514256b')),
   );
   store.project.canvasRedoStack = store.project.canvasRedoStack.slice(0, MAX_CANVAS_HISTORY);
   restore(previous);
@@ -198,15 +202,15 @@ export function redoCanvas() {
             next.edges.map((item: { id: string }) => item.id),
             { selectedNodeId: store.selectedNodeId, selectedNodeIds: store.selectedNodeIds },
           ),
-          label: t("ui.canvasHistoryStore.text.6111defe"),
+          label: t('ui.canvasHistoryStore.text.6111defe'),
           createdAt: new Date().toISOString(),
         }
       : next.kind === 'node-positions'
-      ? nodePositionSnapshot(
-          next.positions.map((item: { id: string }) => item.id),
-          t("ui.canvasHistoryStore.text.08abe193"),
-        )
-      : snapshot(t("ui.canvasHistoryStore.text.5ac11272")),
+        ? nodePositionSnapshot(
+            next.positions.map((item: { id: string }) => item.id),
+            t('ui.canvasHistoryStore.text.08abe193'),
+          )
+        : snapshot(t('ui.canvasHistoryStore.text.5ac11272')),
   );
   store.project.canvasHistory = store.project.canvasHistory.slice(0, MAX_CANVAS_HISTORY);
   restore(next);

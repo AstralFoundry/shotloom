@@ -10,14 +10,20 @@ test('sections wrap real node bounds and include only fully contained live conte
   const bounds = canvasSectionBounds(nodes, { x: 0, y: 0 });
   assert.deepEqual(bounds, { x: -272, y: -146, canvasWidth: 524, canvasHeight: 368 });
   const section = { id: 'section', type: 'canvasSection', ...bounds };
-  assert.deepEqual(canvasSectionMembers(section, [
-    ...nodes, media('outside', 500, 0), media('partial', 200, 0),
-    { ...nodes[0], id: 'archived', archived: true }, section,
-  ]).map(node => node.id), ['a', 'b']);
+  assert.deepEqual(
+    canvasSectionMembers(section, [
+      ...nodes,
+      media('outside', 500, 0),
+      media('partial', 200, 0),
+      { ...nodes[0], id: 'archived', archived: true },
+      section,
+    ]).map((node) => node.id),
+    ['a', 'b'],
+  );
   assert.deepEqual(canvasSectionBounds([], { x: -10, y: 20 }), { x: -10, y: 20, canvasWidth: 800, canvasHeight: 560 });
 });
 
-test('section creation, resize, copying, undo and removal preserve the real canvas content', async t => {
+test('section creation, resize, copying, undo and removal preserve the real canvas content', async (t) => {
   const env = await createRendererEnv({ storage: new Map(), withWindow: true });
   t.after(() => env.dispose());
   const { store } = await env.load('store/projectStore.ts');
@@ -30,29 +36,37 @@ test('section creation, resize, copying, undo and removal preserve the real canv
   store.project.edges = [{ id: 'edge', source: 'a', target: 'b' }];
   store.selectedNodeIds = ['a', 'b'];
   canvasController.createSection();
-  const frame = store.project.nodes.find(node => node.type === 'canvasSection');
+  const frame = store.project.nodes.find((node) => node.type === 'canvasSection');
   assert.ok(frame);
   assert.deepEqual(store.selectedNodeIds, [frame.id]);
   const saved = normalizeProject(JSON.parse(JSON.stringify(store.project)));
-  assert.equal(saved.nodes.find(node => node.id === frame.id).canvasWidth, frame.canvasWidth);
+  assert.equal(saved.nodes.find((node) => node.id === frame.id).canvasWidth, frame.canvasWidth);
   const copied = await captureWorkflowSnapshot({ selectedOnly: true });
   assert.equal(copied.nodes.length, 3);
   assert.equal(copied.edges.length, 1);
   assert.equal(undoCanvas(), true);
-  assert.deepEqual(store.project.nodes.map(node => node.id), ['a', 'b']);
+  assert.deepEqual(
+    store.project.nodes.map((node) => node.id),
+    ['a', 'b'],
+  );
   assert.equal(redoCanvas(), true);
-  const restored = store.project.nodes.find(node => node.id === frame.id);
+  const restored = store.project.nodes.find((node) => node.id === frame.id);
   nodeActions.update(frame.id, { title: 'Scene two', canvasWidth: 900 });
   assert.equal(restored.title, 'Scene two');
   undoCanvas();
-  assert.equal(store.project.nodes.find(node => node.id === frame.id).title, frame.title);
+  assert.equal(store.project.nodes.find((node) => node.id === frame.id).title, frame.title);
   nodeActions.delete(frame.id);
-  assert.deepEqual(store.project.nodes.map(node => node.id), ['a', 'b']);
+  assert.deepEqual(
+    store.project.nodes.map((node) => node.id),
+    ['a', 'b'],
+  );
   assert.equal(store.project.edges.length, 1);
 });
 
 test('membership is stable across content size changes and overlapping sections have one owner', async () => {
-  const { retainCanvasSectionMembership, fitCanvasSectionsToMembers, moveCanvasSectionNodes } = await import('../renderer/src/domain/graph/CanvasSections.ts');
+  const { retainCanvasSectionMembership, fitCanvasSectionsToMembers, moveCanvasSectionNodes } = await import(
+    '../renderer/src/domain/graph/CanvasSections.ts'
+  );
   const outer = { id: 'outer', type: 'canvasSection', x: 0, y: 0, canvasWidth: 1000, canvasHeight: 800 };
   const inner = { id: 'inner', type: 'canvasSection', x: 50, y: 50, canvasWidth: 400, canvasHeight: 300 };
   const content = media('a', 100, 120);
@@ -77,7 +91,10 @@ test('dropping nodes joins or leaves a section and section moves never move a se
   const nodes = [frame, content];
   moveCanvasSectionNodes(nodes, [{ id: 'a', x: 100, y: 100 }]);
   assert.equal(content.canvasSectionId, 'frame');
-  moveCanvasSectionNodes(nodes, [{ id: 'frame', x: 50, y: 50 }, { id: 'a', x: 150, y: 150 }]);
+  moveCanvasSectionNodes(nodes, [
+    { id: 'frame', x: 50, y: 50 },
+    { id: 'a', x: 150, y: 150 },
+  ]);
   assert.deepEqual([content.x, content.y], [150, 150]);
   moveCanvasSectionNodes(nodes, [{ id: 'a', x: 900, y: 900 }]);
   assert.equal(content.canvasSectionId, null);
@@ -85,7 +102,7 @@ test('dropping nodes joins or leaves a section and section moves never move a se
   assert.deepEqual([content.x, content.y], [900, 900]);
 });
 
-test('section ownership survives save, copy, resize, movement undo and frame deletion', async t => {
+test('section ownership survives save, copy, resize, movement undo and frame deletion', async (t) => {
   const env = await createRendererEnv({ storage: new Map(), withWindow: true });
   t.after(() => env.dispose());
   const { store } = await env.load('store/projectStore.ts');
@@ -98,7 +115,7 @@ test('section ownership survives save, copy, resize, movement undo and frame del
   store.project.nodes = [media('a', 100, 100), media('b', 900, 900)];
   store.selectedNodeIds = ['a'];
   canvasController.createSection();
-  const frame = store.project.nodes.find(node => node.type === 'canvasSection');
+  const frame = store.project.nodes.find((node) => node.type === 'canvasSection');
   assert.equal(store.project.nodes[0].canvasSectionId, frame.id);
   canvasController.moveNodes([{ id: 'b', x: 100, y: 100 }]);
   assert.equal(store.project.nodes[1].canvasSectionId, frame.id);
@@ -107,7 +124,7 @@ test('section ownership survives save, copy, resize, movement undo and frame del
   redoCanvas();
   assert.equal(store.project.nodes[1].canvasSectionId, frame.id);
   nodeActions.update(frame.id, { canvasWidth: 240, canvasHeight: 160 });
-  const resized = store.project.nodes.find(node => node.id === frame.id);
+  const resized = store.project.nodes.find((node) => node.id === frame.id);
   assert.ok(resized.x + resized.canvasWidth >= 280);
   assert.ok(resized.y + resized.canvasHeight >= 220);
   canvasController.moveNodes([{ id: frame.id, x: 400, y: 400 }]);
@@ -120,12 +137,15 @@ test('section ownership survives save, copy, resize, movement undo and frame del
   store.selectedNodeIds = [frame.id];
   const copied = await captureWorkflowSnapshot({ selectedOnly: true });
   remapImportedNodeReferences(copied.nodes, new Map([[frame.id, 'copy-frame']]));
-  assert.equal(copied.nodes.find(node => node.id === 'a').canvasSectionId, 'copy-frame');
+  assert.equal(copied.nodes.find((node) => node.id === 'a').canvasSectionId, 'copy-frame');
   const single = [{ ...store.project.nodes[0] }];
   remapImportedNodeReferences(single, new Map([['a', 'copy-a']]));
   assert.equal(single[0].canvasSectionId, null);
   nodeActions.delete(frame.id);
-  assert.deepEqual(store.project.nodes.map(node => node.canvasSectionId), [null, null]);
+  assert.deepEqual(
+    store.project.nodes.map((node) => node.canvasSectionId),
+    [null, null],
+  );
   undoCanvas();
   assert.equal(store.project.nodes[0].canvasSectionId, frame.id);
 });
@@ -149,7 +169,7 @@ test('tidying wraps mixed node sizes within the frame without touching other sec
   assert.ok(c.y >= b.y + b.canvasHeight + 32);
 });
 
-test('auto arrangement handles additions, deletion, size changes, resize, toggle and undo', async t => {
+test('auto arrangement handles additions, deletion, size changes, resize, toggle and undo', async (t) => {
   const env = await createRendererEnv({ storage: new Map(), withWindow: true });
   t.after(() => env.dispose());
   const { store, touchProject } = await env.load('store/projectStore.ts');
@@ -157,12 +177,27 @@ test('auto arrangement handles additions, deletion, size changes, resize, toggle
   const { canvasController, nodeActions } = await env.load('app/adapters/canvasAdapter.ts');
   const { undoCanvas, redoCanvas } = await env.load('store/canvasHistoryStore.ts');
   store.project = createProject();
-  store.project.nodes = [{ id: 'frame', type: 'canvasSection', x: 0, y: 0, canvasWidth: 500, canvasHeight: 500 },
-    { ...media('a', 100, 100), canvasSectionId: 'frame' }, { ...media('b', 110, 110), canvasSectionId: 'frame' }];
+  store.project.nodes = [
+    { id: 'frame', type: 'canvasSection', x: 0, y: 0, canvasWidth: 500, canvasHeight: 500 },
+    { ...media('a', 100, 100), canvasSectionId: 'frame' },
+    { ...media('b', 110, 110), canvasSectionId: 'frame' },
+  ];
   nodeActions.arrangeSection('frame');
-  assert.deepEqual(store.project.nodes.slice(1).map(n => [n.x, n.y]), [[32, 56], [244, 56]]);
+  assert.deepEqual(
+    store.project.nodes.slice(1).map((n) => [n.x, n.y]),
+    [
+      [32, 56],
+      [244, 56],
+    ],
+  );
   undoCanvas();
-  assert.deepEqual(store.project.nodes.slice(1).map(n => [n.x, n.y]), [[100, 100], [110, 110]]);
+  assert.deepEqual(
+    store.project.nodes.slice(1).map((n) => [n.x, n.y]),
+    [
+      [100, 100],
+      [110, 110],
+    ],
+  );
   nodeActions.update('frame', { canvasSectionAutoLayout: true });
   assert.equal(store.project.nodes[1].x, 32);
   nodeActions.update('frame', { canvasWidth: 300 });

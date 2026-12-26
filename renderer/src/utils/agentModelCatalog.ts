@@ -15,8 +15,9 @@ function compactMode(mode: AnyRecord = {}) {
     imageValueFormat: mode.imageValueFormat,
     referenceImageFormat: mode.referenceImageFormat,
     capabilities: mode.capabilities,
-    params: (Array.isArray(mode.params) ? mode.params : [])
-      .filter((param: AnyRecord) => param?.key !== 'prompt' && param?.key !== 'model'),
+    params: (Array.isArray(mode.params) ? mode.params : []).filter(
+      (param: AnyRecord) => param?.key !== 'prompt' && param?.key !== 'model',
+    ),
   });
 }
 
@@ -32,23 +33,27 @@ function compactModel(model: AnyRecord = {}) {
 
 export function compactAgentModelCatalog(types: AnyRecord[] = []) {
   const compactTypes = (Array.isArray(types) ? types : [])
-    .map((entry: AnyRecord) => definedEntries({
-      type: entry?.type,
-      label: entry?.label,
-      defaultModel: entry?.defaultModel,
-      models: (Array.isArray(entry?.models) ? entry.models : []).map(compactModel),
-    }))
+    .map((entry: AnyRecord) =>
+      definedEntries({
+        type: entry?.type,
+        label: entry?.label,
+        defaultModel: entry?.defaultModel,
+        models: (Array.isArray(entry?.models) ? entry.models : []).map(compactModel),
+      }),
+    )
     .filter((entry) => entry.models.length > 0);
 
   return {
     types: compactTypes,
     // Keep the legacy flat index for model lookup without duplicating mode schemas.
-    models: compactTypes.flatMap((entry) => entry.models.map((model: AnyRecord) => ({
-      id: model.id,
-      name: model.name,
-      provider: model.provider,
-      type: entry.type,
-      defaultMode: model.defaultMode,
-    }))),
+    models: compactTypes.flatMap((entry) =>
+      entry.models.map((model: AnyRecord) => ({
+        id: model.id,
+        name: model.name,
+        provider: model.provider,
+        type: entry.type,
+        defaultMode: model.defaultMode,
+      })),
+    ),
   };
 }

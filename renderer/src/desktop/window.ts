@@ -31,18 +31,32 @@ export function getCurrentWindow(): DesktopWindow {
     return await bridge.window.control(action, value);
   };
   return {
-    minimize: async () => { await control('minimize'); },
-    toggleMaximize: async () => { await control('maximize'); },
+    minimize: async () => {
+      await control('minimize');
+    },
+    toggleMaximize: async () => {
+      await control('maximize');
+    },
     isMaximized: async () => Boolean(await control('is-maximized')),
-    close: async () => { await control('close'); },
-    destroy: async () => { await control('destroy'); },
-    cancelClose: async () => { await control('cancel-close'); },
-    title: async () => String(await control('title') ?? ''),
-    setTitle: async (title: string) => { await control('set-title', title); },
+    close: async () => {
+      await control('close');
+    },
+    destroy: async () => {
+      await control('destroy');
+    },
+    cancelClose: async () => {
+      await control('cancel-close');
+    },
+    title: async () => String((await control('title')) ?? ''),
+    setTitle: async (title: string) => {
+      await control('set-title', title);
+    },
     onResized: async (handler) => {
       if (!bridge) return () => undefined;
       const dispose = bridge.window.onResized(() => handler());
-      return () => { dispose(); };
+      return () => {
+        dispose();
+      };
     },
     onCloseRequested: async (handler) => {
       if (!bridge) return () => undefined;
@@ -50,7 +64,9 @@ export function getCurrentWindow(): DesktopWindow {
         // 主进程已经拦下了这次关闭；这里只把决定权交给调用方。
         handler({ preventDefault: () => undefined });
       });
-      return () => { dispose(); };
+      return () => {
+        dispose();
+      };
     },
   };
 }

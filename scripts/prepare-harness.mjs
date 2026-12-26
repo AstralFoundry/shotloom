@@ -6,7 +6,11 @@ import { spawnSync } from 'node:child_process';
 async function runtimeDependencyFilter(root) {
   const lock = JSON.parse(await readFile(join(root, 'package-lock.json'), 'utf8'));
   if (!lock.packages) throw new Error('Harness lockfile must include package records to stage production dependencies');
-  const development = new Set(Object.entries(lock.packages).filter(([, pkg]) => pkg.dev === true).map(([path]) => path));
+  const development = new Set(
+    Object.entries(lock.packages)
+      .filter(([, pkg]) => pkg.dev === true)
+      .map(([path]) => path),
+  );
   const developmentBins = new Set();
   const productionBins = new Set();
   for (const [path, pkg] of Object.entries(lock.packages)) {
@@ -19,7 +23,7 @@ async function runtimeDependencyFilter(root) {
       }
     }
   }
-  return source => {
+  return (source) => {
     const path = relative(root, source).split(sep).join('/');
     const parts = path.split('/');
     for (let count = 1; count <= parts.length; count++) {
@@ -51,8 +55,11 @@ export async function stageHarnessResources({
     await mkdir(ready);
     const filter = await runtimeDependencyFilter(root);
     for (const folder of ['dist', 'client-dist', 'node_modules']) {
-      await cp(join(root, folder), join(ready, folder), { recursive: true, dereference: true,
-        ...(folder === 'node_modules' ? { filter } : {}) });
+      await cp(join(root, folder), join(ready, folder), {
+        recursive: true,
+        dereference: true,
+        ...(folder === 'node_modules' ? { filter } : {}),
+      });
     }
     await cp(content, join(ready, 'content'), { recursive: true });
     await copyFile(rules, join(ready, 'AGENTS.md'));
@@ -61,7 +68,10 @@ export async function stageHarnessResources({
     const node = join(ready, process.platform === 'win32' ? 'node.exe' : 'node');
     await copyFile(executable, node);
     if (process.platform !== 'win32') await chmod(node, 0o755);
-    await writeFile(join(ready, 'runtime.json'), JSON.stringify({ node: process.version, platform: process.platform, arch: process.arch }, null, 2));
+    await writeFile(
+      join(ready, 'runtime.json'),
+      JSON.stringify({ node: process.version, platform: process.platform, arch: process.arch }, null, 2),
+    );
     await mkdir(resolve(target, '..'), { recursive: true });
     try {
       await rename(target, previous);
@@ -80,7 +90,13 @@ export async function stageHarnessResources({
     }
   } finally {
     // If rollback itself failed, retain the previous closure for recovery.
-    if (!backedUp || await access(target).then(() => true, () => false)) {
+    if (
+      !backedUp ||
+      (await access(target).then(
+        () => true,
+        () => false,
+      ))
+    ) {
       await rm(staging, { recursive: true, force: true });
     }
   }
@@ -88,7 +104,11 @@ export async function stageHarnessResources({
 
 async function prepareHarness() {
   const root = resolve('harness/host');
-  const built = spawnSync(process.execPath, [join(root, 'node_modules/typescript/bin/tsc'), '-p', join(root, 'tsconfig.json')], { stdio: 'inherit' });
+  const built = spawnSync(
+    process.execPath,
+    [join(root, 'node_modules/typescript/bin/tsc'), '-p', join(root, 'tsconfig.json')],
+    { stdio: 'inherit' },
+  );
   if (built.status !== 0) process.exit(built.status ?? 1);
   const client = spawnSync(process.execPath, [join(root, 'scripts/build-client.mjs')], { stdio: 'inherit' });
   if (client.status !== 0) process.exit(client.status ?? 1);

@@ -23,8 +23,9 @@ let getProviderModelRows;
 
 before(async () => {
   env = await createRendererEnv({ includeStarrouter: true });
-  ({ getProviderAdapter, getProviderAdapters, findProviderAdapter, resolveProviderBaseUrl } =
-    await env.load('domain/provider/adapters/index'));
+  ({ getProviderAdapter, getProviderAdapters, findProviderAdapter, resolveProviderBaseUrl } = await env.load(
+    'domain/provider/adapters/index',
+  ));
   ({ normalizeProviderConfigs } = await env.load('domain/provider/ProviderConfig'));
   ({ getProviderModelRows } = await env.load('domain/provider/ModelAvailability'));
 });
@@ -70,7 +71,10 @@ test('地址默认取适配器声明值，用户覆盖优先且去掉结尾斜�
 
 test('只有 Qwen 百炼没有可内置的地址，必须由用户填写', () => {
   const required = getProviderAdapters().filter((adapter) => adapter.baseUrlRequired);
-  assert.deepEqual(required.map((adapter) => adapter.id), ['qwen']);
+  assert.deepEqual(
+    required.map((adapter) => adapter.id),
+    ['qwen'],
+  );
   assert.equal(resolveProviderBaseUrl(getProviderAdapter('qwen'), {}), '');
 });
 
@@ -106,11 +110,18 @@ test('厂商模型清单逐条来自目录声明，输入模态不靠模型名�
   const rows = getProviderModelRows('bytedance');
   assert.deepEqual(
     rows.map((row) => row.id).sort(),
-    catalogJson.models.filter((model) => model.provider === 'bytedance').map((model) => model.id).sort(),
+    catalogJson.models
+      .filter((model) => model.provider === 'bytedance')
+      .map((model) => model.id)
+      .sort(),
     '清单必须等于该厂商在目录里登记的全部模型',
   );
-  assert.equal(rows.find(row => row.id === 'doubao-seedance-2-5-260628').typeLabel, '视频生成');
-  assert.deepEqual(rows.find(row => row.id === 'doubao-seedance-2-5-260628').inputs, ['image', 'video', 'audio'], 'Seedance 的三种媒体输入都要来自 inputConstraints');
+  assert.equal(rows.find((row) => row.id === 'doubao-seedance-2-5-260628').typeLabel, '视频生成');
+  assert.deepEqual(
+    rows.find((row) => row.id === 'doubao-seedance-2-5-260628').inputs,
+    ['image', 'video', 'audio'],
+    'Seedance 的三种媒体输入都要来自 inputConstraints',
+  );
 
   const googleRows = getProviderModelRows('google');
   assert.deepEqual(
@@ -133,15 +144,22 @@ test('厂商模型清单逐条来自目录声明，输入模态不靠模型名�
     ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'],
     '清单包含已登记的 Opus、Sonnet 和 Haiku，保留稳定模型 ID',
   );
-  assert.ok(anthropic.every((row) => row.inputs.length === 0 && row.agentReady === true),
-    '声明了 Messages 工具协议的模型必须可用于 Agent');
-  assert.ok(getProviderModelRows('openai').some((row) => row.agentReady),
-    '目录声明了 Agent 协议的文本模型必须可用于 Agent');
+  assert.ok(
+    anthropic.every((row) => row.inputs.length === 0 && row.agentReady === true),
+    '声明了 Messages 工具协议的模型必须可用于 Agent',
+  );
+  assert.ok(
+    getProviderModelRows('openai').some((row) => row.agentReady),
+    '目录声明了 Agent 协议的文本模型必须可用于 Agent',
+  );
 });
 
 test('清单按生成类型分组，未登记厂商没有模型行', () => {
   const types = getProviderModelRows('starrouter').map((row) => row.type);
-  assert.deepEqual([...new Set(types)], ['imageGeneration', 'videoGeneration', 'audioGeneration', 'textGeneration'],
-    '分组顺序必须来自目录的类型顺序');
+  assert.deepEqual(
+    [...new Set(types)],
+    ['imageGeneration', 'videoGeneration', 'audioGeneration', 'textGeneration'],
+    '分组顺序必须来自目录的类型顺序',
+  );
   assert.deepEqual(getProviderModelRows('my-proxy'), []);
 });

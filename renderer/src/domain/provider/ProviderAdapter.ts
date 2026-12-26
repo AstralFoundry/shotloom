@@ -104,7 +104,9 @@ export interface CompiledProviderRequest {
   providerId: string;
   body?: unknown;
   multipart?: boolean;
-  inputImages?: Array<{ filePath: string; fileName: string; fieldName: string; mimeType?: string | undefined }> | undefined;
+  inputImages?:
+    | Array<{ filePath: string; fileName: string; fieldName: string; mimeType?: string | undefined }>
+    | undefined;
   maskResource?: { filePath: string; fileName: string; mimeType?: string | undefined } | null;
   maskField?: string;
   signal?: AbortSignal | undefined;

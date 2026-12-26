@@ -11,14 +11,14 @@ export function canvasNodePortBounds(width: unknown, height: unknown) {
   if (!Number.isFinite(screenWidth) || !Number.isFinite(screenHeight)) return [];
   return [
     {
-      id: "port-left",
+      id: 'port-left',
       x: 0,
       y: screenHeight / 2 - PORT_SIZE / 2,
       width: PORT_SIZE,
       height: PORT_SIZE,
     },
     {
-      id: "port-right",
+      id: 'port-right',
       x: screenWidth - PORT_SIZE,
       y: screenHeight / 2 - PORT_SIZE / 2,
       width: PORT_SIZE,

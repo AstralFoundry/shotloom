@@ -2,7 +2,9 @@
  * preload 暴露给渲染进程的原生桥类型，业务代码只依赖这一份契约。
  */
 
-export interface DesktopInvokeArgs { [key: string]: unknown }
+export interface DesktopInvokeArgs {
+  [key: string]: unknown;
+}
 
 export interface DesktopDialogOptions {
   title?: string;

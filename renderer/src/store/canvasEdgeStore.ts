@@ -12,13 +12,9 @@ type Project = { edges?: Edge[]; [key: string]: any };
  * Toggle or set the enabled state on a canvas edge.
  * Returns false if the edge is not found.
  */
-export function toggleCanvasEdge(
-  project: Project,
-  edgeId: string,
-  enabled?: boolean,
-): boolean {
+export function toggleCanvasEdge(project: Project, edgeId: string, enabled?: boolean): boolean {
   const edge = (project.edges || []).find((e) => e.id === edgeId);
   if (!edge) return false;
-  edge.enabled = enabled ?? (edge.enabled === false);
+  edge.enabled = enabled ?? edge.enabled === false;
   return true;
 }

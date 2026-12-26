@@ -55,17 +55,33 @@ function outputState(row: BatchRow) {
   const output = nodeById(row.outputNodeId);
   if (!output) return { label: t('canvas.batch.notGenerated'), tone: 'muted' };
   const status = String(output.status || 'idle');
-  const tone = status === 'completed' ? 'good'
-    : status === 'running' || status === 'queued' ? 'warn'
-      : status === 'failed' || status === 'timeout' || status === 'error' ? 'bad' : 'muted';
-  const label = status === 'completed' ? t('canvas.batch.status.ready')
-    : status === 'running' || status === 'queued' ? t('canvas.batch.status.running')
-      : status === 'failed' || status === 'timeout' || status === 'error' ? t('canvas.batch.status.failed')
-        : status === 'cancelled' ? t('canvas.batch.status.cancelled') : t('canvas.batch.status.idle');
+  const tone =
+    status === 'completed'
+      ? 'good'
+      : status === 'running' || status === 'queued'
+        ? 'warn'
+        : status === 'failed' || status === 'timeout' || status === 'error'
+          ? 'bad'
+          : 'muted';
+  const label =
+    status === 'completed'
+      ? t('canvas.batch.status.ready')
+      : status === 'running' || status === 'queued'
+        ? t('canvas.batch.status.running')
+        : status === 'failed' || status === 'timeout' || status === 'error'
+          ? t('canvas.batch.status.failed')
+          : status === 'cancelled'
+            ? t('canvas.batch.status.cancelled')
+            : t('canvas.batch.status.idle');
   return { label, tone };
 }
 
-function ReferencePicker({ open, onPick, onClear, onClose }: {
+function ReferencePicker({
+  open,
+  onPick,
+  onClear,
+  onClose,
+}: {
   open: boolean;
   onPick: (nodeId: string) => void;
   onClear: () => void;
@@ -79,9 +95,21 @@ function ReferencePicker({ open, onPick, onClear, onClose }: {
     return [node.title, node.prompt, node.uploadedFile?.name].filter(Boolean).join(' ').toLowerCase().includes(keyword);
   });
   return (
-    <Modal open={open} onCancel={onClose} footer={null} width={760} title={t('canvas.batch.pickReference')} destroyOnHidden>
+    <Modal
+      open={open}
+      onCancel={onClose}
+      footer={null}
+      width={760}
+      title={t('canvas.batch.pickReference')}
+      destroyOnHidden
+    >
       <div className="batch-picker">
-        <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('canvas.batch.searchReference')} allowClear />
+        <Input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={t('canvas.batch.searchReference')}
+          allowClear
+        />
         {filtered.length ? (
           <div className="batch-picker-grid">
             {filtered.map((node) => (
@@ -89,7 +117,10 @@ function ReferencePicker({ open, onPick, onClear, onClose }: {
                 type="button"
                 className="batch-picker-card"
                 key={node.id}
-                onClick={() => { onPick(String(node.id)); onClose(); }}
+                onClick={() => {
+                  onPick(String(node.id));
+                  onClose();
+                }}
               >
                 <NodeThumb nodeId={String(node.id)} className="batch-thumb" />
                 <span>{String(node.title || t('canvas.batch.untitledImage'))}</span>
@@ -100,7 +131,14 @@ function ReferencePicker({ open, onPick, onClear, onClose }: {
           <div className="batch-picker-empty">{t('canvas.batch.noImages')}</div>
         )}
         <div className="batch-picker-foot">
-          <Button onClick={() => { onClear(); onClose(); }}>{t('canvas.batch.clearReference')}</Button>
+          <Button
+            onClick={() => {
+              onClear();
+              onClose();
+            }}
+          >
+            {t('canvas.batch.clearReference')}
+          </Button>
           <Button onClick={onClose}>{t('canvas.batch.close')}</Button>
         </div>
       </div>
@@ -116,8 +154,8 @@ export const BatchTableNode: WorkflowNodeRenderer = memo(({ node, selected, acti
   const updateNodeInternals = useUpdateNodeInternals();
   const scrollRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
-  const rowsKey = table.rows.map(row => row.id).join(',');
-  const columnsKey = table.columns.map(column => column.id).join(',');
+  const rowsKey = table.rows.map((row) => row.id).join(',');
+  const columnsKey = table.columns.map((column) => column.id).join(',');
   useLayoutEffect(() => {
     updateNodeInternals(node.id);
   }, [node.id, rowsKey, columnsKey, updateNodeInternals]);
@@ -138,17 +176,22 @@ export const BatchTableNode: WorkflowNodeRenderer = memo(({ node, selected, acti
   const dragStart = useRef<{ x: number; y: number; pointerId: number; rowId: string; column: number } | null>(null);
   const draggingRef = useRef<{ rowId: string; column: number } | null>(null);
   const suppressClick = useRef(false);
-  const running = isBatchTableRunActive(String(node.id)) || (Boolean(table.runState?.running) && table.rows.some((row) => {
-    const status = nodeById(row.outputNodeId)?.status;
-    return status === 'running' || status === 'queued';
-  }));
+  const running =
+    isBatchTableRunActive(String(node.id)) ||
+    (Boolean(table.runState?.running) &&
+      table.rows.some((row) => {
+        const status = nodeById(row.outputNodeId)?.status;
+        return status === 'running' || status === 'queued';
+      }));
   const connectedIds = new Set(columns.flat());
-  const cellReferenceIds = new Set(table.rows.flatMap(row => row.referenceNodeIds).filter(Boolean));
+  const cellReferenceIds = new Set(table.rows.flatMap((row) => row.referenceNodeIds).filter(Boolean));
   for (const id of cellReferenceIds) {
     if (!connectedIds.has(id) && isCanvasImageNode(id)) connectedIds.add(id);
   }
   const connected = connectedIds.size;
-  const readyRows = table.rows.filter((row, index) => batchRowCanRun(table, row, batchRowColumnReferences(columns, index)));
+  const readyRows = table.rows.filter((row, index) =>
+    batchRowCanRun(table, row, batchRowColumnReferences(columns, index)),
+  );
   const unfinished = readyRows.filter((row) => {
     const output = nodeById(row.outputNodeId);
     return output?.status !== 'completed';
@@ -172,14 +215,21 @@ export const BatchTableNode: WorkflowNodeRenderer = memo(({ node, selected, acti
       if (!start || start.pointerId !== event.pointerId) return;
       const source = draggingRef.current;
       if (source) {
-        const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-batch-cell]');
+        const target = document
+          .elementFromPoint(event.clientX, event.clientY)
+          ?.closest<HTMLElement>('[data-batch-cell]');
         const targetRowId = target?.dataset.rowId;
         const targetColumn = Number(target?.dataset.columnIndex);
-        if (target?.closest<HTMLElement>('[data-batch-table]')?.dataset.batchTable === node.id
-          && targetRowId && Number.isInteger(targetColumn)) {
+        if (
+          target?.closest<HTMLElement>('[data-batch-table]')?.dataset.batchTable === node.id &&
+          targetRowId &&
+          Number.isInteger(targetColumn)
+        ) {
           moveBatchCell(String(node.id), source.rowId, source.column, targetRowId, targetColumn);
         }
-        window.setTimeout(() => { suppressClick.current = false; }, 0);
+        window.setTimeout(() => {
+          suppressClick.current = false;
+        }, 0);
       }
       dragStart.current = null;
       draggingRef.current = null;
@@ -226,7 +276,11 @@ export const BatchTableNode: WorkflowNodeRenderer = memo(({ node, selected, acti
   const label = (
     <div className={`work-node-kicker${data.title ? '' : ' unlabeled'}`}>
       {data.title ? <IconSymbol className="work-node-type-icon" name="table" aria-hidden="true" /> : null}
-      {data.title ? <span className="work-node-title nodrag nopan" title={String(data.title)}>{String(data.title)}</span> : null}
+      {data.title ? (
+        <span className="work-node-title nodrag nopan" title={String(data.title)}>
+          {String(data.title)}
+        </span>
+      ) : null}
     </div>
   );
 
@@ -236,7 +290,10 @@ export const BatchTableNode: WorkflowNodeRenderer = memo(({ node, selected, acti
     <div
       className={`batch-table-node${selected ? ' selected' : ''}`}
       data-batch-table={node.id}
-      onClick={(event) => { event.stopPropagation(); actions.select(String(node.id)); }}
+      onClick={(event) => {
+        event.stopPropagation();
+        actions.select(String(node.id));
+      }}
     >
       {labelRoot ? createPortal(label, labelRoot) : null}
       {table.columns.map((column, index) => (
@@ -273,15 +330,35 @@ export const BatchTableNode: WorkflowNodeRenderer = memo(({ node, selected, acti
           />
         </div>
         <div className="batch-ref-count">
-          <span>{t('canvas.batch.referenceCountMax', { count: table.columns.length, max: MAX_BATCH_REFERENCE_COLUMNS })}</span>
-          <Button type="text" size="small" icon={<IconSymbol name="minus" />} aria-label={t('canvas.batch.removeColumn')}
-            title={t('canvas.batch.removeColumn')} disabled={table.columns.length <= 1} onClick={() => deleteBatchColumn(String(node.id))} />
-          <Button type="text" size="small" icon={<IconSymbol name="plus" />} aria-label={t('canvas.batch.addColumn')}
-            title={t('canvas.batch.addColumn')} disabled={table.columns.length >= MAX_BATCH_REFERENCE_COLUMNS} onClick={() => appendBatchColumn(String(node.id))} />
+          <span>
+            {t('canvas.batch.referenceCountMax', { count: table.columns.length, max: MAX_BATCH_REFERENCE_COLUMNS })}
+          </span>
+          <Button
+            type="text"
+            size="small"
+            icon={<IconSymbol name="minus" />}
+            aria-label={t('canvas.batch.removeColumn')}
+            title={t('canvas.batch.removeColumn')}
+            disabled={table.columns.length <= 1}
+            onClick={() => deleteBatchColumn(String(node.id))}
+          />
+          <Button
+            type="text"
+            size="small"
+            icon={<IconSymbol name="plus" />}
+            aria-label={t('canvas.batch.addColumn')}
+            title={t('canvas.batch.addColumn')}
+            disabled={table.columns.length >= MAX_BATCH_REFERENCE_COLUMNS}
+            onClick={() => appendBatchColumn(String(node.id))}
+          />
         </div>
-        <span className="batch-connection-stat">{t('canvas.batch.connectionStat', { connected, completed, total: table.rows.length })}</span>
+        <span className="batch-connection-stat">
+          {t('canvas.batch.connectionStat', { connected, completed, total: table.rows.length })}
+        </span>
         <span className="batch-table-spacer" />
-        <Button size="small" icon={<IconSymbol name="table" />} onClick={fillRows}>{t('canvas.batch.fillByColumns')}</Button>
+        <Button size="small" icon={<IconSymbol name="table" />} onClick={fillRows}>
+          {t('canvas.batch.fillByColumns')}
+        </Button>
         <Tooltip title={t('canvas.batch.runUnfinishedHint')}>
           <Button
             size="small"
@@ -294,12 +371,23 @@ export const BatchTableNode: WorkflowNodeRenderer = memo(({ node, selected, acti
             {t('canvas.batch.runUnfinished', { count: unfinished.length })}
           </Button>
         </Tooltip>
-        {running ? <Button size="small" danger icon={<IconSymbol name="stop" />} onClick={() => cancelBatchTableRun(String(node.id))}>{t('canvas.batch.stop')}</Button> : null}
+        {running ? (
+          <Button
+            size="small"
+            danger
+            icon={<IconSymbol name="stop" />}
+            onClick={() => cancelBatchTableRun(String(node.id))}
+          >
+            {t('canvas.batch.stop')}
+          </Button>
+        ) : null}
       </div>
       <div className="batch-global">
         <div className="batch-global-head">
           <strong>{t('canvas.batch.globalPrompt')}</strong>
-          <span className="batch-global-badge">{table.globalPrompt.trim() ? t('canvas.batch.globalOverride') : t('canvas.batch.globalOff')}</span>
+          <span className="batch-global-badge">
+            {table.globalPrompt.trim() ? t('canvas.batch.globalOverride') : t('canvas.batch.globalOff')}
+          </span>
           <span className="batch-global-hint">
             {table.operation === 'try_on' ? t('canvas.batch.tryOnHint') : t('canvas.batch.creativeHint')}
           </span>
@@ -337,173 +425,269 @@ export const BatchTableNode: WorkflowNodeRenderer = memo(({ node, selected, acti
                 event.preventDefault();
                 moveBatchColumn(String(node.id), from, column.id);
               }}
-            >{column.label}</span>
+            >
+              {column.label}
+            </span>
           ))}
           <span className="batch-table-head-cell">{t('canvas.batch.promptColumn')}</span>
           <span className="batch-table-head-cell">{t('canvas.batch.outputColumn')}</span>
           <span className="batch-table-head-cell">{t('canvas.batch.actionsColumn')}</span>
-          {table.rows.length ? table.rows.map((row, index) => {
-            const status = outputState(row);
-            const defaults = batchRowColumnReferences(columns, index);
-            const refs = batchRowReferences(row, defaults);
-            const ready = batchRowCanRun(table, row, defaults);
-            return (
-              <div className="batch-table-row-group" data-disabled={!row.enabled || undefined} key={row.id}>
-                <div className="batch-table-cell batch-table-index">
-                  <div className="batch-task-toggle">
-                    <Switch
-                      size="small"
-                      checked={row.enabled}
-                      aria-label={t('canvas.batch.enableRow', { index: index + 1 })}
-                      onChange={(enabled) => patchBatchRow(String(node.id), row.id, { enabled })}
-                    />
-                    <span>{index + 1}</span>
+          {table.rows.length ? (
+            table.rows.map((row, index) => {
+              const status = outputState(row);
+              const defaults = batchRowColumnReferences(columns, index);
+              const refs = batchRowReferences(row, defaults);
+              const ready = batchRowCanRun(table, row, defaults);
+              return (
+                <div className="batch-table-row-group" data-disabled={!row.enabled || undefined} key={row.id}>
+                  <div className="batch-table-cell batch-table-index">
+                    <div className="batch-task-toggle">
+                      <Switch
+                        size="small"
+                        checked={row.enabled}
+                        aria-label={t('canvas.batch.enableRow', { index: index + 1 })}
+                        onChange={(enabled) => patchBatchRow(String(node.id), row.id, { enabled })}
+                      />
+                      <span>{index + 1}</span>
+                    </div>
                   </div>
-                </div>
-                {table.columns.map((column, columnIndex) => {
-                  const refId = refs[columnIndex] || '';
-                  const rowOverride = Boolean(row.referenceNodeIds[columnIndex]);
-                  return (
-                    <div key={column.id} className="batch-table-cell batch-table-ref-cell">
-                      <div className="batch-reference-slot" data-batch-cell data-row-id={row.id} data-column-index={columnIndex}>
-                        <button
-                          type="button"
-                          className={`batch-table-ref${rowOverride ? ' is-row' : refId ? ' is-linked' : ''}${draggingCell?.rowId === row.id && draggingCell.column === columnIndex ? ' is-dragging' : ''}`}
-                          onClick={() => {
-                            if (suppressClick.current) { suppressClick.current = false; return; }
-                            setPicker({ rowId: row.id, column: columnIndex });
-                          }}
-                          onPointerDown={(event) => {
-                            if (event.button !== 0) return;
-                            event.stopPropagation();
-                            dragStart.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId, rowId: row.id, column: columnIndex };
-                          }}
-                          title={refId ? t('canvas.batch.replaceReference') : t('canvas.batch.pickReference')}
+                  {table.columns.map((column, columnIndex) => {
+                    const refId = refs[columnIndex] || '';
+                    const rowOverride = Boolean(row.referenceNodeIds[columnIndex]);
+                    return (
+                      <div key={column.id} className="batch-table-cell batch-table-ref-cell">
+                        <div
+                          className="batch-reference-slot"
+                          data-batch-cell
+                          data-row-id={row.id}
+                          data-column-index={columnIndex}
                         >
-                          {refId ? <NodeThumb nodeId={refId} className="batch-thumb" empty="+" /> : <IconSymbol name="upload" className="batch-table-ref-empty" />}
-                        </button>
-                        <button
-                          className="batch-reference-mention"
-                          type="button"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            const token = t('canvas.batch.mentionToken', { index: columnIndex + 1 });
-                            patchBatchRow(String(node.id), row.id, { prompt: `${row.prompt}${row.prompt && !row.prompt.endsWith(' ') ? ' ' : ''}${token}` });
-                          }}
-                        >@{t('canvas.batch.referenceIndex', { index: columnIndex + 1 })}</button>
-                        <Handle
-                          id={batchCellHandle(row.id, column.id)}
-                          type="target"
-                          position={Position.Left}
-                          isConnectableStart={false}
-                          className="batch-cell-handle nodrag nopan"
-                          title={t('canvas.batch.cellHandle', { row: index + 1, column: columnIndex + 1 })}
-                          onClick={event => {
-                            event.stopPropagation();
-                            setPicker({ rowId: row.id, column: columnIndex });
-                          }}
-                        />
-                        {rowOverride ? (
                           <button
                             type="button"
-                            className="batch-ref-clear"
-                            aria-label={t('canvas.batch.clearReference')}
-                            onClick={(event) => { event.stopPropagation(); setCell(row, columnIndex, ''); }}
-                            ><IconSymbol name="x" /></button>
-                        ) : null}
+                            className={`batch-table-ref${rowOverride ? ' is-row' : refId ? ' is-linked' : ''}${draggingCell?.rowId === row.id && draggingCell.column === columnIndex ? ' is-dragging' : ''}`}
+                            onClick={() => {
+                              if (suppressClick.current) {
+                                suppressClick.current = false;
+                                return;
+                              }
+                              setPicker({ rowId: row.id, column: columnIndex });
+                            }}
+                            onPointerDown={(event) => {
+                              if (event.button !== 0) return;
+                              event.stopPropagation();
+                              dragStart.current = {
+                                x: event.clientX,
+                                y: event.clientY,
+                                pointerId: event.pointerId,
+                                rowId: row.id,
+                                column: columnIndex,
+                              };
+                            }}
+                            title={refId ? t('canvas.batch.replaceReference') : t('canvas.batch.pickReference')}
+                          >
+                            {refId ? (
+                              <NodeThumb nodeId={refId} className="batch-thumb" empty="+" />
+                            ) : (
+                              <IconSymbol name="upload" className="batch-table-ref-empty" />
+                            )}
+                          </button>
+                          <button
+                            className="batch-reference-mention"
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              const token = t('canvas.batch.mentionToken', { index: columnIndex + 1 });
+                              patchBatchRow(String(node.id), row.id, {
+                                prompt: `${row.prompt}${row.prompt && !row.prompt.endsWith(' ') ? ' ' : ''}${token}`,
+                              });
+                            }}
+                          >
+                            @{t('canvas.batch.referenceIndex', { index: columnIndex + 1 })}
+                          </button>
+                          <Handle
+                            id={batchCellHandle(row.id, column.id)}
+                            type="target"
+                            position={Position.Left}
+                            isConnectableStart={false}
+                            className="batch-cell-handle nodrag nopan"
+                            title={t('canvas.batch.cellHandle', { row: index + 1, column: columnIndex + 1 })}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setPicker({ rowId: row.id, column: columnIndex });
+                            }}
+                          />
+                          {rowOverride ? (
+                            <button
+                              type="button"
+                              className="batch-ref-clear"
+                              aria-label={t('canvas.batch.clearReference')}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setCell(row, columnIndex, '');
+                              }}
+                            >
+                              <IconSymbol name="x" />
+                            </button>
+                          ) : null}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-                <span className="batch-table-cell batch-table-prompt">
-                  <Input.TextArea
-                    value={row.prompt}
-                    autoSize={{ minRows: 3, maxRows: 5 }}
-                    placeholder={table.globalPrompt.trim() ? t('canvas.batch.rowPromptMuted') : t('canvas.batch.promptPlaceholder', { index: index + 1 })}
-                    onChange={(event) => patchBatchRow(String(node.id), row.id, { prompt: event.target.value })}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && ready && !running) {
-                        event.preventDefault();
-                        setGenerationRequest({ rowIds: [row.id], force: true });
+                    );
+                  })}
+                  <span className="batch-table-cell batch-table-prompt">
+                    <Input.TextArea
+                      value={row.prompt}
+                      autoSize={{ minRows: 3, maxRows: 5 }}
+                      placeholder={
+                        table.globalPrompt.trim()
+                          ? t('canvas.batch.rowPromptMuted')
+                          : t('canvas.batch.promptPlaceholder', { index: index + 1 })
                       }
-                    }}
-                  />
-                </span>
-                <span className="batch-table-cell batch-table-output">
-                  <button
-                    type="button"
-                    className={`batch-output tone-${status.tone}`}
-                    onClick={() => {
-                      const output = nodeById(row.outputNodeId);
-                      if (output) { selectNode(String(output.id)); actions.select(String(output.id)); }
-                    }}
-                    disabled={!row.outputNodeId}
-                    aria-label={status.label}
-                    title={status.label}
-                  >
-                    {row.outputNodeId ? <NodeThumb nodeId={row.outputNodeId} className="batch-output-thumb" /> : <IconSymbol name="image" />}
-                    <span className="batch-output-status" aria-hidden="true" />
-                  </button>
-                </span>
-                <span className="batch-table-cell batch-table-actions">
-                  <Tooltip title={status.tone === 'warn' ? status.label
-                    : !row.enabled ? t('canvas.batch.enableRow', { index: index + 1 })
-                    : ready ? t('canvas.batch.runRow') : t('canvas.batch.rowNotReady', { count: minimumBatchReferences(table.operation) })}>
+                      onChange={(event) => patchBatchRow(String(node.id), row.id, { prompt: event.target.value })}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && ready && !running) {
+                          event.preventDefault();
+                          setGenerationRequest({ rowIds: [row.id], force: true });
+                        }
+                      }}
+                    />
+                  </span>
+                  <span className="batch-table-cell batch-table-output">
+                    <button
+                      type="button"
+                      className={`batch-output tone-${status.tone}`}
+                      onClick={() => {
+                        const output = nodeById(row.outputNodeId);
+                        if (output) {
+                          selectNode(String(output.id));
+                          actions.select(String(output.id));
+                        }
+                      }}
+                      disabled={!row.outputNodeId}
+                      aria-label={status.label}
+                      title={status.label}
+                    >
+                      {row.outputNodeId ? (
+                        <NodeThumb nodeId={row.outputNodeId} className="batch-output-thumb" />
+                      ) : (
+                        <IconSymbol name="image" />
+                      )}
+                      <span className="batch-output-status" aria-hidden="true" />
+                    </button>
+                  </span>
+                  <span className="batch-table-cell batch-table-actions">
+                    <Tooltip
+                      title={
+                        status.tone === 'warn'
+                          ? status.label
+                          : !row.enabled
+                            ? t('canvas.batch.enableRow', { index: index + 1 })
+                            : ready
+                              ? t('canvas.batch.runRow')
+                              : t('canvas.batch.rowNotReady', { count: minimumBatchReferences(table.operation) })
+                      }
+                    >
+                      <Button
+                        size="small"
+                        type={status.tone === 'good' ? 'text' : 'primary'}
+                        loading={status.tone === 'warn'}
+                        icon={<IconSymbol name="play" />}
+                        disabled={!ready || running}
+                        aria-label={t('canvas.batch.runRow')}
+                        onClick={() => setGenerationRequest({ rowIds: [row.id], force: true })}
+                      />
+                    </Tooltip>
                     <Button
                       size="small"
-                      type={status.tone === 'good' ? 'text' : 'primary'}
-                      loading={status.tone === 'warn'}
-                      icon={<IconSymbol name="play" />}
-                      disabled={!ready || running}
-                      aria-label={t('canvas.batch.runRow')}
-                      onClick={() => setGenerationRequest({ rowIds: [row.id], force: true })}
+                      type="text"
+                      danger
+                      aria-label={t('canvas.batch.removeRow')}
+                      onClick={() => deleteBatchRow(String(node.id), row.id)}
+                    >
+                      <IconSymbol name="trash" />
+                    </Button>
+                    <Dropdown
+                      trigger={['click']}
+                      menu={{
+                        items: [
+                          {
+                            key: 'up',
+                            label: t('canvas.storyboard.moveUp'),
+                            disabled: index === 0,
+                            onClick: () => reorderBatchRow(String(node.id), row.id, -1),
+                          },
+                          {
+                            key: 'down',
+                            label: t('canvas.storyboard.moveDown'),
+                            disabled: index === table.rows.length - 1,
+                            onClick: () => reorderBatchRow(String(node.id), row.id, 1),
+                          },
+                        ],
+                      }}
+                    >
+                      <Button
+                        size="small"
+                        type="text"
+                        aria-label={t('canvas.batch.actionsColumn')}
+                        icon={<IconSymbol name="more" />}
+                      />
+                    </Dropdown>
+                  </span>
+                  <div className="batch-insert-row">
+                    <Button
+                      size="small"
+                      type="text"
+                      icon={<IconSymbol name="plus" />}
+                      aria-label={t('canvas.batch.insertAfter', { index: index + 1 })}
+                      title={t('canvas.batch.insertAfter', { index: index + 1 })}
+                      disabled={!canAddRow}
+                      onClick={() => appendBatchRow(String(node.id), row.id)}
                     />
-                  </Tooltip>
-                  <Button size="small" type="text" danger aria-label={t('canvas.batch.removeRow')} onClick={() => deleteBatchRow(String(node.id), row.id)}><IconSymbol name="trash" /></Button>
-                  <Dropdown trigger={['click']} menu={{ items: [
-                    { key: 'up', label: t('canvas.storyboard.moveUp'), disabled: index === 0, onClick: () => reorderBatchRow(String(node.id), row.id, -1) },
-                    { key: 'down', label: t('canvas.storyboard.moveDown'), disabled: index === table.rows.length - 1, onClick: () => reorderBatchRow(String(node.id), row.id, 1) },
-                  ] }}>
-                    <Button size="small" type="text" aria-label={t('canvas.batch.actionsColumn')} icon={<IconSymbol name="more" />} />
-                  </Dropdown>
-                </span>
-                <div className="batch-insert-row">
-                  <Button size="small" type="text" icon={<IconSymbol name="plus" />}
-                    aria-label={t('canvas.batch.insertAfter', { index: index + 1 })}
-                    title={t('canvas.batch.insertAfter', { index: index + 1 })}
-                    disabled={!canAddRow}
-                    onClick={() => appendBatchRow(String(node.id), row.id)} />
+                  </div>
+                  <div className="batch-prompt-foot">
+                    <span>
+                      {table.globalPrompt.trim() ? t('canvas.batch.globalActiveHint') : t('canvas.batch.rowPromptHint')}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={t('canvas.batch.expandPrompt')}
+                      onClick={() => setExpandedRowId(row.id)}
+                    >
+                      <IconSymbol name="maximize" /> {t('canvas.batch.expandPrompt')}
+                    </button>
+                  </div>
                 </div>
-                <div className="batch-prompt-foot">
-                  <span>{table.globalPrompt.trim() ? t('canvas.batch.globalActiveHint') : t('canvas.batch.rowPromptHint')}</span>
-                  <button type="button" aria-label={t('canvas.batch.expandPrompt')} onClick={() => setExpandedRowId(row.id)}>
-                    <IconSymbol name="maximize" /> {t('canvas.batch.expandPrompt')}
-                  </button>
-                </div>
-              </div>
-            );
-          }) : (
+              );
+            })
+          ) : (
             <>
               {Array.from({ length: 8 }, (_, index) => (
                 <div className="batch-table-row-group batch-table-row-placeholder" key={`placeholder-${index}`}>
                   <span className="batch-table-cell batch-table-index">{index + 1}</span>
-                  {table.columns.map((column) => <span className="batch-table-cell" key={column.id} />)}
+                  {table.columns.map((column) => (
+                    <span className="batch-table-cell" key={column.id} />
+                  ))}
                   <span className="batch-table-cell" />
                   <span className="batch-table-cell" />
                   <span className="batch-table-cell" />
                 </div>
               ))}
               <div className="batch-table-empty">
-                <span className="batch-table-empty-icon"><IconSymbol name="table" /></span>
+                <span className="batch-table-empty-icon">
+                  <IconSymbol name="table" />
+                </span>
                 <strong>{t('canvas.batch.emptyTitle')}</strong>
                 <span>{t('canvas.batch.emptyBody')}</span>
-                <Button type="primary" onClick={addRow}>{t('canvas.batch.addFirst')}</Button>
+                <Button type="primary" onClick={addRow}>
+                  {t('canvas.batch.addFirst')}
+                </Button>
               </div>
             </>
           )}
           {table.rows.length ? (
             <div className="batch-add-row-bar">
-              <Button block type="dashed" icon={<IconSymbol name="plus" />} disabled={!canAddRow} onClick={addRow}>{t('canvas.batch.addRow')}</Button>
+              <Button block type="dashed" icon={<IconSymbol name="plus" />} disabled={!canAddRow} onClick={addRow}>
+                {t('canvas.batch.addRow')}
+              </Button>
             </div>
           ) : null}
         </div>
@@ -513,23 +697,27 @@ export const BatchTableNode: WorkflowNodeRenderer = memo(({ node, selected, acti
           <span className={table.runState.cancelled ? 'status-muted' : running ? 'status-warn' : 'status-good'}>
             {running
               ? t('canvas.batch.progress', { done: table.runState.done, total: table.runState.total })
-              : table.runState.cancelled ? t('canvas.batch.cancelled') : t('canvas.batch.finished', { failed: table.runState.failed })}
+              : table.runState.cancelled
+                ? t('canvas.batch.cancelled')
+                : t('canvas.batch.finished', { failed: table.runState.failed })}
           </span>
         </div>
       ) : null}
-      {generationRequest ? <BatchGenerationSettingsDialog
-        initial={data.batchGenerationSettings as BatchGenerationSettings}
-        count={generationRequest.rowIds?.length || unfinished.length}
-        concurrency={table.concurrency}
-        onClose={() => setGenerationRequest(null)}
-        onConfirm={(settings) => {
-          data.batchGenerationSettings = settings;
-          touchProject();
-          const request = generationRequest;
-          setGenerationRequest(null);
-          void runBatchTable(String(node.id), request);
-        }}
-      /> : null}
+      {generationRequest ? (
+        <BatchGenerationSettingsDialog
+          initial={data.batchGenerationSettings as BatchGenerationSettings}
+          count={generationRequest.rowIds?.length || unfinished.length}
+          concurrency={table.concurrency}
+          onClose={() => setGenerationRequest(null)}
+          onConfirm={(settings) => {
+            data.batchGenerationSettings = settings;
+            touchProject();
+            const request = generationRequest;
+            setGenerationRequest(null);
+            void runBatchTable(String(node.id), request);
+          }}
+        />
+      ) : null}
       {picker ? (
         <ReferencePicker
           open

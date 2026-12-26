@@ -6,8 +6,16 @@
   "version": "1.5.0",
   "processingViews": {
     "audio.stemSeparation": {
-      "title": "AI 音频分轨", "modelLabel": "分轨模型", "submit": "开始分轨", "pending": "正在分离音轨…",
-      "icon": "waveform", "preview": "audio", "width": 600, "rows": 3, "extractAudio": true, "result": "tracks",
+      "title": "AI 音频分轨",
+      "modelLabel": "分轨模型",
+      "submit": "开始分轨",
+      "pending": "正在分离音轨…",
+      "icon": "waveform",
+      "preview": "audio",
+      "width": 600,
+      "rows": 3,
+      "extractAudio": true,
+      "result": "tracks",
       "labels": { "speaker": "人声", "bgm": "背景音乐", "sfx": "音效", "target": "目标音轨", "residual": "其余音轨" }
     }
   },
@@ -17,30 +25,66 @@
   "engine": "declarative",
   "runtime": { "entry": "runtime/index.mjs" },
   "protocols": [
-    { "id": "fal.seed.stems", "mode": {
-      "id": "seed-stems", "label": "Seed Audio 1.5", "params": [], "isAsync": true,
-      "endpoint": { "method": "POST", "path": "/bytedance/seed-audio-1.5/stem-separation", "scope": "root" },
-      "taskEndpoint": { "method": "GET", "path": "/bytedance/seed-audio-1.5/requests/{taskId}/status", "scope": "root" },
-      "taskIdPath": "request_id", "statusPath": "status"
-    } },
-    { "id": "fal.sam.stems", "mode": {
-      "id": "sam-stems", "label": "SAM Audio", "params": [], "isAsync": true,
-      "endpoint": { "method": "POST", "path": "/fal-ai/sam-audio/separate", "scope": "root" },
-      "taskEndpoint": { "method": "GET", "path": "/fal-ai/sam-audio/requests/{taskId}/status", "scope": "root" },
-      "taskIdPath": "request_id", "statusPath": "status"
-    } },
-    { "id": "fal.qwen.layers", "mode": {
-      "id": "qwen-layered", "label": "Qwen Image Layered", "isAsync": true,
-      "endpoint": { "method": "POST", "path": "/fal-ai/qwen-image-layered", "scope": "root" },
-      "taskEndpoint": { "method": "GET", "path": "/fal-ai/qwen-image-layered/requests/{taskId}/status", "scope": "root" },
-      "taskIdPath": "request_id", "statusPath": "status", "params": []
-    } },
-    { "id": "fal.seedream.layers", "mode": {
-      "id": "seedream-layerize", "label": "Seedream 5.0 Pro Layerize", "isAsync": true,
-      "endpoint": { "method": "POST", "path": "/bytedance/seedream/v5/pro/layerize", "scope": "root" },
-      "taskEndpoint": { "method": "GET", "path": "/bytedance/seedream/requests/{taskId}/status", "scope": "root" },
-      "taskIdPath": "request_id", "statusPath": "status", "params": []
-    } },
+    {
+      "id": "fal.seed.stems",
+      "mode": {
+        "id": "seed-stems",
+        "label": "Seed Audio 1.5",
+        "params": [],
+        "isAsync": true,
+        "endpoint": { "method": "POST", "path": "/bytedance/seed-audio-1.5/stem-separation", "scope": "root" },
+        "taskEndpoint": {
+          "method": "GET",
+          "path": "/bytedance/seed-audio-1.5/requests/{taskId}/status",
+          "scope": "root"
+        },
+        "taskIdPath": "request_id",
+        "statusPath": "status"
+      }
+    },
+    {
+      "id": "fal.sam.stems",
+      "mode": {
+        "id": "sam-stems",
+        "label": "SAM Audio",
+        "params": [],
+        "isAsync": true,
+        "endpoint": { "method": "POST", "path": "/fal-ai/sam-audio/separate", "scope": "root" },
+        "taskEndpoint": { "method": "GET", "path": "/fal-ai/sam-audio/requests/{taskId}/status", "scope": "root" },
+        "taskIdPath": "request_id",
+        "statusPath": "status"
+      }
+    },
+    {
+      "id": "fal.qwen.layers",
+      "mode": {
+        "id": "qwen-layered",
+        "label": "Qwen Image Layered",
+        "isAsync": true,
+        "endpoint": { "method": "POST", "path": "/fal-ai/qwen-image-layered", "scope": "root" },
+        "taskEndpoint": {
+          "method": "GET",
+          "path": "/fal-ai/qwen-image-layered/requests/{taskId}/status",
+          "scope": "root"
+        },
+        "taskIdPath": "request_id",
+        "statusPath": "status",
+        "params": []
+      }
+    },
+    {
+      "id": "fal.seedream.layers",
+      "mode": {
+        "id": "seedream-layerize",
+        "label": "Seedream 5.0 Pro Layerize",
+        "isAsync": true,
+        "endpoint": { "method": "POST", "path": "/bytedance/seedream/v5/pro/layerize", "scope": "root" },
+        "taskEndpoint": { "method": "GET", "path": "/bytedance/seedream/requests/{taskId}/status", "scope": "root" },
+        "taskIdPath": "request_id",
+        "statusPath": "status",
+        "params": []
+      }
+    },
     {
       "id": "fal.images.generate",
       "mode": {
@@ -64,13 +108,7 @@
             "label": "画面比例",
             "labelKey": "plugins.parameter.aspectRatio",
             "type": "select",
-            "options": [
-              "1:1",
-              "4:3",
-              "16:9",
-              "3:4",
-              "9:16"
-            ],
+            "options": ["1:1", "4:3", "16:9", "3:4", "9:16"],
             "default": "4:3",
             "numeric": false
           },
@@ -79,12 +117,7 @@
             "label": "数量",
             "labelKey": "plugins.parameter.generationCount",
             "type": "select",
-            "options": [
-              1,
-              2,
-              3,
-              4
-            ],
+            "options": [1, 2, 3, 4],
             "default": 1,
             "numeric": true
           }
@@ -150,11 +183,7 @@
         },
         "inputConstraints": {},
         "outputConstraints": {
-          "durations": [
-            4,
-            6,
-            8
-          ],
+          "durations": [4, 6, 8],
           "defaultDuration": 8
         },
         "params": [
@@ -163,10 +192,7 @@
             "label": "画面比例",
             "labelKey": "plugins.parameter.aspectRatio",
             "type": "select",
-            "options": [
-              "16:9",
-              "9:16"
-            ],
+            "options": ["16:9", "9:16"],
             "default": "16:9",
             "numeric": false
           },
@@ -175,11 +201,7 @@
             "label": "时长",
             "labelKey": "plugins.parameter.duration",
             "type": "select",
-            "options": [
-              4,
-              6,
-              8
-            ],
+            "options": [4, 6, 8],
             "default": 8,
             "numeric": true
           },
@@ -188,10 +210,7 @@
             "label": "分辨率",
             "labelKey": "plugins.parameter.resolution",
             "type": "select",
-            "options": [
-              "720p",
-              "1080p"
-            ],
+            "options": ["720p", "1080p"],
             "default": "720p",
             "numeric": false
           }
@@ -248,64 +267,179 @@
       "pluginId": "vendor.fal",
       "models": [
         {
-          "id": "fal-seed-audio-15", "name": "Seed Audio 1.5", "upstreamModel": "bytedance/seed-audio-1.5/stem-separation",
-          "type": "audioGeneration", "enabled": true, "protocolModes": {}, "modes": [],
-          "processingModes": [{
-            "id": "seed-stems", "capability": "audio.stemSeparation", "operation": "fal.seed.stems",
-            "description": "留空分离人声、背景音乐和音效。支持 2–360 秒，最大 90 MB。", "descriptionKey": "stems.seed",
-            "inputs": [{ "id": "source", "type": "audio", "label": "音源", "labelKey": "stems.source", "required": true }],
-            "outputs": [{ "id": "stems", "type": "audio", "label": "音轨", "labelKey": "stems.tracks", "required": true, "multiple": true }],
-            "parameters": [
-              { "id": "prompt", "type": "string", "label": "分轨要求", "labelKey": "stems.prompt" },
-              { "id": "output_format", "type": "string", "label": "输出格式", "labelKey": "stems.format", "enum": ["wav","mp3"], "default": "wav" }
-            ], "surfaces": ["toolbar","contextMenu"]
-          }]
+          "id": "fal-seed-audio-15",
+          "name": "Seed Audio 1.5",
+          "upstreamModel": "bytedance/seed-audio-1.5/stem-separation",
+          "type": "audioGeneration",
+          "enabled": true,
+          "protocolModes": {},
+          "modes": [],
+          "processingModes": [
+            {
+              "id": "seed-stems",
+              "capability": "audio.stemSeparation",
+              "operation": "fal.seed.stems",
+              "description": "留空分离人声、背景音乐和音效。支持 2–360 秒，最大 90 MB。",
+              "descriptionKey": "stems.seed",
+              "inputs": [
+                { "id": "source", "type": "audio", "label": "音源", "labelKey": "stems.source", "required": true }
+              ],
+              "outputs": [
+                {
+                  "id": "stems",
+                  "type": "audio",
+                  "label": "音轨",
+                  "labelKey": "stems.tracks",
+                  "required": true,
+                  "multiple": true
+                }
+              ],
+              "parameters": [
+                { "id": "prompt", "type": "string", "label": "分轨要求", "labelKey": "stems.prompt" },
+                {
+                  "id": "output_format",
+                  "type": "string",
+                  "label": "输出格式",
+                  "labelKey": "stems.format",
+                  "enum": ["wav", "mp3"],
+                  "default": "wav"
+                }
+              ],
+              "surfaces": ["toolbar", "contextMenu"]
+            }
+          ]
         },
         {
-          "id": "fal-sam-audio", "name": "SAM Audio", "upstreamModel": "fal-ai/sam-audio/separate",
-          "type": "audioGeneration", "enabled": true, "protocolModes": {}, "modes": [],
-          "processingModes": [{
-            "id": "sam-stems", "capability": "audio.stemSeparation", "operation": "fal.sam.stems",
-            "description": "描述要单独提取的声音，例如雨声。其余声音会另存一轨。", "descriptionKey": "stems.sam",
-            "inputs": [{ "id": "source", "type": "audio", "label": "音源", "labelKey": "stems.source", "required": true }],
-            "outputs": [{ "id": "stems", "type": "audio", "label": "音轨", "labelKey": "stems.tracks", "required": true, "multiple": true }],
-            "parameters": [
-              { "id": "prompt", "type": "string", "label": "目标声音", "labelKey": "stems.target", "required": true },
-              { "id": "output_format", "type": "string", "label": "输出格式", "labelKey": "stems.format", "enum": ["wav","mp3"], "default": "wav" }
-            ], "surfaces": ["toolbar","contextMenu"]
-          }]
+          "id": "fal-sam-audio",
+          "name": "SAM Audio",
+          "upstreamModel": "fal-ai/sam-audio/separate",
+          "type": "audioGeneration",
+          "enabled": true,
+          "protocolModes": {},
+          "modes": [],
+          "processingModes": [
+            {
+              "id": "sam-stems",
+              "capability": "audio.stemSeparation",
+              "operation": "fal.sam.stems",
+              "description": "描述要单独提取的声音，例如雨声。其余声音会另存一轨。",
+              "descriptionKey": "stems.sam",
+              "inputs": [
+                { "id": "source", "type": "audio", "label": "音源", "labelKey": "stems.source", "required": true }
+              ],
+              "outputs": [
+                {
+                  "id": "stems",
+                  "type": "audio",
+                  "label": "音轨",
+                  "labelKey": "stems.tracks",
+                  "required": true,
+                  "multiple": true
+                }
+              ],
+              "parameters": [
+                { "id": "prompt", "type": "string", "label": "目标声音", "labelKey": "stems.target", "required": true },
+                {
+                  "id": "output_format",
+                  "type": "string",
+                  "label": "输出格式",
+                  "labelKey": "stems.format",
+                  "enum": ["wav", "mp3"],
+                  "default": "wav"
+                }
+              ],
+              "surfaces": ["toolbar", "contextMenu"]
+            }
+          ]
         },
         {
-          "id": "fal-qwen-layered", "name": "Qwen Image Layered", "upstreamModel": "fal-ai/qwen-image-layered",
-          "type": "imageGeneration", "enabled": true, "protocolModes": {}, "modes": [],
-          "processingModes": [{
-            "id": "qwen-layered", "capability": "image.layerDecomposition", "operation": "fal.qwen.layers",
-            "description": "将图片拆成透明图层，可指定层数。图片描述用于说明原图内容。", "descriptionKey": "layers.qwen",
-            "layerOutput": { "transparency": true },
-            "inputs": [{ "id": "source", "label": "原图", "labelKey": "layers.source", "type": "image", "required": true }],
-            "outputs": [{ "id": "layers", "label": "图层", "labelKey": "layers.output", "type": "image", "multiple": true, "required": true }],
-            "parameters": [
-              { "id": "num_layers", "label": "图层数量", "labelKey": "layers.count", "type": "number", "enum": [1,2,3,4,5,6,7,8,9,10], "default": 4, "required": true },
-              { "id": "prompt", "label": "图片描述", "labelKey": "layers.caption", "type": "string" }
-            ],
-            "surfaces": []
-          }]
+          "id": "fal-qwen-layered",
+          "name": "Qwen Image Layered",
+          "upstreamModel": "fal-ai/qwen-image-layered",
+          "type": "imageGeneration",
+          "enabled": true,
+          "protocolModes": {},
+          "modes": [],
+          "processingModes": [
+            {
+              "id": "qwen-layered",
+              "capability": "image.layerDecomposition",
+              "operation": "fal.qwen.layers",
+              "description": "将图片拆成透明图层，可指定层数。图片描述用于说明原图内容。",
+              "descriptionKey": "layers.qwen",
+              "layerOutput": { "transparency": true },
+              "inputs": [
+                { "id": "source", "label": "原图", "labelKey": "layers.source", "type": "image", "required": true }
+              ],
+              "outputs": [
+                {
+                  "id": "layers",
+                  "label": "图层",
+                  "labelKey": "layers.output",
+                  "type": "image",
+                  "multiple": true,
+                  "required": true
+                }
+              ],
+              "parameters": [
+                {
+                  "id": "num_layers",
+                  "label": "图层数量",
+                  "labelKey": "layers.count",
+                  "type": "number",
+                  "enum": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+                  "default": 4,
+                  "required": true
+                },
+                { "id": "prompt", "label": "图片描述", "labelKey": "layers.caption", "type": "string" }
+              ],
+              "surfaces": []
+            }
+          ]
         },
         {
-          "id": "fal-seedream-layerize", "name": "Seedream 5.0 Pro Layerize", "upstreamModel": "bytedance/seedream/v5/pro/layerize",
-          "type": "imageGeneration", "enabled": true, "protocolModes": {}, "modes": [],
-          "processingModes": [{
-            "id": "seedream-layerize", "capability": "image.layerDecomposition", "operation": "fal.seedream.layers",
-            "description": "生成底图和可独立编辑的图层。留空时自动拆分主要元素。", "descriptionKey": "layers.seedream",
-            "layerOutput": { "transparency": true, "metadata": true },
-            "inputs": [{ "id": "source", "label": "原图", "labelKey": "layers.source", "type": "image", "required": true }],
-            "outputs": [{ "id": "layers", "label": "图层", "labelKey": "layers.output", "type": "image", "multiple": true, "required": true }],
-            "parameters": [
-              { "id": "prompt", "label": "要拆出的元素", "labelKey": "layers.target", "type": "string" },
-              { "id": "image_size", "label": "输出尺寸", "labelKey": "layers.size", "type": "string", "enum": ["auto","auto_1K","auto_1.5K","auto_2K"], "default": "auto" }
-            ],
-            "surfaces": []
-          }]
+          "id": "fal-seedream-layerize",
+          "name": "Seedream 5.0 Pro Layerize",
+          "upstreamModel": "bytedance/seedream/v5/pro/layerize",
+          "type": "imageGeneration",
+          "enabled": true,
+          "protocolModes": {},
+          "modes": [],
+          "processingModes": [
+            {
+              "id": "seedream-layerize",
+              "capability": "image.layerDecomposition",
+              "operation": "fal.seedream.layers",
+              "description": "生成底图和可独立编辑的图层。留空时自动拆分主要元素。",
+              "descriptionKey": "layers.seedream",
+              "layerOutput": { "transparency": true, "metadata": true },
+              "inputs": [
+                { "id": "source", "label": "原图", "labelKey": "layers.source", "type": "image", "required": true }
+              ],
+              "outputs": [
+                {
+                  "id": "layers",
+                  "label": "图层",
+                  "labelKey": "layers.output",
+                  "type": "image",
+                  "multiple": true,
+                  "required": true
+                }
+              ],
+              "parameters": [
+                { "id": "prompt", "label": "要拆出的元素", "labelKey": "layers.target", "type": "string" },
+                {
+                  "id": "image_size",
+                  "label": "输出尺寸",
+                  "labelKey": "layers.size",
+                  "type": "string",
+                  "enum": ["auto", "auto_1K", "auto_1.5K", "auto_2K"],
+                  "default": "auto"
+                }
+              ],
+              "surfaces": []
+            }
+          ]
         },
         {
           "id": "fal-flux-schnell",
@@ -330,13 +464,7 @@
                   "label": "画面比例",
                   "labelKey": "plugins.parameter.aspectRatio",
                   "type": "select",
-                  "options": [
-                    "1:1",
-                    "4:3",
-                    "16:9",
-                    "3:4",
-                    "9:16"
-                  ],
+                  "options": ["1:1", "4:3", "16:9", "3:4", "9:16"],
                   "default": "4:3",
                   "numeric": false
                 },
@@ -345,12 +473,7 @@
                   "label": "数量",
                   "labelKey": "plugins.parameter.generationCount",
                   "type": "select",
-                  "options": [
-                    1,
-                    2,
-                    3,
-                    4
-                  ],
+                  "options": [1, 2, 3, 4],
                   "default": 1,
                   "numeric": true
                 }
@@ -376,11 +499,7 @@
               "label": "文生视频",
               "inputConstraints": {},
               "outputConstraints": {
-                "durations": [
-                  4,
-                  6,
-                  8
-                ]
+                "durations": [4, 6, 8]
               },
               "params": [
                 {
@@ -388,10 +507,7 @@
                   "label": "画面比例",
                   "labelKey": "plugins.parameter.aspectRatio",
                   "type": "select",
-                  "options": [
-                    "16:9",
-                    "9:16"
-                  ],
+                  "options": ["16:9", "9:16"],
                   "default": "16:9",
                   "numeric": false
                 },
@@ -400,11 +516,7 @@
                   "label": "时长",
                   "labelKey": "plugins.parameter.duration",
                   "type": "select",
-                  "options": [
-                    4,
-                    6,
-                    8
-                  ],
+                  "options": [4, 6, 8],
                   "default": 8,
                   "numeric": true
                 },
@@ -413,10 +525,7 @@
                   "label": "分辨率",
                   "labelKey": "plugins.parameter.resolution",
                   "type": "select",
-                  "options": [
-                    "720p",
-                    "1080p"
-                  ],
+                  "options": ["720p", "1080p"],
                   "default": "720p",
                   "numeric": false
                 }
@@ -453,7 +562,11 @@
       "zh-CN": {
         "stems.seed": "留空分离人声、背景音乐和音效。支持 2–360 秒，最大 90 MB。",
         "stems.sam": "描述要单独提取的声音，例如雨声。其余声音会另存一轨。",
-        "stems.source": "音源", "stems.tracks": "音轨", "stems.prompt": "分轨要求", "stems.format": "输出格式", "stems.target": "目标声音",
+        "stems.source": "音源",
+        "stems.tracks": "音轨",
+        "stems.prompt": "分轨要求",
+        "stems.format": "输出格式",
+        "stems.target": "目标声音",
         "layers.qwen": "将图片拆成透明图层，可指定层数。图片描述用于说明原图内容。",
         "layers.seedream": "生成底图和可独立编辑的图层。留空时自动拆分主要元素。",
         "layers.source": "原图",
@@ -473,7 +586,11 @@
       "en-US": {
         "stems.seed": "Leave blank for vocals, music and effects. 2–360 seconds, up to 90 MB.",
         "stems.sam": "Describe the sound to isolate, e.g. rain. Other sounds are saved separately.",
-        "stems.source": "Source", "stems.tracks": "Tracks", "stems.prompt": "Instructions", "stems.format": "Format", "stems.target": "Target sound",
+        "stems.source": "Source",
+        "stems.tracks": "Tracks",
+        "stems.prompt": "Instructions",
+        "stems.format": "Format",
+        "stems.target": "Target sound",
         "layers.qwen": "Generate transparent layers. Choose the count and optionally caption the source image.",
         "layers.seedream": "Generate a base image and editable layers. Leave the prompt blank for automatic separation.",
         "layers.source": "Source image",

@@ -2,15 +2,15 @@ import { mountAppTheme } from '../services/appTheme';
 import { ProviderPluginsPanel } from './views/ProviderPluginsPanel';
 import { getLocale, LOCALE_STORAGE_KEY } from '@/i18n';
 import { t } from '@/i18n';
-import { editorLocalMedia } from "./editor/editorLocalMedia";
-import type { VideoEditorIntent } from "./editor/openReel/types";
-import { Modal } from "antd";
-import { ConfirmHost } from "./ui/confirm/ConfirmHost";
-import { useEffect, useReducer, useState, useSyncExternalStore } from "react";
-import { invoke } from "@/desktop/core.ts";
-import { listen } from "@/desktop/event.ts";
-import { registerWindowCloseGuard } from "./windowCloseGuard";
-import { desktopApi } from "../services/desktopApi.ts";
+import { editorLocalMedia } from './editor/editorLocalMedia';
+import type { VideoEditorIntent } from './editor/openReel/types';
+import { Modal } from 'antd';
+import { ConfirmHost } from './ui/confirm/ConfirmHost';
+import { useEffect, useReducer, useState, useSyncExternalStore } from 'react';
+import { invoke } from '@/desktop/core.ts';
+import { listen } from '@/desktop/event.ts';
+import { registerWindowCloseGuard } from './windowCloseGuard';
+import { desktopApi } from '../services/desktopApi.ts';
 import {
   hasOpenProject,
   initProjectCloneProgressListener,
@@ -22,26 +22,23 @@ import {
   saveProject,
   store,
   touchProject,
-} from "../store/projectStore.ts";
-import { loadAppSettings, settingsStore } from "../store/settingsStore.ts";
-import { loadGlobalRecipes } from "../store/recipesStore.ts";
-import { loadGlobalSkills } from "../store/skillsStore.ts";
-import { resumeRemoteTasks } from "../store/taskStore.ts";
-import {
-  getDomainRevision,
-  subscribeDomain,
-} from "../store/domainReactivity.ts";
-import { canvasActionShortcutLabel } from "../utils/canvasActionShortcuts.ts";
-import { APPLICATION_ROUTES } from "../utils/projectNavigation.ts";
-import { AgentPetWorkspace } from "./agent-chat/AgentPetWorkspace";
-import { AppShell } from "./AppShell";
+} from '../store/projectStore.ts';
+import { loadAppSettings, settingsStore } from '../store/settingsStore.ts';
+import { loadGlobalRecipes } from '../store/recipesStore.ts';
+import { loadGlobalSkills } from '../store/skillsStore.ts';
+import { resumeRemoteTasks } from '../store/taskStore.ts';
+import { getDomainRevision, subscribeDomain } from '../store/domainReactivity.ts';
+import { canvasActionShortcutLabel } from '../utils/canvasActionShortcuts.ts';
+import { APPLICATION_ROUTES } from '../utils/projectNavigation.ts';
+import { AgentPetWorkspace } from './agent-chat/AgentPetWorkspace';
+import { AppShell } from './AppShell';
 import {
   canvasCommands,
   canvasController,
   canvasViewData,
   focusCanvasNodes,
   nodeActions,
-} from "./adapters/canvasAdapter";
+} from './adapters/canvasAdapter';
 import {
   createVideoExportNode,
   openWorkspaceVideoEditor,
@@ -49,43 +46,37 @@ import {
   saveWorkspaceVideoEditorNode,
   WORKSPACE_VIDEO_EDITOR_ID,
   workspaceVideoEditorNode,
-} from "./adapters/canvas/videoEditorActions";
-import {
-  projectLibraryController,
-  projectLibraryData,
-} from "./adapters/projectLibraryAdapter";
+} from './adapters/canvas/videoEditorActions';
+import { projectLibraryController, projectLibraryData } from './adapters/projectLibraryAdapter';
 import {
   assetsController,
   initializeResourceLibraries,
   materialsController,
   resourceLibraryData,
-} from "./adapters/resourceLibraryAdapter";
-import { taskController, taskViewData } from "./adapters/taskAdapter";
-import {
-  updateDialogController,
-  updateDialogData,
-} from "./adapters/updateAdapter";
-import { MediaViewer } from "./components/MediaViewer";
-import { ToastHost } from "./components/ToastHost";
-import { ProjectSearch } from "./components/ProjectSearch";
-import { UpdateDialog } from "./components/UpdateDialog";
-import { CanvasStartup } from "./canvas/CanvasStartup";
-import { CreationView } from "./views/CreationView";
-import { AssetsView } from "./views/AssetsView";
-import { MaterialsView } from "./views/MaterialsView";
-import { ProjectsView } from "./views/ProjectsView";
-import { SettingsFeature } from "./views/SettingsFeature";
-import { SkillsFeature } from "./views/SkillsFeature";
-import { TasksView } from "./views/TasksView";
-import { showToast, showErrorMessage } from "../store/notificationStore";
+} from './adapters/resourceLibraryAdapter';
+import { taskController, taskViewData } from './adapters/taskAdapter';
+import { updateDialogController, updateDialogData } from './adapters/updateAdapter';
+import { MediaViewer } from './components/MediaViewer';
+import { ToastHost } from './components/ToastHost';
+import { ProjectSearch } from './components/ProjectSearch';
+import { UpdateDialog } from './components/UpdateDialog';
+import { CanvasStartup } from './canvas/CanvasStartup';
+import { CreationView } from './views/CreationView';
+import { AssetsView } from './views/AssetsView';
+import { MaterialsView } from './views/MaterialsView';
+import { ProjectsView } from './views/ProjectsView';
+import { SettingsFeature } from './views/SettingsFeature';
+import { SkillsFeature } from './views/SkillsFeature';
+import { TasksView } from './views/TasksView';
+import { showToast, showErrorMessage } from '../store/notificationStore';
 import { registerVideoEditorLauncher } from '../services/videoEditorSession';
-import { flushDirectorSessionDeletes } from "../services/harnessArchive";
-import { getAgentProjectKey } from "../services/agentProjectIdentity";
-import { startHarnessIntegration } from "./agent-session/harnessIntegration";
-import { type AppRoute, useAppStore } from "./store/appStore";
-import { installMediaPreviewCacheMemoryPressureListener } from "../services/mediaPreviewCache";
-import { installAgentE2eHook } from "./agent-session/agentE2eHook";
-import { recordDiagnosticEvent } from "../services/diagnosticsService";
+import { flushDirectorSessionDeletes } from '../services/harnessArchive';
+import { getAgentProjectKey } from '../services/agentProjectIdentity';
+import { startHarnessIntegration } from './agent-session/harnessIntegration';
+import { type AppRoute, useAppStore } from './store/appStore';
+import { installMediaPreviewCacheMemoryPressureListener } from '../services/mediaPreviewCache';
+import { installAgentE2eHook } from './agent-session/agentE2eHook';
+import { recordDiagnosticEvent } from '../services/diagnosticsService';
 
 /**
  * React 主工作台根；领域状态通过框架无关订阅同步到视图。
@@ -99,12 +90,10 @@ export function ReactWorkbench() {
   const [, refresh] = useReducer((value) => value + 1, 0);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [editorNodeId, setEditorNodeId] = useState("");
+  const [editorNodeId, setEditorNodeId] = useState('');
   const [editorExpanded, setEditorExpanded] = useState(true);
-  const [editorIntent, setEditorIntent] = useState<
-    VideoEditorIntent | undefined
-  >();
-  const openingProjectPath = useAppStore(state => state.openingProjectPath);
+  const [editorIntent, setEditorIntent] = useState<VideoEditorIntent | undefined>();
+  const openingProjectPath = useAppStore((state) => state.openingProjectPath);
   const appRoute = useAppStore((state) => state.route);
   const currentProjectId = useAppStore((state) => state.currentProject?.id);
   useEffect(() => {
@@ -112,22 +101,18 @@ export function ReactWorkbench() {
     const project = store.project;
     void flushDirectorSessionDeletes(project, getAgentProjectKey(), () => {
       if (store.project === project) touchProject();
-    }).catch(error => console.error('World engine session deletion is pending', error));
+    }).catch((error) => console.error('World engine session deletion is pending', error));
   }, [currentProjectId]);
-  const domainRevision = useSyncExternalStore(
-    subscribeDomain,
-    getDomainRevision,
-    getDomainRevision,
-  );
+  const domainRevision = useSyncExternalStore(subscribeDomain, getDomainRevision, getDomainRevision);
   useEffect(() => {
     function onSearchKey(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         setSearchOpen(true);
       }
     }
-    window.addEventListener("keydown", onSearchKey);
-    return () => window.removeEventListener("keydown", onSearchKey);
+    window.addEventListener('keydown', onSearchKey);
+    return () => window.removeEventListener('keydown', onSearchKey);
   }, []);
 
   useEffect(() => {
@@ -141,10 +126,10 @@ export function ReactWorkbench() {
       recordDiagnosticEvent({
         category: 'runtime',
         name: 'app-start',
-        data: { platform: desktopApi.platform, desktop: desktopApi.platform !== "browser" },
+        data: { platform: desktopApi.platform, desktop: desktopApi.platform !== 'browser' },
       });
-      if (desktopApi.platform !== "browser") {
-        void startHarnessIntegration().catch(error => showToast(String(error)));
+      if (desktopApi.platform !== 'browser') {
+        void startHarnessIntegration().catch((error) => showToast(String(error)));
       }
       await loadAppSettings();
       if (settingsStore.locale !== getLocale()) {
@@ -153,51 +138,39 @@ export function ReactWorkbench() {
         return;
       }
       document.documentElement.lang = settingsStore.locale;
-      await Promise.all([
-        loadGlobalSkills(),
-        loadGlobalRecipes(),
-        loadRecentProjects(),
-        initializeResourceLibraries(),
-      ]);
+      await Promise.all([loadGlobalSkills(), loadGlobalRecipes(), loadRecentProjects(), initializeResourceLibraries()]);
       await loadBoundWindowProject();
       if (cancelled) return;
-      if (desktopApi.platform !== "browser") {
-        const recovery = await invoke<any>("recovery_status").catch(() => null);
+      if (desktopApi.platform !== 'browser') {
+        const recovery = await invoke<any>('recovery_status').catch(() => null);
         const previous = recovery?.previousUnclean;
         if (previous) {
           const memoryHint =
             Number(previous.availableMemoryKb || 0) > 0
-              ? t("ui.ReactWorkbench.text.fe5e706d", { value0: Math.round(Number(previous.availableMemoryKb) / 1024) })
-              : "";
-          showToast(
-            t("ui.ReactWorkbench.text.5b2c49d9", { value0: memoryHint }),
-          );
+              ? t('ui.ReactWorkbench.text.fe5e706d', { value0: Math.round(Number(previous.availableMemoryKb) / 1024) })
+              : '';
+          showToast(t('ui.ReactWorkbench.text.5b2c49d9', { value0: memoryHint }));
         }
       }
       resumeRemoteTasks();
       taskTimer = window.setInterval(() => resumeRemoteTasks(), 5000);
-      disposeMediaCachePressure =
-        installMediaPreviewCacheMemoryPressureListener();
+      disposeMediaCachePressure = installMediaPreviewCacheMemoryPressureListener();
       initProjectCloneProgressListener?.();
       disposeClose = registerWindowCloseGuard();
-      if (desktopApi.platform !== "browser") {
-        disposeMemoryPressure = await listen<any>(
-          "system-memory-pressure",
-          ({ payload }) => {
-            window.dispatchEvent(
-              new CustomEvent("shotloom-memory-pressure", { detail: payload }),
-            );
-            showToast(
-              t("ui.ReactWorkbench.text.a8df2953"),
-            );
-          },
-        );
+      if (desktopApi.platform !== 'browser') {
+        disposeMemoryPressure = await listen<any>('system-memory-pressure', ({ payload }) => {
+          window.dispatchEvent(new CustomEvent('shotloom-memory-pressure', { detail: payload }));
+          showToast(t('ui.ReactWorkbench.text.a8df2953'));
+        });
       }
       refresh();
     })().catch((cause) =>
-      showErrorMessage(cause instanceof Error ? cause.message : t("ui.ReactWorkbench.text.3e91af51"), t("ui.ReactWorkbench.text.ef92d657")),
+      showErrorMessage(
+        cause instanceof Error ? cause.message : t('ui.ReactWorkbench.text.3e91af51'),
+        t('ui.ReactWorkbench.text.ef92d657'),
+      ),
     );
-    const disposeEditorLauncher = registerVideoEditorLauncher(id => {
+    const disposeEditorLauncher = registerVideoEditorLauncher((id) => {
       if (id === WORKSPACE_VIDEO_EDITOR_ID) openWorkspaceVideoEditor();
       else {
         useAppStore.getState().setRoute('creation');
@@ -237,10 +210,7 @@ export function ReactWorkbench() {
     );
     navigateToRoute(store.route, { notify: false });
     const route = store.route as AppRoute;
-    if (
-      APPLICATION_ROUTES.has(route) &&
-      useAppStore.getState().route !== route
-    ) {
+    if (APPLICATION_ROUTES.has(route) && useAppStore.getState().route !== route) {
       useAppStore.setState({ route });
     }
   }, [domainRevision]);
@@ -252,11 +222,9 @@ export function ReactWorkbench() {
     }
   }, [appRoute]);
 
-  const projects = appRoute === "projects" ? projectLibraryData() : null;
-  const resources = ["assets", "materials"].includes(appRoute)
-    ? resourceLibraryData()
-    : null;
-  const canvas = appRoute === "creation" ? canvasViewData() : null;
+  const projects = appRoute === 'projects' ? projectLibraryData() : null;
+  const resources = ['assets', 'materials'].includes(appRoute) ? resourceLibraryData() : null;
+  const canvas = appRoute === 'creation' ? canvasViewData() : null;
   const update = updateDialogData();
   const isWorkspaceEditor = editorNodeId === WORKSPACE_VIDEO_EDITOR_ID;
   const editorNode: any = isWorkspaceEditor ? workspaceVideoEditorNode() : null;
@@ -267,10 +235,10 @@ export function ReactWorkbench() {
   const editor = editorNode
     ? {
         nodeId: editorNode.id,
-        sessionKey: `${store.project.id}:${store.projectDir || ""}:${editorNode.id}`,
+        sessionKey: `${store.project.id}:${store.projectDir || ''}:${editorNode.id}`,
         expanded: editorExpanded,
         ...(editorIntent ? { intent: editorIntent } : {}),
-        title: editorNode.title || t("ui.ReactWorkbench.text.3d65ff77"),
+        title: editorNode.title || t('ui.ReactWorkbench.text.3d65ff77'),
         project: editorNode.videoEditProject,
       }
     : undefined;
@@ -287,15 +255,12 @@ export function ReactWorkbench() {
           refresh();
         },
         async export(project: Record<string, unknown>) {
-          const safeName = String(editorNode.title || "video").replace(
-            /[\\/:*?"<>|]/g,
-            "-",
-          );
+          const safeName = String(editorNode.title || 'video').replace(/[\\/:*?"<>|]/g, '-');
           const result = await desktopApi.file.renderVideoProjectToCanvas(
             project,
-            t("ui.ReactWorkbench.text.7d1d4e69", { value0: safeName }),
+            t('ui.ReactWorkbench.text.7d1d4e69', { value0: safeName }),
           );
-          createVideoExportNode(editorNode, result, t("ui.ReactWorkbench.text.39947cb3", { value0: safeName }));
+          createVideoExportNode(editorNode, result, t('ui.ReactWorkbench.text.39947cb3', { value0: safeName }));
           const filePath = result.filePath || result.path;
           editorNode.videoEditProject = {
             ...project,
@@ -309,11 +274,11 @@ export function ReactWorkbench() {
           commitEditorNode();
           touchProject();
           refresh();
-          showToast(t("ui.ReactWorkbench.text.1f9eec56"));
+          showToast(t('ui.ReactWorkbench.text.1f9eec56'));
           return result;
         },
         close() {
-          setEditorNodeId("");
+          setEditorNodeId('');
         },
         expand() {
           setEditorExpanded(true);
@@ -326,32 +291,29 @@ export function ReactWorkbench() {
     : undefined;
   /** 任务行跳到画布节点；画布尚未挂载时 focus 请求会排队到挂载完成。 */
   function locateTaskNode(nodeId: string) {
-    if (
-      !(store.project.nodes as any[]).some(
-        (node) => String(node.id) === String(nodeId),
-      )
-    ) {
-      showToast(t("ui.ReactWorkbench.text.e0a5bc5b"));
+    if (!(store.project.nodes as any[]).some((node) => String(node.id) === String(nodeId))) {
+      showToast(t('ui.ReactWorkbench.text.e0a5bc5b'));
       return;
     }
-    navigateToRoute("creation");
-    useAppStore.setState({ route: "creation" });
+    navigateToRoute('creation');
+    useAppStore.setState({ route: 'creation' });
     focusCanvasNodes([nodeId]);
   }
 
   let activeView: React.ReactNode;
   if (openingProjectPath) {
-    activeView = <section className="react-workflow-canvas" aria-label={t("ui.ReactWorkbench.arialabel.6f4cc182")}><CanvasStartup canvasReady={false} /></section>;
-  } else if (appRoute === "projects") {
     activeView = (
-      <ProjectsView {...projects!} controller={projectLibraryController} />
+      <section className="react-workflow-canvas" aria-label={t('ui.ReactWorkbench.arialabel.6f4cc182')}>
+        <CanvasStartup canvasReady={false} />
+      </section>
     );
-  } else if (appRoute === "plugins") {
+  } else if (appRoute === 'projects') {
+    activeView = <ProjectsView {...projects!} controller={projectLibraryController} />;
+  } else if (appRoute === 'plugins') {
     activeView = <ProviderPluginsPanel standalone />;
-  } else if (appRoute === "skills") {
+  } else if (appRoute === 'skills') {
     activeView = <SkillsFeature />;
-
-  } else if (appRoute === "tasks") {
+  } else if (appRoute === 'tasks') {
     activeView = (
       <TasksView
         tasks={taskViewData()}
@@ -361,16 +323,14 @@ export function ReactWorkbench() {
         onRetry={(id) => {
           taskController.retry(id);
         }}
-        onAdoptRemote={(id, remoteTaskId) =>
-          taskController.adoptRemote(id, remoteTaskId)
-        }
+        onAdoptRemote={(id, remoteTaskId) => taskController.adoptRemote(id, remoteTaskId)}
         onClear={() => {
           taskController.clear();
         }}
         onLocate={locateTaskNode}
       />
     );
-  } else if (appRoute === "assets") {
+  } else if (appRoute === 'assets') {
     activeView = (
       <AssetsView
         projectAssets={resources!.projectAssets}
@@ -379,7 +339,7 @@ export function ReactWorkbench() {
         controller={assetsController}
       />
     );
-  } else if (appRoute === "materials") {
+  } else if (appRoute === 'materials') {
     activeView = (
       <MaterialsView
         materials={resources!.materials}
@@ -390,24 +350,15 @@ export function ReactWorkbench() {
   } else {
     activeView = (
       <CreationView
-        key={`${store.project.id}:${store.filePath || ""}`}
+        key={`${store.project.id}:${store.filePath || ''}`}
         data={{
           ...canvas!,
-          projectName: store.project.name || t("ui.ProjectCard.text.060f1435"),
+          projectName: store.project.name || t('ui.ProjectCard.text.060f1435'),
           saveStatus: projectSaveStatus(),
-          artifactNodes: [
-            ...canvas!.nodes,
-            ...store.project.nodes.filter(
-              (node: any) => node.type === "resource",
-            ),
-          ],
+          artifactNodes: [...canvas!.nodes, ...store.project.nodes.filter((node: any) => node.type === 'resource')],
           shortcutLabels: {
-            fitView: canvasActionShortcutLabel(
-              settingsStore.canvasActionShortcuts.fitView,
-            ),
-            autoLayout: canvasActionShortcutLabel(
-              settingsStore.canvasActionShortcuts.autoLayout,
-            ),
+            fitView: canvasActionShortcutLabel(settingsStore.canvasActionShortcuts.fitView),
+            autoLayout: canvasActionShortcutLabel(settingsStore.canvasActionShortcuts.autoLayout),
           },
           ...(editor ? { editor } : {}),
         }}
@@ -431,12 +382,10 @@ export function ReactWorkbench() {
           uploadCanvasAssets: canvasCommands.uploadCanvasAssets,
           createCanvasMarkdown: canvasCommands.createCanvasMarkdown,
           editCanvasMarkdown: canvasCommands.editCanvasMarkdown,
-          focusCanvasNode: id => focusCanvasNodes([id]),
+          focusCanvasNode: (id) => focusCanvasNodes([id]),
           deleteMaterial(item, scope) {
-            if (scope === "library")
-              return assetsController.deleteProjectAsset(item);
-            if (scope === "local")
-              return assetsController.deleteLocalAsset(item);
+            if (scope === 'library') return assetsController.deleteProjectAsset(item);
+            if (scope === 'local') return assetsController.deleteLocalAsset(item);
             return materialsController.delete(item);
           },
           undo: canvasCommands.undo,
@@ -458,14 +407,14 @@ export function ReactWorkbench() {
         onNotify={() =>
           void desktopApi
             .notifyTask({
-              title: "Shotloom",
-              body: t("ui.ReactWorkbench.body.38b5befc"),
+              title: 'Shotloom',
+              body: t('ui.ReactWorkbench.body.38b5befc'),
             })
-            .then(() => showToast(t("ui.ReactWorkbench.text.7d112e59")))
+            .then(() => showToast(t('ui.ReactWorkbench.text.7d112e59')))
         }
         onSettings={() => setSettingsOpen(true)}
         onUpdate={() => void updateDialogController.check()}
-        onNavigationBlocked={() => showToast(t("project.openFirst"))}
+        onNavigationBlocked={() => showToast(t('project.openFirst'))}
       />
       {searchOpen && <ProjectSearch onClose={() => setSearchOpen(false)} />}
       {settingsOpen && (
@@ -475,31 +424,27 @@ export function ReactWorkbench() {
           width={1120}
           footer={null}
           closable={false}
-          aria-label={t("ui.SideBar.title.7debf9cb")}
+          aria-label={t('ui.SideBar.title.7debf9cb')}
           onCancel={() => setSettingsOpen(false)}
           className="settings-workbench-dialog"
           styles={{
             body: {
               padding: 0,
-              height: "min(760px, calc(100vh - 52px))",
-              display: "grid",
-              gridTemplateRows: "minmax(0, 1fr) 56px",
+              height: 'min(760px, calc(100vh - 52px))',
+              display: 'grid',
+              gridTemplateRows: 'minmax(0, 1fr) 56px',
             },
           }}
         >
           <SettingsFeature />
           <footer className="settings-workbench-footer">
-            <button
-              className="button primary settings-workbench-close"
-              onClick={() => setSettingsOpen(false)}
-            >
-              {t("ui.ReactWorkbench.text.33246f6a")}</button>
+            <button className="button primary settings-workbench-close" onClick={() => setSettingsOpen(false)}>
+              {t('ui.ReactWorkbench.text.33246f6a')}
+            </button>
           </footer>
         </Modal>
       )}
-      {update.open && (
-        <UpdateDialog data={update} controller={updateDialogController} />
-      )}
+      {update.open && <UpdateDialog data={update} controller={updateDialogController} />}
       <MediaViewer />
       <ToastHost />
       <ConfirmHost />

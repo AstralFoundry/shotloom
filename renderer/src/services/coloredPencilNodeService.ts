@@ -35,12 +35,9 @@ export async function createColoredPencilImageNode(
   options: LooseRecord = {},
 ) {
   const sourcePath = imageSourcePath(project, sourceNode);
-  if (!sourcePath) return { ok: false, error: t("media.noLocalSource") };
+  if (!sourcePath) return { ok: false, error: t('media.noLocalSource') };
   const downstreamEdgeIds = (project.edges || [])
-    .filter((edge: LooseRecord) => (
-      edge.source === sourceNode.id
-      && edge.data?.skipTaskInput !== true
-    ))
+    .filter((edge: LooseRecord) => edge.source === sourceNode.id && edge.data?.skipTaskInput !== true)
     .map((edge: LooseRecord) => String(edge.id));
 
   const x = Number(options.position?.x ?? options.x);
@@ -49,7 +46,10 @@ export async function createColoredPencilImageNode(
     id: uid(),
     type: 'imageGeneration',
     ...(options.tempId ? { agentTempId: String(options.tempId) } : {}),
-    title: String(options.title || t("media.coloredPencil.derivedTitle", { name: sourceNode.title || t("ui.canvasMediaActions.text.be8da62e") })),
+    title: String(
+      options.title ||
+        t('media.coloredPencil.derivedTitle', { name: sourceNode.title || t('ui.canvasMediaActions.text.be8da62e') }),
+    ),
     prompt: sourceNode.prompt || '',
     model: sourceNode.model || '',
     config: { ...(sourceNode.config || {}) },
@@ -74,12 +74,9 @@ export async function createColoredPencilImageNode(
   try {
     const outputId = uid();
     const preferredName = semanticOutputFileName(derived.title, 'png');
-    const file = await desktopApi.file.applyColoredPencil(
-      sourcePath,
-      preferredName,
-    );
+    const file = await desktopApi.file.applyColoredPencil(sourcePath, preferredName);
     const filePath = file?.filePath || file?.path || '';
-    if (!filePath) throw new Error(t("errors.78ada4752b"));
+    if (!filePath) throw new Error(t('errors.78ada4752b'));
     const material = {
       projectAssetOwnerId: project.id,
       storageScope: 'project',
@@ -105,12 +102,7 @@ export async function createColoredPencilImageNode(
     derived.selectedOutputTaskId = '';
     derived.status = 'completed';
     derived.progress = 100;
-    const rewiredEdgeCount = rewireColoredPencilDownstreamEdges(
-      project,
-      sourceNode.id,
-      derived.id,
-      downstreamEdgeIds,
-    );
+    const rewiredEdgeCount = rewireColoredPencilDownstreamEdges(project, sourceNode.id, derived.id, downstreamEdgeIds);
     return { ok: true, node: derived, material, rewiredEdgeCount };
   } catch (cause) {
     const error = cause instanceof Error ? cause.message : String(cause);

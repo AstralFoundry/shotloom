@@ -6,10 +6,11 @@ import { readSource } from './helpers/sourceContract.mjs';
 
 const repoRoot = new URL('..', import.meta.url).pathname;
 const read = (path) => readSource(path);
-const runGate = () => execFileSync(process.execPath, ['scripts/verify-styles.mjs'], {
-  cwd: repoRoot,
-  stdio: 'pipe',
-});
+const runGate = () =>
+  execFileSync(process.execPath, ['scripts/verify-styles.mjs'], {
+    cwd: repoRoot,
+    stdio: 'pipe',
+  });
 
 test('样式门禁把色阶锁在 tokens 里并拒绝未加载的区域样式', () => {
   const script = read('scripts/verify-styles.mjs');
@@ -32,10 +33,14 @@ test('全局入口按区域拆分样式表，导入顺序即层叠顺序', () =>
   // styles.css 只剩基础层，组件规则一律住在 renderer/styles/<area>.css。
   const baseLines = read('renderer/styles.css').split('\n').length;
   assert.ok(baseLines < 90, `styles.css 应只保留基础层，实际 ${baseLines} 行`);
-  const areas = readdirSync(new URL('../renderer/styles', import.meta.url))
-    .filter((name) => name.endsWith('.css') && name !== 'tokens.css');
+  const areas = readdirSync(new URL('../renderer/styles', import.meta.url)).filter(
+    (name) => name.endsWith('.css') && name !== 'tokens.css',
+  );
   for (const name of areas) {
-    assert.ok(imports.some((specifier) => specifier.endsWith(`/${name}`)), `${name} 必须出现在全局导入里`);
+    assert.ok(
+      imports.some((specifier) => specifier.endsWith(`/${name}`)),
+      `${name} 必须出现在全局导入里`,
+    );
   }
 });
 
@@ -44,10 +49,20 @@ test('界面色阶成组且成对提供深色镜像', () => {
   const light = tokens.slice(0, tokens.indexOf('.dark {'));
   const dark = tokens.slice(tokens.indexOf('.dark {'));
   // 中性灰底、遮罩、可拖拽条与浮层白底各自成组，组件不再私造新档。
-  for (const name of ['--wash-hover', '--wash-pressed', '--wash-inset',
-    '--scrim-modal', '--grip-active',
-    '--float-surface-wash', '--float-surface-soft', '--float-surface', '--float-surface-solid',
-    '--brand-accent-wash', '--brand-accent-tint', '--brand-accent-border']) {
+  for (const name of [
+    '--wash-hover',
+    '--wash-pressed',
+    '--wash-inset',
+    '--scrim-modal',
+    '--grip-active',
+    '--float-surface-wash',
+    '--float-surface-soft',
+    '--float-surface',
+    '--float-surface-solid',
+    '--brand-accent-wash',
+    '--brand-accent-tint',
+    '--brand-accent-border',
+  ]) {
     assert.ok(light.includes(`${name}:`), `${name} 必须在浅色主题里定义`);
     // 界面灰底与半透明白底在深色主题下必须换向，否则暗画布上会出现脏白。
     assert.ok(dark.includes(`${name}:`), `${name} 缺少深色镜像`);
@@ -60,16 +75,21 @@ test('界面色阶成组且成对提供深色镜像', () => {
 });
 
 test('产品样式表不再出现规则级颜色字面量', () => {
-  const readStyles = (directory, prefix) => readdirSync(new URL(directory, import.meta.url), { withFileTypes: true })
-    .flatMap((entry) => entry.isDirectory()
-      ? readStyles(`${directory}${entry.name}/`, `${prefix}${entry.name}/`)
-      : entry.name.endsWith('.css') ? [`${prefix}${entry.name}`] : []);
+  const readStyles = (directory, prefix) =>
+    readdirSync(new URL(directory, import.meta.url), { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory()
+        ? readStyles(`${directory}${entry.name}/`, `${prefix}${entry.name}/`)
+        : entry.name.endsWith('.css')
+          ? [`${prefix}${entry.name}`]
+          : [],
+    );
   const sheets = readStyles('../renderer/styles/', 'renderer/styles/')
     .concat(readStyles('../renderer/src/', 'renderer/src/'))
     .filter((file) => !file.includes('/vendor/'));
   for (const file of sheets) {
     const text = read(file).replace(/\/\*[\s\S]*?\*\//g, '');
-    const offending = text.split('\n')
+    const offending = text
+      .split('\n')
       .filter((line) => /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/.test(line) && !/--[\w-]+\s*:/.test(line));
     assert.deepEqual(offending, [], `${file} 仍有颜色字面量`);
   }

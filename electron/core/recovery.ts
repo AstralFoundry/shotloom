@@ -40,9 +40,19 @@ let lastPressureEmitMs = 0;
 
 function emptyJournal(): RecoveryJournal {
   return {
-    schemaVersion: RECOVERY_SCHEMA_VERSION, sessionId: '', cleanExit: false, startedAt: '', heartbeatAt: '',
-    pid: 0, appVersion: '', runtimeState: 'stopped', activeRunId: '', activeProjectKey: '',
-    rssKb: null, availableMemoryKb: null, lastError: '',
+    schemaVersion: RECOVERY_SCHEMA_VERSION,
+    sessionId: '',
+    cleanExit: false,
+    startedAt: '',
+    heartbeatAt: '',
+    pid: 0,
+    appVersion: '',
+    runtimeState: 'stopped',
+    activeRunId: '',
+    activeProjectKey: '',
+    rssKb: null,
+    availableMemoryKb: null,
+    lastError: '',
   };
 }
 
@@ -63,7 +73,7 @@ function availableMemoryKb(): number | null {
       if (!pageSize) return null;
       let pages = 0;
       for (const prefix of ['Pages free:', 'Pages inactive:', 'Pages speculative:']) {
-        const line = text.split('\n').find(item => item.trim().startsWith(prefix));
+        const line = text.split('\n').find((item) => item.trim().startsWith(prefix));
         const value = Number(line?.trim().slice(prefix.length).trim().replace(/\.$/, ''));
         if (Number.isFinite(value)) pages += value;
       }
@@ -71,7 +81,7 @@ function availableMemoryKb(): number | null {
     }
     if (process.platform === 'linux') {
       const text = readFileSync('/proc/meminfo', 'utf8');
-      const line = text.split('\n').find(item => item.startsWith('MemAvailable:'));
+      const line = text.split('\n').find((item) => item.startsWith('MemAvailable:'));
       const value = Number(line?.slice('MemAvailable:'.length).trim().split(/\s+/)[0]);
       return Number.isFinite(value) ? value : null;
     }
@@ -82,13 +92,15 @@ function availableMemoryKb(): number | null {
 }
 
 function persist(journal: RecoveryJournal): void {
-  withDatabase(appDataFile('app.sqlite'), db => { saveRecovery(db, JOURNAL_FILE, journal); });
+  withDatabase(appDataFile('app.sqlite'), (db) => {
+    saveRecovery(db, JOURNAL_FILE, journal);
+  });
 }
 
 function readJournal(path: string): RecoveryJournal | null {
   try {
-    const value = withDatabase(appDataFile('app.sqlite'), db => loadRecovery(db, path));
-    return value && typeof value === 'object' ? value as RecoveryJournal : null;
+    const value = withDatabase(appDataFile('app.sqlite'), (db) => loadRecovery(db, path));
+    return value && typeof value === 'object' ? (value as RecoveryJournal) : null;
   } catch {
     return null;
   }
@@ -98,7 +110,9 @@ export function initializeRecovery(): void {
   const previous = readJournal(JOURNAL_FILE);
   if (previous && !previous.cleanExit) {
     previousUnclean = previous;
-    withDatabase(appDataFile('app.sqlite'), db => { saveRecovery(db, PREVIOUS_FILE, previous); });
+    withDatabase(appDataFile('app.sqlite'), (db) => {
+      saveRecovery(db, PREVIOUS_FILE, previous);
+    });
   }
   const now = String(Date.now());
   current = {
@@ -175,7 +189,10 @@ export function recoveryStatus(): { current: RecoveryJournal; previousUnclean: R
 }
 
 export function updateRecoveryActivity(args: {
-  runtimeState?: unknown; activeRunId?: unknown; activeProjectKey?: unknown; lastError?: unknown;
+  runtimeState?: unknown;
+  activeRunId?: unknown;
+  activeProjectKey?: unknown;
+  lastError?: unknown;
 }): void {
   if (typeof args.runtimeState === 'string') current.runtimeState = args.runtimeState;
   if (typeof args.activeRunId === 'string') current.activeRunId = args.activeRunId;

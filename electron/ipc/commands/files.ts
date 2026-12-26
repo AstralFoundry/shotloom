@@ -7,14 +7,23 @@ import { defineCommand } from '../registry';
 import { localizedError } from '../../core/errors';
 import { appDataDir } from '../../core/paths';
 import {
-  copyFileResult, fileChecksum, readArrayBufferBase64, requireSafeOpenTarget,
-  uniqueFilePath, writeBase64,
+  copyFileResult,
+  fileChecksum,
+  readArrayBufferBase64,
+  requireSafeOpenTarget,
+  uniqueFilePath,
+  writeBase64,
 } from '../../core/files';
 
 /** 与 Tauri 版本一致的「文件基础通道」，对应 src-tauri/src/commands/file.rs 的前半部分。 */
 
 async function exists(path: string): Promise<boolean> {
-  try { await access(path, constants.F_OK); return true; } catch { return false; }
+  try {
+    await access(path, constants.F_OK);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function dataPath(...parts: string[]): string {
@@ -36,8 +45,14 @@ defineCommand('file_trash', async (args) => {
     const actualRoot = await realpath(root);
     const actualPath = await realpath(path);
     const child = relative(root, actualPath);
-    if (actualRoot !== root || !child || child === '..' || child.startsWith('../')
-      || child.startsWith('..\\') || isAbsolute(child)) {
+    if (
+      actualRoot !== root ||
+      !child ||
+      child === '..' ||
+      child.startsWith('../') ||
+      child.startsWith('..\\') ||
+      isAbsolute(child)
+    ) {
       throw new Error('Project asset cleanup cannot trash files outside the project assets directory');
     }
   }
@@ -73,7 +88,9 @@ defineCommand('file_open_path', async (args) => {
 
 defineCommand('file_read_array_buffer', (args) => readArrayBufferBase64(String(args.path ?? '')));
 
-defineCommand('file_write', (args) => writeBase64(String(args.path ?? ''), String(args.data ?? ''), Boolean(args.append)));
+defineCommand('file_write', (args) =>
+  writeBase64(String(args.path ?? ''), String(args.data ?? ''), Boolean(args.append)),
+);
 
 defineCommand('file_copy', (args) => copyFileResult(String(args.source ?? ''), String(args.target ?? '')));
 
@@ -81,4 +98,6 @@ defineCommand('file_path_exists', async (args) => exists(String(args.path ?? '')
 
 defineCommand('file_checksum', (args) => fileChecksum(String(args.path ?? '')));
 
-defineCommand('file_resolve_unique_path', (args) => uniqueFilePath(String(args.directory ?? ''), String(args.name ?? '')));
+defineCommand('file_resolve_unique_path', (args) =>
+  uniqueFilePath(String(args.directory ?? ''), String(args.name ?? '')),
+);

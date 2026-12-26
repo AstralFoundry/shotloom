@@ -12,8 +12,11 @@ try {
   const image = await createImageBitmap(new Blob([source.bytes], { type: source.mime }));
   canvas.width = image.width;
   canvas.height = image.height;
-  const fields = [['brightness', '亮度'], ['contrast', '对比度'], ['saturation', '饱和度']]
-    .map(([name, label]) => ({ name, label, type: 'range', min: 0, max: 200, value: 100, unit: '%' }));
+  const fields = [
+    ['brightness', '亮度'],
+    ['contrast', '对比度'],
+    ['saturation', '饱和度'],
+  ].map(([name, label]) => ({ name, label, type: 'range', min: 0, max: 200, value: 100, unit: '%' }));
   function draw({ brightness, contrast, saturation }) {
     brush.clearRect(0, 0, canvas.width, canvas.height);
     brush.filter = `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`;
@@ -37,4 +40,6 @@ try {
       apply.disabled = false;
     }
   };
-} catch (error) { status.textContent = String(error); }
+} catch (error) {
+  status.textContent = String(error);
+}

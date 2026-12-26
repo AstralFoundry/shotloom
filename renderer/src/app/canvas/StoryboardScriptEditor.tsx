@@ -55,8 +55,12 @@ function nodeById(nodeId: string): AnyRecord | null {
 
 function outputState(shot: AnyRecord, kind: 'image' | 'video') {
   const output = nodeById(String(kind === 'image' ? shot.imageNodeId : shot.videoNodeId));
-  if (!output || output.archived) return { label: t('canvas.storyboard.status.notGenerated'), tone: 'muted', nodeId: '' };
-  const status = storyboardAssetMedia(output) === kind ? 'completed' : String(output.status === 'completed' ? 'idle' : output.status || 'idle');
+  if (!output || output.archived)
+    return { label: t('canvas.storyboard.status.notGenerated'), tone: 'muted', nodeId: '' };
+  const status =
+    storyboardAssetMedia(output) === kind
+      ? 'completed'
+      : String(output.status === 'completed' ? 'idle' : output.status || 'idle');
   const tone =
     status === 'completed'
       ? 'good'
@@ -194,7 +198,11 @@ export function StoryboardScriptEditor({
   useEffect(() => {
     if (!open || !focusField) return;
     const frame = requestAnimationFrame(() => {
-      detailRef.current?.querySelector<HTMLElement>(`[data-shot-field="${focusField}"] textarea, [data-shot-field="${focusField}"] input`)?.focus();
+      detailRef.current
+        ?.querySelector<HTMLElement>(
+          `[data-shot-field="${focusField}"] textarea, [data-shot-field="${focusField}"] input`,
+        )
+        ?.focus();
       setFocusField('');
     });
     return () => cancelAnimationFrame(frame);
@@ -235,7 +243,15 @@ export function StoryboardScriptEditor({
 
   function confirmRun(kind: StoryboardOutputKind, ids: string[], force = false) {
     modal.confirm({
-      title: t(force ? 'canvas.storyboard.regenerate' : kind === 'actionBoard' ? 'canvas.storyboard.actionBoards' : kind === 'image' ? 'canvas.storyboard.generateImages' : 'canvas.storyboard.generateVideos'),
+      title: t(
+        force
+          ? 'canvas.storyboard.regenerate'
+          : kind === 'actionBoard'
+            ? 'canvas.storyboard.actionBoards'
+            : kind === 'image'
+              ? 'canvas.storyboard.generateImages'
+              : 'canvas.storyboard.generateVideos',
+      ),
       content: t('canvas.storyboard.confirmMediaGeneration'),
       okText: t('canvas.storyboard.generate'),
       cancelText: t('canvas.storyboard.cancel'),
@@ -243,7 +259,9 @@ export function StoryboardScriptEditor({
         if (!ids.length) return;
         setRunningAll(kind);
         void runStoryboardShots(nodeId, kind, ids, { force })
-          .catch((cause) => message.error(cause instanceof Error ? cause.message : t('canvas.storyboard.batchSubmissionFailed')))
+          .catch((cause) =>
+            message.error(cause instanceof Error ? cause.message : t('canvas.storyboard.batchSubmissionFailed')),
+          )
           .finally(() => setRunningAll(''));
       },
     });
@@ -408,13 +426,19 @@ export function StoryboardScriptEditor({
                 {t('canvas.storyboard.pipeline.merge')}
               </Button>
               {batchCanStop ? (
-                <Button onClick={() => modal.confirm({
-                  title: t('canvas.storyboard.batchStop'),
-                  content: t('canvas.storyboard.batchStopConfirm'),
-                  okText: t('canvas.storyboard.batchStop'),
-                  cancelText: t('canvas.storyboard.cancel'),
-                  onOk: () => cancelStoryboardRun(nodeId),
-                })}>{t('canvas.storyboard.batchStop')}</Button>
+                <Button
+                  onClick={() =>
+                    modal.confirm({
+                      title: t('canvas.storyboard.batchStop'),
+                      content: t('canvas.storyboard.batchStopConfirm'),
+                      okText: t('canvas.storyboard.batchStop'),
+                      cancelText: t('canvas.storyboard.cancel'),
+                      onOk: () => cancelStoryboardRun(nodeId),
+                    })
+                  }
+                >
+                  {t('canvas.storyboard.batchStop')}
+                </Button>
               ) : null}
               <Button
                 type="text"
@@ -627,7 +651,12 @@ export function StoryboardScriptEditor({
                       loading={runningAll === 'image'}
                       onClick={() => confirmRun('image', imageIds)}
                     >
-                      {t(mode === 'keyframe' ? 'canvas.storyboard.generateSelectedFrames' : 'canvas.storyboard.generateSelectedImages', { count: imageIds.length })}
+                      {t(
+                        mode === 'keyframe'
+                          ? 'canvas.storyboard.generateSelectedFrames'
+                          : 'canvas.storyboard.generateSelectedImages',
+                        { count: imageIds.length },
+                      )}
                     </Button>
                     <Button
                       type="primary"
@@ -639,16 +668,24 @@ export function StoryboardScriptEditor({
                     </Button>
                   </div>
                   <p className="storyboard-production-hint">
-                    {missingKeyframes ? t('canvas.storyboard.bulkMissingFrames', { count: missingKeyframes })
-                      : anyUncertain ? t('plugins.submissionUnknown') : t('canvas.storyboard.bulkGenerationHint')}
+                    {missingKeyframes
+                      ? t('canvas.storyboard.bulkMissingFrames', { count: missingKeyframes })
+                      : anyUncertain
+                        ? t('plugins.submissionUnknown')
+                        : t('canvas.storyboard.bulkGenerationHint')}
                   </p>
                 </div>
               ) : null}
             </section>
             {active ? (
-              <aside ref={detailRef} className="storyboard-reading-detail" aria-label={t('canvas.storyboard.currentShot')}>
+              <aside
+                ref={detailRef}
+                className="storyboard-reading-detail"
+                aria-label={t('canvas.storyboard.currentShot')}
+              >
                 <Button type="text" className="storyboard-mobile-back" onClick={() => setMobileDetail(false)}>
-                  <IconSymbol name="arrow-left" />{t('canvas.storyboard.backToShots')}
+                  <IconSymbol name="arrow-left" />
+                  {t('canvas.storyboard.backToShots')}
                 </Button>
                 <div className="storyboard-reading-detail-head">
                   <div>
@@ -743,15 +780,22 @@ export function StoryboardScriptEditor({
                         shot={active}
                         disabled={writeDisabled || generationBusy}
                         onEditAssets={() => setAssetShotId(active.id)}
-                        onFocus={(id) => { selectNode(id); onClose(); }}
+                        onFocus={(id) => {
+                          selectNode(id);
+                          onClose();
+                        }}
                         onGenerate={(kind, force) => confirmRun(kind, [active.id], force)}
-                        onRetry={(batchId) => modal.confirm({
-                          title: t('canvas.storyboard.batchRetryOne'),
-                          content: t('canvas.storyboard.batchRetryConfirm'),
-                          okText: t('canvas.storyboard.generate'),
-                          cancelText: t('canvas.storyboard.cancel'),
-                          onOk: () => { void retryStoryboardBatch(nodeId, batchId, active.id); },
-                        })}
+                        onRetry={(batchId) =>
+                          modal.confirm({
+                            title: t('canvas.storyboard.batchRetryOne'),
+                            content: t('canvas.storyboard.batchRetryConfirm'),
+                            okText: t('canvas.storyboard.generate'),
+                            cancelText: t('canvas.storyboard.cancel'),
+                            onOk: () => {
+                              void retryStoryboardBatch(nodeId, batchId, active.id);
+                            },
+                          })
+                        }
                       />
                     </>
                   )}
@@ -774,7 +818,9 @@ export function StoryboardScriptEditor({
                     }}
                     disabled={writeDisabled}
                   >
-                    <Button type="text" aria-label={t('canvas.storyboard.more')}><IconSymbol name="more" /></Button>
+                    <Button type="text" aria-label={t('canvas.storyboard.more')}>
+                      <IconSymbol name="more" />
+                    </Button>
                   </Dropdown>
                   <Button
                     type="text"
@@ -866,8 +912,12 @@ export function StoryboardScriptEditor({
           <p className="storyboard-ai-note">{t('canvas.storyboard.aiNote')}</p>
         </div>
       </Modal>
-      {mergeOpen && open ? <StoryboardMergeDialog nodeId={nodeId} onClose={() => setMergeOpen(false)} onMerged={onClose} /> : null}
-      {assetShot && open ? <StoryboardAssetPicker key={assetShot.id} nodeId={nodeId} shot={assetShot} onClose={() => setAssetShotId('')} /> : null}
+      {mergeOpen && open ? (
+        <StoryboardMergeDialog nodeId={nodeId} onClose={() => setMergeOpen(false)} onMerged={onClose} />
+      ) : null}
+      {assetShot && open ? (
+        <StoryboardAssetPicker key={assetShot.id} nodeId={nodeId} shot={assetShot} onClose={() => setAssetShotId('')} />
+      ) : null}
     </>
   );
 }

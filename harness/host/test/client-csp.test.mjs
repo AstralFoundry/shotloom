@@ -72,7 +72,10 @@ test('the carrier stages all static registration modules listed by its boot grap
 
 test('renderer still denies JavaScript string evaluation and keeps Electron isolation enabled', () => {
   const html = readFileSync(new URL('../../../renderer/index.html', import.meta.url), 'utf8');
-  const csp = html.match(/script-src ([^;]+);/)?.[1]?.trim().split(/\s+/);
+  const csp = html
+    .match(/script-src ([^;]+);/)?.[1]
+    ?.trim()
+    .split(/\s+/);
   assert.deepEqual(csp, ["'self'", "'wasm-unsafe-eval'", 'blob:']);
   const main = readFileSync(new URL('../../../electron/main.ts', import.meta.url), 'utf8');
   assert.match(main, /contextIsolation:\s*true/);

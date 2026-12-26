@@ -8,7 +8,7 @@ const projectAdapter = readSource('renderer/src/app/adapters/projectLibraryAdapt
 const projectCommand = readSource('electron/ipc/commands/project.ts');
 
 test('项目重命名只在进入编辑态时全选，不会在每次输入后重复全选', () => {
-  assert.match(projectsView, /const renameEntryKey = rename \? entryKey\(rename\.entry\) : ""/);
+  assert.match(projectsView, /const\s+renameEntryKey\s+=\s+rename\s+\?\s+entryKey\(rename\.entry\)\s+:\s+["']["']/);
   assert.match(projectsView, /renameInput\.current\?\.select\(\);[\s\S]*?\}, \[renameEntryKey\]\)/);
   assert.doesNotMatch(projectsView, /renameInput\.current\?\.select\(\);[\s\S]*?\}, \[rename\]\)/);
 });
@@ -23,6 +23,9 @@ test('项目重命名同步项目文件名称与最近项目路径', () => {
 });
 
 test('按 Enter 通过 blur 只提交一次项目重命名', () => {
-  assert.match(projectsView, /event\.key === "Enter"[\s\S]*?event\.preventDefault\(\);[\s\S]*?event\.currentTarget\.blur\(\)/);
+  assert.match(
+    projectsView,
+    /event\.key\s+===\s+["']Enter["'][\s\S]*?event\.preventDefault\(\);[\s\S]*?event\.currentTarget\.blur\(\)/,
+  );
   assert.doesNotMatch(projectsView, /event\.key === "Enter"\) void commitRename\(\)/);
 });

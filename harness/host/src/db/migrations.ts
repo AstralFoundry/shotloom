@@ -6,11 +6,13 @@ export function migrate(connection: Database.Database) {
   connection.pragma('foreign_keys = ON');
   connection.pragma('synchronous = FULL');
   connection.pragma('busy_timeout = 10000');
-  const version = connection.pragma('user_version', {simple:true});
-  if(version !== 0 && version !== 1 && version !== 2) throw new Error(`Unsupported agent database version: ${version}`);
-  if(version === 2) return;
+  const version = connection.pragma('user_version', { simple: true });
+  if (version !== 0 && version !== 1 && version !== 2)
+    throw new Error(`Unsupported agent database version: ${version}`);
+  if (version === 2) return;
   connection.transaction(() => {
-    if(version === 0) connection.exec(`
+    if (version === 0)
+      connection.exec(`
       CREATE TABLE sessions (id TEXT PRIMARY KEY NOT NULL, header TEXT NOT NULL, inherited_count INTEGER NOT NULL, event_count INTEGER NOT NULL DEFAULT 0);
       CREATE TABLE session_events (session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE, seq INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(session_id, seq));
       CREATE TABLE session_bindings (session_id TEXT PRIMARY KEY NOT NULL, payload TEXT NOT NULL);

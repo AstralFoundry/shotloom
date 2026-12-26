@@ -36,12 +36,12 @@ async function transaction<T>(operation: (tasks: IDBObjectStore) => IDBRequest<T
   });
 }
 
-export const saveTask = (task: PendingTask) => transaction(tasks => tasks.put(task));
-export const forgetTask = (id: string) => transaction(tasks => tasks.delete(id));
-export const readTask = (id: string): Promise<PendingTask | undefined> => transaction(tasks => tasks.get(id));
+export const saveTask = (task: PendingTask) => transaction((tasks) => tasks.put(task));
+export const forgetTask = (id: string) => transaction((tasks) => tasks.delete(id));
+export const readTask = (id: string): Promise<PendingTask | undefined> => transaction((tasks) => tasks.get(id));
 
 export async function pendingIds(projectKey: string) {
-  return transaction(tasks => {
+  return transaction((tasks) => {
     const expired = tasks.index('created').openKeyCursor(IDBKeyRange.upperBound(Date.now() - 7 * 86400_000));
     expired.onsuccess = () => {
       const cursor = expired.result;
@@ -55,9 +55,11 @@ export async function pendingIds(projectKey: string) {
 
 export function lockTask(id: string) {
   return new Promise<(() => void) | undefined>((resolve, reject) => {
-    navigator.locks.request(`shotloom-task:${id}`, { ifAvailable: true }, lock => {
-      if (!lock) return resolve(undefined);
-      return new Promise<void>(unlock => resolve(unlock));
-    }).catch(reject);
+    navigator.locks
+      .request(`shotloom-task:${id}`, { ifAvailable: true }, (lock) => {
+        if (!lock) return resolve(undefined);
+        return new Promise<void>((unlock) => resolve(unlock));
+      })
+      .catch(reject);
   });
 }

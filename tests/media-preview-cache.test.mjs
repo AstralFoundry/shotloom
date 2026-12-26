@@ -25,7 +25,9 @@ test('media cache coalesces concurrent reads and reference-counts every consumer
   let loads = 0;
   const load = () => {
     loads += 1;
-    return new Promise((resolve) => { resolveLoad = resolve; });
+    return new Promise((resolve) => {
+      resolveLoad = resolve;
+    });
   };
   const firstPromise = cache.acquire('same', { kind: 'image', load });
   const secondPromise = cache.acquire('same', { kind: 'image', load });
@@ -44,11 +46,13 @@ test('media cache coalesces concurrent reads and reference-counts every consumer
 test('media cache evicts least-recently-used unpinned entries within byte budgets', async () => {
   const { cache, revoked } = cacheWith();
   const first = await cache.acquire('first', {
-    kind: 'image', load: async () => ({ buffer: buffer(6), mime: 'image/jpeg' }),
+    kind: 'image',
+    load: async () => ({ buffer: buffer(6), mime: 'image/jpeg' }),
   });
   first.release();
   const second = await cache.acquire('second', {
-    kind: 'image', load: async () => ({ buffer: buffer(6), mime: 'image/jpeg' }),
+    kind: 'image',
+    load: async () => ({ buffer: buffer(6), mime: 'image/jpeg' }),
   });
   assert.equal(cache.diagnostics().entries, 1);
   assert.deepEqual(revoked, [first.url]);
@@ -59,7 +63,8 @@ test('media cache evicts least-recently-used unpinned entries within byte budget
 test('pinned media survives pressure and is evicted after release', async () => {
   const { cache, revoked } = cacheWith();
   const pinned = await cache.acquire('pinned', {
-    kind: 'video', load: async () => ({ buffer: buffer(8), mime: 'video/mp4' }),
+    kind: 'video',
+    load: async () => ({ buffer: buffer(8), mime: 'video/mp4' }),
   });
   cache.relieve('critical');
   assert.equal(cache.diagnostics().entries, 1);

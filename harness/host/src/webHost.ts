@@ -18,12 +18,15 @@ import { dirname, join } from 'node:path';
 import { readFile } from 'node:fs/promises';
 
 /** Official RPC/stream transport. Product provisioning stays outside chat RPC. */
-export async function startWebHost(host: Awaited<ReturnType<typeof createHost>>, options: {
-  dataRoot: string;
-  distIndex: string;
-  port?: number;
-  defaultModel?: { provider: string; model: string };
-}) {
+export async function startWebHost(
+  host: Awaited<ReturnType<typeof createHost>>,
+  options: {
+    dataRoot: string;
+    distIndex: string;
+    port?: number;
+    defaultModel?: { provider: string; model: string };
+  },
+) {
   await startClientServices(host, options);
   const { ctx } = host;
   await ctx.plugin(WebServer, { host: '127.0.0.1', port: options.port ?? 0 });
@@ -31,27 +34,51 @@ export async function startWebHost(host: Awaited<ReturnType<typeof createHost>>,
   const graph = JSON.parse(await readFile(join(frontendRoot, 'boot.json'), 'utf8')) as {
     entries: { id: string; rev: string }[];
   };
-  const bundles = new Map(graph.entries.map(row => [`/plugins/??${row.id}/client.js&rev=${row.rev}`, join(frontendRoot, 'plugins', row.id, 'client.js')]));
-  ctx.webServer.register({ kind: 'prefix', path: '/plugins', handler: async (req, res) => {
-    const file = bundles.get(req.url ?? '');
-    if (!file || (req.method !== 'GET' && req.method !== 'HEAD')) { res.writeHead(404); res.end(); return; }
-    res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' });
-    res.end(req.method === 'HEAD' ? undefined : await readFile(file));
-  } });
+  const bundles = new Map(
+    graph.entries.map((row) => [
+      `/plugins/??${row.id}/client.js&rev=${row.rev}`,
+      join(frontendRoot, 'plugins', row.id, 'client.js'),
+    ]),
+  );
+  ctx.webServer.register({
+    kind: 'prefix',
+    path: '/plugins',
+    handler: async (req, res) => {
+      const file = bundles.get(req.url ?? '');
+      if (!file || (req.method !== 'GET' && req.method !== 'HEAD')) {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' });
+      res.end(req.method === 'HEAD' ? undefined : await readFile(file));
+    },
+  });
   await ctx.plugin(Frontend, { distIndex: options.distIndex });
   return { url: ctx.connection.authenticatedUrl(`http://127.0.0.1:${ctx.webServer.port}/`) };
 }
 
 /** Carrier-independent official services shared by native IPC and browser tests. */
-export async function startClientServices(host: Awaited<ReturnType<typeof createHost>>, options: {
-  dataRoot: string; defaultModel?: { provider: string; model: string };
-}) {
+export async function startClientServices(
+  host: Awaited<ReturnType<typeof createHost>>,
+  options: {
+    dataRoot: string;
+    defaultModel?: { provider: string; model: string };
+  },
+) {
   const { ctx } = host;
   await ctx.plugin(Registry);
   for (const pkg of [
-    'dsh-api-session-controller', 'dsh-api-workspace-controller',
-    'dsh-api-settings-controller', 'dsh-user-questions', 'dsh-goal',
-    'dsh-client-file-upload', 'dsh-subagent', 'dsh-commands', 'dsh-llm', 'dsh-permission-presets',
+    'dsh-api-session-controller',
+    'dsh-api-workspace-controller',
+    'dsh-api-settings-controller',
+    'dsh-user-questions',
+    'dsh-goal',
+    'dsh-client-file-upload',
+    'dsh-subagent',
+    'dsh-commands',
+    'dsh-llm',
+    'dsh-permission-presets',
   ]) {
     const { TYPERT } = await import(`@deepseek-ai/${pkg}/typert`);
     ctx.typert.register(TYPERT);

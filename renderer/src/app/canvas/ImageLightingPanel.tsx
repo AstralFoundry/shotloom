@@ -1,6 +1,6 @@
 import { t } from '@/i18n';
-import { Button, ColorPicker, Input, Modal, Segmented, Slider, Switch } from "antd";
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { Button, ColorPicker, Input, Modal, Segmented, Slider, Switch } from 'antd';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 
 import {
   DEFAULT_LIGHTING_OPTIONS,
@@ -14,8 +14,8 @@ import {
   type ImageLightingOptions,
 } from '@/domain/graph/imageRecipe';
 import { showSuccessToast, showToast } from '@/store/notificationStore';
-import { IconSymbol } from "../components/IconSymbol";
-import { ImageRecipePanelFrame } from "./ImageRecipePanelFrame";
+import { IconSymbol } from '../components/IconSymbol';
+import { ImageRecipePanelFrame } from './ImageRecipePanelFrame';
 
 const PANEL_WIDTH = 664;
 const PANEL_HEIGHT = 736;
@@ -31,9 +31,9 @@ function clamp(value: number, min: number, max: number) {
  */
 function drawLightingStage(
   canvas: HTMLCanvasElement,
-  options: { azimuth: number; elevation: number; viewMode: "perspective" | "front"; image: HTMLImageElement | null },
+  options: { azimuth: number; elevation: number; viewMode: 'perspective' | 'front'; image: HTMLImageElement | null },
 ) {
-  const context = canvas.getContext("2d");
+  const context = canvas.getContext('2d');
   if (!context) return;
   const ratio = Math.max(1, window.devicePixelRatio || 1);
   if (canvas.width !== Math.round(STAGE_SIZE * ratio)) {
@@ -48,35 +48,35 @@ function drawLightingStage(
   const radians = Math.PI / 180;
   const azimuth = options.azimuth * radians;
   const elevation = options.elevation * radians;
-  const lightX = options.viewMode === "front"
-    ? center + radius * Math.sin(azimuth) * 0.85
-    : center + radius * Math.sin(azimuth) * Math.cos(elevation);
-  const lightY = options.viewMode === "front"
-    ? center - radius * Math.sin(elevation) * 0.85
-    : center - radius * Math.sin(elevation);
+  const lightX =
+    options.viewMode === 'front'
+      ? center + radius * Math.sin(azimuth) * 0.85
+      : center + radius * Math.sin(azimuth) * Math.cos(elevation);
+  const lightY =
+    options.viewMode === 'front' ? center - radius * Math.sin(elevation) * 0.85 : center - radius * Math.sin(elevation);
 
   context.save();
   context.beginPath();
   context.arc(center, center, radius, 0, Math.PI * 2);
   context.closePath();
-  context.fillStyle = "#111114";
+  context.fillStyle = '#111114';
   context.fill();
-  context.strokeStyle = "rgba(255, 255, 255, .16)";
+  context.strokeStyle = 'rgba(255, 255, 255, .16)';
   context.lineWidth = 1;
   context.stroke();
   context.clip();
 
   const glow = context.createRadialGradient(lightX, lightY, 0, lightX, lightY, radius * 1.4);
-  glow.addColorStop(0, "rgba(255, 252, 238, .5)");
-  glow.addColorStop(.32, "rgba(255, 236, 196, .16)");
-  glow.addColorStop(.68, "rgba(255, 205, 120, .05)");
-  glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+  glow.addColorStop(0, 'rgba(255, 252, 238, .5)');
+  glow.addColorStop(0.32, 'rgba(255, 236, 196, .16)');
+  glow.addColorStop(0.68, 'rgba(255, 205, 120, .05)');
+  glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
   context.fillStyle = glow;
   context.fillRect(0, 0, STAGE_SIZE, STAGE_SIZE);
 
-  context.strokeStyle = "rgba(255, 255, 255, .1)";
-  context.lineWidth = .7;
-  if (options.viewMode === "front") {
+  context.strokeStyle = 'rgba(255, 255, 255, .1)';
+  context.lineWidth = 0.7;
+  if (options.viewMode === 'front') {
     for (let index = -2; index <= 2; index += 1) {
       const offset = index * (radius / 3);
       context.beginPath();
@@ -93,7 +93,7 @@ function drawLightingStage(
       const ellipseRadius = radius * Math.cos(latitude * radians);
       const baseY = center - radius * Math.sin(latitude * radians);
       context.beginPath();
-      context.ellipse(center, baseY, ellipseRadius, ellipseRadius * .22, 0, 0, Math.PI * 2);
+      context.ellipse(center, baseY, ellipseRadius, ellipseRadius * 0.22, 0, 0, Math.PI * 2);
       context.stroke();
     }
     for (let index = 0; index < 8; index += 1) {
@@ -113,28 +113,28 @@ function drawLightingStage(
     const width = Math.min(maxWidth, maxHeight * aspect);
     const height = Math.min(maxHeight, maxWidth / aspect);
     context.save();
-    context.shadowColor = "rgba(0, 0, 0, .8)";
+    context.shadowColor = 'rgba(0, 0, 0, .8)';
     context.shadowBlur = 14;
     context.drawImage(options.image, center - width / 2, center - height / 2, width, height);
     context.shadowBlur = 0;
-    context.strokeStyle = "rgba(255, 255, 255, .22)";
+    context.strokeStyle = 'rgba(255, 255, 255, .22)';
     context.lineWidth = 1;
     context.strokeRect(center - width / 2, center - height / 2, width, height);
     context.restore();
   } else {
     const width = radius * 0.42;
     const height = radius * 0.62;
-    context.fillStyle = "rgba(255, 255, 255, .04)";
-    context.strokeStyle = "rgba(255, 255, 255, .16)";
+    context.fillStyle = 'rgba(255, 255, 255, .04)';
+    context.strokeStyle = 'rgba(255, 255, 255, .16)';
     context.fillRect(center - width / 2, center - height / 2, width, height);
     context.strokeRect(center - width / 2, center - height / 2, width, height);
   }
   context.restore();
 
   const dotGlow = context.createRadialGradient(lightX, lightY, 0, lightX, lightY, 15);
-  dotGlow.addColorStop(0, "rgba(255, 248, 214, .95)");
-  dotGlow.addColorStop(.4, "rgba(255, 224, 138, .5)");
-  dotGlow.addColorStop(1, "rgba(255, 204, 64, 0)");
+  dotGlow.addColorStop(0, 'rgba(255, 248, 214, .95)');
+  dotGlow.addColorStop(0.4, 'rgba(255, 224, 138, .5)');
+  dotGlow.addColorStop(1, 'rgba(255, 204, 64, 0)');
   context.beginPath();
   context.fillStyle = dotGlow;
   context.arc(lightX, lightY, 15, 0, Math.PI * 2);
@@ -142,7 +142,7 @@ function drawLightingStage(
 
   context.beginPath();
   context.arc(lightX, lightY, 5, 0, Math.PI * 2);
-  context.fillStyle = "rgba(255, 255, 255, .95)";
+  context.fillStyle = 'rgba(255, 255, 255, .95)';
   context.fill();
 }
 
@@ -156,13 +156,12 @@ function LightingPresetThumb({
   onSelect: () => void;
 }) {
   return (
-    <button
-      type="button"
-      className="image-lighting-preset"
-      aria-pressed={active}
-      onClick={onSelect}
-    >
-      <img src={new URL(`../../assets/lighting-presets/${preset.id}.webp`, import.meta.url).href} alt="" draggable={false} />
+    <button type="button" className="image-lighting-preset" aria-pressed={active} onClick={onSelect}>
+      <img
+        src={new URL(`../../assets/lighting-presets/${preset.id}.webp`, import.meta.url).href}
+        alt=""
+        draggable={false}
+      />
       <span>{preset.label}</span>
       {active && (
         <span className="image-lighting-preset-check" aria-hidden="true">
@@ -188,8 +187,10 @@ export function ImageLightingPanel({
   onClose: () => void;
   onConfirm: (options: ImageLightingOptions) => void;
 }) {
-  const [options, setOptions] = useState<ImageLightingOptions>(() => normalizeLightingOptions(initialOptions ?? DEFAULT_LIGHTING_OPTIONS));
-  const [viewMode, setViewMode] = useState<"perspective" | "front">("perspective");
+  const [options, setOptions] = useState<ImageLightingOptions>(() =>
+    normalizeLightingOptions(initialOptions ?? DEFAULT_LIGHTING_OPTIONS),
+  );
+  const [viewMode, setViewMode] = useState<'perspective' | 'front'>('perspective');
   const [templateOpen, setTemplateOpen] = useState(false);
   const [templateDraft, setTemplateDraft] = useState(options.promptTemplate);
   const stageRef = useRef<HTMLCanvasElement>(null);
@@ -245,14 +246,22 @@ export function ImageLightingPanel({
     const azimuth = Math.round(((Math.round(start.azimuth + (event.clientX - start.x) * 1.5) % 360) + 360) % 360);
     update({
       azimuth,
-      elevation: clamp(Math.round(start.elevation - (event.clientY - start.y)), LIGHT_POSITION_RANGE.elevation.min, LIGHT_POSITION_RANGE.elevation.max),
+      elevation: clamp(
+        Math.round(start.elevation - (event.clientY - start.y)),
+        LIGHT_POSITION_RANGE.elevation.min,
+        LIGHT_POSITION_RANGE.elevation.max,
+      ),
     });
   }
 
   function endDrag(event: ReactPointerEvent<HTMLCanvasElement>) {
     dragStart.current = null;
     if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
-      try { event.currentTarget.releasePointerCapture(event.pointerId); } catch { /* 指针已经离开窗口 */ }
+      try {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      } catch {
+        /* 指针已经离开窗口 */
+      }
     }
   }
 
@@ -286,7 +295,7 @@ export function ImageLightingPanel({
               block
               size="small"
               value={viewMode}
-              onChange={(value) => setViewMode(value as "perspective" | "front")}
+              onChange={(value) => setViewMode(value as 'perspective' | 'front')}
               options={[
                 { value: 'perspective', label: t('imageRecipe.lighting.view.perspective') },
                 { value: 'front', label: t('imageRecipe.lighting.view.front') },
@@ -308,7 +317,11 @@ export function ImageLightingPanel({
               <span className="image-recipe-label">{t('imageRecipe.lighting.global')}</span>
               <span className="image-recipe-toggle">
                 <span>{t('imageRecipe.lighting.smartMode')}</span>
-                <Switch size="small" checked={options.smartMode} onChange={(checked) => update({ smartMode: checked })} />
+                <Switch
+                  size="small"
+                  checked={options.smartMode}
+                  onChange={(checked) => update({ smartMode: checked })}
+                />
               </span>
             </div>
 
@@ -340,7 +353,11 @@ export function ImageLightingPanel({
                 />
                 <span className="image-recipe-toggle">
                   <span>{t('imageRecipe.lighting.rim')}</span>
-                  <Switch size="small" checked={options.rimLight} onChange={(checked) => update({ rimLight: checked })} />
+                  <Switch
+                    size="small"
+                    checked={options.rimLight}
+                    onChange={(checked) => update({ rimLight: checked })}
+                  />
                 </span>
               </div>
             </div>
@@ -385,15 +402,18 @@ export function ImageLightingPanel({
             ))}
           </div>
         </div>
-
       </div>
       <footer className="image-recipe-foot">
         <Button size="small" onClick={() => setOptions(normalizeLightingOptions(DEFAULT_LIGHTING_OPTIONS))}>
           {t('imageRecipe.lighting.reset')}
         </Button>
         <span className="image-recipe-foot-spacer" />
-        <Button size="small" onClick={copyPrompt}>{t('imageRecipe.lighting.copyPrompt')}</Button>
-        <Button size="small" onClick={openTemplate}>{t('imageRecipe.lighting.editPrompt')}</Button>
+        <Button size="small" onClick={copyPrompt}>
+          {t('imageRecipe.lighting.copyPrompt')}
+        </Button>
+        <Button size="small" onClick={openTemplate}>
+          {t('imageRecipe.lighting.editPrompt')}
+        </Button>
         <Button size="small" type="primary" onClick={() => onConfirm(options)}>
           {t('imageRecipe.lighting.generate')}
         </Button>
@@ -408,11 +428,19 @@ export function ImageLightingPanel({
           <Button key="reset" onClick={() => setTemplateDraft(DEFAULT_LIGHTING_PROMPT_TEMPLATE)}>
             {t('imageRecipe.lighting.template.reset')}
           </Button>,
-          <Button key="cancel" onClick={() => setTemplateOpen(false)}>{t('imageRecipe.common.cancel')}</Button>,
-          <Button key="save" type="primary" onClick={() => {
-            update({ promptTemplate: templateDraft.trim() || DEFAULT_LIGHTING_PROMPT_TEMPLATE });
-            setTemplateOpen(false);
-          }}>{t('imageRecipe.lighting.template.save')}</Button>,
+          <Button key="cancel" onClick={() => setTemplateOpen(false)}>
+            {t('imageRecipe.common.cancel')}
+          </Button>,
+          <Button
+            key="save"
+            type="primary"
+            onClick={() => {
+              update({ promptTemplate: templateDraft.trim() || DEFAULT_LIGHTING_PROMPT_TEMPLATE });
+              setTemplateOpen(false);
+            }}
+          >
+            {t('imageRecipe.lighting.template.save')}
+          </Button>,
         ]}
       >
         <p className="image-lighting-template-description">{t('imageRecipe.lighting.template.description')}</p>

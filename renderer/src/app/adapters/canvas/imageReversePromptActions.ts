@@ -17,13 +17,17 @@ type AnyNode = Record<string, any>;
 const REVERSE_NODE_GAP = 96;
 
 function findImageNode(nodeId: string): AnyNode | null {
-  return (store.project.nodes as AnyNode[])
-    .find((node) => node.id === nodeId && node.type === 'imageGeneration' && !node.archived) ?? null;
+  return (
+    (store.project.nodes as AnyNode[]).find(
+      (node) => node.id === nodeId && node.type === 'imageGeneration' && !node.archived,
+    ) ?? null
+  );
 }
 
 function visionTextModel(): string {
-  const candidates = getModelIdsByType('textGeneration')
-    .filter((model) => getGenerationInputModes(model).some((mode) => mode.maxImages > 0));
+  const candidates = getModelIdsByType('textGeneration').filter((model) =>
+    getGenerationInputModes(model).some((mode) => mode.maxImages > 0),
+  );
   // 优先用已配置好凭据的模型；否则仍给第一个候选，让任务回执给出具体配置提示。
   return candidates.find((model) => isModelAvailable(model)) || candidates[0] || '';
 }

@@ -28,16 +28,22 @@ function targets() {
 
 test('中文序号与「图片/image」写法都能识别', () => {
   const matches = smart.findSmartReferences('图1 的动作接到图2，图片 2 换掉', targets());
-  assert.deepEqual(matches.map((match) => [match.text, match.nodeId]), [
-    ['图1', 'a'],
-    ['图2', 'b'],
-    ['图片 2', 'b'],
-  ]);
+  assert.deepEqual(
+    matches.map((match) => [match.text, match.nodeId]),
+    [
+      ['图1', 'a'],
+      ['图2', 'b'],
+      ['图片 2', 'b'],
+    ],
+  );
 });
 
 test('英文写法与大小写不敏感', () => {
   const matches = smart.findSmartReferences('use IMAGE 2 with video1 and audio 1', targets());
-  assert.deepEqual(matches.map((match) => match.nodeId), ['b', 'c', 'd']);
+  assert.deepEqual(
+    matches.map((match) => match.nodeId),
+    ['b', 'c', 'd'],
+  );
 });
 
 test('普通数字与无种类前缀的写法保持原样', () => {
@@ -73,10 +79,10 @@ test('编辑器入口：按钮走真实转换并复用已有引用插入逻辑',
   const composer = readSource('renderer/src/app/canvas/GenerationNodeComposer.tsx');
   const styles = readSource('renderer/styles/canvas.css');
 
-  assert.match(composer, /findSmartReferences\(String\(node\.prompt \|\| ""\), smartTargets\)/);
+  assert.match(composer, /findSmartReferences\(String\(node\.prompt\s+\|\|\s+["']["']\),\s+smartTargets\)/);
   assert.match(composer, /actions\.insertReferenceMention\(node\.id, match\.nodeId/);
   assert.match(composer, /disabled=\{!smartMatches\.length\}/);
-  assert.match(composer, /recordCanvasHistory\(t\("canvas\.composer\.smartReference"\)\)/);
+  assert.match(composer, /recordCanvasHistory\(t\(["']canvas\.composer\.smartReference["']\)\)/);
   // 从后往前替换，避免下标漂移。
   assert.match(composer, /sort\(\(left, right\) => right\.start - left\.start\)/);
   assert.match(styles, /\.work-smart-reference \{/);

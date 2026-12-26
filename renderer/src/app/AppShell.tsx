@@ -1,8 +1,8 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
-import { SideBar } from "./layout/SideBar";
-import { TopBar } from "./layout/TopBar";
-import { setWorkbenchSurfaceRoot } from "./layout/workbenchSurface";
-import { useAppStore } from "./store/appStore";
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { SideBar } from './layout/SideBar';
+import { TopBar } from './layout/TopBar';
+import { setWorkbenchSurfaceRoot } from './layout/workbenchSurface';
+import { useAppStore } from './store/appStore';
 
 interface AppShellProps {
   platform: string;
@@ -13,14 +13,7 @@ interface AppShellProps {
   onNavigationBlocked?: () => void;
 }
 
-export function AppShell({
-  platform,
-  view,
-  onNotify,
-  onSettings,
-  onUpdate,
-  onNavigationBlocked,
-}: AppShellProps) {
+export function AppShell({ platform, view, onNotify, onSettings, onUpdate, onNavigationBlocked }: AppShellProps) {
   const route = useAppStore((state) => state.route);
   const collapsed = useAppStore((state) => state.sidebarCollapsed);
   const toggleSidebar = useAppStore((state) => state.toggleSidebar);
@@ -29,7 +22,7 @@ export function AppShell({
   const sidebarPreviewTimer = useRef<number | null>(null);
   const effectiveCollapsed = collapsed;
   const sidebarPinnedOpen = !collapsed;
-  const overlaySidebar = route === "creation";
+  const overlaySidebar = route === 'creation';
 
   useEffect(() => {
     if (effectiveCollapsed) return;
@@ -97,10 +90,10 @@ export function AppShell({
   const previewActive = effectiveCollapsed && sidebarPreviewOpen;
   return (
     <div
-      className={`app-shell route-${route}${overlaySidebar ? " sidebar-overlay-shell" : ""} sidebar-is-collapsed${
-        sidebarPinnedOpen ? " sidebar-is-pinned" : ""
-      }${previewActive && !sidebarPreviewClosing ? " sidebar-preview-open" : ""}${
-        previewActive && sidebarPreviewClosing ? " sidebar-preview-closing" : ""
+      className={`app-shell route-${route}${overlaySidebar ? ' sidebar-overlay-shell' : ''} sidebar-is-collapsed${
+        sidebarPinnedOpen ? ' sidebar-is-pinned' : ''
+      }${previewActive && !sidebarPreviewClosing ? ' sidebar-preview-open' : ''}${
+        previewActive && sidebarPreviewClosing ? ' sidebar-preview-closing' : ''
       }`}
     >
       <TopBar platform={platform} />

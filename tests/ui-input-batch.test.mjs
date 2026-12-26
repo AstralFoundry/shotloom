@@ -47,7 +47,7 @@ test('筛选与分档使用 Segmented', () => {
 test('厂商凭据与技能字段使用 antd 输入组件', () => {
   const plugins = readSource('renderer/src/app/views/ProviderPluginsPanel.tsx');
   assert.match(plugins, /<Input\.Password/);
-  assert.match(plugins, /saveAppSettings\(\{ providerConfigs:/);
+  assert.match(plugins, /saveAppSettings\(\{\s+providerConfigs:/);
   assert.doesNotMatch(settings, /<Input\.Password/);
   assert.match(plugins, /<Input[\s\S]*?value=\{baseUrl\}/);
   assert.match(skillEditor, /<Input\.TextArea/);
@@ -63,7 +63,10 @@ test('门禁拒绝原生搜索与密码输入', () => {
 
 test('取色、范围分档与空态也走组件库', () => {
   const watermark = readSource('renderer/src/app/components/ImageWatermarkEditor.tsx');
-  assert.match(watermark, /<ColorPicker[\s\S]*?onChange=\{\(color\) => update\(\{ color: color\.toHexString\(\) \}\)\}/);
+  assert.match(
+    watermark,
+    /<ColorPicker[\s\S]*?onChange=\{\(color\) => update\(\{ color: color\.toHexString\(\) \}\)\}/,
+  );
   assert.doesNotMatch(watermark, /type="color"/);
 
   assert.match(assets, /className="asset-library-sources"/);

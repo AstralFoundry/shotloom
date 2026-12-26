@@ -1,14 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
-import { convertFileSrc } from "@/desktop/core.ts";
-import { desktopApi } from "../../services/desktopApi.ts";
-import {
-  acquireMediaPreview,
-  type CachedMediaKind,
-  type CachedMediaLease,
-} from "../../services/mediaPreviewCache";
-import { schedulePreviewLoad } from "./previewLoadQueue";
+import { useEffect, useMemo, useState } from 'react';
+import { convertFileSrc } from '@/desktop/core.ts';
+import { desktopApi } from '../../services/desktopApi.ts';
+import { acquireMediaPreview, type CachedMediaKind, type CachedMediaLease } from '../../services/mediaPreviewCache';
+import { schedulePreviewLoad } from './previewLoadQueue';
 
-const supportedKinds = new Set(["image", "video", "audio"]);
+const supportedKinds = new Set(['image', 'video', 'audio']);
 
 export function useMediaPreviewCache(input: {
   path: string;
@@ -19,15 +15,20 @@ export function useMediaPreviewCache(input: {
   fallbackUrl?: string | undefined;
   enabled?: boolean | undefined;
 }) {
-  const [cachedUrl, setCachedUrl] = useState("");
-  const [bufferedPath, setBufferedPath] = useState("");
+  const [cachedUrl, setCachedUrl] = useState('');
+  const [bufferedPath, setBufferedPath] = useState('');
   const path = input.path;
   const kind = input.kind as CachedMediaKind;
   const buffered = Boolean(path && bufferedPath === path);
   const streamUrl = useMemo(
-    () => input.enabled !== false && path && (kind === "video" || kind === "audio") && desktopApi.platform !== "browser" && !buffered
-      ? convertFileSrc(path)
-      : "",
+    () =>
+      input.enabled !== false &&
+      path &&
+      (kind === 'video' || kind === 'audio') &&
+      desktopApi.platform !== 'browser' &&
+      !buffered
+        ? convertFileSrc(path)
+        : '',
     [buffered, input.enabled, kind, path],
   );
 
@@ -35,13 +36,8 @@ export function useMediaPreviewCache(input: {
     let cancelled = false;
     let lease: CachedMediaLease | null = null;
     let cancelLoad = () => {};
-    setCachedUrl("");
-    if (
-      input.enabled !== false &&
-      path &&
-      supportedKinds.has(kind) &&
-      (!streamUrl || buffered)
-    ) {
+    setCachedUrl('');
+    if (input.enabled !== false && path && supportedKinds.has(kind) && (!streamUrl || buffered)) {
       cancelLoad = schedulePreviewLoad(async () => {
         try {
           const acquired = await acquireMediaPreview({
@@ -59,7 +55,7 @@ export function useMediaPreviewCache(input: {
           lease = acquired;
           setCachedUrl(acquired.url);
         } catch {
-          if (!cancelled) setCachedUrl("");
+          if (!cancelled) setCachedUrl('');
         }
       });
     }
@@ -70,13 +66,13 @@ export function useMediaPreviewCache(input: {
     };
   }, [buffered, input.enabled, input.maxSize, input.mimeType, input.revision, kind, path, streamUrl]);
 
-  const raw = String(input.fallbackUrl || "");
-  const fallbackUrl = /^(https?:|blob:|data:|file:)/i.test(raw) ? raw : "";
+  const raw = String(input.fallbackUrl || '');
+  const fallbackUrl = /^(https?:|blob:|data:|file:)/i.test(raw) ? raw : '';
   return {
     url: cachedUrl || streamUrl || fallbackUrl,
     buffered,
     retryBuffered() {
-      if (path && (kind === "video" || kind === "audio") && !buffered) {
+      if (path && (kind === 'video' || kind === 'audio') && !buffered) {
         setBufferedPath(path);
       }
     },

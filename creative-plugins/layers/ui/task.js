@@ -59,7 +59,9 @@ function report(message) {
   if (status) status.textContent = message;
   task.report?.(message);
 }
-function progress(value) { task.progress(Math.max(0, Math.min(1, value))); }
+function progress(value) {
+  task.progress(Math.max(0, Math.min(1, value)));
+}
 
 async function sourceBlob(source) {
   if (source?.bytes) return new Blob([source.bytes], { type: source.mime || 'image/png' });
@@ -82,12 +84,18 @@ async function bitmapFromDataUrl(dataUrl) {
 }
 
 function parseJson(text) {
-  const cleaned = String(text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
+  const cleaned = String(text || '')
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '');
   const start = cleaned.indexOf('{');
   const end = cleaned.lastIndexOf('}');
   if (start < 0 || end <= start) throw new Error('规划模型没有返回 JSON');
-  try { return JSON.parse(cleaned.slice(start, end + 1)); }
-  catch { throw new Error('规划模型返回了无效 JSON'); }
+  try {
+    return JSON.parse(cleaned.slice(start, end + 1));
+  } catch {
+    throw new Error('规划模型返回了无效 JSON');
+  }
 }
 
 function normalizeRegion(region, width, height) {
@@ -100,16 +108,17 @@ function normalizeRegion(region, width, height) {
   const pixel = Math.max(left, top, right, bottom) > 1000;
   if (pixel) {
     if (right > width || bottom > height) throw new Error('图层区域超出原图');
-    left = left / width * 1000;
-    top = top / height * 1000;
-    right = right / width * 1000;
-    bottom = bottom / height * 1000;
+    left = (left / width) * 1000;
+    top = (top / height) * 1000;
+    right = (right / width) * 1000;
+    bottom = (bottom / height) * 1000;
   } else if (right > 1000 || bottom > 1000) throw new Error('图层区域超出原图');
   if (left >= right || top >= bottom) throw new Error('图层区域 bbox 无效');
   const shape = ['rect', 'rounded-rect', 'ellipse'].includes(region.shape) ? region.shape : 'rect';
   const radiusRatio = Number(region.radiusRatio);
   return {
-    bbox: [left, top, right, bottom], shape,
+    bbox: [left, top, right, bottom],
+    shape,
     ...(Number.isFinite(radiusRatio) ? { radiusRatio: Math.max(0, Math.min(0.5, radiusRatio)) } : {}),
   };
 }
@@ -129,21 +138,26 @@ function parsePlan(text, width, height) {
     if (index === 0 && kind !== 'background') throw new Error('第 1 个图层必须是背景');
     if (index > 0 && kind === 'background') throw new Error('只有第 1 个图层可以是不透明背景');
     const extractionRaw = item.extraction;
-    const extraction = typeof extractionRaw === 'string' ? { method: extractionRaw } : (extractionRaw || {});
+    const extraction = typeof extractionRaw === 'string' ? { method: extractionRaw } : extractionRaw || {};
     let method = String(extraction.method || (index === 0 ? 'source' : 'generate'));
     if (!['source', 'source-region', 'generate'].includes(method)) throw new Error(`图层 ${index + 1} 的拆分方式无效`);
     if (method === 'source' && index !== 0) throw new Error('只有背景层可以使用 source');
     if (method === 'source-region' && index === 0) throw new Error('背景层不能使用 source-region');
     let region = normalizeRegion(
       extraction.region || item.region || (extraction.bbox ? extraction : item.bbox ? item : null),
-      width, height,
+      width,
+      height,
     );
     if (method === 'source-region' && !region) throw new Error(`图层 ${index + 1} 的 source-region 缺少区域`);
     if (method === 'source') region = null;
     const generation = item.generation && typeof item.generation === 'object' ? item.generation : {};
-    const editUnit = ['scene', 'group', 'object', 'text', 'decoration'].includes(item.editUnit) ? item.editUnit : undefined;
+    const editUnit = ['scene', 'group', 'object', 'text', 'decoration'].includes(item.editUnit)
+      ? item.editUnit
+      : undefined;
     return {
-      kind, method, region,
+      kind,
+      method,
+      region,
       name: String(item.name || `图层 ${index + 1}`).slice(0, 120),
       description: String(item.description || '').slice(0, 500),
       generationPrompt: String(generation.prompt || item.prompt || item.description || '').slice(0, 2400),
@@ -151,7 +165,7 @@ function parsePlan(text, width, height) {
       removeFromBackground: item.removeFromBackground !== false,
     };
   });
-  if (layers[0].method === 'source' && layers.slice(1).some(layer => layer.removeFromBackground)) {
+  if (layers[0].method === 'source' && layers.slice(1).some((layer) => layer.removeFromBackground)) {
     layers[0] = {
       ...layers[0],
       method: 'generate',
@@ -163,10 +177,10 @@ function parsePlan(text, width, height) {
 
 function regionPath(context, region, width, height) {
   const [left, top, right, bottom] = region.bbox;
-  const x = left * width / 1000;
-  const y = top * height / 1000;
-  const w = (right - left) * width / 1000;
-  const h = (bottom - top) * height / 1000;
+  const x = (left * width) / 1000;
+  const y = (top * height) / 1000;
+  const w = ((right - left) * width) / 1000;
+  const h = ((bottom - top) * height) / 1000;
   context.beginPath();
   if (region.shape === 'ellipse') context.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
   else if (region.shape === 'rounded-rect' && typeof context.roundRect === 'function') {
@@ -176,11 +190,12 @@ function regionPath(context, region, width, height) {
 }
 
 function layerInstruction(layer, index, width, height) {
-  const contract = index === 0
-    ? '这是完整、不透明的背景底图，每个像素必须 alpha=255。移除指定对象并补全遮挡处，保留其他环境、底色、光照、纹理和设计结构。待移除对象若是完整照片、卡片或面板，移除整块及内部内容；补全为原有底色或环境，不重新添加已移除对象，不添加不存在的物体。不要透明背景或半透明底图。'
-    : '这是独立透明对象：仅保留本层目标，去除非目标内容，空白区域必须为真实 alpha=0，保留自然边缘与接地阴影。目标若为整张照片、卡片或面板，复制整块面板的全部原始内容（主体、内部场景、边框与圆角），内部保持不透明，只让面板外透明；不做面板内部主体抠图，不把面板里的主体单独放大。';
+  const contract =
+    index === 0
+      ? '这是完整、不透明的背景底图，每个像素必须 alpha=255。移除指定对象并补全遮挡处，保留其他环境、底色、光照、纹理和设计结构。待移除对象若是完整照片、卡片或面板，移除整块及内部内容；补全为原有底色或环境，不重新添加已移除对象，不添加不存在的物体。不要透明背景或半透明底图。'
+      : '这是独立透明对象：仅保留本层目标，去除非目标内容，空白区域必须为真实 alpha=0，保留自然边缘与接地阴影。目标若为整张照片、卡片或面板，复制整块面板的全部原始内容（主体、内部场景、边框与圆角），内部保持不透明，只让面板外透明；不做面板内部主体抠图，不把面板里的主体单独放大。';
   const region = layer.region
-    ? `本层定位区域 <bbox>${layer.region.bbox.map(value => Math.round(value)).join(' ')}</bbox>（0–1000 归一化相对坐标，顺序为左、上、右、下）。区域只用于定位本层，不能把该区域裁成新画布、居中或放大；保持原始画布和对象位置。`
+    ? `本层定位区域 <bbox>${layer.region.bbox.map((value) => Math.round(value)).join(' ')}</bbox>（0–1000 归一化相对坐标，顺序为左、上、右、下）。区域只用于定位本层，不能把该区域裁成新画布、居中或放大；保持原始画布和对象位置。`
     : '';
   const request = layer.generationPrompt || layer.description || layer.name;
   return `原图尺寸为 ${width}×${height} 像素。本次仅输出一张独立图层。${contract}\n本层任务：${request}\n${region ? `${region}\n` : ''}保持参考图完整画布尺寸、原始位置、比例和细节，不扩图、不裁切、不居中重排。输出 PNG，不要拼版、文字标注或绘制棋盘格。`;
@@ -225,7 +240,13 @@ async function normalizeRaster(dataUrl, width, height, index, expectTransparent,
       const probeScale = Math.min(probeSize / bitmap.width, probeSize / bitmap.height);
       const probeWidth = Math.max(1, Math.round(bitmap.width * probeScale));
       const probeHeight = Math.max(1, Math.round(bitmap.height * probeScale));
-      probeContext.drawImage(bitmap, Math.round((probeSize - probeWidth) / 2), Math.round((probeSize - probeHeight) / 2), probeWidth, probeHeight);
+      probeContext.drawImage(
+        bitmap,
+        Math.round((probeSize - probeWidth) / 2),
+        Math.round((probeSize - probeHeight) / 2),
+        probeWidth,
+        probeHeight,
+      );
       const pixels = probeContext.getImageData(0, 0, probeSize, probeSize).data;
       let clear = 0;
       for (let offset = 3; offset < pixels.length; offset += 4) if (pixels[offset] < 250) clear += 1;
@@ -233,13 +254,18 @@ async function normalizeRaster(dataUrl, width, height, index, expectTransparent,
       if (expectOpaque && clear) throw new Error(`第 ${index + 1} 个图层背景不是完全不透明`);
     }
     return { dataUrl: await makeBlobDataUrl(canvas), width: bitmap.width, height: bitmap.height };
-  } finally { bitmap.close(); }
+  } finally {
+    bitmap.close();
+  }
 }
 
 async function runNative(input, engine, plan, width, height) {
   report('正在调用原生拆层模型…');
   const instructions = plan.map((layer, zIndex) => ({
-    zIndex, name: layer.name, kind: layer.kind, description: layer.description,
+    zIndex,
+    name: layer.name,
+    kind: layer.kind,
+    description: layer.description,
     ...(layer.editUnit ? { editUnit: layer.editUnit } : {}),
     generation: { prompt: layer.generationPrompt },
     ...(layer.region ? { bbox: layer.region.bbox } : {}),
@@ -251,19 +277,25 @@ async function runNative(input, engine, plan, width, height) {
     JSON.stringify(instructions),
     ...(userPrompt ? [`用户要求：${userPrompt}`] : []),
   ].join('\n');
-  const result = await withHostTimeout(models.layerDecompose({
-    key: engine.key, connectionId: engine.connectionId,
-    prompt,
-    requestId: `${task.id}:native`,
-  }), '拆层模型请求');
+  const result = await withHostTimeout(
+    models.layerDecompose({
+      key: engine.key,
+      connectionId: engine.connectionId,
+      prompt,
+      requestId: `${task.id}:native`,
+    }),
+    '拆层模型请求',
+  );
   const files = Array.isArray(result?.files) ? result.files : [];
   if (files.length < 2) throw new Error('原生拆层模型返回的图层不足两个');
   if (files.length > MAX_LAYERS) throw new Error(`图层数量超过上限 ${MAX_LAYERS}`);
   if (files.length * width * height > MAX_GROUP_PIXELS) throw new Error('图层总像素超出限制');
-  const entries = files.map((file, index) => {
-    const meta = file?.metadata?.layer && typeof file.metadata.layer === 'object' ? file.metadata.layer : {};
-    return { file, meta, index, zIndex: Number.isFinite(Number(meta.zIndex)) ? Number(meta.zIndex) : index };
-  }).sort((first, second) => first.zIndex - second.zIndex || first.index - second.index);
+  const entries = files
+    .map((file, index) => {
+      const meta = file?.metadata?.layer && typeof file.metadata.layer === 'object' ? file.metadata.layer : {};
+      return { file, meta, index, zIndex: Number.isFinite(Number(meta.zIndex)) ? Number(meta.zIndex) : index };
+    })
+    .sort((first, second) => first.zIndex - second.zIndex || first.index - second.index);
   const layers = [];
   for (let position = 0; position < entries.length; position += 1) {
     const { file, meta, index } = entries[position];
@@ -272,15 +304,22 @@ async function runNative(input, engine, plan, width, height) {
     const name = String(meta.name || file.name || `图层 ${position + 1}`).slice(0, 120);
     const description = String(meta.description || '').slice(0, 500);
     const layer = {
-      name, description, zIndex: position, dataUrl: raster.dataUrl,
+      name,
+      description,
+      zIndex: position,
+      dataUrl: raster.dataUrl,
       metadata: {
-        ...meta, name, description, zIndex: position,
+        ...meta,
+        name,
+        description,
+        zIndex: position,
         ...(userPrompt ? { prompt: userPrompt } : {}),
-        ...(file.name ? { sourceName: file.name } : {}), modelId: engine.modelId || undefined,
+        ...(file.name ? { sourceName: file.name } : {}),
+        modelId: engine.modelId || undefined,
       },
     };
     layers.push(layer);
-    progress(0.3 + (position + 1) / entries.length * 0.55);
+    progress(0.3 + ((position + 1) / entries.length) * 0.55);
   }
   return layers;
 }
@@ -288,14 +327,21 @@ async function runNative(input, engine, plan, width, height) {
 async function cachedPlan(width, height) {
   try {
     const cached = await storage.get(PLAN_KEY);
-    if (!cached || typeof cached !== 'object' || cached.taskId !== task.id || typeof cached.text !== 'string') return null;
+    if (!cached || typeof cached !== 'object' || cached.taskId !== task.id || typeof cached.text !== 'string')
+      return null;
     if (!Number.isFinite(cached.created) || Date.now() - cached.created > PLAN_TTL) return null;
     return parsePlan(cached.text, width, height);
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 async function rememberPlan(text) {
-  try { await storage.set(PLAN_KEY, { taskId: task.id, text, created: Date.now() }); } catch { /* 规划缓存失败不阻塞拆层 */ }
+  try {
+    await storage.set(PLAN_KEY, { taskId: task.id, text, created: Date.now() });
+  } catch {
+    /* 规划缓存失败不阻塞拆层 */
+  }
 }
 
 async function planLayers(input, width, height) {
@@ -304,11 +350,14 @@ async function planLayers(input, width, height) {
   progress(0.06);
   let plan = await cachedPlan(width, height);
   if (!plan) {
-    const planResult = await withHostTimeout(models.text({
-      model: input.plannerModel,
-      prompt: `${PLAN_PROMPT}\n\n原图尺寸：${width}×${height}。\n用户要求：${String(input.userPrompt ?? input.prompt ?? '').trim() || '自动拆分，保留完整背景与必要前景。'}`,
-      requestId: `${task.id}:plan`,
-    }), '规划模型请求');
+    const planResult = await withHostTimeout(
+      models.text({
+        model: input.plannerModel,
+        prompt: `${PLAN_PROMPT}\n\n原图尺寸：${width}×${height}。\n用户要求：${String(input.userPrompt ?? input.prompt ?? '').trim() || '自动拆分，保留完整背景与必要前景。'}`,
+        requestId: `${task.id}:plan`,
+      }),
+      '规划模型请求',
+    );
     plan = parsePlan(planResult.text, width, height);
     await rememberPlan(planResult.text);
   }
@@ -327,25 +376,35 @@ async function runFallback(input, sourceBitmap, plan, width, height, incremental
       if (layer.method === 'source' || layer.method === 'source-region') {
         dataUrl = await extractLocal(sourceBitmap, width, height, layer, index);
       } else {
-        const result = await withHostTimeout(models.image({
-          model: input.imageModel,
-          prompt: layerInstruction(layer, index, width, height),
-          requestId: `${task.id}:layer:${index}`,
-        }), '生图模型请求');
+        const result = await withHostTimeout(
+          models.image({
+            model: input.imageModel,
+            prompt: layerInstruction(layer, index, width, height),
+            requestId: `${task.id}:layer:${index}`,
+          }),
+          '生图模型请求',
+        );
         const file = Array.isArray(result?.files) ? result.files[0] : null;
         if (!file?.dataUrl) throw new Error(`图层 ${index + 1} 没有生成图片`);
         const raster = await normalizeRaster(file.dataUrl, width, height, index, index > 0, index === 0);
         dataUrl = raster.dataUrl;
       }
       const result = {
-        name: layer.name, description: layer.description, zIndex: index, dataUrl,
+        name: layer.name,
+        description: layer.description,
+        zIndex: index,
+        dataUrl,
         metadata: {
-          name: layer.name, description: layer.description, zIndex: index,
+          name: layer.name,
+          description: layer.description,
+          zIndex: index,
           extraction: layer.method,
           ...(layer.region ? { bbox: layer.region.bbox, shape: layer.region.shape } : {}),
           ...(layer.region?.radiusRatio !== undefined ? { radiusRatio: layer.region.radiusRatio } : {}),
           ...(layer.method === 'generate' ? { modelId: input.imageModel } : {}),
-          ...(String(input.userPrompt ?? input.prompt ?? '').trim() ? { prompt: String(input.userPrompt ?? input.prompt ?? '').trim() } : {}),
+          ...(String(input.userPrompt ?? input.prompt ?? '').trim()
+            ? { prompt: String(input.userPrompt ?? input.prompt ?? '').trim() }
+            : {}),
         },
       };
       if (incremental) await task.writeLayer(index, result);
@@ -354,7 +413,7 @@ async function runFallback(input, sourceBitmap, plan, width, height, incremental
       if (!incremental) throw error;
       await task.failImageOutput(index, error);
     }
-    progress(0.25 + (index + 1) / plan.length * 0.6);
+    progress(0.25 + ((index + 1) / plan.length) * 0.6);
   }
   return layers;
 }
@@ -378,8 +437,11 @@ try {
     if (!input.layer && !input.imageModel) throw new Error('需要一个回退生图模型');
     const plan = await planLayers(input, width, height);
     const canReserve = capabilities.has('tasks.imageOutputs');
-    if (canReserve) await task.reserveImageOutputs(plan.map(layer => layer.name),
-      plan.map(layer => layer.generationPrompt || layer.description || layer.name));
+    if (canReserve)
+      await task.reserveImageOutputs(
+        plan.map((layer) => layer.name),
+        plan.map((layer) => layer.generationPrompt || layer.description || layer.name),
+      );
     if (canReserve && !input.layer) {
       await runFallback(input, sourceBitmap, plan, width, height, true);
       await task.finishImageOutputs();
@@ -390,9 +452,12 @@ try {
       progress(0.95);
       report(`已生成 ${layers.length} 个图层，正在添加到画布…`);
       const receipt = await task.completeLayers(title, layers);
-      if (!receipt?.group?.sectionId || receipt.group.nodeIds.length !== layers.length) throw new Error('没有收到完整的图层保存回执');
+      if (!receipt?.group?.sectionId || receipt.group.nodeIds.length !== layers.length)
+        throw new Error('没有收到完整的图层保存回执');
     }
-  } finally { sourceBitmap.close(); }
+  } finally {
+    sourceBitmap.close();
+  }
 } catch (error) {
   task.fail(error);
 }

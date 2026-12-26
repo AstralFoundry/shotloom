@@ -7,7 +7,7 @@ export async function videoContactSheet(frames: VideoFramePreview[]): Promise<st
   const columns = Math.min(frames.length, dense ? 6 : 4);
   const rows = Math.ceil(frames.length / columns);
   const cellWidth = dense ? 216 : frames.length > 8 ? 256 : 320;
-  const imageHeight = Math.round(cellWidth * 9 / 16);
+  const imageHeight = Math.round((cellWidth * 9) / 16);
   const gap = dense ? 4 : 6;
   const canvas = document.createElement('canvas');
   canvas.width = columns * cellWidth + (columns + 1) * gap;
@@ -33,7 +33,13 @@ export async function videoContactSheet(frames: VideoFramePreview[]): Promise<st
     const scale = Math.min(cellWidth / width, imageHeight / height);
     const drawWidth = width * scale;
     const drawHeight = height * scale;
-    context.drawImage(image, x + (cellWidth - drawWidth) / 2, y + (imageHeight - drawHeight) / 2, drawWidth, drawHeight);
+    context.drawImage(
+      image,
+      x + (cellWidth - drawWidth) / 2,
+      y + (imageHeight - drawHeight) / 2,
+      drawWidth,
+      drawHeight,
+    );
     const label = `${frame.seconds}s`;
     context.font = '600 12px sans-serif';
     const badgeWidth = Math.ceil(context.measureText(label).width) + 14;

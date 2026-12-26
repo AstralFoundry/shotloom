@@ -10,8 +10,13 @@ export async function changeAppTheme(preference: ThemePreference, origin?: Theme
   activeTransition = undefined;
   if (typeof document !== 'undefined') document.documentElement.removeAttribute('data-theme-transition');
   const next = resolveAppTheme(preference, systemTheme()?.matches || false);
-  if (typeof document === 'undefined' || !document.startViewTransition || !origin
-    || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || next === getResolvedAppTheme()) {
+  if (
+    typeof document === 'undefined' ||
+    !document.startViewTransition ||
+    !origin ||
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+    next === getResolvedAppTheme()
+  ) {
     await saveAppSettings({ themePreference: preference });
     return;
   }
@@ -25,16 +30,23 @@ export async function changeAppTheme(preference: ThemePreference, origin?: Theme
     // the browser captures the new view, rather than updating it during the reveal.
     // View transitions suppress rendering here, so requestAnimationFrame would
     // wait for the capture that is itself waiting on this callback.
-    await new Promise<void>(resolve => setTimeout(resolve, 0));
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
   });
   activeTransition = transition;
-  void transition.ready.then(() => {
-    // Percentages resolve against the transition snapshot itself, so the origin
-    // stays at its bottom-left corner regardless of window scale or dimensions.
-    document.documentElement.animate({ clipPath: ['circle(0% at 0% 100%)', 'circle(150% at 0% 100%)'] }, {
-      duration: 200, easing: 'cubic-bezier(.25, 0, 1, 1)', pseudoElement: '::view-transition-new(root)',
-    });
-  }).catch(() => transition.skipTransition());
+  void transition.ready
+    .then(() => {
+      // Percentages resolve against the transition snapshot itself, so the origin
+      // stays at its bottom-left corner regardless of window scale or dimensions.
+      document.documentElement.animate(
+        { clipPath: ['circle(0% at 0% 100%)', 'circle(150% at 0% 100%)'] },
+        {
+          duration: 200,
+          easing: 'cubic-bezier(.25, 0, 1, 1)',
+          pseudoElement: '::view-transition-new(root)',
+        },
+      );
+    })
+    .catch(() => transition.skipTransition());
   const clear = () => {
     if (activeTransition === transition) {
       activeTransition = undefined;
@@ -65,12 +77,18 @@ export function subscribeAppTheme(listener: () => void) {
   let previous = getAppThemeSnapshot();
   const changed = () => {
     const next = getAppThemeSnapshot();
-    if (next !== previous) { previous = next; listener(); }
+    if (next !== previous) {
+      previous = next;
+      listener();
+    }
   };
   const unsubscribe = subscribeDomain(changed);
   const media = systemTheme();
   media?.addEventListener('change', changed);
-  return () => { unsubscribe(); media?.removeEventListener('change', changed); };
+  return () => {
+    unsubscribe();
+    media?.removeEventListener('change', changed);
+  };
 }
 
 export function mountAppTheme() {

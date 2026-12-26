@@ -24,7 +24,9 @@ const read = (rel) => readSource(rel);
 const lines = [];
 for (const file of collectCss(join(root, 'renderer'))) {
   const rel = relative(root, file).replaceAll('\\', '/');
-  readFileSync(file, 'utf8').split('\n').forEach((text, i) => lines.push({ rel, text, no: i + 1 }));
+  readFileSync(file, 'utf8')
+    .split('\n')
+    .forEach((text, i) => lines.push({ rel, text, no: i + 1 }));
 }
 
 // 变量定义表：字号/圆角别名允许引用阶梯，但阶梯本体只能有一个来源。
@@ -81,7 +83,10 @@ test('字号只走 tokens.css 阶梯，角色别名必须回指阶梯', () => {
     .filter((l) => /(^|[;\s])font:\s*/.test(l.text))
     .filter((l) => {
       const value = valueOf(l.text, 'font:');
-      return value !== 'inherit' && (!/var\(--text-/.test(value) || /"(?:SF|PingFang|Helvetica|Arial|Georgia|Consolas)/.test(value));
+      return (
+        value !== 'inherit' &&
+        (!/var\(--text-/.test(value) || /"(?:SF|PingFang|Helvetica|Arial|Georgia|Consolas)/.test(value))
+      );
     })
     .map((l) => `${l.rel}:${l.no} ${l.text.trim()}`);
   assert.deepEqual(fontShorthand, []);
@@ -132,9 +137,20 @@ test('抬升只有 tokens.css 的阴影档：产品样式不往 box-shadow 里�
   // 抬升档位与几何只在这一处定义：card 静止、lift 抬起、panel/dropdown/menu 浮层、
   // prompt 输入卡、float 画布浮层、cast-* 停靠面板的方向性投影、modal 遮罩之上的层。
   const tokens = read('renderer/styles/tokens.css');
-  for (const tier of ['--shadow-card', '--shadow-lift', '--canvas-shadow-panel', '--canvas-shadow-dropdown',
-    '--canvas-shadow-menu', '--canvas-prompt-shadow', '--drop-shadow-sm', '--shadow-float',
-    '--shadow-cast-right', '--shadow-modal', '--overlay-cast', '--overlay-hairline']) {
+  for (const tier of [
+    '--shadow-card',
+    '--shadow-lift',
+    '--canvas-shadow-panel',
+    '--canvas-shadow-dropdown',
+    '--canvas-shadow-menu',
+    '--canvas-prompt-shadow',
+    '--drop-shadow-sm',
+    '--shadow-float',
+    '--shadow-cast-right',
+    '--shadow-modal',
+    '--overlay-cast',
+    '--overlay-hairline',
+  ]) {
     assert.ok(definitions.has(tier), `${tier} 未在 tokens.css 定义`);
     assert.match(tokens, new RegExp(`${tier}:`));
   }
@@ -174,13 +190,22 @@ test('动效只有 tokens.css 的时长与曲线档：过渡与一次性动画�
   assert.deepEqual(bad, []);
 
   // 曲线也只在这一个文件里出现。
-  const bezier = lines.filter((l) => /cubic-bezier\(/.test(l.text) && l.rel !== 'renderer/styles/tokens.css')
+  const bezier = lines
+    .filter((l) => /cubic-bezier\(/.test(l.text) && l.rel !== 'renderer/styles/tokens.css')
     .map((l) => `${l.rel}:${l.no}`);
   assert.deepEqual(bezier, []);
 
   const tokens = read('renderer/styles/tokens.css');
-  for (const tier of ['--duration-fast', '--duration-base', '--duration-enter', '--duration-slow',
-    '--duration-stagger', '--ease-out', '--ease-std', '--ease-sheet']) {
+  for (const tier of [
+    '--duration-fast',
+    '--duration-base',
+    '--duration-enter',
+    '--duration-slow',
+    '--duration-stagger',
+    '--ease-out',
+    '--ease-std',
+    '--ease-sheet',
+  ]) {
     assert.ok(definitions.has(tier), `${tier} 未在 tokens.css 定义`);
   }
 
@@ -250,8 +275,6 @@ test('字距只走 tokens.css 的 tracking 档：产品样式不写裸 letter-sp
   assert.doesNotMatch(tokens, /--tracking-\w+:\s*-?\d+(?:\.\d+)?px/);
 });
 
-
-
 test('tokens.css 里不许出现"定义了却没人用"的档位', () => {
   const tokens = read('renderer/styles/tokens.css');
   const names = [...new Set([...tokens.matchAll(/(--[a-z0-9-]+)\s*:/gi)].map((m) => m[1]))];
@@ -270,8 +293,6 @@ test('tokens.css 里不许出现"定义了却没人用"的档位', () => {
 
   // 成对行高是字号标尺的一部分，阶梯本体保留完整配对，不为了"有消费者"删掉量尺。
   const ALLOWED = new Set(['--text-display-24--line-height']);
-  const unconsumed = names.filter(
-    (n) => !new RegExp(`var\\(\\s*${n}\\s*[,)]`).test(all) && !ALLOWED.has(n),
-  );
+  const unconsumed = names.filter((n) => !new RegExp(`var\\(\\s*${n}\\s*[,)]`).test(all) && !ALLOWED.has(n));
   assert.deepEqual(unconsumed, [], `这些档位没有任何消费者：${unconsumed.join(', ')}`);
 });

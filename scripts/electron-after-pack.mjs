@@ -13,9 +13,10 @@ export default async function afterPack(context) {
   if (!existsSync(source)) {
     throw new Error('Missing packaged Agent Host resources');
   }
-  const resourcesDir = process.platform === 'darwin'
-    ? join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`, 'Contents', 'Resources')
-    : join(context.appOutDir, 'resources');
+  const resourcesDir =
+    process.platform === 'darwin'
+      ? join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`, 'Contents', 'Resources')
+      : join(context.appOutDir, 'resources');
   const target = join(resourcesDir, 'resources', 'agent-host');
   if (context.electronPlatformName === 'darwin') {
     cpSync(join(rootDir, 'dist', 'shotloom-image-layers'), join(resourcesDir, 'shotloom-image-layers'));

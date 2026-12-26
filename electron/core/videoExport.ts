@@ -2,12 +2,7 @@ import { access, copyFile, mkdir, open, rename, stat, unlink, writeFile } from '
 import { dirname, extname, join } from 'node:path';
 import { errorMessage, localizedError } from './errors';
 import { fileResult, type FileResult } from './files';
-import {
-  captureMediaProcess,
-  resolveMediaTool,
-  runFfmpeg,
-  type MediaTaskFlag,
-} from './media';
+import { captureMediaProcess, resolveMediaTool, runFfmpeg, type MediaTaskFlag } from './media';
 
 /**
  * 多轨剪辑导出（对应 src-tauri/src/commands/video_export.rs）。
@@ -104,9 +99,7 @@ const EXPORT_ENGINE = 'rust-ffmpeg-v2';
 const DIRECT_COPY_ENGINE = 'direct-mp4-copy';
 
 function recordValue(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : null;
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 }
 
 function arrayValue(value: unknown): unknown[] {
@@ -278,7 +271,9 @@ function validateVideoEditorProject(project: VideoEditorProject): void {
   }
   for (const track of project.tracks) {
     if (!['video', 'audio', 'text', 'overlay', 'effect', 'transition'].includes(track.type)) {
-      throw new Error(localizedError('native.error.23733fdfc9', { type: track.type }, `不支持的剪辑轨道类型：${track.type}`));
+      throw new Error(
+        localizedError('native.error.23733fdfc9', { type: track.type }, `不支持的剪辑轨道类型：${track.type}`),
+      );
     }
     for (const clip of track.clips) {
       if (!Number.isFinite(clip.timelineStart) || clip.timelineStart < 0 || editorClipDuration(clip) < 0.04) {
@@ -306,11 +301,13 @@ async function localEditorAsset(asset: VideoEditorAsset): Promise<string> {
   } catch {
     // 落到统一的本地化错误。
   }
-  throw new Error(localizedError(
-    'native.error.34d30a8aea',
-    { id: asset.id, path: candidate },
-    `剪辑素材尚未落盘或文件不存在：${asset.id}（${candidate}）`,
-  ));
+  throw new Error(
+    localizedError(
+      'native.error.34d30a8aea',
+      { id: asset.id, path: candidate },
+      `剪辑素材尚未落盘或文件不存在：${asset.id}（${candidate}）`,
+    ),
+  );
 }
 
 function filterColor(value: string, fallback: string): string {
@@ -363,19 +360,21 @@ async function toolHasDrawtext(executable: string): Promise<boolean> {
 function drawtextFallbackCandidates(): string[] {
   const root = process.cwd();
   const executable = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
-  const triple = process.platform === 'darwin'
-    ? (process.arch === 'arm64' ? 'aarch64-apple-darwin' : 'x86_64-apple-darwin')
-    : process.platform === 'win32' ? 'x86_64-pc-windows-msvc' : 'x86_64-unknown-linux-gnu';
+  const triple =
+    process.platform === 'darwin'
+      ? process.arch === 'arm64'
+        ? 'aarch64-apple-darwin'
+        : 'x86_64-apple-darwin'
+      : process.platform === 'win32'
+        ? 'x86_64-pc-windows-msvc'
+        : 'x86_64-unknown-linux-gnu';
   const sidecar = process.platform === 'win32' ? `ffmpeg-${triple}.exe` : `ffmpeg-${triple}`;
-  return [
-    join(root, 'electron', 'resources', executable),
-    join(root, 'electron', 'resources', sidecar),
-  ];
+  return [join(root, 'electron', 'resources', executable), join(root, 'electron', 'resources', sidecar)];
 }
 
 async function resolveExportFfmpeg(needsDrawtext: boolean): Promise<string> {
   const resolved = await resolveMediaTool('ffmpeg');
-  if (!needsDrawtext || await toolHasDrawtext(resolved)) return resolved;
+  if (!needsDrawtext || (await toolHasDrawtext(resolved))) return resolved;
   for (const candidate of drawtextFallbackCandidates()) {
     if (candidate === resolved) continue;
     try {
@@ -397,7 +396,17 @@ async function sourceHasAudio(ffmpeg: string, source: string, cache: Map<string,
   let hasAudio = false;
   try {
     const result = await captureMediaProcess(ffmpeg, [
-      '-v', 'error', '-i', source, '-map', '0:a:0', '-frames:a', '1', '-f', 'null', '-',
+      '-v',
+      'error',
+      '-i',
+      source,
+      '-map',
+      '0:a:0',
+      '-frames:a',
+      '1',
+      '-f',
+      'null',
+      '-',
     ]);
     hasAudio = result.ok;
   } catch {
@@ -430,8 +439,9 @@ async function looksLikeFont(path: string): Promise<boolean> {
     const { bytesRead } = await handle.read(header, 0, 4, 0);
     if (bytesRead < 4) return false;
     const tag = header.toString('latin1');
-    return tag === 'OTTO' || tag === 'true' || tag === 'typ1' || tag === 'ttcf'
-      || header.readUInt32BE(0) === 0x0001_0000;
+    return (
+      tag === 'OTTO' || tag === 'true' || tag === 'typ1' || tag === 'ttcf' || header.readUInt32BE(0) === 0x0001_0000
+    );
   } catch {
     return false;
   } finally {
@@ -476,11 +486,13 @@ function textDrawtextFilter(
 ): string {
   const fontSize = Math.min(600, Math.max(6, clip.style.fontSize));
   const alpha = formatAlpha(clip.transform.opacity);
-  return `[${canvasLabel}]drawtext=fontfile=${filterPath(fontPath)}:textfile=${filterPath(textPath)}`
-    + `:fontsize=${fontSize}:fontcolor=0x${textColor(clip.style.color)}@${alpha}`
-    + `:x=${formatPosition(clip.transform.x + 4)}:y=${formatPosition(clip.transform.y + 4)}`
-    + `:expansion=none:enable='between(t,${formatSeconds(clip.timelineStart)},${formatSeconds(clip.timelineStart + editorClipDuration(clip))})'`
-    + `[${nextLabel}]`;
+  return (
+    `[${canvasLabel}]drawtext=fontfile=${filterPath(fontPath)}:textfile=${filterPath(textPath)}` +
+    `:fontsize=${fontSize}:fontcolor=0x${textColor(clip.style.color)}@${alpha}` +
+    `:x=${formatPosition(clip.transform.x + 4)}:y=${formatPosition(clip.transform.y + 4)}` +
+    `:expansion=none:enable='between(t,${formatSeconds(clip.timelineStart)},${formatSeconds(clip.timelineStart + editorClipDuration(clip))})'` +
+    `[${nextLabel}]`
+  );
 }
 
 /** Rust 的 lines() 会去掉末尾换行并吸收 CR；textfile 也按同一份行文本写。 */
@@ -538,22 +550,23 @@ async function tryDirectCopy(
   if (clips.length !== 1) return null;
   const { track, clip } = clips[0];
   if (clip.type !== 'video' || track.muted || clip.muted) return null;
-  const reference = referenced.find(item => item.asset.id === clip.assetId);
+  const reference = referenced.find((item) => item.asset.id === clip.assetId);
   if (!reference) return null;
   const sourceIsMp4 = extname(reference.path).toLowerCase() === '.mp4';
   const transform = clip.transform;
-  const unchanged = Math.abs(clip.timelineStart) < 0.000_001
-    && Math.abs(clip.trimStart) < 0.000_001
-    && Math.abs(clip.trimEnd - reference.asset.duration) < 0.002
-    && Math.abs(clip.speed - 1) < 0.000_001
-    && Math.abs(transform.x) < 0.001
-    && Math.abs(transform.y) < 0.001
-    && Math.abs(transform.angle) < 0.001
-    && Math.abs(transform.opacity - 1) < 0.001
-    && Math.abs(transform.width - project.settings.width) < 0.5
-    && Math.abs(transform.height - project.settings.height) < 0.5
+  const unchanged =
+    Math.abs(clip.timelineStart) < 0.000_001 &&
+    Math.abs(clip.trimStart) < 0.000_001 &&
+    Math.abs(clip.trimEnd - reference.asset.duration) < 0.002 &&
+    Math.abs(clip.speed - 1) < 0.000_001 &&
+    Math.abs(transform.x) < 0.001 &&
+    Math.abs(transform.y) < 0.001 &&
+    Math.abs(transform.angle) < 0.001 &&
+    Math.abs(transform.opacity - 1) < 0.001 &&
+    Math.abs(transform.width - project.settings.width) < 0.5 &&
+    Math.abs(transform.height - project.settings.height) < 0.5 &&
     // fill 会裁剪画面，即使尺寸恰好等于画布也不能直接复制源文件。
-    && transform.fit !== 'fill';
+    transform.fit !== 'fill';
   if (!sourceIsMp4 || !unchanged) return null;
 
   if (reference.path !== target) {
@@ -608,14 +621,16 @@ export async function exportVideoEditorProject(
     if (track.hidden) continue;
     for (const clip of track.clips) {
       if (!['video', 'audio', 'image'].includes(clip.type)) continue;
-      if (referenced.some(item => item.asset.id === clip.assetId)) continue;
-      const asset = project.assets.find(item => item.id === clip.assetId);
+      if (referenced.some((item) => item.asset.id === clip.assetId)) continue;
+      const asset = project.assets.find((item) => item.id === clip.assetId);
       if (!asset) {
-        throw new Error(localizedError(
-          'native.error.fcf7d5f146',
-          { id: clip.assetId },
-          `剪辑片段引用了不存在的素材：${clip.assetId}`,
-        ));
+        throw new Error(
+          localizedError(
+            'native.error.fcf7d5f146',
+            { id: clip.assetId },
+            `剪辑片段引用了不存在的素材：${clip.assetId}`,
+          ),
+        );
       }
       referenced.push({ asset, path: await localEditorAsset(asset) });
     }
@@ -625,10 +640,8 @@ export async function exportVideoEditorProject(
   if (direct) return direct;
 
   const clips = visibleClips(project);
-  const hasText = clips.some(item => item.clip.type === 'text');
-  const transitions = clips
-    .map(item => item.clip)
-    .filter(clip => clip.type === 'transition');
+  const hasText = clips.some((item) => item.clip.type === 'text');
+  const transitions = clips.map((item) => item.clip).filter((clip) => clip.type === 'transition');
   const stamp = `${Date.now()}`;
   const temp = join(parent, `.shotloom-project-export-${stamp}.mp4`);
   const textFiles: string[] = [];
@@ -640,11 +653,16 @@ export async function exportVideoEditorProject(
     const fontPath = hasText ? await editorFont() : null;
 
     const args: string[] = [
-      '-hide_banner', '-loglevel', 'error', '-y',
-      '-f', 'lavfi', '-i',
-      `color=c=${filterColor(project.settings.backgroundColor, '0x050608')}`
-        + `:s=${project.settings.width}x${project.settings.height}`
-        + `:r=${project.settings.fps.toFixed(3)}:d=${formatSeconds(duration)}`,
+      '-hide_banner',
+      '-loglevel',
+      'error',
+      '-y',
+      '-f',
+      'lavfi',
+      '-i',
+      `color=c=${filterColor(project.settings.backgroundColor, '0x050608')}` +
+        `:s=${project.settings.width}x${project.settings.height}` +
+        `:r=${project.settings.fps.toFixed(3)}:d=${formatSeconds(duration)}`,
     ];
     for (const reference of referenced) {
       if (reference.asset.type === 'image') {
@@ -659,7 +677,7 @@ export async function exportVideoEditorProject(
     let audioIndex = 0;
     const audioLabels: string[] = [];
     const assetInputIndex = (assetId: string): number | null => {
-      const index = referenced.findIndex(item => item.asset.id === assetId);
+      const index = referenced.findIndex((item) => item.asset.id === assetId);
       return index === -1 ? null : index + 1;
     };
 
@@ -672,48 +690,47 @@ export async function exportVideoEditorProject(
         if (clip.type === 'video' || clip.type === 'image') {
           const input = assetInputIndex(clip.assetId);
           if (input === null) {
-            throw new Error(localizedError('native.error.69f7f8f09d', { id: clip.id }, `找不到片段素材输入：${clip.id}`));
+            throw new Error(
+              localizedError('native.error.69f7f8f09d', { id: clip.id }, `找不到片段素材输入：${clip.id}`),
+            );
           }
-          const width = clip.transform.width > 0
-            ? Math.round(clip.transform.width)
-            : project.settings.width;
-          const height = clip.transform.height > 0
-            ? Math.round(clip.transform.height)
-            : project.settings.height;
+          const width = clip.transform.width > 0 ? Math.round(clip.transform.width) : project.settings.width;
+          const height = clip.transform.height > 0 ? Math.round(clip.transform.height) : project.settings.height;
           let sourceFilter: string;
           if (clip.type === 'video') {
-            sourceFilter = `trim=start=${formatSeconds(clip.trimStart)}:end=${formatSeconds(clip.trimEnd)}`
-              + `,setpts=(PTS-STARTPTS)/${editorClipSpeed(clip).toFixed(6)}`;
-            const incoming = transitions.find(item => item.toClipId === clip.id);
+            sourceFilter =
+              `trim=start=${formatSeconds(clip.trimStart)}:end=${formatSeconds(clip.trimEnd)}` +
+              `,setpts=(PTS-STARTPTS)/${editorClipSpeed(clip).toFixed(6)}`;
+            const incoming = transitions.find((item) => item.toClipId === clip.id);
             if (incoming) {
               const transitionDuration = Math.max(Math.min(editorClipDuration(incoming), clipDuration / 2), 0.04);
               sourceFilter += `,fade=t=in:st=0:d=${formatSeconds(transitionDuration)}:alpha=1`;
             }
-            const outgoing = transitions.find(item => item.fromClipId === clip.id);
+            const outgoing = transitions.find((item) => item.fromClipId === clip.id);
             if (outgoing) {
               const transitionDuration = Math.max(Math.min(editorClipDuration(outgoing), clipDuration / 2), 0.04);
-              sourceFilter += `,fade=t=out:st=${formatSeconds(Math.max(clipDuration - transitionDuration, 0))}`
-                + `:d=${formatSeconds(transitionDuration)}:alpha=1`;
+              sourceFilter +=
+                `,fade=t=out:st=${formatSeconds(Math.max(clipDuration - transitionDuration, 0))}` +
+                `:d=${formatSeconds(transitionDuration)}:alpha=1`;
             }
           } else {
             sourceFilter = `trim=duration=${formatSeconds(clipDuration)},setpts=PTS-STARTPTS`;
           }
           const angle = clip.transform.angle * (Math.PI / 180);
           const opacity = Math.min(1, Math.max(0, clip.transform.opacity));
-          const rotationFilter = Math.abs(angle) < 0.000_001
-            ? ''
-            : `,rotate=${angle.toFixed(8)}:ow=rotw(iw):oh=roth(ih):c=none`;
+          const rotationFilter =
+            Math.abs(angle) < 0.000_001 ? '' : `,rotate=${angle.toFixed(8)}:ow=rotw(iw):oh=roth(ih):c=none`;
           filters.push(
-            `[${input}:v]${sourceFilter},${visualScaleFilter(width, height, clip.transform.fit)},setsar=1,format=rgba`
-            + `${rotationFilter},colorchannelmixer=aa=${opacity.toFixed(5)}`
-            + `,setpts=PTS+${formatSeconds(clip.timelineStart)}/TB[visual${visualIndex}]`,
+            `[${input}:v]${sourceFilter},${visualScaleFilter(width, height, clip.transform.fit)},setsar=1,format=rgba` +
+              `${rotationFilter},colorchannelmixer=aa=${opacity.toFixed(5)}` +
+              `,setpts=PTS+${formatSeconds(clip.timelineStart)}/TB[visual${visualIndex}]`,
           );
           const nextCanvas = `canvas${visualIndex + 1}`;
           filters.push(
-            `[${canvasLabel}][visual${visualIndex}]overlay=x=${formatPosition(clip.transform.x)}`
-            + `:y=${formatPosition(clip.transform.y)}:eof_action=pass:shortest=0`
-            + `:enable='between(t,${formatSeconds(clip.timelineStart)},${formatSeconds(clipEnd)})'`
-            + `[${nextCanvas}]`,
+            `[${canvasLabel}][visual${visualIndex}]overlay=x=${formatPosition(clip.transform.x)}` +
+              `:y=${formatPosition(clip.transform.y)}:eof_action=pass:shortest=0` +
+              `:enable='between(t,${formatSeconds(clip.timelineStart)},${formatSeconds(clipEnd)})'` +
+              `[${nextCanvas}]`,
           );
           canvasLabel = nextCanvas;
           visualIndex += 1;
@@ -751,16 +768,18 @@ export async function exportVideoEditorProject(
         if ((clip.type === 'video' || clip.type === 'audio') && !clip.muted && !track.muted) {
           const input = assetInputIndex(clip.assetId);
           if (input === null) {
-            throw new Error(localizedError('native.error.8fe6fe90b4', { id: clip.id }, `找不到音频素材输入：${clip.id}`));
+            throw new Error(
+              localizedError('native.error.8fe6fe90b4', { id: clip.id }, `找不到音频素材输入：${clip.id}`),
+            );
           }
-          const reference = referenced.find(item => item.asset.id === clip.assetId);
-          if (reference && await sourceHasAudio(ffmpeg, reference.path, audioCache)) {
+          const reference = referenced.find((item) => item.asset.id === clip.assetId);
+          if (reference && (await sourceHasAudio(ffmpeg, reference.path, audioCache))) {
             const delay = Math.max(0, Math.round(clip.timelineStart * 1000));
             filters.push(
-              `[${input}:a]atrim=start=${formatSeconds(clip.trimStart)}:end=${formatSeconds(clip.trimEnd)}`
-              + `,asetpts=PTS-STARTPTS,atempo=${editorClipSpeed(clip).toFixed(6)}`
-              + `,volume=${Math.min(2, Math.max(0, clip.volume)).toFixed(5)}`
-              + `,adelay=${delay}:all=1[audio${audioIndex}]`,
+              `[${input}:a]atrim=start=${formatSeconds(clip.trimStart)}:end=${formatSeconds(clip.trimEnd)}` +
+                `,asetpts=PTS-STARTPTS,atempo=${editorClipSpeed(clip).toFixed(6)}` +
+                `,volume=${Math.min(2, Math.max(0, clip.volume)).toFixed(5)}` +
+                `,adelay=${delay}:all=1[audio${audioIndex}]`,
             );
             audioLabels.push(`[audio${audioIndex}]`);
             audioIndex += 1;
@@ -772,8 +791,8 @@ export async function exportVideoEditorProject(
     filters.push(`[${canvasLabel}]format=yuv420p[outv]`);
     if (audioLabels.length > 0) {
       filters.push(
-        `${audioLabels.join('')}amix=inputs=${audioLabels.length}:normalize=0:dropout_transition=0`
-        + `,atrim=duration=${formatSeconds(duration)},asetpts=N/SR/TB[outa]`,
+        `${audioLabels.join('')}amix=inputs=${audioLabels.length}:normalize=0:dropout_transition=0` +
+          `,atrim=duration=${formatSeconds(duration)},asetpts=N/SR/TB[outa]`,
       );
     }
 
@@ -784,9 +803,18 @@ export async function exportVideoEditorProject(
       args.push('-map', '[outa]', '-c:a', 'aac', '-b:a', '192k');
     }
     args.push(
-      '-t', formatSeconds(duration),
-      '-c:v', 'libx264', '-preset', 'medium', '-crf', '18',
-      '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
+      '-t',
+      formatSeconds(duration),
+      '-c:v',
+      'libx264',
+      '-preset',
+      'medium',
+      '-crf',
+      '18',
+      '-pix_fmt',
+      'yuv420p',
+      '-movflags',
+      '+faststart',
       temp,
     );
 
@@ -810,7 +838,7 @@ export async function exportVideoEditorProject(
       assetCount: project.assets.length,
       engine: EXPORT_ENGINE,
       transitionCount: transitions.length,
-      transitionTypes: transitions.map(clip => clip.transitionKey),
+      transitionTypes: transitions.map((clip) => clip.transitionKey),
     };
   } finally {
     // Rust 启动 FFmpeg 失败会漏删文本层；这里无论如何都清掉临时文本与未完成的输出。

@@ -11,8 +11,10 @@ export const MAX_BATCH_ROWS = 200;
 export const MAX_BATCH_REFERENCE_COLUMNS = 10;
 export const DEFAULT_BATCH_REFERENCE_COLUMNS = 3;
 export const BATCH_CONCURRENCY_OPTIONS = [1, 5, 10] as const;
-export const TRY_ON_BATCH_PROMPT = '参考图1是人物原图，参考图2是目标服装。保持人物身份、五官、姿态和背景不变，将人物服装替换为参考图2中的款式。准确还原服装版型、颜色、材质、纹理和装饰细节，穿着关系自然，光影与原图一致。';
-export const CREATIVE_BATCH_PROMPT = '基于参考图创作一张新的商业图片，保留主体身份和关键产品细节，画面构图完整，光影自然。';
+export const TRY_ON_BATCH_PROMPT =
+  '参考图1是人物原图，参考图2是目标服装。保持人物身份、五官、姿态和背景不变，将人物服装替换为参考图2中的款式。准确还原服装版型、颜色、材质、纹理和装饰细节，穿着关系自然，光影与原图一致。';
+export const CREATIVE_BATCH_PROMPT =
+  '基于参考图创作一张新的商业图片，保留主体身份和关键产品细节，画面构图完整，光影自然。';
 
 const BATCH_CELL_HANDLE_PREFIX = 'batch-cell:';
 const BATCH_CELL_EDGE_PREFIX = 'batch-cell-edge:';
@@ -88,7 +90,7 @@ export interface BatchTableData {
 type UnknownRecord = Record<string, unknown>;
 
 function record(value: unknown): UnknownRecord | null {
-  return value && typeof value === 'object' && !Array.isArray(value) ? value as UnknownRecord : null;
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as UnknownRecord) : null;
 }
 
 function text(value: unknown): string {
@@ -140,9 +142,7 @@ export function defaultBatchTable(): BatchTableData {
 function normalizeRow(value: unknown): BatchRow | null {
   const source = record(value);
   if (!source) return null;
-  const references = Array.isArray(source.referenceNodeIds)
-    ? source.referenceNodeIds.map((id) => text(id))
-    : [];
+  const references = Array.isArray(source.referenceNodeIds) ? source.referenceNodeIds.map((id) => text(id)) : [];
   return {
     id: text(source.id) || uid(),
     enabled: source.enabled !== false,
@@ -158,34 +158,43 @@ export function normalizeBatchTable(value: unknown): BatchTableData {
   if (!source) return base;
   const operation: BatchOperation = source.operation === 'creative' ? 'creative' : 'try_on';
   const columns = Array.isArray(source.columns)
-    ? source.columns.map((column, index) => {
-      const entry = record(column);
-      return entry
-        ? { id: text(entry.id) || uid(), label: text(entry.label) || `参考图 ${index + 1}` }
-        : createBatchColumn(index);
-    }).slice(0, MAX_BATCH_REFERENCE_COLUMNS)
+    ? source.columns
+        .map((column, index) => {
+          const entry = record(column);
+          return entry
+            ? { id: text(entry.id) || uid(), label: text(entry.label) || `参考图 ${index + 1}` }
+            : createBatchColumn(index);
+        })
+        .slice(0, MAX_BATCH_REFERENCE_COLUMNS)
     : base.columns;
   const rows = Array.isArray(source.rows)
-    ? source.rows.map(normalizeRow).filter((row): row is BatchRow => Boolean(row)).slice(0, MAX_BATCH_ROWS)
+    ? source.rows
+        .map(normalizeRow)
+        .filter((row): row is BatchRow => Boolean(row))
+        .slice(0, MAX_BATCH_ROWS)
     : [];
   const concurrency = Number(source.concurrency);
   const runState = record(source.runState);
   return {
     operation,
-    concurrency: BATCH_CONCURRENCY_OPTIONS.includes(concurrency as typeof BATCH_CONCURRENCY_OPTIONS[number]) ? concurrency : base.concurrency,
+    concurrency: BATCH_CONCURRENCY_OPTIONS.includes(concurrency as (typeof BATCH_CONCURRENCY_OPTIONS)[number])
+      ? concurrency
+      : base.concurrency,
     globalPrompt: typeof source.globalPrompt === 'string' ? source.globalPrompt : '',
     columns: columns.length ? columns : base.columns,
     rows,
-    ...(runState ? {
-      runState: {
-        running: runState.running === true,
-        startedAt: text(runState.startedAt),
-        total: positiveInteger(runState.total, 0, MAX_BATCH_ROWS),
-        done: positiveInteger(runState.done, 0, MAX_BATCH_ROWS),
-        failed: positiveInteger(runState.failed, 0, MAX_BATCH_ROWS),
-        cancelled: runState.cancelled === true,
-      },
-    } : {}),
+    ...(runState
+      ? {
+          runState: {
+            running: runState.running === true,
+            startedAt: text(runState.startedAt),
+            total: positiveInteger(runState.total, 0, MAX_BATCH_ROWS),
+            done: positiveInteger(runState.done, 0, MAX_BATCH_ROWS),
+            failed: positiveInteger(runState.failed, 0, MAX_BATCH_ROWS),
+            cancelled: runState.cancelled === true,
+          },
+        }
+      : {}),
   };
 }
 
@@ -194,11 +203,13 @@ export function isBatchTableNode(node: Record<string, unknown> | null | undefine
 }
 
 /** 在指定行之后插入；未给行 ID 时追加到末尾。参考图沿用前一行，正文使用当前任务类型默认值。 */
-export function addBatchRow(table: BatchTableData, afterRowId?: string): { table: BatchTableData; row: BatchRow | null } {
+export function addBatchRow(
+  table: BatchTableData,
+  afterRowId?: string,
+): { table: BatchTableData; row: BatchRow | null } {
   if (table.rows.length >= MAX_BATCH_ROWS) return { table, row: null };
-  const index = afterRowId === undefined
-    ? table.rows.length
-    : table.rows.findIndex((item) => item.id === afterRowId) + 1;
+  const index =
+    afterRowId === undefined ? table.rows.length : table.rows.findIndex((item) => item.id === afterRowId) + 1;
   const previous = table.rows[Math.max(0, index - 1)];
   const row = createBatchRow(table.operation, previous?.referenceNodeIds || []);
   const rows = [...table.rows];
@@ -258,7 +269,7 @@ export function moveBatchReferenceCell(
 export function updateBatchRow(table: BatchTableData, rowId: string, patch: Partial<BatchRow>): BatchTableData {
   return {
     ...table,
-    rows: table.rows.map((row) => row.id === rowId ? { ...row, ...patch, id: row.id } : row),
+    rows: table.rows.map((row) => (row.id === rowId ? { ...row, ...patch, id: row.id } : row)),
   };
 }
 
@@ -283,7 +294,10 @@ export function removeBatchColumn(table: BatchTableData): BatchTableData {
   return {
     ...table,
     columns: table.columns.slice(0, -1).map((column, index) => ({ ...column, label: `参考图 ${index + 1}` })),
-    rows: table.rows.map((row) => ({ ...row, referenceNodeIds: row.referenceNodeIds.slice(0, table.columns.length - 1) })),
+    rows: table.rows.map((row) => ({
+      ...row,
+      referenceNodeIds: row.referenceNodeIds.slice(0, table.columns.length - 1),
+    })),
   };
 }
 
@@ -325,7 +339,10 @@ export function batchColumnInputs(
   result.forEach((column) => {
     if (column.length) return;
     const next = legacy[legacyIndex];
-    if (next) { column.push(next); legacyIndex += 1; }
+    if (next) {
+      column.push(next);
+      legacyIndex += 1;
+    }
   });
   for (; legacyIndex < legacy.length; legacyIndex += 1) {
     const targetIndex = result.findIndex((column) => !column.length);
@@ -348,11 +365,14 @@ export function batchColumnReferences(
 
 /** A single column reference fills every row. Multiple images follow row order. */
 export function batchRowColumnReferences(columns: string[][], rowIndex: number): string[] {
-  return columns.map(column => column[column.length === 1 ? 0 : rowIndex] || '');
+  return columns.map((column) => column[column.length === 1 ? 0 : rowIndex] || '');
 }
 
 export function batchRowReferences(row: BatchRow, defaults: string[]): string[] {
-  return Array.from({ length: Math.max(row.referenceNodeIds.length, defaults.length) }, (_, index) => row.referenceNodeIds[index] || defaults[index] || '');
+  return Array.from(
+    { length: Math.max(row.referenceNodeIds.length, defaults.length) },
+    (_, index) => row.referenceNodeIds[index] || defaults[index] || '',
+  );
 }
 
 export function batchRowPrompt(table: BatchTableData, row: BatchRow): string {
@@ -360,7 +380,11 @@ export function batchRowPrompt(table: BatchTableData, row: BatchRow): string {
 }
 
 /** 可运行必须同时满足：启用、有提示词、参考图达到当前任务类型的最低数量。 */
-export function batchRowReady(table: BatchTableData, row: BatchRow, references: string[] = row.referenceNodeIds): boolean {
+export function batchRowReady(
+  table: BatchTableData,
+  row: BatchRow,
+  references: string[] = row.referenceNodeIds,
+): boolean {
   if (!row.enabled || !batchRowPrompt(table, row)) return false;
   const usable = references.filter(Boolean);
   return usable.length >= minimumBatchReferences(table.operation);
@@ -380,19 +404,25 @@ export function batchRowsFromColumns(table: BatchTableData, columns: string[][])
   const unmatched = [...table.rows];
   const synchronized = Array.from({ length: rowCount }, (_, index) => {
     const references = batchRowColumnReferences(columns, index);
-    let previousIndex = unmatched.findIndex((row) => row.referenceNodeIds.length === references.length
-      && row.referenceNodeIds.every((id, position) => id === references[position]));
-    if (previousIndex < 0 && references[0]) previousIndex = unmatched.findIndex((row) => row.referenceNodeIds[0] === references[0]);
+    let previousIndex = unmatched.findIndex(
+      (row) =>
+        row.referenceNodeIds.length === references.length &&
+        row.referenceNodeIds.every((id, position) => id === references[position]),
+    );
+    if (previousIndex < 0 && references[0])
+      previousIndex = unmatched.findIndex((row) => row.referenceNodeIds[0] === references[0]);
     const previous = previousIndex >= 0 ? unmatched.splice(previousIndex, 1)[0] : undefined;
     const row = createBatchRow(table.operation, references);
     return {
       ...row,
-      ...(previous ? {
-        id: previous.id,
-        enabled: previous.enabled,
-        prompt: previous.prompt || row.prompt,
-        ...(previous.outputNodeId ? { outputNodeId: previous.outputNodeId } : {}),
-      } : {}),
+      ...(previous
+        ? {
+            id: previous.id,
+            enabled: previous.enabled,
+            prompt: previous.prompt || row.prompt,
+            ...(previous.outputNodeId ? { outputNodeId: previous.outputNodeId } : {}),
+          }
+        : {}),
       referenceNodeIds: references,
     };
   });

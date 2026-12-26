@@ -30,10 +30,7 @@
             "label": "画面比例",
             "labelKey": "plugins.parameter.aspectRatio",
             "type": "select",
-            "options": [
-              "16:9",
-              "9:16"
-            ],
+            "options": ["16:9", "9:16"],
             "default": "16:9",
             "numeric": false
           },
@@ -42,12 +39,7 @@
             "label": "数量",
             "labelKey": "plugins.parameter.generationCount",
             "type": "select",
-            "options": [
-              1,
-              2,
-              3,
-              4
-            ],
+            "options": [1, 2, 3, 4],
             "default": 1,
             "numeric": true
           }
@@ -122,10 +114,7 @@
                   "label": "画面比例",
                   "labelKey": "plugins.parameter.aspectRatio",
                   "type": "select",
-                  "options": [
-                    "16:9",
-                    "9:16"
-                  ],
+                  "options": ["16:9", "9:16"],
                   "default": "16:9",
                   "numeric": false
                 },
@@ -134,12 +123,7 @@
                   "label": "数量",
                   "labelKey": "plugins.parameter.generationCount",
                   "type": "select",
-                  "options": [
-                    1,
-                    2,
-                    3,
-                    4
-                  ],
+                  "options": [1, 2, 3, 4],
                   "default": 1,
                   "numeric": true
                 }

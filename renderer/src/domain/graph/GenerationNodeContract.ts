@@ -16,8 +16,16 @@ export interface GenerationConfigParam {
 
 /** 本地编排控制，不会原样发送给模型供应商。 */
 const LOCAL_CONFIG_KEYS = new Set([
-  'mode', 'inputStrategy', 'cameraControl', 'cameraConfig', 'stylePresetId', 'customImageStyle',
-  'imageCompositionPresetId', 'videoMotionIds', 'imageSizeManuallySet', 'textSubtask',
+  'mode',
+  'inputStrategy',
+  'cameraControl',
+  'cameraConfig',
+  'stylePresetId',
+  'customImageStyle',
+  'imageCompositionPresetId',
+  'videoMotionIds',
+  'imageSizeManuallySet',
+  'textSubtask',
 ]);
 
 const OUTPUT_SPEC_KEYS_BY_TYPE: Record<string, Set<string>> = {
@@ -29,9 +37,7 @@ const OUTPUT_SPEC_KEYS_BY_TYPE: Record<string, Set<string>> = {
 
 /** 画布 config 只保存模型参数；prompt/model 属于节点顶层字段。 */
 export function generationNodeConfig(value: unknown): UnknownRecord {
-  const config = isRecord(value)
-    ? { ...value }
-    : {};
+  const config = isRecord(value) ? { ...value } : {};
   const duplicateFields = ['prompt', 'model'].filter((field) => field in config);
   if (duplicateFields.length) {
     throw new Error(t('graph.validation.topLevel', { value0: duplicateFields.join('/') }));
@@ -40,9 +46,7 @@ export function generationNodeConfig(value: unknown): UnknownRecord {
 }
 
 function optionValue(value: unknown): unknown {
-  return isRecord(value) && 'value' in value
-    ? value.value
-    : value;
+  return isRecord(value) && 'value' in value ? value.value : value;
 }
 
 function coerceParam(param: GenerationConfigParam, value: unknown): unknown {
@@ -72,7 +76,10 @@ function ratioValue(value: unknown): number | null {
 }
 
 function pixelArea(value: unknown): number {
-  const [width = 0, height = 0] = String(value || '').toLowerCase().split('x').map(Number);
+  const [width = 0, height = 0] = String(value || '')
+    .toLowerCase()
+    .split('x')
+    .map(Number);
   return width > 0 && height > 0 ? width * height : 0;
 }
 
@@ -88,20 +95,26 @@ function closestSize(aspectRatio: unknown, options: unknown[], currentSize?: unk
     .map(optionValue)
     .map((value) => ({ value, ratio: ratioValue(value) }))
     .filter((item): item is { value: unknown; ratio: number } => item.ratio !== null)
-    .sort((a, b) => Math.abs(a.ratio - requested) - Math.abs(b.ratio - requested)
-      || areaDistance(a.value) - areaDistance(b.value))[0]?.value;
+    .sort(
+      (a, b) =>
+        Math.abs(a.ratio - requested) - Math.abs(b.ratio - requested) || areaDistance(a.value) - areaDistance(b.value),
+    )[0]?.value;
 }
 
 export function imageCompositionSizeParams(
-  config: UnknownRecord, params: GenerationConfigParam[], aspectRatio: string | undefined,
+  config: UnknownRecord,
+  params: GenerationConfigParam[],
+  aspectRatio: string | undefined,
 ): UnknownRecord {
   if (!aspectRatio || config.imageSizeManuallySet) return {};
-  const param = params.find(({ key }) => key === 'aspectRatio' || key === 'ratio')
-    ?? params.find(({ key }) => key === 'size');
+  const param =
+    params.find(({ key }) => key === 'aspectRatio' || key === 'ratio') ?? params.find(({ key }) => key === 'size');
   if (!param) return {};
-  const value = param.options?.length ? closestSize(aspectRatio, param.options, config[param.key] ?? param.default) : (
-    param.key === 'size' ? undefined : aspectRatio
-  );
+  const value = param.options?.length
+    ? closestSize(aspectRatio, param.options, config[param.key] ?? param.default)
+    : param.key === 'size'
+      ? undefined
+      : aspectRatio;
   return value === undefined ? {} : { [param.key]: value };
 }
 
@@ -115,14 +128,15 @@ export function compileGenerationNodeConfig(
   outputSpecValue: unknown = {},
 ): UnknownRecord {
   const original = generationNodeConfig(value);
-  const presets = Object.assign({}, ...params.map(param => param.valueDefaults?.[String(original[param.key] ?? param.default)] || {}));
+  const presets = Object.assign(
+    {},
+    ...params.map((param) => param.valueDefaults?.[String(original[param.key] ?? param.default)] || {}),
+  );
   const source = { ...presets, ...original };
-  const outputSpec = isRecord(outputSpecValue)
-    ? outputSpecValue
-    : {};
-  const byKey = new Map(params
-    .filter((param) => param?.key && !['prompt', 'model'].includes(param.key))
-    .map((param) => [param.key, param]));
+  const outputSpec = isRecord(outputSpecValue) ? outputSpecValue : {};
+  const byKey = new Map(
+    params.filter((param) => param?.key && !['prompt', 'model'].includes(param.key)).map((param) => [param.key, param]),
+  );
   const compiled: UnknownRecord = {};
 
   for (const [key, next] of Object.entries(source)) {
@@ -131,9 +145,10 @@ export function compileGenerationNodeConfig(
   for (const [key, param] of byKey) {
     let next = source[key] ?? outputSpec[key];
     if (key === 'size') {
-      next = source.size
-        ?? source.imageSize
-        ?? closestSize(outputSpec.aspectRatio ?? source.aspectRatio, param.options || []);
+      next =
+        source.size ??
+        source.imageSize ??
+        closestSize(outputSpec.aspectRatio ?? source.aspectRatio, param.options || []);
     }
     if (next === undefined && key === 'aspectRatio') next = outputSpec.aspectRatio;
     if (next === undefined && key === 'generationCount') next = outputSpec.generationCount;
@@ -151,11 +166,11 @@ export function generationOutputSpec(
   outputSpecValue: unknown = {},
 ): UnknownRecord {
   const config = generationNodeConfig(configValue);
-  const explicit = isRecord(outputSpecValue)
-    ? outputSpecValue
-    : {};
+  const explicit = isRecord(outputSpecValue) ? outputSpecValue : {};
   const allowed = OUTPUT_SPEC_KEYS_BY_TYPE[String(nodeType || '')] || new Set<string>();
-  return Object.fromEntries([...allowed]
-    .filter((key) => explicit[key] !== undefined || config[key] !== undefined)
-    .map((key) => [key, explicit[key] ?? config[key]]));
+  return Object.fromEntries(
+    [...allowed]
+      .filter((key) => explicit[key] !== undefined || config[key] !== undefined)
+      .map((key) => [key, explicit[key] ?? config[key]]),
+  );
 }

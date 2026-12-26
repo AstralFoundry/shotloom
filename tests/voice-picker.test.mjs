@@ -16,11 +16,10 @@ const panelSource = readGenerationNodeSource();
 const dialogSource = readSource('renderer/src/app/components/VoicePickerDialog.tsx');
 const dialogStyles = readSource('renderer/src/app/components/VoicePickerDialog.css');
 
-const audioModes = loadModelCatalog({ includeStarrouter: true }).models
-  .filter((model) => model.type === 'audioGeneration')
+const audioModes = loadModelCatalog({ includeStarrouter: true })
+  .models.filter((model) => model.type === 'audioGeneration')
   .flatMap((model) => model.modes || []);
-const voiceParams = audioModes
-  .flatMap((mode) => (mode.params || []).filter((param) => param.key === 'voice'));
+const voiceParams = audioModes.flatMap((mode) => (mode.params || []).filter((param) => param.key === 'voice'));
 
 test('音频目录把音色声明为选择器参数而不是自由文本框', () => {
   // 每个文字转语音模式都要挂同一个音色控件；音乐模式没有音色概念。
@@ -61,8 +60,9 @@ test('音色清单由目录层注入参数，厂商模式不各自复制一份',
   const env = await createRendererEnv({ includeStarrouter: true });
   try {
     const { getModelSchema } = await env.load('domain/catalog/ModelCatalog');
-    const param = getModelSchema('audioGeneration', 'starrouter-speech-2.8-hd', 'text-to-speech')
-      .params.find((item) => item.key === 'voice');
+    const param = getModelSchema('audioGeneration', 'starrouter-speech-2.8-hd', 'text-to-speech').params.find(
+      (item) => item.key === 'voice',
+    );
     assert.equal(param.presentation.control, 'voice');
     assert.deepEqual(param.options, [], '音色清单不是白名单，目录参数不携带 options');
     assert.equal(param.optionLabels['female-shaonv'], '少女音色');
@@ -90,13 +90,13 @@ test('选择器按名称与 ID 搜索，语言筛选项来自音色库', () => {
 });
 
 test('未收录的音色 ID 仍可在选择器里直接确认', () => {
-  assert.match(dialogSource, /const showCustomId = Boolean\(customId\)/);
+  assert.match(dialogSource, /const\s+showCustomId\s+=\s+Boolean\(customId\)/);
   assert.match(dialogSource, /使用音色 ID/);
   assert.match(dialogSource, /onSelect\(customId\)/);
 });
 
 test('参数面板只挂一个音色选择器实例', () => {
-  assert.match(panelSource, /paramPresentation\(param\)\.control === "voice"/);
+  assert.match(panelSource, /paramPresentation\(param\)\.control\s+===\s+["']voice["']/);
   assert.equal((panelSource.match(/<VoicePickerDialog/g) || []).length, 1);
   assert.match(panelSource, /onConfigChange\(voiceParam\.key, voiceId\)/);
 });
@@ -105,15 +105,24 @@ test('英文音色显示与参数摘要一致且不改变真实音色 ID', async
   const env = await createRendererEnv({ includeStarrouter: true, storage: new Map([['shotloom:locale', 'en-US']]) });
   try {
     const voices = await env.load('config/systemVoices');
-    assert.deepEqual(voices.systemVoices.map(item => item.value), systemVoices.map(item => item.value));
-    assert.deepEqual(voices.systemVoices.map(item => item.language), systemVoices.map(item => item.language));
+    assert.deepEqual(
+      voices.systemVoices.map((item) => item.value),
+      systemVoices.map((item) => item.value),
+    );
+    assert.deepEqual(
+      voices.systemVoices.map((item) => item.language),
+      systemVoices.map((item) => item.language),
+    );
     assert.equal(voices.systemVoiceLabel('female-shaonv'), 'Young girl');
     assert.equal(voices.systemVoiceLanguageLabel('female-shaonv'), 'Chinese · Mandarin');
     assert.equal(voices.systemVoiceLabel('my-cloned-voice'), 'my-cloned-voice');
     const { getModelSchema } = await env.load('domain/catalog/ModelCatalog');
-    const param = getModelSchema('audioGeneration', 'starrouter-speech-2.8-hd', 'text-to-speech')
-      .params.find(item => item.key === 'voice');
+    const param = getModelSchema('audioGeneration', 'starrouter-speech-2.8-hd', 'text-to-speech').params.find(
+      (item) => item.key === 'voice',
+    );
     assert.equal(param.optionLabels['female-shaonv'], voices.systemVoiceLabel('female-shaonv'));
     assert.equal(param.default, 'female-shaonv');
-  } finally { await env.dispose(); }
+  } finally {
+    await env.dispose();
+  }
 });

@@ -7,7 +7,15 @@ import { mergeCanvasVideos } from '@/services/canvasVideoMergeService';
 import { storyboardReadyVideos, storyboardShots } from '@/services/storyboardScriptService';
 import { NodeThumb } from './NodeThumb';
 
-export function StoryboardMergeDialog({ nodeId, onClose, onMerged }: { nodeId: string; onClose: () => void; onMerged?: () => void }) {
+export function StoryboardMergeDialog({
+  nodeId,
+  onClose,
+  onMerged,
+}: {
+  nodeId: string;
+  onClose: () => void;
+  onMerged?: () => void;
+}) {
   useSyncExternalStore(subscribeDomain, getDomainRevision);
   const node = (store.project.nodes as Array<Record<string, any>>).find((item) => item.id === nodeId && !item.archived);
   const shots = storyboardShots(node);
@@ -56,16 +64,30 @@ export function StoryboardMergeDialog({ nodeId, onClose, onMerged }: { nodeId: s
             const id = String(video.id);
             return (
               <label key={id}>
-                <Checkbox disabled={merging} checked={selected.includes(id)} onChange={(event) => setSelected((current) => (
-                  event.target.checked ? [...current, id] : current.filter((item) => item !== id)
-                ))} aria-label={t('canvas.storyboard.shotLabel', { index: shotNumber })} />
+                <Checkbox
+                  disabled={merging}
+                  checked={selected.includes(id)}
+                  onChange={(event) =>
+                    setSelected((current) =>
+                      event.target.checked ? [...current, id] : current.filter((item) => item !== id),
+                    )
+                  }
+                  aria-label={t('canvas.storyboard.shotLabel', { index: shotNumber })}
+                />
                 <NodeThumb nodeId={id} mediaKind="video" className="storyboard-merge-thumb" />
-                <span><strong>{t('canvas.storyboard.shotLabel', { index: shotNumber })}</strong>{String(video.title || '')}</span>
+                <span>
+                  <strong>{t('canvas.storyboard.shotLabel', { index: shotNumber })}</strong>
+                  {String(video.title || '')}
+                </span>
               </label>
             );
           })}
         </div>
-        {error ? <p role="alert" className="storyboard-batch-error">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="storyboard-batch-error">
+            {error}
+          </p>
+        ) : null}
       </div>
     </Modal>
   );

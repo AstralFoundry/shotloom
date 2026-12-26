@@ -17,10 +17,12 @@ function nodeRect(node: Record<string, any>) {
 }
 
 function overlaps(first: ReturnType<typeof nodeRect>, second: ReturnType<typeof nodeRect>): boolean {
-  return first.x < second.x + second.width + ROW_GAP
-    && first.x + first.width + ROW_GAP > second.x
-    && first.y < second.y + second.height + ROW_GAP
-    && first.y + first.height + ROW_GAP > second.y;
+  return (
+    first.x < second.x + second.width + ROW_GAP &&
+    first.x + first.width + ROW_GAP > second.x &&
+    first.y < second.y + second.height + ROW_GAP &&
+    first.y + first.height + ROW_GAP > second.y
+  );
 }
 
 export function numberFromAgentAction(action: FactoryAction, key: string, fallback: number): number {
@@ -53,9 +55,7 @@ export function defaultAgentNodePosition(project: AgentProject, action: FactoryA
   const width = sizeFromAgentAction(action, 'width', defaultSize.width);
   const height = sizeFromAgentAction(action, 'height', defaultSize.height);
 
-  const right = obstacles.length
-    ? Math.max(...obstacles.map((rect) => rect.x + rect.width)) + COLUMN_GAP
-    : 80;
+  const right = obstacles.length ? Math.max(...obstacles.map((rect) => rect.x + rect.width)) + COLUMN_GAP : 80;
   const anchor = anchors[0] ? nodeRect(anchors[0]) : null;
   const base = anchor
     ? { x: anchor.x + anchor.width + COLUMN_GAP, y: anchor.y }
@@ -65,7 +65,7 @@ export function defaultAgentNodePosition(project: AgentProject, action: FactoryA
   for (let column = 0; column < 8; column += 1) {
     for (let row = 0; row < Math.max(8, nodes.length + 1); row += 1) {
       const candidate = {
-        x: (column === 0 ? base.x : right + (column - 1) * (width + COLUMN_GAP)),
+        x: column === 0 ? base.x : right + (column - 1) * (width + COLUMN_GAP),
         y: base.y + row * (height + ROW_GAP),
         width,
         height,

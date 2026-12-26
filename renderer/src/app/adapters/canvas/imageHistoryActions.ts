@@ -31,7 +31,10 @@ function mediaKind(material: AnyRecord): MediaKind | '' {
   if (type.includes('video')) return 'video';
   if (type.includes('audio')) return 'audio';
   if (type.includes('image')) return 'image';
-  const ext = String(material.name || material.path || material.filePath || '').split('.').pop()?.toLowerCase();
+  const ext = String(material.name || material.path || material.filePath || '')
+    .split('.')
+    .pop()
+    ?.toLowerCase();
   if (['mp4', 'mov', 'webm', 'm4v'].includes(ext || '')) return 'video';
   if (['mp3', 'wav', 'm4a', 'aac', 'ogg', 'flac'].includes(ext || '')) return 'audio';
   if (['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif'].includes(ext || '')) return 'image';
@@ -118,8 +121,9 @@ export function listNodeGenerationHistory(nodeId: string): GenerationHistoryItem
 export function reinsertGenerationHistory(nodeId: string, taskId: string, materialId = ''): boolean {
   const source = (store.project.nodes as AnyNode[]).find((item) => item.id === nodeId && !item.archived);
   if (!source) return false;
-  const item = listNodeGenerationHistory(nodeId)
-    .find((entry) => entry.taskId === taskId && entry.materialId === materialId);
+  const item = listNodeGenerationHistory(nodeId).find(
+    (entry) => entry.taskId === taskId && entry.materialId === materialId,
+  );
   if (!item) return false;
 
   recordCanvasHistory(t('imageHistory.history'));

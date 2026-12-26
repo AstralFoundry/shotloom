@@ -59,8 +59,9 @@ const violations = [];
 
 // 1) 层叠入口：renderer/styles/ 下每个样式表都必须且只能被 main.tsx 导入一次。
 const mainSource = maskComments(read(entryFile));
-const importedStylesheets = [...mainSource.matchAll(/^\s*import\s+'([^']+\.css)';\s*$/gm)]
-  .map((match) => path.resolve(path.dirname(entryFile), match[1]));
+const importedStylesheets = [...mainSource.matchAll(/^\s*import\s+'([^']+\.css)';\s*$/gm)].map((match) =>
+  path.resolve(path.dirname(entryFile), match[1]),
+);
 const globalStylesheets = [path.join(rendererRoot, 'styles.css'), ...cssFiles(stylesRoot)];
 const importedSet = new Set(importedStylesheets);
 for (const file of globalStylesheets) {
@@ -70,7 +71,9 @@ for (const file of globalStylesheets) {
 }
 for (const file of importedStylesheets) {
   if (!globalStylesheets.includes(file)) {
-    violations.push(`${relative(entryFile)} → ${relative(file)}（全局入口只允许导入 styles.css 与 renderer/styles/ 下的区域样式）`);
+    violations.push(
+      `${relative(entryFile)} → ${relative(file)}（全局入口只允许导入 styles.css 与 renderer/styles/ 下的区域样式）`,
+    );
   }
 }
 const duplicates = importedStylesheets.filter((file, index) => importedStylesheets.indexOf(file) !== index);
@@ -95,7 +98,9 @@ for (const file of checkedStylesheets) {
       if (!isBaseLayer) continue;
       const className = chunk.match(/\.([A-Za-z][\w-]*)/);
       if (className && !BASE_LAYER_CLASS_EXCEPTIONS.has(className[1])) {
-        violations.push(`${relative(file)}:${line} 出现组件选择器 .${className[1]}（styles.css 只保留 reset、滚动条与焦点环）`);
+        violations.push(
+          `${relative(file)}:${line} 出现组件选择器 .${className[1]}（styles.css 只保留 reset、滚动条与焦点环）`,
+        );
       }
       continue;
     }
@@ -113,8 +118,11 @@ for (const file of checkedStylesheets) {
 
 // 4) 每个 var(--x) 都要有真实定义：CSS 里的 `--x:`，以及 TS/TSX 通过内联 style 或
 //    setProperty 注入的变量名。注释里的名字不算定义，所以先抹注释。
-const maskCodeComments = (text) => maskComments(text)
-  .replace(/^([^\n]*?)\/\/[^\n]*/gm, (match, code) => `${code}${' '.repeat(match.length - code.length)}`);
+const maskCodeComments = (text) =>
+  maskComments(text).replace(
+    /^([^\n]*?)\/\/[^\n]*/gm,
+    (match, code) => `${code}${' '.repeat(match.length - code.length)}`,
+  );
 
 const definedTokens = new Set();
 const rendererSources = [];
@@ -147,7 +155,9 @@ for (const file of checkedStylesheets) {
 if (violations.length) {
   console.error('样式层违规：');
   for (const violation of violations) console.error(`  ${violation}`);
-  console.error(`\n共 ${violations.length} 处。全局样式按区域分文件、顺序即层叠；styles.css 只留基础层；颜色只从 renderer/styles/tokens.css 的具名令牌出发。`);
+  console.error(
+    `\n共 ${violations.length} 处。全局样式按区域分文件、顺序即层叠；styles.css 只留基础层；颜色只从 renderer/styles/tokens.css 的具名令牌出发。`,
+  );
   process.exit(1);
 }
 console.log(`样式层检查通过：${globalStylesheets.length} 个全局样式表，${definedTokens.size} 个具名色阶。`);

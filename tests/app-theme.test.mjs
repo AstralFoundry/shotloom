@@ -6,10 +6,18 @@ test('theme preference persists and system changes apply only in system mode', a
   const env = await createRendererEnv({ storage: new Map(), withWindow: true });
   const previousDocument = globalThis.document;
   const events = new Set();
-  const media = { matches: false, addEventListener: (_type, fn) => events.add(fn), removeEventListener: (_type, fn) => events.delete(fn) };
+  const media = {
+    matches: false,
+    addEventListener: (_type, fn) => events.add(fn),
+    removeEventListener: (_type, fn) => events.delete(fn),
+  };
   window.matchMedia = () => media;
   const classes = new Set();
-  const root = { classList: { toggle: (name, active) => active ? classes.add(name) : classes.delete(name) }, dataset: {}, style: {} };
+  const root = {
+    classList: { toggle: (name, active) => (active ? classes.add(name) : classes.delete(name)) },
+    dataset: {},
+    style: {},
+  };
   globalThis.document = { documentElement: root };
   let stop;
   try {
@@ -28,7 +36,8 @@ test('theme preference persists and system changes apply only in system mode', a
     await saveAppSettings({ themePreference: 'system' });
     await Promise.resolve();
     assert.equal(classes.has('dark'), false);
-    media.matches = true; for (const listener of events) listener();
+    media.matches = true;
+    for (const listener of events) listener();
     assert.equal(classes.has('dark'), true);
     assert.equal(settingsStore.themePreference, 'system');
     await saveAppSettings({ themePreference: 'light' });
@@ -40,15 +49,16 @@ test('theme preference persists and system changes apply only in system mode', a
     assert.equal(settingsStore.themePreference, 'dark');
     await saveAppSettings({ themePreference: 'invalid' });
     assert.equal(settingsStore.themePreference, 'light');
-    stop(); stop = undefined;
+    stop();
+    stop = undefined;
     assert.equal(events.size, 0);
   } finally {
     stop?.();
-    if (previousDocument === undefined) delete globalThis.document; else globalThis.document = previousDocument;
+    if (previousDocument === undefined) delete globalThis.document;
+    else globalThis.document = previousDocument;
     await env.dispose();
   }
 });
-
 
 test('theme reveal suppresses component transitions until finish and cleans up failed updates', async () => {
   const env = await createRendererEnv({ storage: new Map(), withWindow: true });
@@ -58,17 +68,23 @@ test('theme reveal suppresses component transitions until finish and cleans up f
   let finish;
   const root = {
     setAttribute: (key, value) => attrs.set(key, value),
-    removeAttribute: key => attrs.delete(key),
-    animate: (frames, options) => { animations.push({ frames, options, suppressed: attrs.has('data-theme-transition') }); return {}; },
+    removeAttribute: (key) => attrs.delete(key),
+    animate: (frames, options) => {
+      animations.push({ frames, options, suppressed: attrs.has('data-theme-transition') });
+      return {};
+    },
   };
-  window.innerWidth = 1200; window.innerHeight = 800;
+  window.innerWidth = 1200;
+  window.innerHeight = 800;
   window.matchMedia = () => ({ matches: false });
   globalThis.document = {
     documentElement: root,
-    startViewTransition: callback => {
+    startViewTransition: (callback) => {
       assert.equal(attrs.has('data-theme-transition'), true);
       const updateCallbackDone = Promise.resolve().then(callback);
-      const finished = new Promise(resolve => { finish = resolve; });
+      const finished = new Promise((resolve) => {
+        finish = resolve;
+      });
       return { updateCallbackDone, ready: updateCallbackDone, finished, skipTransition: () => finish() };
     },
   };
@@ -89,17 +105,24 @@ test('theme reveal suppresses component transitions until finish and cleans up f
     await changeAppTheme('light', { x: 20, y: 30 });
     assert.equal(animations.length, 2);
     assert.equal(attrs.has('data-theme-transition'), true);
-    finish(); await Promise.resolve();
+    finish();
+    await Promise.resolve();
     assert.equal(attrs.has('data-theme-transition'), false);
     const save = desktopApi.settings.set;
-    desktopApi.settings.set = async () => { throw new Error('storage unavailable'); };
+    desktopApi.settings.set = async () => {
+      throw new Error('storage unavailable');
+    };
     try {
       await assert.rejects(changeAppTheme('dark', { x: 20, y: 30 }), /storage unavailable/);
-      await Promise.resolve(); await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
       assert.equal(attrs.has('data-theme-transition'), false);
-    } finally { desktopApi.settings.set = save; }
+    } finally {
+      desktopApi.settings.set = save;
+    }
   } finally {
-    if (previousDocument === undefined) delete globalThis.document; else globalThis.document = previousDocument;
+    if (previousDocument === undefined) delete globalThis.document;
+    else globalThis.document = previousDocument;
     await env.dispose();
   }
 });

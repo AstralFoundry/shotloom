@@ -26,19 +26,22 @@ function broadcast(payload: unknown): void {
 function releaseNotesText(releaseNotes: unknown): string {
   if (typeof releaseNotes === 'string') return releaseNotes;
   if (Array.isArray(releaseNotes)) {
-    return releaseNotes.map(item => {
-      if (item && typeof item === 'object' && 'note' in item) {
-        const note = (item as { note?: unknown }).note;
-        return typeof note === 'string' ? note : '';
-      }
-      return '';
-    }).filter(Boolean).join('\n\n');
+    return releaseNotes
+      .map((item) => {
+        if (item && typeof item === 'object' && 'note' in item) {
+          const note = (item as { note?: unknown }).note;
+          return typeof note === 'string' ? note : '';
+        }
+        return '';
+      })
+      .filter(Boolean)
+      .join('\n\n');
   }
   return '';
 }
 
 function compareVersions(left: string, right: string): number {
-  const parts = (value: string) => value.split(/[.-]/).map(part => Number(part) || 0);
+  const parts = (value: string) => value.split(/[.-]/).map((part) => Number(part) || 0);
   const a = parts(left);
   const b = parts(right);
   for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
@@ -82,7 +85,11 @@ export async function downloadUpdate(version: string): Promise<{ ok: boolean; er
   let total = 0;
   progressHandler = (progress) => {
     total = Number(progress.total) || total;
-    broadcast({ id: version, event: 'Progress', data: { chunkLength: Number(progress.delta) || 0, contentLength: total } });
+    broadcast({
+      id: version,
+      event: 'Progress',
+      data: { chunkLength: Number(progress.delta) || 0, contentLength: total },
+    });
   };
   broadcast({ id: version, event: 'Started', data: { contentLength: 0 } });
   try {
@@ -111,6 +118,8 @@ export function installUpdate(version: string): { ok: boolean; error?: string } 
     return { ok: false, error: 'no downloaded update for that version' };
   }
   // quitAndInstall 会触发 before-quit（清理 Agent Host/恢复日志），再重启到新版本。
-  setImmediate(() => { autoUpdater.quitAndInstall(false, true); });
+  setImmediate(() => {
+    autoUpdater.quitAndInstall(false, true);
+  });
   return { ok: true };
 }

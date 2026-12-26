@@ -1,4 +1,8 @@
-import { getGenerationInputModes, getModelIdsByType, getModelInputCapabilityForRoles } from '@/domain/catalog/ModelCatalog';
+import {
+  getGenerationInputModes,
+  getModelIdsByType,
+  getModelInputCapabilityForRoles,
+} from '@/domain/catalog/ModelCatalog';
 
 /**
  * 局部重绘（涂抹即改）的协议侧定义。

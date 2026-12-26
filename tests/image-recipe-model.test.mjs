@@ -23,11 +23,20 @@ beforeEach(() => {
   store.project = {
     ...normalization.createProject(),
     id: 'project-recipe-model',
-    nodes: [{
-      id: 'source-image', type: 'imageGeneration', title: '参考图',
-      model: 'qwen-image-3.0-pro', x: 0, y: 0, width: 320, height: 320,
-      status: 'completed', prompt: '原提示词',
-    }],
+    nodes: [
+      {
+        id: 'source-image',
+        type: 'imageGeneration',
+        title: '参考图',
+        model: 'qwen-image-3.0-pro',
+        x: 0,
+        y: 0,
+        width: 320,
+        height: 320,
+        status: 'completed',
+        prompt: '原提示词',
+      },
+    ],
     edges: [],
     tasks: [],
   };

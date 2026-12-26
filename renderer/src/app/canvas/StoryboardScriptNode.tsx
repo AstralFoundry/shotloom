@@ -30,7 +30,14 @@ import {
   storyboardShotAssetBindings,
   updateStoryboardShot,
 } from '@/services/storyboardScriptService';
-import { MAX_STORYBOARD_SHOTS, STORYBOARD_CONTEXT_HANDLE, storyboardRowHandle, storyboardShotSummary, type StoryboardShot, type StoryboardOutputKind } from '@/domain/graph/StoryboardScript';
+import {
+  MAX_STORYBOARD_SHOTS,
+  STORYBOARD_CONTEXT_HANDLE,
+  storyboardRowHandle,
+  storyboardShotSummary,
+  type StoryboardShot,
+  type StoryboardOutputKind,
+} from '@/domain/graph/StoryboardScript';
 import { StoryboardPromptInput } from './StoryboardPromptInput';
 import { StoryboardMergeDialog } from './StoryboardMergeDialog';
 import { StoryboardScriptEditor } from './StoryboardScriptEditor';
@@ -125,10 +132,16 @@ export const StoryboardScriptNode: WorkflowNodeRenderer = memo(({ node, selected
   const batch = storyboardBatch(data);
   const batchByShot = new Map(batch?.items.map((item) => [item.shotId, item]));
   const batchCount = (status: string) => batch?.items.filter((item) => item.status === status).length ?? 0;
-  const batchSummary = batch ? t('canvas.storyboard.batchSummary', {
-    done: batchCount('completed'), total: batch.items.length, failed: batchCount('failed'), waiting: batchCount('waiting'),
-    running: batchCount('submitting') + batchCount('queued') + batchCount('running'), stopped: batchCount('cancelled'),
-  }) : '';
+  const batchSummary = batch
+    ? t('canvas.storyboard.batchSummary', {
+        done: batchCount('completed'),
+        total: batch.items.length,
+        failed: batchCount('failed'),
+        waiting: batchCount('waiting'),
+        running: batchCount('submitting') + batchCount('queued') + batchCount('running'),
+        stopped: batchCount('cancelled'),
+      })
+    : '';
   const running = isStoryboardRunActive(String(node.id));
   const imageShots = shots.filter((shot) => {
     const output = nodeById(shot.imageNodeId);
@@ -143,12 +156,15 @@ export const StoryboardScriptNode: WorkflowNodeRenderer = memo(({ node, selected
   const finalVideo = storyboardFinalVideo(String(node.id));
   const videoMode = data.storyboardVideoInputMode === 'keyframe' ? 'keyframe' : 'direct';
   const pipelineDisabled = !shots.length || busy || running || Boolean(data.locked);
-  const actionBoardCount = storyboardGenerationTargets(data, shots, 'actionBoard').filter(({ state }) => state === 'ready').length;
+  const actionBoardCount = storyboardGenerationTargets(data, shots, 'actionBoard').filter(
+    ({ state }) => state === 'ready',
+  ).length;
 
   const title = String(data.title || t('canvas.storyboard.title'));
   function saveTitle() {
     const value = titleDraft?.trim();
-    if (value && value !== title && !data.locked) actions.update(String(node.id), { title: value, titleOverride: value });
+    if (value && value !== title && !data.locked)
+      actions.update(String(node.id), { title: value, titleOverride: value });
     setTitleDraft(null);
   }
   const label = (
@@ -156,22 +172,45 @@ export const StoryboardScriptNode: WorkflowNodeRenderer = memo(({ node, selected
       <IconSymbol className="work-node-type-icon" name="clapperboard" aria-hidden="true" />
       {titleDraft === null ? (
         <>
-          <span className="work-node-title nodrag nopan" title={title}>{title}</span>
-          <button type="button" className="nodrag nopan" disabled={Boolean(data.locked)} aria-label={t('canvas.storyboard.renameNode')}
-            onClick={(event) => { event.stopPropagation(); setTitleDraft(title); }}>
+          <span className="work-node-title nodrag nopan" title={title}>
+            {title}
+          </span>
+          <button
+            type="button"
+            className="nodrag nopan"
+            disabled={Boolean(data.locked)}
+            aria-label={t('canvas.storyboard.renameNode')}
+            onClick={(event) => {
+              event.stopPropagation();
+              setTitleDraft(title);
+            }}
+          >
             <IconSymbol name="pencil" />
           </button>
         </>
       ) : (
-        <input className="work-node-title-input nodrag nopan" autoFocus aria-label={t('canvas.storyboard.renameNode')}
-          value={titleDraft} onFocus={(event) => event.currentTarget.select()}
-          onPointerDown={(event) => event.stopPropagation()} onChange={(event) => setTitleDraft(event.target.value)} onBlur={saveTitle}
+        <input
+          className="work-node-title-input nodrag nopan"
+          autoFocus
+          aria-label={t('canvas.storyboard.renameNode')}
+          value={titleDraft}
+          onFocus={(event) => event.currentTarget.select()}
+          onPointerDown={(event) => event.stopPropagation()}
+          onChange={(event) => setTitleDraft(event.target.value)}
+          onBlur={saveTitle}
           onKeyDown={(event) => {
             event.stopPropagation();
             if (event.nativeEvent.isComposing) return;
-            if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur(); }
-            if (event.key === 'Escape') { event.preventDefault(); setTitleDraft(null); }
-          }} />
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              event.currentTarget.blur();
+            }
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              setTitleDraft(null);
+            }
+          }}
+        />
       )}
     </div>
   );
@@ -192,7 +231,8 @@ export const StoryboardScriptNode: WorkflowNodeRenderer = memo(({ node, selected
     const go = () => {
       setSending(true);
       try {
-        if (!data.model || data.model !== currentModel) setStoryboardGenerationSettings(String(node.id), { model: currentModel });
+        if (!data.model || data.model !== currentModel)
+          setStoryboardGenerationSettings(String(node.id), { model: currentModel });
         const task = runStoryboardScriptGeneration(String(node.id));
         if (task) message.success(t('canvas.storyboard.aiStarted'));
       } finally {
@@ -211,11 +251,22 @@ export const StoryboardScriptNode: WorkflowNodeRenderer = memo(({ node, selected
 
   function confirmMediaGeneration(kind: StoryboardOutputKind) {
     modal.confirm({
-      title: t(kind === 'actionBoard' ? 'canvas.storyboard.actionBoards' : kind === 'image' ? 'canvas.storyboard.generateImages' : 'canvas.storyboard.generateVideos'),
-      content: kind === 'actionBoard' ? t('canvas.storyboard.confirmActionBoards', { count: actionBoardCount }) : t('canvas.storyboard.confirmMediaGeneration'),
+      title: t(
+        kind === 'actionBoard'
+          ? 'canvas.storyboard.actionBoards'
+          : kind === 'image'
+            ? 'canvas.storyboard.generateImages'
+            : 'canvas.storyboard.generateVideos',
+      ),
+      content:
+        kind === 'actionBoard'
+          ? t('canvas.storyboard.confirmActionBoards', { count: actionBoardCount })
+          : t('canvas.storyboard.confirmMediaGeneration'),
       okText: t('canvas.storyboard.generate'),
       cancelText: t('canvas.storyboard.cancel'),
-      onOk: () => { void runStoryboardShots(String(node.id), kind); },
+      onOk: () => {
+        void runStoryboardShots(String(node.id), kind);
+      },
     });
   }
 
@@ -226,7 +277,9 @@ export const StoryboardScriptNode: WorkflowNodeRenderer = memo(({ node, selected
       content: t('canvas.storyboard.batchRetryConfirm'),
       okText: t('canvas.storyboard.generate'),
       cancelText: t('canvas.storyboard.cancel'),
-      onOk: () => { void retryStoryboardBatch(String(node.id), batch.id, shotId); },
+      onOk: () => {
+        void retryStoryboardBatch(String(node.id), batch.id, shotId);
+      },
     });
   }
 
@@ -241,17 +294,44 @@ export const StoryboardScriptNode: WorkflowNodeRenderer = memo(({ node, selected
   }
 
   const pipeline = [
-    { key: 'script', label: t('canvas.storyboard.pipeline.script'), tone: shots.length ? 'done' : 'idle', hint: t('canvas.storyboard.pipeline.shots', { count: shots.length }) },
-    { key: 'images', label: t('canvas.storyboard.pipeline.images'), tone: readyImages ? 'done' : shots.length ? 'current' : 'idle', hint: t('canvas.storyboard.pipeline.ready', { done: readyImages, total: shots.length }) },
-    { key: 'videos', label: t('canvas.storyboard.pipeline.videos'), tone: readyVideos ? 'done' : shots.length ? 'current' : 'idle', hint: t('canvas.storyboard.pipeline.ready', { done: readyVideos, total: shots.length }) },
-    { key: 'merge', label: t('canvas.storyboard.pipeline.merge'), tone: finalVideo ? 'done' : readyVideos >= 2 ? 'current' : 'idle', hint: finalVideo ? t('canvas.storyboard.mergeReady') : readyVideos >= 2 ? t('canvas.storyboard.mergeCount', { count: readyVideos }) : t('canvas.storyboard.mergeNeedVideos') },
+    {
+      key: 'script',
+      label: t('canvas.storyboard.pipeline.script'),
+      tone: shots.length ? 'done' : 'idle',
+      hint: t('canvas.storyboard.pipeline.shots', { count: shots.length }),
+    },
+    {
+      key: 'images',
+      label: t('canvas.storyboard.pipeline.images'),
+      tone: readyImages ? 'done' : shots.length ? 'current' : 'idle',
+      hint: t('canvas.storyboard.pipeline.ready', { done: readyImages, total: shots.length }),
+    },
+    {
+      key: 'videos',
+      label: t('canvas.storyboard.pipeline.videos'),
+      tone: readyVideos ? 'done' : shots.length ? 'current' : 'idle',
+      hint: t('canvas.storyboard.pipeline.ready', { done: readyVideos, total: shots.length }),
+    },
+    {
+      key: 'merge',
+      label: t('canvas.storyboard.pipeline.merge'),
+      tone: finalVideo ? 'done' : readyVideos >= 2 ? 'current' : 'idle',
+      hint: finalVideo
+        ? t('canvas.storyboard.mergeReady')
+        : readyVideos >= 2
+          ? t('canvas.storyboard.mergeCount', { count: readyVideos })
+          : t('canvas.storyboard.mergeNeedVideos'),
+    },
   ];
 
   return (
     <div
       className={`storyboard-script-node${selected ? ' selected' : ''}`}
       data-storyboard-script={node.id}
-      onClick={(event) => { event.stopPropagation(); select(); }}
+      onClick={(event) => {
+        event.stopPropagation();
+        select();
+      }}
     >
       {labelRoot ? createPortal(label, labelRoot) : null}
       <div className="storyboard-node-head">
@@ -259,11 +339,22 @@ export const StoryboardScriptNode: WorkflowNodeRenderer = memo(({ node, selected
         <div className="storyboard-node-title-block">
           <strong title={title}>{title}</strong>
         </div>
-        {batchSummary ? <span className="storyboard-batch-summary" title={batchSummary} aria-live="polite">{batchSummary}</span> : null}
-        <span className="storyboard-node-summary">{t('canvas.storyboard.summary', { count: summary.count, seconds: summary.totalDuration })}</span>
+        {batchSummary ? (
+          <span className="storyboard-batch-summary" title={batchSummary} aria-live="polite">
+            {batchSummary}
+          </span>
+        ) : null}
+        <span className="storyboard-node-summary">
+          {t('canvas.storyboard.summary', { count: summary.count, seconds: summary.totalDuration })}
+        </span>
         <div className="storyboard-node-head-actions nodrag">
           <Tooltip title={t('canvas.storyboard.fullscreen')}>
-            <Button size="small" type="text" aria-label={t('canvas.storyboard.fullscreen')} onClick={() => setEditorOpen(true)}>
+            <Button
+              size="small"
+              type="text"
+              aria-label={t('canvas.storyboard.fullscreen')}
+              onClick={() => setEditorOpen(true)}
+            >
               <IconSymbol name="maximize" />
             </Button>
           </Tooltip>
@@ -271,11 +362,23 @@ export const StoryboardScriptNode: WorkflowNodeRenderer = memo(({ node, selected
             trigger={['click']}
             menu={{
               items: [
-                { key: 'generate-images', label: t('canvas.storyboard.generateImages'), disabled: pipelineDisabled || readyImages === shots.length, onClick: () => confirmMediaGeneration('image') },
-                { key: 'generate-videos', label: t('canvas.storyboard.generateVideos'), disabled: pipelineDisabled || readyVideos === shots.length, onClick: () => confirmMediaGeneration('video') },
+                {
+                  key: 'generate-images',
+                  label: t('canvas.storyboard.generateImages'),
+                  disabled: pipelineDisabled || readyImages === shots.length,
+                  onClick: () => confirmMediaGeneration('image'),
+                },
+                {
+                  key: 'generate-videos',
+                  label: t('canvas.storyboard.generateVideos'),
+                  disabled: pipelineDisabled || readyVideos === shots.length,
+                  onClick: () => confirmMediaGeneration('video'),
+                },
                 { type: 'divider' },
                 {
-                  key: 'video-input', label: t('canvas.storyboard.videoInputMode'), disabled: running,
+                  key: 'video-input',
+                  label: t('canvas.storyboard.videoInputMode'),
+                  disabled: running,
                   children: (['direct', 'keyframe'] as const).map((mode) => ({
                     key: mode,
                     label: t(`canvas.storyboard.videoMode.${mode}`),
@@ -284,21 +387,63 @@ export const StoryboardScriptNode: WorkflowNodeRenderer = memo(({ node, selected
                   })),
                 },
                 { type: 'divider' },
-                { key: 'create-images', label: t('canvas.storyboard.createImages', { count: shots.length - imageShots.length }), disabled: pipelineDisabled || imageShots.length === shots.length, onClick: () => createStoryboardOutputNodes(String(node.id), 'image') },
-                { key: 'create-videos', label: t('canvas.storyboard.createVideos', { count: shots.length - videoShots.length }), disabled: pipelineDisabled || videoShots.length === shots.length, onClick: () => createStoryboardOutputNodes(String(node.id), 'video') },
-                { key: 'action-boards', label: t('canvas.storyboard.actionBoards'), disabled: pipelineDisabled || !actionBoardCount, onClick: () => confirmMediaGeneration('actionBoard') },
-                { key: 'merge', label: t('canvas.storyboard.pipeline.merge'), disabled: readyVideos < 2, onClick: () => setMergeOpen(true) },
-                ...(finalVideo ? [{ key: 'final', label: t('canvas.storyboard.locateFinal'), onClick: () => actions.select(finalVideo.id) }] : []),
-                ...(batch ? [
-                  { type: 'divider' as const },
-                  { key: 'retry', label: t('canvas.storyboard.batchRetry'), disabled: busy || running || !batch.items.some((item) => item.retryable), onClick: () => confirmRetry() },
-                  { key: 'stop', label: t('canvas.storyboard.batchStop'), disabled: !batchCount('waiting'), onClick: confirmBatchStop },
-                  { key: 'details', label: t('canvas.storyboard.batchDetails'), onClick: () => setBatchOpen(true) },
-                ] : []),
+                {
+                  key: 'create-images',
+                  label: t('canvas.storyboard.createImages', { count: shots.length - imageShots.length }),
+                  disabled: pipelineDisabled || imageShots.length === shots.length,
+                  onClick: () => createStoryboardOutputNodes(String(node.id), 'image'),
+                },
+                {
+                  key: 'create-videos',
+                  label: t('canvas.storyboard.createVideos', { count: shots.length - videoShots.length }),
+                  disabled: pipelineDisabled || videoShots.length === shots.length,
+                  onClick: () => createStoryboardOutputNodes(String(node.id), 'video'),
+                },
+                {
+                  key: 'action-boards',
+                  label: t('canvas.storyboard.actionBoards'),
+                  disabled: pipelineDisabled || !actionBoardCount,
+                  onClick: () => confirmMediaGeneration('actionBoard'),
+                },
+                {
+                  key: 'merge',
+                  label: t('canvas.storyboard.pipeline.merge'),
+                  disabled: readyVideos < 2,
+                  onClick: () => setMergeOpen(true),
+                },
+                ...(finalVideo
+                  ? [
+                      {
+                        key: 'final',
+                        label: t('canvas.storyboard.locateFinal'),
+                        onClick: () => actions.select(finalVideo.id),
+                      },
+                    ]
+                  : []),
+                ...(batch
+                  ? [
+                      { type: 'divider' as const },
+                      {
+                        key: 'retry',
+                        label: t('canvas.storyboard.batchRetry'),
+                        disabled: busy || running || !batch.items.some((item) => item.retryable),
+                        onClick: () => confirmRetry(),
+                      },
+                      {
+                        key: 'stop',
+                        label: t('canvas.storyboard.batchStop'),
+                        disabled: !batchCount('waiting'),
+                        onClick: confirmBatchStop,
+                      },
+                      { key: 'details', label: t('canvas.storyboard.batchDetails'), onClick: () => setBatchOpen(true) },
+                    ]
+                  : []),
               ],
             }}
           >
-            <Button size="small" type="text" aria-label={t('canvas.storyboard.more')}><IconSymbol name="more" /></Button>
+            <Button size="small" type="text" aria-label={t('canvas.storyboard.more')}>
+              <IconSymbol name="more" />
+            </Button>
           </Dropdown>
         </div>
       </div>
@@ -323,60 +468,101 @@ export const StoryboardScriptNode: WorkflowNodeRenderer = memo(({ node, selected
           <span role="columnheader">{t('canvas.storyboard.column.assets')}</span>
         </div>
         <div className="storyboard-row-area">
-          <div ref={rowsRef} className="storyboard-row-scroll nowheel nodrag" onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}>
-            {shots.length ? shots.map((shot) => {
-              const shotReferences = storyboardShotAssetBindings(String(node.id), shot);
-              const batchItem = batchByShot.get(shot.id);
-              return (
-                <div className="storyboard-table-row" role="row" key={shot.id}>
-                  <span role="cell" className="storyboard-shot-number">
-                    {shot.shotNumber}
-                    <Dropdown trigger={['click']} menu={{ items: [{
-                      key: 'delete', label: t('canvas.storyboard.remove'), danger: true, disabled: shots.length <= 1,
-                      onClick: () => removeStoryboardShot(String(node.id), shot.id),
-                    }] }}>
-                      <Button type="text" size="small" className="nodrag" aria-label={t('canvas.storyboard.shotLabel', { index: shot.shotNumber })}>
-                        <IconSymbol name="more" />
+          <div
+            ref={rowsRef}
+            className="storyboard-row-scroll nowheel nodrag"
+            onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
+          >
+            {shots.length ? (
+              shots.map((shot) => {
+                const shotReferences = storyboardShotAssetBindings(String(node.id), shot);
+                const batchItem = batchByShot.get(shot.id);
+                return (
+                  <div className="storyboard-table-row" role="row" key={shot.id}>
+                    <span role="cell" className="storyboard-shot-number">
+                      {shot.shotNumber}
+                      <Dropdown
+                        trigger={['click']}
+                        menu={{
+                          items: [
+                            {
+                              key: 'delete',
+                              label: t('canvas.storyboard.remove'),
+                              danger: true,
+                              disabled: shots.length <= 1,
+                              onClick: () => removeStoryboardShot(String(node.id), shot.id),
+                            },
+                          ],
+                        }}
+                      >
+                        <Button
+                          type="text"
+                          size="small"
+                          className="nodrag"
+                          aria-label={t('canvas.storyboard.shotLabel', { index: shot.shotNumber })}
+                        >
+                          <IconSymbol name="more" />
+                        </Button>
+                      </Dropdown>
+                      {batchItem ? (
+                        <span className="storyboard-batch-row-state" title={batchStatusLabel(batchItem.status)}>
+                          {batchStatusLabel(batchItem.status)}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span role="cell" className="storyboard-duration-cell">
+                      <InputNumber
+                        className="nodrag"
+                        variant="borderless"
+                        controls={false}
+                        min={1}
+                        max={60}
+                        value={shot.durationSeconds}
+                        aria-label={t('canvas.storyboard.column.duration')}
+                        onChange={(value) => {
+                          if (value !== null) commitShot(shot.id, { durationSeconds: value });
+                        }}
+                      />
+                      {t('canvas.storyboard.secondsUnit')}
+                    </span>
+                    <span role="cell">
+                      <textarea
+                        className="nodrag nowheel"
+                        value={shot.videoPrompt}
+                        aria-label={t('canvas.storyboard.column.videoPrompt')}
+                        placeholder={t('canvas.storyboard.videoPromptPlaceholder')}
+                        onChange={(event) => commitShot(shot.id, { videoPrompt: event.target.value })}
+                      />
+                    </span>
+                    <span role="cell">
+                      <textarea
+                        className="nodrag nowheel"
+                        value={shot.dialogue}
+                        aria-label={t('canvas.storyboard.column.dialogueFull')}
+                        placeholder={t('canvas.storyboard.dialoguePlaceholder')}
+                        onChange={(event) => commitShot(shot.id, { dialogue: event.target.value })}
+                      />
+                    </span>
+                    <span role="cell" className="storyboard-assets-cell">
+                      <StoryboardAssetChips nodeId={String(node.id)} shot={shot} />
+                      <Button
+                        className="storyboard-asset-add nodrag"
+                        size="small"
+                        type="dashed"
+                        aria-label={t('canvas.storyboard.selectAssets')}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setAssetShotId(shot.id);
+                        }}
+                      >
+                        ＋{shotReferences.length ? '' : ` ${t('canvas.storyboard.selectAssets')}`}
                       </Button>
-                    </Dropdown>
-                    {batchItem ? <span className="storyboard-batch-row-state" title={batchStatusLabel(batchItem.status)}>{batchStatusLabel(batchItem.status)}</span> : null}
-                  </span>
-                  <span role="cell" className="storyboard-duration-cell">
-                    <InputNumber
-                      className="nodrag"
-                      variant="borderless"
-                      controls={false}
-                      min={1}
-                      max={60}
-                      value={shot.durationSeconds}
-                      aria-label={t('canvas.storyboard.column.duration')}
-                      onChange={(value) => {
-                        if (value !== null) commitShot(shot.id, { durationSeconds: value });
-                      }}
-                    />
-                    {t('canvas.storyboard.secondsUnit')}
-                  </span>
-                  <span role="cell">
-                    <textarea className="nodrag nowheel" value={shot.videoPrompt} aria-label={t('canvas.storyboard.column.videoPrompt')} placeholder={t('canvas.storyboard.videoPromptPlaceholder')} onChange={(event) => commitShot(shot.id, { videoPrompt: event.target.value })} />
-                  </span>
-                  <span role="cell">
-                    <textarea className="nodrag nowheel" value={shot.dialogue} aria-label={t('canvas.storyboard.column.dialogueFull')} placeholder={t('canvas.storyboard.dialoguePlaceholder')} onChange={(event) => commitShot(shot.id, { dialogue: event.target.value })} />
-                  </span>
-                  <span role="cell" className="storyboard-assets-cell">
-                    <StoryboardAssetChips nodeId={String(node.id)} shot={shot} />
-                    <Button className="storyboard-asset-add nodrag" size="small" type="dashed" aria-label={t('canvas.storyboard.selectAssets')} onClick={(event) => {
-                      event.stopPropagation();
-                      setAssetShotId(shot.id);
-                    }}>＋{shotReferences.length ? '' : ` ${t('canvas.storyboard.selectAssets')}`}</Button>
-                  </span>
-                </div>
-              );
-            }) : (
-              <button
-                type="button"
-                className="storyboard-empty"
-                onClick={() => addStoryboardShot(String(node.id))}
-              >
+                    </span>
+                  </div>
+                );
+              })
+            ) : (
+              <button type="button" className="storyboard-empty" onClick={() => addStoryboardShot(String(node.id))}>
                 <strong>＋ {t('canvas.storyboard.addFirst')}</strong>
                 <span>{t('canvas.storyboard.emptyHint')}</span>
               </button>
@@ -388,24 +574,51 @@ export const StoryboardScriptNode: WorkflowNodeRenderer = memo(({ node, selected
             const top = Math.max(4, Math.min(rowsHeight - 4, rowCenter));
             return (
               <Fragment key={shot.id}>
-                <Handle type="target" id={storyboardRowHandle(shot.id, 'in')} position={Position.Left}
-                  className="storyboard-port nodrag" isConnectable={visible} style={{ top, visibility: visible ? 'visible' : 'hidden' }} />
-                <Handle type="source" id={storyboardRowHandle(shot.id, 'out')} position={Position.Right}
-                  className="storyboard-port nodrag" isConnectable={visible} style={{ top, visibility: visible ? 'visible' : 'hidden' }} />
+                <Handle
+                  type="target"
+                  id={storyboardRowHandle(shot.id, 'in')}
+                  position={Position.Left}
+                  className="storyboard-port nodrag"
+                  isConnectable={visible}
+                  style={{ top, visibility: visible ? 'visible' : 'hidden' }}
+                />
+                <Handle
+                  type="source"
+                  id={storyboardRowHandle(shot.id, 'out')}
+                  position={Position.Right}
+                  className="storyboard-port nodrag"
+                  isConnectable={visible}
+                  style={{ top, visibility: visible ? 'visible' : 'hidden' }}
+                />
               </Fragment>
             );
           })}
         </div>
       </div>
       <div className="storyboard-add-row nodrag">
-        <Button type="text" onClick={() => addStoryboardShot(String(node.id))} disabled={shots.length >= MAX_STORYBOARD_SHOTS}>
+        <Button
+          type="text"
+          onClick={() => addStoryboardShot(String(node.id))}
+          disabled={shots.length >= MAX_STORYBOARD_SHOTS}
+        >
           + {t('canvas.storyboard.addShot')}
         </Button>
       </div>
       <div ref={composerRef} className="storyboard-composer nodrag nowheel">
-        <Handle id={STORYBOARD_CONTEXT_HANDLE} type="target" position={Position.Left} className="storyboard-port nodrag" title={t('canvas.storyboard.contextConnection')} />
-        <StoryboardPromptInput nodeId={String(node.id)} value={source} disabled={Boolean(data.locked)}
-          onChange={updatePrompt} onSubmit={submit} />
+        <Handle
+          id={STORYBOARD_CONTEXT_HANDLE}
+          type="target"
+          position={Position.Left}
+          className="storyboard-port nodrag"
+          title={t('canvas.storyboard.contextConnection')}
+        />
+        <StoryboardPromptInput
+          nodeId={String(node.id)}
+          value={source}
+          disabled={Boolean(data.locked)}
+          onChange={updatePrompt}
+          onSubmit={submit}
+        />
         <div className="storyboard-composer-actions">
           <Select
             className="storyboard-model-select"
@@ -413,8 +626,13 @@ export const StoryboardScriptNode: WorkflowNodeRenderer = memo(({ node, selected
             popupMatchSelectWidth={false}
             value={currentModel || undefined}
             placeholder={t('canvas.storyboard.selectModel')}
-            options={textModels.map((model) => ({ value: model, label: modelCatalog.getModelInfo(model)?.name || model }))}
-            onChange={(value) => { if (value) setStoryboardGenerationSettings(String(node.id), { model: value }); }}
+            options={textModels.map((model) => ({
+              value: model,
+              label: modelCatalog.getModelInfo(model)?.name || model,
+            }))}
+            onChange={(value) => {
+              if (value) setStoryboardGenerationSettings(String(node.id), { model: value });
+            }}
             showSearch
             optionFilterProp="label"
           />
@@ -426,9 +644,14 @@ export const StoryboardScriptNode: WorkflowNodeRenderer = memo(({ node, selected
             popupMatchSelectWidth={false}
             options={[
               { value: 'auto', label: t('canvas.storyboard.autoSplit') },
-              ...Array.from({ length: 10 }, (_, index) => ({ value: index + 1, label: t('canvas.storyboard.shotCount', { count: index + 1 }) })),
+              ...Array.from({ length: 10 }, (_, index) => ({
+                value: index + 1,
+                label: t('canvas.storyboard.shotCount', { count: index + 1 }),
+              })),
             ]}
-            onChange={(value) => setStoryboardGenerationSettings(String(node.id), { shotCount: value === 'auto' ? 'auto' : Number(value) })}
+            onChange={(value) =>
+              setStoryboardGenerationSettings(String(node.id), { shotCount: value === 'auto' ? 'auto' : Number(value) })
+            }
           />
           <Select
             value={durationValue}
@@ -438,9 +661,16 @@ export const StoryboardScriptNode: WorkflowNodeRenderer = memo(({ node, selected
             popupMatchSelectWidth={false}
             options={[
               { value: 'auto', label: t('canvas.storyboard.durationAuto') },
-              ...[5, 10, 15, 30].map((value) => ({ value, label: t('canvas.storyboard.durationValue', { seconds: value }) })),
+              ...[5, 10, 15, 30].map((value) => ({
+                value,
+                label: t('canvas.storyboard.durationValue', { seconds: value }),
+              })),
             ]}
-            onChange={(value) => setStoryboardGenerationSettings(String(node.id), { shotDuration: value === 'auto' ? 'auto' : Number(value) })}
+            onChange={(value) =>
+              setStoryboardGenerationSettings(String(node.id), {
+                shotDuration: value === 'auto' ? 'auto' : Number(value),
+              })
+            }
           />
           <Button
             className="storyboard-send"
@@ -450,23 +680,55 @@ export const StoryboardScriptNode: WorkflowNodeRenderer = memo(({ node, selected
             loading={busy || sending}
             disabled={!source.trim() || !currentModel || busy || sending || Boolean(data.locked)}
             onClick={submit}
-          ><IconSymbol name="send" /></Button>
+          >
+            <IconSymbol name="send" />
+          </Button>
         </div>
       </div>
-      <Modal open={batchOpen && Boolean(batch)} title={t('canvas.storyboard.batchDetails')} onCancel={() => setBatchOpen(false)} footer={null} centered>
+      <Modal
+        open={batchOpen && Boolean(batch)}
+        title={t('canvas.storyboard.batchDetails')}
+        onCancel={() => setBatchOpen(false)}
+        footer={null}
+        centered
+      >
         {batch ? (
           <div className="storyboard-batch-details">
-            <p>{t(batch.kind === 'actionBoard' ? 'canvas.storyboard.actionBoard' : batch.kind === 'image' ? 'canvas.storyboard.pipeline.images' : 'canvas.storyboard.pipeline.videos')} · {batchSummary}</p>
+            <p>
+              {t(
+                batch.kind === 'actionBoard'
+                  ? 'canvas.storyboard.actionBoard'
+                  : batch.kind === 'image'
+                    ? 'canvas.storyboard.pipeline.images'
+                    : 'canvas.storyboard.pipeline.videos',
+              )}{' '}
+              · {batchSummary}
+            </p>
             <ul>
               {batch.items.map((item) => (
                 <li key={item.shotId}>
-                  <span>{t('canvas.storyboard.shotLabel', { index: shots.find((shot) => shot.id === item.shotId)?.shotNumber ?? item.shotNumber })}</span>
+                  <span>
+                    {t('canvas.storyboard.shotLabel', {
+                      index: shots.find((shot) => shot.id === item.shotId)?.shotNumber ?? item.shotNumber,
+                    })}
+                  </span>
                   <div>
                     <span className={`status-${statusTone(item.status)}`}>{batchStatusLabel(item.status)}</span>
-                    {item.attempts > 1 ? <span> · {t('canvas.storyboard.batchAttempts', { count: item.attempts })}</span> : null}
+                    {item.attempts > 1 ? (
+                      <span> · {t('canvas.storyboard.batchAttempts', { count: item.attempts })}</span>
+                    ) : null}
                     {item.error ? <div className="storyboard-batch-error">{item.error}</div> : null}
                   </div>
-                  {item.retryable ? <Button type="text" size="small" disabled={busy || running} onClick={() => confirmRetry(item.shotId)}>{t('canvas.storyboard.batchRetryOne')}</Button> : null}
+                  {item.retryable ? (
+                    <Button
+                      type="text"
+                      size="small"
+                      disabled={busy || running}
+                      onClick={() => confirmRetry(item.shotId)}
+                    >
+                      {t('canvas.storyboard.batchRetryOne')}
+                    </Button>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -474,13 +736,16 @@ export const StoryboardScriptNode: WorkflowNodeRenderer = memo(({ node, selected
         ) : null}
       </Modal>
       {mergeOpen ? <StoryboardMergeDialog nodeId={String(node.id)} onClose={() => setMergeOpen(false)} /> : null}
-      {assetShot ? <StoryboardAssetPicker key={assetShot.id} nodeId={String(node.id)} shot={assetShot} onClose={() => setAssetShotId(null)} /> : null}
+      {assetShot ? (
+        <StoryboardAssetPicker
+          key={assetShot.id}
+          nodeId={String(node.id)}
+          shot={assetShot}
+          onClose={() => setAssetShotId(null)}
+        />
+      ) : null}
       {error ? <div className="storyboard-script-error">{error}</div> : null}
-      <StoryboardScriptEditor
-        open={editorOpen}
-        nodeId={String(node.id)}
-        onClose={() => setEditorOpen(false)}
-      />
+      <StoryboardScriptEditor open={editorOpen} nodeId={String(node.id)} onClose={() => setEditorOpen(false)} />
     </div>
   );
 });

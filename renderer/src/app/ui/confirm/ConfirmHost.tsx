@@ -1,6 +1,6 @@
-import { App } from "antd";
-import { useEffect } from "react";
-import { registerConfirmHandler, type ConfirmRequest } from "./confirmService";
+import { App } from 'antd';
+import { useEffect } from 'react';
+import { registerConfirmHandler, type ConfirmRequest } from './confirmService';
 
 /**
  * 把 App.useApp() 的 modal 上下文登记给非 React 模块。
@@ -9,17 +9,23 @@ import { registerConfirmHandler, type ConfirmRequest } from "./confirmService";
 export function ConfirmHost() {
   const { modal } = App.useApp();
 
-  useEffect(() => registerConfirmHandler((request: ConfirmRequest) =>
-    new Promise<boolean>((resolve) => {
-      modal.confirm({
-        title: request.title,
-        ...(request.okText ? { okText: request.okText } : {}),
-        ...(request.cancelText ? { cancelText: request.cancelText } : {}),
-        ...(request.danger ? { okButtonProps: { danger: true } } : {}),
-        onOk: () => resolve(true),
-        onCancel: () => resolve(false),
-      });
-    })), [modal]);
+  useEffect(
+    () =>
+      registerConfirmHandler(
+        (request: ConfirmRequest) =>
+          new Promise<boolean>((resolve) => {
+            modal.confirm({
+              title: request.title,
+              ...(request.okText ? { okText: request.okText } : {}),
+              ...(request.cancelText ? { cancelText: request.cancelText } : {}),
+              ...(request.danger ? { okButtonProps: { danger: true } } : {}),
+              onOk: () => resolve(true),
+              onCancel: () => resolve(false),
+            });
+          }),
+      ),
+    [modal],
+  );
 
   return null;
 }

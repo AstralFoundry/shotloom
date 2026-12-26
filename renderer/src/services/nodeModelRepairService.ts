@@ -23,9 +23,9 @@ const GENERATION_TYPES = new Set(['imageGeneration', 'videoGeneration', 'audioGe
 
 function needsReferenceInput(node: AnyNode): boolean {
   if (node.imageRecipe) return true;
-  return ((store.project.edges || []) as AnyNode[]).some((edge) => (
-    edge.target === node.id && edge.data?.inputRole === 'referenceImage'
-  ));
+  return ((store.project.edges || []) as AnyNode[]).some(
+    (edge) => edge.target === node.id && edge.data?.inputRole === 'referenceImage',
+  );
 }
 
 function chooseModel(node: AnyNode): string {
@@ -41,7 +41,9 @@ function chooseModel(node: AnyNode): string {
   });
   if (!candidates.length) return '';
   if (preferredMode) {
-    const sameMode = candidates.find((model) => getGenerationInputModes(model).some((mode) => mode.value === preferredMode));
+    const sameMode = candidates.find((model) =>
+      getGenerationInputModes(model).some((mode) => mode.value === preferredMode),
+    );
     if (sameMode) return sameMode;
   }
   return candidates[0] as string;
@@ -52,7 +54,9 @@ function chooseModel(node: AnyNode): string {
  */
 export function repairUnconfiguredNodeModels(): NodeModelRepairResult {
   const result: NodeModelRepairResult = { repaired: [], skipped: [] };
-  const nodes = ((store.project.nodes || []) as AnyNode[]).filter((node) => !node.archived && GENERATION_TYPES.has(String(node.type)));
+  const nodes = ((store.project.nodes || []) as AnyNode[]).filter(
+    (node) => !node.archived && GENERATION_TYPES.has(String(node.type)),
+  );
   const changes: AnyNode[] = [];
 
   for (const node of nodes) {
@@ -73,7 +77,7 @@ export function repairUnconfiguredNodeModels(): NodeModelRepairResult {
     node.model = next;
     const modes = getGenerationInputModes(next);
     const keepMode = modes.some((mode) => mode.value === node.inputMode);
-    node.inputMode = keepMode ? node.inputMode : (modes[0]?.value || node.inputMode);
+    node.inputMode = keepMode ? node.inputMode : modes[0]?.value || node.inputMode;
     ensureGenerationConfig(node);
   }
   touchProject();

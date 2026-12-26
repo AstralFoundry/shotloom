@@ -8,7 +8,10 @@ export function assetLibraryKey(item: AssetRecord): string {
 export function assetMediaKind(item: AssetRecord): AssetMediaKind {
   const type = String(item.resourceType || '').toLowerCase();
   const mime = String(item.mimeType || '').toLowerCase();
-  const extension = String(item.ext || item.name || item.path || '').split('.').pop()?.toLowerCase();
+  const extension = String(item.ext || item.name || item.path || '')
+    .split('.')
+    .pop()
+    ?.toLowerCase();
   const extensions: Record<Exclude<AssetMediaKind, 'file'>, string[]> = {
     image: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif', 'bmp', 'svg'],
     video: ['mp4', 'mov', 'webm', 'm4v'],

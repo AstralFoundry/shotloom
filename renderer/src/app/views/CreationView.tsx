@@ -3,46 +3,37 @@ import { ConfigProvider, Segmented } from 'antd';
 import { PanelsLeftBottom, Workflow } from 'lucide-react';
 import { t } from '@/i18n';
 import { CANVAS_AGENT_ID } from '../../agent/agents/definitions';
-import {
-  lazy,
-  Suspense,
-  type KeyboardEvent,
-  type PointerEvent,
-  useEffect,
-  useCallback,
-  useRef,
-  useState,
-} from "react";
-import type { Viewport } from "@xyflow/react";
+import { lazy, Suspense, type KeyboardEvent, type PointerEvent, useEffect, useCallback, useRef, useState } from 'react';
+import type { Viewport } from '@xyflow/react';
 import { CanvasHeader } from '../canvas/CanvasHeader';
 import type { ProjectSaveStatus } from '../../store/projectStore';
-import { CanvasStartup } from "../canvas/CanvasStartup";
+import { CanvasStartup } from '../canvas/CanvasStartup';
 import { CanvasUploadDialog, type CanvasUploadEntry, type CanvasUploadFailure } from '../canvas/CanvasUploadDialog';
-import { CanvasAssetView } from "../canvas/CanvasAssetView";
-import { IconSymbol } from "../components/IconSymbol";
-import { BottomModeBar } from "../canvas/BottomModeBar";
+import { CanvasAssetView } from '../canvas/CanvasAssetView';
+import { IconSymbol } from '../components/IconSymbol';
+import { BottomModeBar } from '../canvas/BottomModeBar';
 import { CanvasCreativeToolbar } from '../canvas/CreativeToolbar';
-import { PoseLibraryModal } from "../canvas/PoseLibraryModal";
-import { ProjectVersionHistory } from "../components/ProjectVersionHistory";
+import { PoseLibraryModal } from '../canvas/PoseLibraryModal';
+import { ProjectVersionHistory } from '../components/ProjectVersionHistory';
 import {
   WorkflowCanvas,
   type WorkflowCanvasController,
   type WorkflowEdge,
   type WorkflowNodeActions,
   type WorkflowNodeData,
-} from "../canvas/WorkflowCanvas";
-import { workflowNodeRenderers } from "../canvas/nodeRegistry";
-import type { MaterialItem } from "../components/MaterialGrid";
-import { AssetLibraryModal } from "../components/AssetLibraryBrowser";
-import { useAgentPets } from "../agent-chat/AgentPet";
-import { useAgentPetSurface } from "../agent-chat/AgentPetWorkspace";
-import { HarnessChatPanel } from "../agent-chat/HarnessChatPanel";
-import type { VideoEditorController } from "../editor/VideoEditorWorkspace";
-import type { VideoEditorWorkspaceProps } from "../editor/openReel/types";
-import type { AgentLayoutMode } from "../../services/agentLayoutService";
+} from '../canvas/WorkflowCanvas';
+import { workflowNodeRenderers } from '../canvas/nodeRegistry';
+import type { MaterialItem } from '../components/MaterialGrid';
+import { AssetLibraryModal } from '../components/AssetLibraryBrowser';
+import { useAgentPets } from '../agent-chat/AgentPet';
+import { useAgentPetSurface } from '../agent-chat/AgentPetWorkspace';
+import { HarnessChatPanel } from '../agent-chat/HarnessChatPanel';
+import type { VideoEditorController } from '../editor/VideoEditorWorkspace';
+import type { VideoEditorWorkspaceProps } from '../editor/openReel/types';
+import type { AgentLayoutMode } from '../../services/agentLayoutService';
 
 const VideoEditorWorkspace = lazy(() =>
-  import("../editor/VideoEditorWorkspace").then((module) => ({
+  import('../editor/VideoEditorWorkspace').then((module) => ({
     default: module.VideoEditorWorkspace,
   })),
 );
@@ -55,8 +46,12 @@ export interface CreationViewController {
   saveProject: () => void;
   openSearch: () => void;
   nodes: WorkflowNodeActions;
-  applyMaterial: (item: MaterialItem, scope: "library" | "local" | "files", placement?: { position: CanvasPoint; index: number }) => void | Promise<void>;
-  previewMaterial: (item: MaterialItem, src: string, kind: "image" | "video", portalTarget?: HTMLElement) => void;
+  applyMaterial: (
+    item: MaterialItem,
+    scope: 'library' | 'local' | 'files',
+    placement?: { position: CanvasPoint; index: number },
+  ) => void | Promise<void>;
+  previewMaterial: (item: MaterialItem, src: string, kind: 'image' | 'video', portalTarget?: HTMLElement) => void;
   showMaterialInFolder: (item: MaterialItem) => void | Promise<void>;
   loadMaterials: () => {
     projectAssets: MaterialItem[];
@@ -68,7 +63,10 @@ export interface CreationViewController {
   createCanvasMarkdown: (position: { x: number; y: number }) => void;
   editCanvasMarkdown: (id: string) => Promise<void>;
   focusCanvasNode: (id: string) => void;
-  deleteMaterial: (item: MaterialItem, scope: "library" | "local" | "files") => boolean | void | Promise<boolean | void>;
+  deleteMaterial: (
+    item: MaterialItem,
+    scope: 'library' | 'local' | 'files',
+  ) => boolean | void | Promise<boolean | void>;
   undo: () => void;
   redo: () => void;
   fitView: () => void;
@@ -92,16 +90,10 @@ export interface CreationViewData {
 }
 
 function dispatchCanvasNodeMention(nodeId: string) {
-  window.dispatchEvent(new CustomEvent("shotloom:mention-node", { detail: nodeId }));
+  window.dispatchEvent(new CustomEvent('shotloom:mention-node', { detail: nodeId }));
 }
 
-export function CreationView({
-  data,
-  controller,
-}: {
-  data: CreationViewData;
-  controller: CreationViewController;
-}) {
+export function CreationView({ data, controller }: { data: CreationViewData; controller: CreationViewController }) {
   return <CreationCanvas data={data} controller={controller} />;
 }
 
@@ -123,7 +115,10 @@ function CreationCanvas({ data, controller }: { data: CreationViewData; controll
   }, [agentPanelOpened, petVisible]);
   function mentionNode(nodeId: string) {
     if (agentPanelVisible && agentStatus === 'ready') dispatchCanvasNodeMention(nodeId);
-    else { setPendingMention(nodeId); openAgentPanel(); }
+    else {
+      setPendingMention(nodeId);
+      openAgentPanel();
+    }
   }
   useEffect(() => {
     if (!agentPanelVisible || agentStatus !== 'ready' || !pendingMention) return;
@@ -135,7 +130,7 @@ function CreationCanvas({ data, controller }: { data: CreationViewData; controll
   const [poseLibraryOpen, setPoseLibraryOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [agentPanelWidth, setAgentPanelWidth] = useState(() => {
-    const saved = Number(window.localStorage.getItem("shotloom:agent-panel-width-v4"));
+    const saved = Number(window.localStorage.getItem('shotloom:agent-panel-width-v4'));
     const preferred = Math.round(window.innerWidth * 0.4);
     const available = Math.max(360, Math.min(680, window.innerWidth - 420));
     return Number.isFinite(saved) && saved > 0
@@ -145,7 +140,9 @@ function CreationCanvas({ data, controller }: { data: CreationViewData; controll
   const [picker, setPicker] = useState(false);
   const [pickerPosition, setPickerPosition] = useState<CanvasPoint>();
   const [upload, setUpload] = useState<{ position: CanvasPoint; files: File[] }>();
-  const [pickerRequest, setPickerRequest] = useState<NonNullable<ReturnType<typeof useAppStore.getState>['assetBrowserRequest']> | null>(null);
+  const [pickerRequest, setPickerRequest] = useState<NonNullable<
+    ReturnType<typeof useAppStore.getState>['assetBrowserRequest']
+  > | null>(null);
   function openPicker(position = canvasCenter()) {
     setPickerRequest(null);
     setPickerPosition(position);
@@ -154,7 +151,7 @@ function CreationCanvas({ data, controller }: { data: CreationViewData; controll
   function openUpload(position = canvasCenter(), files: File[] = []) {
     setUpload({ position, files });
   }
-  const assetBrowserRequest = useAppStore(state => state.assetBrowserRequest);
+  const assetBrowserRequest = useAppStore((state) => state.assetBrowserRequest);
   useEffect(() => {
     if (!assetBrowserRequest) return;
     setPickerRequest(assetBrowserRequest);
@@ -171,7 +168,7 @@ function CreationCanvas({ data, controller }: { data: CreationViewData; controll
     const maxWidth = Math.max(360, Math.min(680, window.innerWidth - 420));
     const width = Math.round(Math.min(maxWidth, Math.max(360, nextWidth)));
     setAgentPanelWidth(width);
-    window.localStorage.setItem("shotloom:agent-panel-width-v4", String(width));
+    window.localStorage.setItem('shotloom:agent-panel-width-v4', String(width));
   }
   function startAgentPanelResize(event: PointerEvent<HTMLDivElement>) {
     event.preventDefault();
@@ -183,18 +180,18 @@ function CreationCanvas({ data, controller }: { data: CreationViewData; controll
       resizeAgentPanel(startWidth + startX - moveEvent.clientX);
     };
     const finish = () => {
-      target.removeEventListener("pointermove", move);
-      target.removeEventListener("pointerup", finish);
-      target.removeEventListener("pointercancel", finish);
+      target.removeEventListener('pointermove', move);
+      target.removeEventListener('pointerup', finish);
+      target.removeEventListener('pointercancel', finish);
     };
-    target.addEventListener("pointermove", move);
-    target.addEventListener("pointerup", finish);
-    target.addEventListener("pointercancel", finish);
+    target.addEventListener('pointermove', move);
+    target.addEventListener('pointerup', finish);
+    target.addEventListener('pointercancel', finish);
   }
   function resizeAgentPanelWithKeyboard(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
-    resizeAgentPanel(agentPanelWidth + (event.key === "ArrowLeft" ? 16 : -16));
+    resizeAgentPanel(agentPanelWidth + (event.key === 'ArrowLeft' ? 16 : -16));
   }
   function canvasCenter() {
     const { x, y, zoom } = data.viewport;
@@ -206,11 +203,9 @@ function CreationCanvas({ data, controller }: { data: CreationViewData; controll
   return (
     <div className="forge-lite">
       <main
-        className={`forge-lite-main${agentPanelVisible ? "" : " agent-collapsed"}`}
+        className={`forge-lite-main${agentPanelVisible ? '' : ' agent-collapsed'}`}
         inert={starting}
-        style={
-          agentPanelVisible ? { gridTemplateColumns: `minmax(0, 1fr) ${agentPanelWidth}px` } : undefined
-        }
+        style={agentPanelVisible ? { gridTemplateColumns: `minmax(0, 1fr) ${agentPanelWidth}px` } : undefined}
       >
         <div ref={workspace} className="forge-canvas-workspace">
           {view !== 'assets' && <CanvasCreativeToolbar actions={controller.nodes} />}
@@ -251,30 +246,51 @@ function CreationCanvas({ data, controller }: { data: CreationViewData; controll
               )}
             />
           </div>
-          {view === 'assets' && <CanvasAssetView
-            nodes={data.nodes}
-            onLocate={id => {
-              setView('canvas');
-              controller.focusCanvasNode(id);
-              requestAnimationFrame(() => workspace.current?.querySelector<HTMLElement>('.react-workflow-canvas')?.focus({ preventScroll: true }));
-            }}
-            onUpload={() => openUpload()}
-            onCreateMarkdown={() => controller.createCanvasMarkdown(canvasCenter())}
-            onEditMarkdown={id => void controller.editCanvasMarkdown(id)}
-          />}
-          <CanvasHeader name={data.projectName} saveStatus={data.saveStatus} history={data.history}
-            onRename={controller.renameProject} onSave={controller.saveProject} onImport={() => openUpload()} onVersions={() => setVersionHistoryOpen(true)}
+          {view === 'assets' && (
+            <CanvasAssetView
+              nodes={data.nodes}
+              onLocate={(id) => {
+                setView('canvas');
+                controller.focusCanvasNode(id);
+                requestAnimationFrame(() =>
+                  workspace.current
+                    ?.querySelector<HTMLElement>('.react-workflow-canvas')
+                    ?.focus({ preventScroll: true }),
+                );
+              }}
+              onUpload={() => openUpload()}
+              onCreateMarkdown={() => controller.createCanvasMarkdown(canvasCenter())}
+              onEditMarkdown={(id) => void controller.editCanvasMarkdown(id)}
+            />
+          )}
+          <CanvasHeader
+            name={data.projectName}
+            saveStatus={data.saveStatus}
+            history={data.history}
+            onRename={controller.renameProject}
+            onSave={controller.saveProject}
+            onImport={() => openUpload()}
+            onVersions={() => setVersionHistoryOpen(true)}
             onFitView={() => {
               setView('canvas');
               controller.fitView();
             }}
-            onSearch={controller.openSearch} onUndo={controller.undo} onRedo={controller.redo}>
-            <ConfigProvider theme={{ components: { Segmented: {
-              trackBg: 'var(--float-surface-solid)',
-              itemColor: 'var(--canvas-header-muted)',
-              itemSelectedBg: 'var(--canvas-header-ink)',
-              itemSelectedColor: 'var(--surface)',
-            } } }}>
+            onSearch={controller.openSearch}
+            onUndo={controller.undo}
+            onRedo={controller.redo}
+          >
+            <ConfigProvider
+              theme={{
+                components: {
+                  Segmented: {
+                    trackBg: 'var(--float-surface-solid)',
+                    itemColor: 'var(--canvas-header-muted)',
+                    itemSelectedBg: 'var(--canvas-header-ink)',
+                    itemSelectedColor: 'var(--surface)',
+                  },
+                },
+              }}
+            >
               <Segmented
                 className="canvas-view-switch"
                 aria-label={t('canvas.assetView.switch')}
@@ -284,12 +300,22 @@ function CreationCanvas({ data, controller }: { data: CreationViewData; controll
                 options={[
                   {
                     value: 'canvas',
-                    label: <><Workflow aria-hidden="true" /><span className="canvas-view-switch-text">{t('canvas.assetView.canvas')}</span></>,
+                    label: (
+                      <>
+                        <Workflow aria-hidden="true" />
+                        <span className="canvas-view-switch-text">{t('canvas.assetView.canvas')}</span>
+                      </>
+                    ),
                     title: t('canvas.assetView.canvas'),
                   },
                   {
                     value: 'assets',
-                    label: <><PanelsLeftBottom aria-hidden="true" /><span className="canvas-view-switch-text">{t('canvas.assetView.title')}</span></>,
+                    label: (
+                      <>
+                        <PanelsLeftBottom aria-hidden="true" />
+                        <span className="canvas-view-switch-text">{t('canvas.assetView.title')}</span>
+                      </>
+                    ),
                     title: t('canvas.assetView.title'),
                   },
                 ]}
@@ -303,7 +329,7 @@ function CreationCanvas({ data, controller }: { data: CreationViewData; controll
             className="forge-workspace-divider"
             style={{ right: agentPanelWidth }}
             role="separator"
-            aria-label={t("ui.CreationView.arialabel.f180d76a")}
+            aria-label={t('ui.CreationView.arialabel.f180d76a')}
             aria-orientation="vertical"
             aria-valuemin={360}
             aria-valuemax={680}
@@ -314,24 +340,41 @@ function CreationCanvas({ data, controller }: { data: CreationViewData; controll
           />
         )}
         {(agentPanelVisible || (agentPanelOpened && petVisible)) && (
-          <HarnessChatPanel agentId={CANVAS_AGENT_ID} hidden={!agentPanelVisible} onStatusChange={setAgentStatus}
-            {...(petVisible && { onActivityChange: setPetPhase })} onClose={closeAgentPanel} />
+          <HarnessChatPanel
+            agentId={CANVAS_AGENT_ID}
+            hidden={!agentPanelVisible}
+            onStatusChange={setAgentStatus}
+            {...(petVisible && { onActivityChange: setPetPhase })}
+            onClose={closeAgentPanel}
+          />
         )}
         {!agentPanelVisible && !petVisible && (
           <button type="button" className="forge-agent-reopen" aria-expanded={false} onClick={openAgentPanel}>
-            <IconSymbol name="chat" />{t("ui.CreationView.text.e178fa71")}</button>
+            <IconSymbol name="chat" />
+            {t('ui.CreationView.text.e178fa71')}
+          </button>
         )}
-      <ProjectVersionHistory
-        open={versionHistoryOpen}
-        onClose={() => setVersionHistoryOpen(false)}
-      />
-      {picker && <AssetLibraryModal open onClose={() => setPicker(false)} controller={controller} request={pickerRequest} position={pickerPosition} />}
-      {upload && <CanvasUploadDialog initialFiles={upload.files} onClose={() => setUpload(undefined)}
-        onConfirm={entries => controller.uploadCanvasAssets(upload.position, entries)} />}
+        <ProjectVersionHistory open={versionHistoryOpen} onClose={() => setVersionHistoryOpen(false)} />
+        {picker && (
+          <AssetLibraryModal
+            open
+            onClose={() => setPicker(false)}
+            controller={controller}
+            request={pickerRequest}
+            position={pickerPosition}
+          />
+        )}
+        {upload && (
+          <CanvasUploadDialog
+            initialFiles={upload.files}
+            onClose={() => setUpload(undefined)}
+            onConfirm={(entries) => controller.uploadCanvasAssets(upload.position, entries)}
+          />
+        )}
       </main>
       {starting && <CanvasStartup canvasReady={canvasReady} />}
       {data.editor && controller.editor && (
-        <Suspense fallback={<div className="video-editor-loading">{t("ui.CreationView.text.4f84de9d")}</div>}>
+        <Suspense fallback={<div className="video-editor-loading">{t('ui.CreationView.text.4f84de9d')}</div>}>
           <VideoEditorWorkspace
             key={data.editor.sessionKey || data.editor.nodeId}
             {...data.editor}

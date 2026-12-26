@@ -12,11 +12,7 @@ import { t } from '../i18n/index.ts';
 import { getModelCredentialStatus } from '@/store/settingsStore';
 import { getProviderAdapter } from '@/domain/provider/adapters';
 import type { ModelRuntimeContract } from '@/domain/catalog/ModelCatalog';
-import type {
-  CompileContext,
-  ProviderTask,
-  ProviderTaskState,
-} from '@/domain/provider/ProviderAdapter';
+import type { CompileContext, ProviderTask, ProviderTaskState } from '@/domain/provider/ProviderAdapter';
 
 // 请求载荷是画布与任务记录里持久化的松散 JSON：字段是否出现取决于节点类型与厂商。
 type AnyRecord = Record<string, any>;
@@ -24,7 +20,7 @@ type AnyRecord = Record<string, any>;
 function requireModelContract(payload: AnyRecord = {}): ModelRuntimeContract {
   const contract = payload.modelContract;
   if (!contract || contract.catalogVersion !== 2 || contract.modelId !== payload.model) {
-    throw new Error(t("errors.980e7976d6", { value0: payload.model || t("errors.8b2303608f") }));
+    throw new Error(t('errors.980e7976d6', { value0: payload.model || t('errors.8b2303608f') }));
   }
   return contract as ModelRuntimeContract;
 }
@@ -36,17 +32,26 @@ export async function submitRemoteGenerationTask({
   task,
   payload,
   signal,
-}: { task: AnyRecord; payload: AnyRecord; signal: AbortSignal }): Promise<ProviderTask> {
+}: {
+  task: AnyRecord;
+  payload: AnyRecord;
+  signal: AbortSignal;
+}): Promise<ProviderTask> {
   if (payload.processingContract) {
     task.submissionUncertain = true;
-    const result = await callPluginAction('submit', payload.processingContract, { submissionId: task.submissionId }, signal);
+    const result = await callPluginAction(
+      'submit',
+      payload.processingContract,
+      { submissionId: task.submissionId },
+      signal,
+    );
     task.submissionUncertain = false;
     return result;
   }
   const contract = requireModelContract(payload);
   const credentialStatus = getModelCredentialStatus(contract.modelId);
   if (!credentialStatus.available) {
-    throw new Error(t("errors.1c827b494a", { value0: credentialStatus.message }));
+    throw new Error(t('errors.1c827b494a', { value0: credentialStatus.message }));
   }
   const adapter = getProviderAdapter(contract.provider, contract.pluginRef);
 
@@ -82,7 +87,7 @@ export async function submitRemoteGenerationTask({
   // Async task validation
   if (result.remoteTaskId) {
     if (!contract.isAsync || !contract.taskEndpoint?.path) {
-      throw new Error(t("errors.6762a72817", { value0: contract.modelId, value1: contract.modeId }));
+      throw new Error(t('errors.6762a72817', { value0: contract.modelId, value1: contract.modeId }));
     }
   }
 
@@ -97,15 +102,23 @@ export async function pollRemoteGenerationTask({
   modelContract,
   processingContract,
   signal,
-}: { remoteTaskId?: string; modelContract?: ModelRuntimeContract; processingContract?: ProcessingContract; signal?: AbortSignal }): Promise<ProviderTaskState> {
-  if (!remoteTaskId) throw new Error(t("errors.53dbed9ae9"));
-  if (signal?.aborted) throw new DOMException(t("errors.b94b06f3ae"), 'AbortError');
+}: {
+  remoteTaskId?: string;
+  modelContract?: ModelRuntimeContract;
+  processingContract?: ProcessingContract;
+  signal?: AbortSignal;
+}): Promise<ProviderTaskState> {
+  if (!remoteTaskId) throw new Error(t('errors.53dbed9ae9'));
+  if (signal?.aborted) throw new DOMException(t('errors.b94b06f3ae'), 'AbortError');
   if (processingContract) return callPluginAction('poll', processingContract, { remoteTaskId }, signal);
   if (!modelContract?.isAsync || !modelContract.taskEndpoint?.path) {
-    throw new Error(t("errors.6a97d63d1f"));
+    throw new Error(t('errors.6a97d63d1f'));
   }
-  return getProviderAdapter(modelContract.provider, modelContract.pluginRef)
-    .poll({ remoteTaskId, status: 'running', progress: 0 }, modelContract, signal);
+  return getProviderAdapter(modelContract.provider, modelContract.pluginRef).poll(
+    { remoteTaskId, status: 'running', progress: 0 },
+    modelContract,
+    signal,
+  );
 }
 
 /**
@@ -122,7 +135,11 @@ export async function cancelRemoteGenerationTask({
   remoteTaskId,
   modelContract,
   processingContract,
-}: { remoteTaskId?: string; modelContract?: AnyRecord; processingContract?: ProcessingContract } = {}): Promise<boolean> {
+}: {
+  remoteTaskId?: string;
+  modelContract?: AnyRecord;
+  processingContract?: ProcessingContract;
+} = {}): Promise<boolean> {
   if (!remoteTaskId) return true;
   if (processingContract) {
     if (!processingContract.capability.supportsCancel) return false;

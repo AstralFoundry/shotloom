@@ -23,7 +23,10 @@ test('Skill 命名空间工具在对应 Skill 加载前不进入模型请求', (
   const agent = agentDefinition('canvas-primary');
   const tools = agent.tools;
   agent.tools = [...tools, 'skill_short_drama__inspect_structure'];
-  t.after(() => { agent.tools = tools; clearAgentToolsForTests(); });
+  t.after(() => {
+    agent.tools = tools;
+    clearAgentToolsForTests();
+  });
   clearAgentToolsForTests();
   registerAgentTool({
     id: 'skill_short_drama__inspect_structure',
@@ -34,33 +37,52 @@ test('Skill 命名空间工具在对应 Skill 加载前不进入模型请求', (
     execute: () => ({ success: true }),
   });
   const context = {
-    requestId: 'test', turnId: 'turn', projectKey: 'project', conversationId: 'conversation',
+    requestId: 'test',
+    turnId: 'turn',
+    projectKey: 'project',
+    conversationId: 'conversation',
     agentId: 'canvas-primary',
     signal: new AbortController().signal,
-    loadedSkillIds: new Set(['video-production']), attachments: [],
-    capabilities: { nodeExecution: false }, run: createAgentRunFacts(), state: createAgentSessionState(), emit: () => {},
+    loadedSkillIds: new Set(['video-production']),
+    attachments: [],
+    capabilities: { nodeExecution: false },
+    run: createAgentRunFacts(),
+    state: createAgentSessionState(),
+    emit: () => {},
   };
   // 只加载了别的 Skill：该工具既不会被序列化给模型，也不允许执行。
-  assert.deepEqual(listAgentTools(context).map((tool) => tool.id), []);
+  assert.deepEqual(
+    listAgentTools(context).map((tool) => tool.id),
+    [],
+  );
   assert.throws(
     () => prepareAgentToolCall('skill_short_drama__inspect_structure', '{}', context),
     /not visible to Agent canvas-primary/,
   );
   context.loadedSkillIds = new Set(['short-drama']);
-  assert.deepEqual(listAgentTools(context).map((tool) => tool.id), ['skill_short_drama__inspect_structure']);
-  assert.equal(prepareAgentToolCall('skill_short_drama__inspect_structure', '{}', context).definition.id,
-    'skill_short_drama__inspect_structure');
+  assert.deepEqual(
+    listAgentTools(context).map((tool) => tool.id),
+    ['skill_short_drama__inspect_structure'],
+  );
+  assert.equal(
+    prepareAgentToolCall('skill_short_drama__inspect_structure', '{}', context).definition.id,
+    'skill_short_drama__inspect_structure',
+  );
   clearAgentToolsForTests();
 });
-
-
 
 test('画布能力通过细粒度工具暴露且不保留批量模型入口', () => {
   const source = readSource('renderer/src/agent/tools/canvasTools.ts');
   for (const tool of [
-    'canvas_list_nodes', 'canvas_get_node', 'canvas_focus_nodes',
-    'canvas_create_node', 'canvas_update_node', 'canvas_connect_nodes',
-    'canvas_layout_nodes', 'canvas_delete_node', 'canvas_update_edge',
+    'canvas_list_nodes',
+    'canvas_get_node',
+    'canvas_focus_nodes',
+    'canvas_create_node',
+    'canvas_update_node',
+    'canvas_connect_nodes',
+    'canvas_layout_nodes',
+    'canvas_delete_node',
+    'canvas_update_edge',
     'canvas_start_generation',
   ]) {
     assert.match(source, new RegExp(`id: '${tool}'`));
@@ -87,15 +109,16 @@ test('普通画布 Agent 暴露真实视频抽帧工具并返回视觉附件', (
 // 图标属于工具自身，展示层不再维护工具名表；缺省时按 effect 取类别图标，
 // 未知 ID 也不能返回空字符串让图标列塌陷。
 test('工具图标由注册表声明，缺省时按 effect 取类别图标', () => {
-  const define = (id, extra) => registerAgentTool({
-    id,
-    title: '测试工具',
-    description: '测试工具',
-    effect: 'read',
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-    execute: () => ({ success: true }),
-    ...extra,
-  });
+  const define = (id, extra) =>
+    registerAgentTool({
+      id,
+      title: '测试工具',
+      description: '测试工具',
+      effect: 'read',
+      inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+      execute: () => ({ success: true }),
+      ...extra,
+    });
   clearAgentToolsForTests();
   define('test_icons__declared', { icon: 'film' });
   define('test_icons__fallback', {});
@@ -107,12 +130,15 @@ test('工具图标由注册表声明，缺省时按 effect 取类别图标', () 
 
 // 写错图标名不会报错，IconSymbol 会静默换成 box，所以必须按真实清单校验。
 test('每个 Agent 工具都声明图标且图标名真实存在', () => {
-  const iconsSource = readSource('renderer/src/app/components/IconSymbol.tsx').match(/const paths = \{([\s\S]*?)\n\} as const/)[1];
+  const iconsSource = readSource('renderer/src/app/components/IconSymbol.tsx').match(
+    /const paths = \{([\s\S]*?)\n\} as const/,
+  )[1];
   const iconNames = new Set([...iconsSource.matchAll(/^\s{2}"?([a-z-]+)"?:/gm)].map(([, name]) => name));
   assert.ok(iconNames.size > 40, '未解析到图标清单');
 
-  const files = readdirSync(new URL('../renderer/src/agent/tools/', import.meta.url))
-    .filter((name) => name.endsWith('Tools.ts') && name !== 'registerDefaultTools.ts');
+  const files = readdirSync(new URL('../renderer/src/agent/tools/', import.meta.url)).filter(
+    (name) => name.endsWith('Tools.ts') && name !== 'registerDefaultTools.ts',
+  );
   const declared = [];
   const missingIcon = [];
   for (const file of files) {
@@ -130,5 +156,9 @@ test('每个 Agent 工具都声明图标且图标名真实存在', () => {
   assert.ok(declared.length > 0, `解析到的工具定义异常：${declared.length}`);
   const invalid = declared.filter(([, icon]) => !iconNames.has(icon));
   assert.deepEqual(invalid, [], '工具声明了不存在的图标');
-  assert.notEqual(declared.filter(([, icon]) => icon === 'wrench').length, declared.length, '工具不能全部共用同一个图标');
+  assert.notEqual(
+    declared.filter(([, icon]) => icon === 'wrench').length,
+    declared.length,
+    '工具不能全部共用同一个图标',
+  );
 });

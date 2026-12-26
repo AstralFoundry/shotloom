@@ -52,9 +52,7 @@
           "supportsStructuredOutput": true,
           "maxTokens": 128000
         },
-        "capabilities": [
-          "reasoning"
-        ],
+        "capabilities": ["reasoning"],
         "params": [
           {
             "key": "maxTokens",
@@ -62,11 +60,7 @@
             "type": "select",
             "default": 8192,
             "numeric": true,
-            "options": [
-              4096,
-              8192,
-              16384
-            ],
+            "options": [4096, 8192, 16384],
             "labelKey": "catalog.label.c6f7a87b1e"
           }
         ],
@@ -113,9 +107,7 @@
                 "supportsStructuredOutput": true,
                 "maxTokens": 128000
               },
-              "capabilities": [
-                "reasoning"
-              ],
+              "capabilities": ["reasoning"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -123,11 +115,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384
-                  ],
+                  "options": [4096, 8192, 16384],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -146,9 +134,7 @@
                 "supportsStructuredOutput": true,
                 "maxTokens": 128000
               },
-              "capabilities": [
-                "structured-output"
-              ],
+              "capabilities": ["structured-output"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -156,11 +142,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384
-                  ],
+                  "options": [4096, 8192, 16384],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -179,9 +161,7 @@
                 "supportsStructuredOutput": true,
                 "maxTokens": 128000
               },
-              "capabilities": [
-                "structured-output"
-              ],
+              "capabilities": ["structured-output"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -189,11 +169,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384
-                  ],
+                  "options": [4096, 8192, 16384],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -227,9 +203,7 @@
                 "supportsStructuredOutput": true,
                 "maxTokens": 128000
               },
-              "capabilities": [
-                "reasoning"
-              ],
+              "capabilities": ["reasoning"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -237,11 +211,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384
-                  ],
+                  "options": [4096, 8192, 16384],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -260,9 +230,7 @@
                 "supportsStructuredOutput": true,
                 "maxTokens": 128000
               },
-              "capabilities": [
-                "structured-output"
-              ],
+              "capabilities": ["structured-output"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -270,11 +238,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384
-                  ],
+                  "options": [4096, 8192, 16384],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -293,9 +257,7 @@
                 "supportsStructuredOutput": true,
                 "maxTokens": 128000
               },
-              "capabilities": [
-                "structured-output"
-              ],
+              "capabilities": ["structured-output"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -303,11 +265,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384
-                  ],
+                  "options": [4096, 8192, 16384],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -335,9 +293,7 @@
               "outputConstraints": {
                 "supportsStreaming": true
               },
-              "capabilities": [
-                "reasoning"
-              ],
+              "capabilities": ["reasoning"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -345,11 +301,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384
-                  ],
+                  "options": [4096, 8192, 16384],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -362,9 +314,7 @@
               "outputConstraints": {
                 "supportsStreaming": true
               },
-              "capabilities": [
-                "structured-output"
-              ],
+              "capabilities": ["structured-output"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -372,11 +322,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384
-                  ],
+                  "options": [4096, 8192, 16384],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -389,9 +335,7 @@
               "outputConstraints": {
                 "supportsStreaming": true
               },
-              "capabilities": [
-                "structured-output"
-              ],
+              "capabilities": ["structured-output"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -399,11 +343,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384
-                  ],
+                  "options": [4096, 8192, 16384],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],

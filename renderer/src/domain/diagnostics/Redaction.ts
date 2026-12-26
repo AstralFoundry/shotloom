@@ -7,10 +7,31 @@
  */
 
 const SENSITIVE_KEYS = new Set([
-  'prompt', 'prompts', 'systemPrompt', 'input', 'inputs', 'requestPayload', 'payload',
-  'body', 'headers', 'authorization', 'cookie', 'cookies', 'apikey', 'apiKey',
-  'token', 'tokens', 'secret', 'password', 'messages', 'result', 'output', 'outputs',
-  'content', 'raw', 'text',
+  'prompt',
+  'prompts',
+  'systemPrompt',
+  'input',
+  'inputs',
+  'requestPayload',
+  'payload',
+  'body',
+  'headers',
+  'authorization',
+  'cookie',
+  'cookies',
+  'apikey',
+  'apiKey',
+  'token',
+  'tokens',
+  'secret',
+  'password',
+  'messages',
+  'result',
+  'output',
+  'outputs',
+  'content',
+  'raw',
+  'text',
 ]);
 
 const MAX_DEPTH = 6;

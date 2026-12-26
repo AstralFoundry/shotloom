@@ -10,8 +10,8 @@ test('视频任务直接提交用户连接或上传的原始图片输入', () =>
   assert.doesNotMatch(taskService, /applyColoredPencil|colored.?pencil|彩铅/i);
   assert.match(taskService, /modelInputs: payload\.modelInputs/);
   assert.ok(
-    taskService.indexOf('const contract = requireModelContract(payload)')
-      < taskService.indexOf('adapter.compileRequest(context)'),
+    taskService.indexOf('const contract = requireModelContract(payload)') <
+      taskService.indexOf('adapter.compileRequest(context)'),
   );
 });
 

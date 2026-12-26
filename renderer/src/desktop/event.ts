@@ -7,11 +7,15 @@ import { desktopBridge } from './core.ts';
 
 export type UnlistenFn = () => void;
 
-export interface Event<T> { payload: T }
+export interface Event<T> {
+  payload: T;
+}
 
 export async function listen<T>(event: string, handler: (event: Event<T>) => void): Promise<UnlistenFn> {
   const bridge = desktopBridge();
   if (!bridge) return () => undefined;
   const dispose = bridge.listen(event, (payload) => handler({ payload: payload as T }));
-  return () => { dispose(); };
+  return () => {
+    dispose();
+  };
 }

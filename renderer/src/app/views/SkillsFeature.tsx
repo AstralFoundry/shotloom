@@ -1,20 +1,12 @@
 import { t } from '@/i18n';
 import { App } from 'antd';
-import { useMemo, useState, useSyncExternalStore } from "react";
-import { CANVAS_AGENT_ID } from "../../agent/agents/definitions.ts";
-import {
-  builtInSkillChanges,
-  skillDisplayCategory,
-  skillDisplayDescription,
-} from "../../services/builtInSkills";
-import { sortEnabledFirst } from "../../services/catalogOrder";
-import { desktopApi } from "../../services/desktopApi";
-import {
-  getDomainRevision,
-  subscribeDomain,
-  toRaw,
-} from "../../store/domainReactivity.ts";
-import { showToast, showErrorMessage } from "../../store/notificationStore";
+import { useMemo, useState, useSyncExternalStore } from 'react';
+import { CANVAS_AGENT_ID } from '../../agent/agents/definitions.ts';
+import { builtInSkillChanges, skillDisplayCategory, skillDisplayDescription } from '../../services/builtInSkills';
+import { sortEnabledFirst } from '../../services/catalogOrder';
+import { desktopApi } from '../../services/desktopApi';
+import { getDomainRevision, subscribeDomain, toRaw } from '../../store/domainReactivity.ts';
+import { showToast, showErrorMessage } from '../../store/notificationStore';
 import {
   createSkillDraft,
   deleteSkill,
@@ -23,14 +15,10 @@ import {
   toggleSkill,
   upsertSkill,
   type SkillRecord,
-} from "../../store/skillsStore";
-import { clonePlainData } from "../../utils/plainDataClone";
-import type { SkillDraft } from "./SkillEditorPanel";
-import {
-  type SkillsController,
-  type SkillsData,
-  SkillsView,
-} from "./SkillsView";
+} from '../../store/skillsStore';
+import { clonePlainData } from '../../utils/plainDataClone';
+import type { SkillDraft } from './SkillEditorPanel';
+import { type SkillsController, type SkillsData, SkillsView } from './SkillsView';
 
 interface OpenSkill {
   draft: SkillDraft;
@@ -40,7 +28,7 @@ interface OpenSkill {
 }
 
 const message = (cause: unknown) =>
-  cause instanceof Error ? cause.message : String(cause || t("ui.SkillsFeature.text.a4807a36"));
+  cause instanceof Error ? cause.message : String(cause || t('ui.SkillsFeature.text.a4807a36'));
 
 function readSkills(): SkillRecord[] {
   return toRaw(skillsStore.skills) as SkillRecord[];
@@ -54,22 +42,29 @@ function toDraft(item: SkillRecord): SkillDraft {
 export function SkillsFeature() {
   const { modal } = App.useApp();
   const revision = useSyncExternalStore(subscribeDomain, getDomainRevision);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [open, setOpen] = useState<OpenSkill | null>(null);
 
   const skills = readSkills();
   const items = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const matched = skills.filter((item) => !needle || [
-      item.id,
-      item.name,
-      item.description,
-      skillDisplayDescription(item),
-      item.category,
-      skillDisplayCategory(item),
-      ...((item.tags as string[] | undefined) || []),
-    ].join(" ").toLowerCase().includes(needle));
+    const matched = skills.filter(
+      (item) =>
+        !needle ||
+        [
+          item.id,
+          item.name,
+          item.description,
+          skillDisplayDescription(item),
+          item.category,
+          skillDisplayCategory(item),
+          ...((item.tags as string[] | undefined) || []),
+        ]
+          .join(' ')
+          .toLowerCase()
+          .includes(needle),
+    );
     return sortEnabledFirst(matched);
   }, [revision, query]);
 
@@ -80,7 +75,7 @@ export function SkillsFeature() {
       return;
     }
     modal.confirm({
-      title: t("ui.SkillsFeature.text.b9acb156"),
+      title: t('ui.SkillsFeature.text.b9acb156'),
       onOk: action,
     });
   }
@@ -90,7 +85,7 @@ export function SkillsFeature() {
       await action();
       if (success) showToast(success, 'success');
     } catch (cause) {
-      showErrorMessage(message(cause), t("ui.SkillsFeature.text.a4807a36"));
+      showErrorMessage(message(cause), t('ui.SkillsFeature.text.a4807a36'));
     }
   }
 
@@ -116,14 +111,15 @@ export function SkillsFeature() {
     const skillId = open?.draft.id;
     if (!skillId) return;
     modal.confirm({
-      title: t("ui.SkillsFeature.text.79325288", { value0: open!.draft.name }),
-      onOk: () => run(async () => {
-        await resetSkillToBuiltIn(skillId);
-        const item = readSkills().find((skill) => skill.id === skillId);
-        if (!item) return;
-        const draft = toDraft(item);
-        setOpen({ draft, isNew: false, baseline: JSON.stringify(draft) });
-      }, t("ui.SkillsFeature.text.c5ee08da")),
+      title: t('ui.SkillsFeature.text.79325288', { value0: open!.draft.name }),
+      onOk: () =>
+        run(async () => {
+          await resetSkillToBuiltIn(skillId);
+          const item = readSkills().find((skill) => skill.id === skillId);
+          if (!item) return;
+          const draft = toDraft(item);
+          setOpen({ draft, isNew: false, baseline: JSON.stringify(draft) });
+        }, t('ui.SkillsFeature.text.c5ee08da')),
     });
   }
 
@@ -137,13 +133,22 @@ export function SkillsFeature() {
           try {
             await upsertSkill({ ...item, enabled: item.enabled !== false });
             imported += 1;
-          } catch (cause) { errors.push(`${file.name}：${message(cause)}`); }
+          } catch (cause) {
+            errors.push(`${file.name}：${message(cause)}`);
+          }
         }
-      } catch (cause) { errors.push(`${file.name}：${message(cause)}`); }
+      } catch (cause) {
+        errors.push(`${file.name}：${message(cause)}`);
+      }
     }
-    showToast(imported
-      ? t("ui.SkillsFeature.text.bac4c837", { value0: imported, value1: errors.length ? t("ui.SkillsFeature.text.c670f269", { value0: errors.length }) : "" })
-      : errors[0] || t("ui.SkillsFeature.text.42663980"));
+    showToast(
+      imported
+        ? t('ui.SkillsFeature.text.bac4c837', {
+            value0: imported,
+            value1: errors.length ? t('ui.SkillsFeature.text.c670f269', { value0: errors.length }) : '',
+          })
+        : errors[0] || t('ui.SkillsFeature.text.42663980'),
+    );
   }
 
   async function exportSelected() {
@@ -155,41 +160,46 @@ export function SkillsFeature() {
         delete copy.updatedAt;
         return copy;
       });
-    if (await desktopApi.file.saveJson("shotloom-skills.json", {
-      format: "shotloom.skill-catalog", formatVersion: 1,
-      exportedAt: new Date().toISOString(), skills,
-    })) showToast(t("ui.SkillsFeature.text.1469a6aa", { value0: skills.length }));
+    if (
+      await desktopApi.file.saveJson('shotloom-skills.json', {
+        format: 'shotloom.skill-catalog',
+        formatVersion: 1,
+        exportedAt: new Date().toISOString(),
+        skills,
+      })
+    )
+      showToast(t('ui.SkillsFeature.text.1469a6aa', { value0: skills.length }));
   }
 
   const controller: SkillsController = {
     setQuery,
     setSelection: setSelectedIds,
-    toggleSelection: (id) => setSelectedIds((current) => current.includes(id)
-      ? current.filter((item) => item !== id)
-      : [...current, id]),
+    toggleSelection: (id) =>
+      setSelectedIds((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id])),
     openSkill,
     createSkill,
     toggleSkill: (id) => void run(() => toggleSkill(id)),
-    deleteSkill: (id) => void run(async () => {
-      await deleteSkill(id);
-      if (open?.draft.id === id) setOpen(null);
-      setSelectedIds((current) => current.filter((item) => item !== id));
-    }, t("ui.SkillsFeature.text.34c29b69")),
-    resetSkill: (id) => void run(async () => {
-      await resetSkillToBuiltIn(id);
-    }, t("ui.SkillsFeature.text.c5ee08da")),
+    deleteSkill: (id) =>
+      void run(async () => {
+        await deleteSkill(id);
+        if (open?.draft.id === id) setOpen(null);
+        setSelectedIds((current) => current.filter((item) => item !== id));
+      }, t('ui.SkillsFeature.text.34c29b69')),
+    resetSkill: (id) =>
+      void run(async () => {
+        await resetSkillToBuiltIn(id);
+      }, t('ui.SkillsFeature.text.c5ee08da')),
     importFiles: (files) => void run(() => importFiles(files)),
     exportSelected: () => void run(exportSelected),
-    patch: (value) => setOpen((current) => current
-      ? { ...current, draft: { ...current.draft, ...value } }
-      : current),
-    save: (draft) => void run(async () => {
-      if (open?.isNew && readSkills().some((item) => item.id === draft.id)) {
-        throw new Error(t("ui.SkillsFeature.text.bd56b279", { value0: draft.id }));
-      }
-      const saved = toDraft(await upsertSkill(draft));
-      setOpen({ draft: saved, isNew: false, baseline: JSON.stringify(saved) });
-    }, t("ui.SkillsFeature.text.e1f0b15b")),
+    patch: (value) => setOpen((current) => (current ? { ...current, draft: { ...current.draft, ...value } } : current)),
+    save: (draft) =>
+      void run(async () => {
+        if (open?.isNew && readSkills().some((item) => item.id === draft.id)) {
+          throw new Error(t('ui.SkillsFeature.text.bd56b279', { value0: draft.id }));
+        }
+        const saved = toDraft(await upsertSkill(draft));
+        setOpen({ draft: saved, isNew: false, baseline: JSON.stringify(saved) });
+      }, t('ui.SkillsFeature.text.e1f0b15b')),
     close: () => confirmDiscard(() => setOpen(null)),
     reset: resetOpenSkill,
   };
@@ -211,12 +221,12 @@ export function SkillsFeature() {
 /** 导入文件既接受 skill-catalog 包装，也接受单个技能对象。 */
 function transferItems(payload: unknown): Record<string, unknown>[] {
   if (Array.isArray(payload)) return payload as Record<string, unknown>[];
-  if (payload && typeof payload === "object") {
+  if (payload && typeof payload === 'object') {
     const record = payload as Record<string, unknown>;
     if (Array.isArray(record.skills)) {
       return record.skills as Record<string, unknown>[];
     }
-    if (record.skill && typeof record.skill === "object") {
+    if (record.skill && typeof record.skill === 'object') {
       return [record.skill as Record<string, unknown>];
     }
     return [record];

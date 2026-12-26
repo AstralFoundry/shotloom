@@ -7,7 +7,12 @@ import { ZipFile as ZipWriter } from 'yazl';
 import { open as openZip, type ZipFile } from 'yauzl';
 
 /** STORED archives with streaming IO and automatic ZIP64 support. */
-export interface ZipCentralEntry { name: string; crc: number; size: number; offset: number }
+export interface ZipCentralEntry {
+  name: string;
+  crc: number;
+  size: number;
+  offset: number;
+}
 
 export class StoredZipWriter {
   private readonly zip = new ZipWriter();
@@ -63,12 +68,19 @@ export class StoredZipWriter {
 }
 
 export class StoredZipReader {
-  private constructor(private readonly path: string, readonly entries: ZipCentralEntry[], private readonly dataOffsets: Map<string, number>) {}
+  private constructor(
+    private readonly path: string,
+    readonly entries: ZipCentralEntry[],
+    private readonly dataOffsets: Map<string, number>,
+  ) {}
 
   static async open(path: string, size: number): Promise<StoredZipReader> {
     const zip = await new Promise<ZipFile>((resolve, reject) => {
-      openZip(path, { autoClose: false, lazyEntries: true, validateEntrySizes: true, strictFileNames: true },
-        (error, archive) => error ? reject(error) : resolve(archive!));
+      openZip(
+        path,
+        { autoClose: false, lazyEntries: true, validateEntrySizes: true, strictFileNames: true },
+        (error, archive) => (error ? reject(error) : resolve(archive!)),
+      );
     });
     const entries: ZipCentralEntry[] = [];
     const offsets = new Map<string, number>();
@@ -78,43 +90,59 @@ export class StoredZipReader {
       await new Promise<void>((resolve, reject) => {
         zip.on('error', reject);
         zip.on('end', resolve);
-        zip.on('entry', async entry => {
+        zip.on('entry', async (entry) => {
           try {
-            if (entry.compressionMethod !== 0 || entry.isEncrypted()) throw new Error(`unsupported zip encoding: ${entry.fileName}`);
+            if (entry.compressionMethod !== 0 || entry.isEncrypted())
+              throw new Error(`unsupported zip encoding: ${entry.fileName}`);
             if (offsets.has(entry.fileName)) throw new Error(`duplicate zip entry: ${entry.fileName}`);
             const header = await zip.readLocalFileHeaderPromise(entry, { minimal: true });
             const start = header.fileDataStart;
-            if (!Number.isSafeInteger(start + entry.uncompressedSize) || start + entry.uncompressedSize > size) throw new Error('zip entry extends beyond archive');
+            if (!Number.isSafeInteger(start + entry.uncompressedSize) || start + entry.uncompressedSize > size)
+              throw new Error('zip entry extends beyond archive');
             offsets.set(entry.fileName, start);
-            entries.push({ name: entry.fileName, crc: entry.crc32, size: entry.uncompressedSize, offset: entry.relativeOffsetOfLocalHeader });
+            entries.push({
+              name: entry.fileName,
+              crc: entry.crc32,
+              size: entry.uncompressedSize,
+              offset: entry.relativeOffsetOfLocalHeader,
+            });
             zip.readEntry();
-          } catch (error) { reject(error); }
+          } catch (error) {
+            reject(error);
+          }
         });
         zip.readEntry();
       });
       return new StoredZipReader(path, entries, offsets);
-    } finally { zip.close(); }
+    } finally {
+      zip.close();
+    }
   }
-  entry(name: string): ZipCentralEntry | undefined { return this.entries.find(entry => entry.name === name); }
+  entry(name: string): ZipCentralEntry | undefined {
+    return this.entries.find((entry) => entry.name === name);
+  }
 
   read(name: string): Readable {
     const entry = this.entry(name);
     const start = this.dataOffsets.get(name);
     if (!entry || start === undefined) throw new Error(`zip entry missing: ${name}`);
     const path = this.path;
-    return Readable.from((async function* () {
-      let size = 0;
-      let crc = 0;
-      if (entry.size > 0) {
-        for await (const chunk of createReadStream(path, { start, end: start + entry.size - 1 })) {
-          const buffer = chunk as Buffer;
-          size += buffer.length;
-          crc = crc32(buffer, crc);
-          yield buffer;
+    return Readable.from(
+      (async function* () {
+        let size = 0;
+        let crc = 0;
+        if (entry.size > 0) {
+          for await (const chunk of createReadStream(path, { start, end: start + entry.size - 1 })) {
+            const buffer = chunk as Buffer;
+            size += buffer.length;
+            crc = crc32(buffer, crc);
+            yield buffer;
+          }
         }
-      }
-      if (size !== entry.size || (crc >>> 0) !== entry.crc) throw new Error(`zip entry integrity check failed: ${name}`);
-    })());
+        if (size !== entry.size || crc >>> 0 !== entry.crc)
+          throw new Error(`zip entry integrity check failed: ${name}`);
+      })(),
+    );
   }
   async readBuffer(name: string, maxBytes = 1024 * 1024): Promise<Buffer> {
     const entry = this.entry(name);

@@ -9,7 +9,10 @@ import type { AgentToolContext, JsonObject } from '../core/types';
  * 否则一个文本会话就可能改动另一个节点的编辑器。
  */
 function boundTextNodeId(context: AgentToolContext): string {
-  return String(store.project.harnessSessions?.find((item: { id?: string }) => item.id === context.conversationId)?.textNodeId || '');
+  return String(
+    store.project.harnessSessions?.find((item: { id?: string }) => item.id === context.conversationId)?.textNodeId ||
+      '',
+  );
 }
 
 function requireDraftTarget(context: AgentToolContext) {
@@ -25,7 +28,8 @@ export function registerTextDraftTools(): void {
     id: 'text_draft_read',
     icon: 'search',
     title: t('tool.title.text_draft_read'),
-    description: '读取文本编辑器里当前未保存的草稿正文（Markdown）。编辑器内容可能已被用户改动，改写或续写前都要重新读取，不要沿用历史里的旧内容。',
+    description:
+      '读取文本编辑器里当前未保存的草稿正文（Markdown）。编辑器内容可能已被用户改动，改写或续写前都要重新读取，不要沿用历史里的旧内容。',
     effect: 'read',
     isAvailable: (context) => Boolean(textDraftTarget(boundTextNodeId(context))),
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
@@ -39,7 +43,8 @@ export function registerTextDraftTools(): void {
     id: 'text_draft_write',
     icon: 'pencil',
     title: t('tool.title.text_draft_write'),
-    description: '把内容写入文本编辑器当前的未保存草稿。replace 替换整篇，append 追加到末尾。写入不会保存节点，用户仍需在编辑器里保存；草稿里有用户未保存的改动时不要用 replace 覆盖，先读取并合并。',
+    description:
+      '把内容写入文本编辑器当前的未保存草稿。replace 替换整篇，append 追加到末尾。写入不会保存节点，用户仍需在编辑器里保存；草稿里有用户未保存的改动时不要用 replace 覆盖，先读取并合并。',
     effect: 'agent_state_write',
     activity: 'write',
     isAvailable: (context) => Boolean(textDraftTarget(boundTextNodeId(context))),
@@ -56,9 +61,13 @@ export function registerTextDraftTools(): void {
     summarizeResult: (result: any) => {
       if (result?.success !== true) return undefined;
       return {
-        summary: result.mode === 'append'
-          ? t('tool.draft.appended', { added: Number(result.appendedCharacters || 0), count: Number(result.characters || 0) })
-          : t('tool.draft.written', { count: Number(result.characters || 0) }),
+        summary:
+          result.mode === 'append'
+            ? t('tool.draft.appended', {
+                added: Number(result.appendedCharacters || 0),
+                count: Number(result.characters || 0),
+              })
+            : t('tool.draft.written', { count: Number(result.characters || 0) }),
       };
     },
     execute: (input, context) => {

@@ -55,7 +55,8 @@ export function selectAgentSkills(agent: AgentDefinition, enabled: StoredSkill[]
   // Subagents remain fail-closed to the explicit definitions.ts whitelist.
   if (agent.role === 'primary' && hasAssignments) {
     return enabled.filter((skill) => {
-      if (!availableByDefinition(agent, skill.id) && AGENT_DEFINITIONS.some((other) => other.skills.includes(skill.id))) return false;
+      if (!availableByDefinition(agent, skill.id) && AGENT_DEFINITIONS.some((other) => other.skills.includes(skill.id)))
+        return false;
       if (Array.isArray(skill.agentIds) && skill.agentIds.length) return skill.agentIds.includes(agent.id);
       return availableByDefinition(agent, skill.id);
     });

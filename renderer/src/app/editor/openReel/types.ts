@@ -1,9 +1,9 @@
-import type { VideoEditorAsset } from "../videoEditorTypes";
+import type { VideoEditorAsset } from '../videoEditorTypes';
 
 export type VideoEditorIntent =
-  | { type: "import" }
-  | { type: "play" }
-  | { type: "export"; target: "canvas" | "local"; presetId: string };
+  | { type: 'import' }
+  | { type: 'play' }
+  | { type: 'export'; target: 'canvas' | 'local'; presetId: string };
 
 export interface VideoEditorController {
   activate?: () => void;
@@ -16,7 +16,7 @@ export interface VideoEditorController {
    * 剪辑台的候选素材来自宿主资源目录（services/editorMediaCatalog），不是这个入口。
    */
   importDeviceFiles?: () => Promise<VideoEditorAsset[]>;
-  recoverMediaFile?: (type: VideoEditorAsset["type"]) => Promise<VideoEditorAsset | null>;
+  recoverMediaFile?: (type: VideoEditorAsset['type']) => Promise<VideoEditorAsset | null>;
   /** 把编辑器内拖入的文件字节写入 Shotloom 项目素材，返回可再次交给剪辑器的资产。 */
   ingestEditorFiles?: (
     files: Array<{ name: string; mime?: string; bytes: ArrayBuffer }>,

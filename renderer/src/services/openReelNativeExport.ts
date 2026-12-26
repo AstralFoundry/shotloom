@@ -3,8 +3,9 @@ import { localizeNativeError, t } from '../i18n/index.ts';
 import type { ClipStudioNativeExport, NativeExportReceipt } from '@/domain/editor/RuntimeContract';
 
 async function invoke<T>(command: string, args: InvokeArgs): Promise<T> {
-  try { return await nativeInvoke<T>(command, args); }
-  catch (error) {
+  try {
+    return await nativeInvoke<T>(command, args);
+  } catch (error) {
     const message = localizeNativeError(error);
     if (message === undefined) throw error;
     throw new Error(message);
@@ -23,11 +24,16 @@ export function createNativeEditorExport(projectDir: string, assertOwner: () => 
     await invoke('openreel_export_cancel', { jobId });
   };
   const bridge: ClipStudioNativeExport = {
-    start: async settings => {
+    start: async (settings) => {
       assertOwner();
       const id = await invoke<string>('openreel_export_start', { projectDir, settings });
       jobs.add(id);
-      try { assertOwner(); } catch (error) { await cancel(id); throw error; }
+      try {
+        assertOwner();
+      } catch (error) {
+        await cancel(id);
+        throw error;
+      }
       return id;
     },
     write: async (jobId, kind, bytes, position) => {
@@ -38,15 +44,22 @@ export function createNativeEditorExport(projectDir: string, assertOwner: () => 
       await invoke('openreel_export_write', { jobId, kind, data: btoa(binary), position });
       assertOwner();
     },
-    finish: async jobId => {
+    finish: async (jobId) => {
       checkJob(jobId);
       try {
         const receipt = await invoke<NativeExportReceipt>('openreel_export_finish', { jobId });
         assertOwner();
         return receipt;
-      } finally { jobs.delete(jobId); }
+      } finally {
+        jobs.delete(jobId);
+      }
     },
     cancel,
   };
-  return { bridge, dispose: async () => { await Promise.allSettled([...jobs].map(cancel)); } };
+  return {
+    bridge,
+    dispose: async () => {
+      await Promise.allSettled([...jobs].map(cancel));
+    },
+  };
 }

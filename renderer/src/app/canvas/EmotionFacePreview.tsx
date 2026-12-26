@@ -76,7 +76,12 @@ export default function EmotionFacePreview({ preset }: { preset: ImageEmotionPre
     let disposed = false;
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        alpha: false,
+        powerPreference: 'high-performance',
+      });
     } catch {
       setStatus('error');
       return;
@@ -116,32 +121,38 @@ export default function EmotionFacePreview({ preset }: { preset: ImageEmotionPre
 
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
-    loader.load(MODEL_URL, (gltf) => {
-      if (disposed) {
-        disposeObject(gltf.scene);
-        return;
-      }
-      const model = gltf.scene;
-      const material = new THREE.MeshStandardMaterial({ color: 0xaaacae, roughness: 0.9, metalness: 0.01 });
-      model.traverse((object) => {
-        if (object instanceof THREE.Mesh) object.material = material;
-      });
-      const bounds = new THREE.Box3().setFromObject(model);
-      const size = bounds.getSize(new THREE.Vector3());
-      model.scale.multiplyScalar(2.35 / Math.max(0.001, size.y));
-      model.updateMatrixWorld(true);
-      const center = new THREE.Box3().setFromObject(model).getCenter(new THREE.Vector3());
-      model.position.sub(center);
-      scene.add(model);
-      rig.meshes = [];
-      model.traverse((object) => {
-        if (object instanceof THREE.Mesh && object.morphTargetDictionary && object.morphTargetInfluences) rig.meshes.push(object);
-      });
-      setStatus('ready');
-      applyMorphTargets(rig, emotionBlendshapes(presetRef.current), false);
-    }, undefined, () => {
-      if (!disposed) setStatus('error');
-    });
+    loader.load(
+      MODEL_URL,
+      (gltf) => {
+        if (disposed) {
+          disposeObject(gltf.scene);
+          return;
+        }
+        const model = gltf.scene;
+        const material = new THREE.MeshStandardMaterial({ color: 0xaaacae, roughness: 0.9, metalness: 0.01 });
+        model.traverse((object) => {
+          if (object instanceof THREE.Mesh) object.material = material;
+        });
+        const bounds = new THREE.Box3().setFromObject(model);
+        const size = bounds.getSize(new THREE.Vector3());
+        model.scale.multiplyScalar(2.35 / Math.max(0.001, size.y));
+        model.updateMatrixWorld(true);
+        const center = new THREE.Box3().setFromObject(model).getCenter(new THREE.Vector3());
+        model.position.sub(center);
+        scene.add(model);
+        rig.meshes = [];
+        model.traverse((object) => {
+          if (object instanceof THREE.Mesh && object.morphTargetDictionary && object.morphTargetInfluences)
+            rig.meshes.push(object);
+        });
+        setStatus('ready');
+        applyMorphTargets(rig, emotionBlendshapes(presetRef.current), false);
+      },
+      undefined,
+      () => {
+        if (!disposed) setStatus('error');
+      },
+    );
 
     const onVisibility = () => {
       if (document.visibilityState === 'visible') renderer.render(scene, camera);

@@ -12,4 +12,6 @@ try {
   image.close();
   task.progress(0.7);
   await task.complete(await canvas.convertToBlob());
-} catch (error) { task.fail(error); }
+} catch (error) {
+  task.fail(error);
+}

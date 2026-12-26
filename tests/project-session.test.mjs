@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  buildProjectSession,
-  hasFullProjectSessionSnapshot,
-} from '../renderer/src/utils/projectSession.ts';
+import { buildProjectSession, hasFullProjectSessionSnapshot } from '../renderer/src/utils/projectSession.ts';
 
 test('已落盘项目的会话只保存轻量身份，不重复保存大型画布数据', () => {
   const project = {

@@ -23,7 +23,11 @@ import {
 test('冷加载概览经过工程规范化保留，且不共享可变显示数据', () => {
   const project = createVideoEditorProject();
   project.openReelSnapshot = '.shotloom/editors/node.json';
-  project.openReelOverview = { id: 'native', timeline: { duration: 3, tracks: [{ id: 'track', clips: [{ id: 'clip', startTime: 1, duration: 2 }] }] }, shotloomSession: { view: { pixelsPerSecond: 120, scrollX: 40, scrollY: 80 }, playhead: 2 } };
+  project.openReelOverview = {
+    id: 'native',
+    timeline: { duration: 3, tracks: [{ id: 'track', clips: [{ id: 'clip', startTime: 1, duration: 2 }] }] },
+    shotloomSession: { view: { pixelsPerSecond: 120, scrollX: 40, scrollY: 80 }, playhead: 2 },
+  };
   const normalized = normalizeVideoEditorProject(project);
   assert.deepEqual(normalized.openReelOverview, project.openReelOverview);
   assert.equal(normalized.openReelSnapshot, project.openReelSnapshot);
@@ -32,14 +36,20 @@ test('冷加载概览经过工程规范化保留，且不共享可变显示数�
 });
 
 test('自动落轨跳过锁定轨道，按该轨最晚结束时间依选择顺序追加，保留空隙', () => {
-  const project = { tracks: [
-    { id: 'locked', type: 'video', locked: true, clips: [] },
-    { id: 'editable', type: 'video', clips: [
-      { timelineStart: 10, duration: 2 },
-      { timelineStart: 0, duration: 3 },
-    ] },
-    { id: 'locked-audio', type: 'audio', locked: true, clips: [] },
-  ] };
+  const project = {
+    tracks: [
+      { id: 'locked', type: 'video', locked: true, clips: [] },
+      {
+        id: 'editable',
+        type: 'video',
+        clips: [
+          { timelineStart: 10, duration: 2 },
+          { timelineStart: 0, duration: 3 },
+        ],
+      },
+      { id: 'locked-audio', type: 'audio', locked: true, clips: [] },
+    ],
+  };
   const before = structuredClone(project);
   const result = planEditorMediaPlacement(project, [
     { mediaId: 'first', type: 'video', duration: 4 },
@@ -53,11 +63,19 @@ test('自动落轨跳过锁定轨道，按该轨最晚结束时间依选择顺�
   ]);
   assert.deepEqual(result.missingTracks, ['audio', 'image']);
   assert.deepEqual(project, before, '规划不能解锁、改动已有工程');
-  const restored = planEditorMediaPlacement({ tracks: [
-    ...project.tracks,
-    { id: 'new-audio', type: 'audio', clips: [] },
-    { id: 'new-image', type: 'overlay', clips: [] },
-  ] }, [{ mediaId: 'sound', type: 'audio', duration: 2 }, { mediaId: 'still', type: 'image' }]);
+  const restored = planEditorMediaPlacement(
+    {
+      tracks: [
+        ...project.tracks,
+        { id: 'new-audio', type: 'audio', clips: [] },
+        { id: 'new-image', type: 'overlay', clips: [] },
+      ],
+    },
+    [
+      { mediaId: 'sound', type: 'audio', duration: 2 },
+      { mediaId: 'still', type: 'image' },
+    ],
+  );
   assert.deepEqual(restored.clips, [
     { trackId: 'new-audio', mediaId: 'sound', startTime: 0, duration: 2 },
     { trackId: 'new-image', mediaId: 'still', startTime: 0, duration: 5 },
@@ -82,47 +100,63 @@ test('画布媒体按类型加入对应轨道且不会重复添加', () => {
   let id = 0;
   const localIds = (prefix) => `${prefix}-canvas-${++id}`;
   let project = createVideoEditorProject({ createId: localIds });
-  const video = appendEditorMediaAsset(project, {
-    id: 'canvas:video:one',
-    type: 'video',
-    name: '镜头一',
-    sourceFile: '/tmp/one.mp4',
-    sourceUrl: 'asset://one.mp4',
-    duration: 3,
-    width: 1920,
-    height: 1080,
-    sourceNodeId: 'video-node',
-  }, { createId: localIds });
+  const video = appendEditorMediaAsset(
+    project,
+    {
+      id: 'canvas:video:one',
+      type: 'video',
+      name: '镜头一',
+      sourceFile: '/tmp/one.mp4',
+      sourceUrl: 'asset://one.mp4',
+      duration: 3,
+      width: 1920,
+      height: 1080,
+      sourceNodeId: 'video-node',
+    },
+    { createId: localIds },
+  );
   assert.equal(video.added, true);
   assert.equal(video.project.tracks.find((track) => track.type === 'video').clips.length, 1);
   assert.equal(video.project.assets[0].sourceNodeId, 'video-node');
 
-  const duplicate = appendEditorMediaAsset(video.project, {
-    id: 'canvas:video:one',
-    type: 'video',
-    duration: 3,
-  }, { createId: localIds });
+  const duplicate = appendEditorMediaAsset(
+    video.project,
+    {
+      id: 'canvas:video:one',
+      type: 'video',
+      duration: 3,
+    },
+    { createId: localIds },
+  );
   assert.equal(duplicate.added, false);
   assert.equal(duplicate.clipId, video.clipId);
 
-  const image = appendEditorMediaAsset(duplicate.project, {
-    id: 'canvas:image:one',
-    type: 'image',
-    name: '定帧',
-    sourceUrl: 'asset://still.png',
-    width: 1080,
-    height: 1920,
-  }, { createId: localIds });
+  const image = appendEditorMediaAsset(
+    duplicate.project,
+    {
+      id: 'canvas:image:one',
+      type: 'image',
+      name: '定帧',
+      sourceUrl: 'asset://still.png',
+      width: 1080,
+      height: 1920,
+    },
+    { createId: localIds },
+  );
   assert.equal(image.added, true);
   assert.equal(image.project.tracks.find((track) => track.type === 'overlay').clips[0].duration, 4);
 
-  project = appendEditorMediaAsset(image.project, {
-    id: 'canvas:audio:one',
-    type: 'audio',
-    name: '旁白',
-    sourceUrl: 'asset://voice.wav',
-    duration: 2.5,
-  }, { createId: localIds }).project;
+  project = appendEditorMediaAsset(
+    image.project,
+    {
+      id: 'canvas:audio:one',
+      type: 'audio',
+      name: '旁白',
+      sourceUrl: 'asset://voice.wav',
+      duration: 2.5,
+    },
+    { createId: localIds },
+  ).project;
   assert.equal(project.tracks.find((track) => track.type === 'audio').clips[0].trimEnd, 2.5);
 });
 
@@ -160,10 +194,6 @@ test('完整剪辑工程从旧片段迁移为多轨 JSON', () => {
   assert.equal(videoEditorDuration(project), 2);
 });
 
-
-
-
-
 test('重叠视频优先播放时间线上后出现的片段', () => {
   const clips = [
     { id: 'first', type: 'video', timelineStart: 0, trimStart: 0, trimEnd: 6, speed: 1 },
@@ -178,14 +208,19 @@ test('拖动视频片段时开头和结尾都会吸附相邻边界', () => {
   const project = createVideoEditorProject({ sourceUrl: 'asset://a', duration: 5, createId: ids });
   const track = project.tracks[0];
   const first = track.clips[0];
-  const next = addEditorClip(project, track.id, {
-    ...first,
-    id: 'second',
-    timelineStart: 7,
-  }, ids);
-  assert.equal(snapEditorClipStart(next, 'second', 5.08, .1), 5);
-  assert.equal(snapEditorClipStart(next, first.id, 1.92, .1), 2);
-  assert.equal(snapEditorClipStart(next, 'second', 6, .1), 6);
+  const next = addEditorClip(
+    project,
+    track.id,
+    {
+      ...first,
+      id: 'second',
+      timelineStart: 7,
+    },
+    ids,
+  );
+  assert.equal(snapEditorClipStart(next, 'second', 5.08, 0.1), 5);
+  assert.equal(snapEditorClipStart(next, first.id, 1.92, 0.1), 2);
+  assert.equal(snapEditorClipStart(next, 'second', 6, 0.1), 6);
 });
 
 test('吸附按「片段边缘 > 播放头 > 网格」优先，而不是单纯取最近', () => {
@@ -195,23 +230,14 @@ test('吸附按「片段边缘 > 播放头 > 网格」优先，而不是单纯�
   const next = addEditorClip(project, track.id, { ...first, id: 'second', timelineStart: 7 }, ids);
 
   // 片段边缘（5）比更近的播放头（5.06）优先。
-  assert.equal(
-    snapEditorClipStart(next, 'second', 5.04, .1, { playhead: 5.06 }),
-    5,
-  );
+  assert.equal(snapEditorClipStart(next, 'second', 5.04, 0.1, { playhead: 5.06 }), 5);
   // 没有片段边缘在容差内时才轮到播放头。
-  assert.equal(
-    snapEditorClipStart(next, 'second', 6.05, .1, { playhead: 6 }),
-    6,
-  );
+  assert.equal(snapEditorClipStart(next, 'second', 6.05, 0.1, { playhead: 6 }), 6);
   // 网格优先级最低：1 秒网格在容差内时生效。
-  assert.equal(
-    snapEditorClipStart(next, 'second', 2.03, .1, { gridSize: 1 }),
-    2,
-  );
+  assert.equal(snapEditorClipStart(next, 'second', 2.03, 0.1, { gridSize: 1 }), 2);
   // 未提供播放头或网格时不吸附到它们，保持原有行为。
-  assert.equal(snapEditorClipStart(next, 'second', 2.03, .1), 2.03);
-  assert.equal(snapEditorClipStart(next, 'second', 2.03, .1, { gridSize: 0 }), 2.03);
+  assert.equal(snapEditorClipStart(next, 'second', 2.03, 0.1), 2.03);
+  assert.equal(snapEditorClipStart(next, 'second', 2.03, 0.1, { gridSize: 0 }), 2.03);
 });
 
 test('拖动裁剪手柄调整入出点，右端固定且不越过最小时长', () => {
@@ -225,11 +251,7 @@ test('拖动裁剪手柄调整入出点，右端固定且不越过最小时长',
   const afterStart = trimmedStart.tracks[0].clips[0];
   assert.equal(afterStart.trimStart, 2);
   assert.equal(afterStart.timelineStart, 2);
-  assert.equal(
-    afterStart.timelineStart + editorClipDuration(afterStart),
-    rightEdge,
-    '裁左边不能让片段右端漂移',
-  );
+  assert.equal(afterStart.timelineStart + editorClipDuration(afterStart), rightEdge, '裁左边不能让片段右端漂移');
 
   // 裁右边：出点内移，起点不变。
   const trimmedEnd = trimEditorClip(project, clip.id, 'end', -3, origin);
@@ -239,11 +261,7 @@ test('拖动裁剪手柄调整入出点，右端固定且不越过最小时长',
 
   // 最小时长与素材边界都被钳住。
   const tooShort = trimEditorClip(project, clip.id, 'end', -20, origin);
-  assert.equal(
-    editorClipDuration(tooShort.tracks[0].clips[0]),
-    MIN_DURATION,
-    '不能裁到最小时长以下',
-  );
+  assert.equal(editorClipDuration(tooShort.tracks[0].clips[0]), MIN_DURATION, '不能裁到最小时长以下');
   const beyondSource = trimEditorClip(project, clip.id, 'end', 5, origin);
   assert.equal(beyondSource.tracks[0].clips[0].trimEnd, 10, '不能超出素材长度');
   const beforeZero = trimEditorClip(project, clip.id, 'start', -5, origin);
@@ -302,7 +320,10 @@ test('空轨道可以删除，但有片段的轨道不会被误删', () => {
   const emptyTrack = project.tracks.at(-1);
 
   const withoutEmpty = removeEmptyEditorTrack(project, emptyTrack.id);
-  assert.equal(withoutEmpty.tracks.some((track) => track.id === emptyTrack.id), false);
+  assert.equal(
+    withoutEmpty.tracks.some((track) => track.id === emptyTrack.id),
+    false,
+  );
   assert.equal(removeEmptyEditorTrack(withoutEmpty, occupiedTrack.id), withoutEmpty);
   assert.equal(removeEmptyEditorTrack(withoutEmpty, 'missing-track'), withoutEmpty);
 });
@@ -311,12 +332,7 @@ test('画布变换和文字样式保存在同一工程 JSON', () => {
   let project = createVideoEditorProject({ duration: 5, createId: ids });
   project = addEditorTrack(project, 'text', '字幕', ids);
   const track = project.tracks.at(-1);
-  project = addEditorClip(
-    project,
-    track.id,
-    { type: 'text', timelineStart: 0, duration: 2, text: '标题' },
-    ids,
-  );
+  project = addEditorClip(project, track.id, { type: 'text', timelineStart: 0, duration: 2, text: '标题' }, ids);
   const clip = track.clips?.[0] || project.tracks.at(-1).clips[0];
   project = updateEditorClip(project, clip.id, {
     transform: { ...clip.transform, x: 200, angle: 8 },

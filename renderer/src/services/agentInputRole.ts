@@ -27,12 +27,9 @@ export function resolveAgentInputRole(
 
   const resourceKind = String(source.resourceType || source.mimeType || '').toLowerCase();
   if (source.type === 'resource' && resourceKind.includes('text')) return 'textContext';
-  const isImage = source.type === 'imageGeneration'
-    || (source.type === 'resource' && resourceKind.includes('image'));
-  const isVideo = source.type === 'videoGeneration'
-    || (source.type === 'resource' && resourceKind.includes('video'));
-  const isAudio = source.type === 'audioGeneration'
-    || (source.type === 'resource' && resourceKind.includes('audio'));
+  const isImage = source.type === 'imageGeneration' || (source.type === 'resource' && resourceKind.includes('image'));
+  const isVideo = source.type === 'videoGeneration' || (source.type === 'resource' && resourceKind.includes('video'));
+  const isAudio = source.type === 'audioGeneration' || (source.type === 'resource' && resourceKind.includes('audio'));
 
   // A normal canvas edge is always a real input. Its role comes from the
   // upstream output type; target-model capability is checked before running.
@@ -60,22 +57,16 @@ export function validateAgentInputRole(
   }
 
   const resourceKind = String(source.resourceType || source.mimeType || '').toLowerCase();
-  const isText = source.type === 'textGeneration'
-    || (source.type === 'resource' && resourceKind.includes('text'));
-  const isImage = source.type === 'imageGeneration'
-    || (source.type === 'resource' && resourceKind.includes('image'));
-  const isVideo = source.type === 'videoGeneration'
-    || (source.type === 'resource' && resourceKind.includes('video'));
-  const isAudio = source.type === 'audioGeneration'
-    || (source.type === 'resource' && resourceKind.includes('audio'));
+  const isText = source.type === 'textGeneration' || (source.type === 'resource' && resourceKind.includes('text'));
+  const isImage = source.type === 'imageGeneration' || (source.type === 'resource' && resourceKind.includes('image'));
+  const isVideo = source.type === 'videoGeneration' || (source.type === 'resource' && resourceKind.includes('video'));
+  const isAudio = source.type === 'audioGeneration' || (source.type === 'resource' && resourceKind.includes('audio'));
   if (!isText && !isImage && !isVideo && !isAudio) {
     return { valid: false, role, error: t('link.noOutput') };
   }
 
   if (role === 'textContext') {
-    return isText
-      ? { valid: true, role }
-      : { valid: false, role, error: t('link.textSource') };
+    return isText ? { valid: true, role } : { valid: false, role, error: t('link.textSource') };
   }
 
   if (role === 'referenceImage') {

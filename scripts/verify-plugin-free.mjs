@@ -4,8 +4,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export function assertPluginFree(paths) {
-  const forbidden = /(?:^|[/\\])(?:provider-plugins|plugin-packages|creative-plugins|previs-world-app|openreel|director-desk-app)(?:[/\\]|$)|\.(?:slc|shotloom-plugin)$|(?:^|[/\\])(?:embedded-runtime|previs-agent)\.js$/i;
-  const violations = paths.filter(path => forbidden.test(path));
+  const forbidden =
+    /(?:^|[/\\])(?:provider-plugins|plugin-packages|creative-plugins|previs-world-app|openreel|director-desk-app)(?:[/\\]|$)|\.(?:slc|shotloom-plugin)$|(?:^|[/\\])(?:embedded-runtime|previs-agent)\.js$/i;
+  const violations = paths.filter((path) => forbidden.test(path));
   if (violations.length) throw new Error(`Bundled plugin payload: ${violations.slice(0, 8).join(', ')}`);
 }
 

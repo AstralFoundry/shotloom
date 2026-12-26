@@ -20,10 +20,7 @@ test('任务以名称和次要信息呈现，完整编号留在行提示中', ()
   // 类型曾经同时出现在图标、pill 和描述文案里，五行任务读起来全是「图片生成」。
   assert.match(view, /className="task-record-icon" title=\{typeLabel\}/);
   assert.doesNotMatch(view, /<span>\{typeLabel\}<\/span>/);
-  assert.match(
-    view,
-    /task-record-meta[\s\S]*?<time>\{formatTime\(task\.createdAt\)\}<\/time>/,
-  );
+  assert.match(view, /task-record-meta[\s\S]*?<time>\{formatTime\(task\.createdAt\)\}<\/time>/);
   assert.match(view, /title=\{`#\$\{task.id\}`\}/);
   assert.doesNotMatch(view, /className="task-record-ref"/);
   // 次要信息不被推到行右端。

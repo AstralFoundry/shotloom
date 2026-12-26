@@ -1,5 +1,5 @@
 import { t } from '../i18n/index.ts';
-import type { IconName } from "@/app/components/IconSymbol";
+import type { IconName } from '@/app/components/IconSymbol';
 
 /**
  * 画布节点选中工具条的唯一契约：有哪些工具、用户把它们排成什么样。
@@ -16,17 +16,12 @@ import type { IconName } from "@/app/components/IconSymbol";
  * 两边必须消费同一份定义，不能有第二份。
  */
 
-export type NodeToolbarScope = "image" | "video" | "audio" | "text";
+export type NodeToolbarScope = 'image' | 'video' | 'audio' | 'text';
 
 /**
  * 交互类别决定按钮的 aria 角色与弹层归属，不决定权限，也不用来猜用户意图。
  */
-export type NodeToolInteraction =
-  | "instant"
-  | "opens_mode"
-  | "opens_dialog"
-  | "opens_panel"
-  | "side_effect";
+export type NodeToolInteraction = 'instant' | 'opens_mode' | 'opens_dialog' | 'opens_panel' | 'side_effect';
 
 export interface NodeToolDefinition {
   id: string;
@@ -46,34 +41,37 @@ export interface NodeToolDefinition {
 
 export const NODE_TOOLBAR_TOOLS: Record<NodeToolbarScope, NodeToolDefinition[]> = {
   text: [
-    { id: "copy-text", label: t("ui.ResourcePreview.title.4641d26b"), icon: "copy", interaction: "instant" },
-    { id: "collect-asset", label: t("assets.collection.collect"), icon: "archive", interaction: "opens_panel" },
-    { id: "mention-node", label: t("canvas.toolbar.mention"), icon: "chat", interaction: "instant" },
-    { id: "expand-text", label: t("ui.CanvasNodeToolbar.title.5fbaa77b"), icon: "maximize", interaction: "opens_dialog" },
+    { id: 'copy-text', label: t('ui.ResourcePreview.title.4641d26b'), icon: 'copy', interaction: 'instant' },
+    { id: 'collect-asset', label: t('assets.collection.collect'), icon: 'archive', interaction: 'opens_panel' },
+    { id: 'mention-node', label: t('canvas.toolbar.mention'), icon: 'chat', interaction: 'instant' },
+    {
+      id: 'expand-text',
+      label: t('ui.CanvasNodeToolbar.title.5fbaa77b'),
+      icon: 'maximize',
+      interaction: 'opens_dialog',
+    },
   ],
   image: [
-    { id: "collect-asset", label: t("assets.collection.collect"), icon: "archive", interaction: "opens_panel" },
-    { id: "crop", label: t("ui.ImageCropEditor.text.f06f360f"), icon: "crop", interaction: "opens_mode" },
-    { id: "annotate", label: t("ui.canvasMediaActions.suffix.c57f2cf0"), icon: "pencil", interaction: "opens_mode" },
-    { id: "split-grid", label: t("ui.canvasMediaActions.text.08b65689"), icon: "grid", interaction: "opens_mode" },
-    { id: "image-layers", label: t("layers.title"), icon: "scissors", interaction: "opens_dialog" },
-    { id: "watermark", label: t("ui.canvasMediaActions.suffix.d52f4ea8"), icon: "stamp", interaction: "opens_panel" },
-    { id: "angle", label: t("imageRecipe.tool.angle.label"), icon: "camera", interaction: "opens_panel" },
-    { id: "lighting", label: t("imageRecipe.tool.lighting.label"), icon: "sun", interaction: "opens_panel" },
-    { id: "mask-edit", label: t("imageMask.tool.label"), icon: "brush", interaction: "opens_mode" },
-    { id: "emotion", label: t("imageEmotion.tool.label"), icon: "smile", interaction: "opens_mode" },
-    { id: "reverse-prompt", label: t("imageReverse.tool.label"), icon: "scan-text", interaction: "instant" },
-    { id: "history", label: t("imageHistory.tool.label"), icon: "clock", interaction: "opens_dialog" },
+    { id: 'collect-asset', label: t('assets.collection.collect'), icon: 'archive', interaction: 'opens_panel' },
+    { id: 'crop', label: t('ui.ImageCropEditor.text.f06f360f'), icon: 'crop', interaction: 'opens_mode' },
+    { id: 'annotate', label: t('ui.canvasMediaActions.suffix.c57f2cf0'), icon: 'pencil', interaction: 'opens_mode' },
+    { id: 'split-grid', label: t('ui.canvasMediaActions.text.08b65689'), icon: 'grid', interaction: 'opens_mode' },
+    { id: 'image-layers', label: t('layers.title'), icon: 'scissors', interaction: 'opens_dialog' },
+    { id: 'watermark', label: t('ui.canvasMediaActions.suffix.d52f4ea8'), icon: 'stamp', interaction: 'opens_panel' },
+    { id: 'angle', label: t('imageRecipe.tool.angle.label'), icon: 'camera', interaction: 'opens_panel' },
+    { id: 'lighting', label: t('imageRecipe.tool.lighting.label'), icon: 'sun', interaction: 'opens_panel' },
+    { id: 'mask-edit', label: t('imageMask.tool.label'), icon: 'brush', interaction: 'opens_mode' },
+    { id: 'emotion', label: t('imageEmotion.tool.label'), icon: 'smile', interaction: 'opens_mode' },
+    { id: 'reverse-prompt', label: t('imageReverse.tool.label'), icon: 'scan-text', interaction: 'instant' },
+    { id: 'history', label: t('imageHistory.tool.label'), icon: 'clock', interaction: 'opens_dialog' },
   ],
-  audio: [
-    { id: "collect-asset", label: t("assets.collection.collect"), icon: "archive", interaction: "opens_panel" },
-  ],
+  audio: [{ id: 'collect-asset', label: t('assets.collection.collect'), icon: 'archive', interaction: 'opens_panel' }],
   video: [
-    { id: "video-reverse-prompt", label: t("videoReverse.label"), icon: "scan-text", interaction: "side_effect" },
-    { id: "collect-asset", label: t("assets.collection.collect"), icon: "archive", interaction: "opens_panel" },
-    { id: "clip", label: t("ui.videoEditorActions.text.801f1d23"), icon: "scissors", interaction: "side_effect" },
-    { id: "extract-frame", label: t("ui.canvasNodeToolbar.label.4ee06a4b"), icon: "camera", interaction: "opens_mode" },
-    { id: "extract-audio", label: t("ui.CanvasNodeToolbar.text.4fcd8517"), icon: "waveform", interaction: "instant" },
+    { id: 'video-reverse-prompt', label: t('videoReverse.label'), icon: 'scan-text', interaction: 'side_effect' },
+    { id: 'collect-asset', label: t('assets.collection.collect'), icon: 'archive', interaction: 'opens_panel' },
+    { id: 'clip', label: t('ui.videoEditorActions.text.801f1d23'), icon: 'scissors', interaction: 'side_effect' },
+    { id: 'extract-frame', label: t('ui.canvasNodeToolbar.label.4ee06a4b'), icon: 'camera', interaction: 'opens_mode' },
+    { id: 'extract-audio', label: t('ui.CanvasNodeToolbar.text.4fcd8517'), icon: 'waveform', interaction: 'instant' },
   ],
 };
 
@@ -100,7 +98,9 @@ export function setCreativeToolbarTools(tools: Partial<Record<NodeToolbarScope, 
 
 export function subscribePluginToolbarTools(listener: () => void) {
   pluginToolbarListeners.add(listener);
-  return () => { pluginToolbarListeners.delete(listener); };
+  return () => {
+    pluginToolbarListeners.delete(listener);
+  };
 }
 
 export function getPluginToolbarRevision() {
@@ -112,10 +112,23 @@ export function nodeToolbarTools(scope: NodeToolbarScope): NodeToolDefinition[] 
 }
 
 export const NODE_TOOLBAR_DEFAULT_PINNED: Record<NodeToolbarScope, string[]> = {
-  text: ["copy-text", "collect-asset", "mention-node", "expand-text"],
-  image: ["crop", "annotate", "split-grid", "image-layers", "watermark", "angle", "lighting", "mask-edit", "emotion", "reverse-prompt", "history", "collect-asset"],
-  audio: ["collect-asset"],
-  video: ["clip", "video-reverse-prompt", "extract-frame", "extract-audio", "collect-asset"],
+  text: ['copy-text', 'collect-asset', 'mention-node', 'expand-text'],
+  image: [
+    'crop',
+    'annotate',
+    'split-grid',
+    'image-layers',
+    'watermark',
+    'angle',
+    'lighting',
+    'mask-edit',
+    'emotion',
+    'reverse-prompt',
+    'history',
+    'collect-asset',
+  ],
+  audio: ['collect-asset'],
+  video: ['clip', 'video-reverse-prompt', 'extract-frame', 'extract-audio', 'collect-asset'],
 };
 
 export const CANVAS_TOOLBAR_LAYOUT_VERSION = 1;
@@ -131,10 +144,10 @@ export interface CanvasToolbarCustomization {
 const SCOPES = Object.keys(NODE_TOOLBAR_TOOLS) as NodeToolbarScope[];
 
 export function nodeToolbarScope(nodeType: unknown): NodeToolbarScope | null {
-  if (nodeType === "audioGeneration") return "audio";
-  if (nodeType === "textGeneration") return "text";
-  if (nodeType === "imageGeneration") return "image";
-  if (nodeType === "videoGeneration") return "video";
+  if (nodeType === 'audioGeneration') return 'audio';
+  if (nodeType === 'textGeneration') return 'text';
+  if (nodeType === 'imageGeneration') return 'image';
+  if (nodeType === 'videoGeneration') return 'video';
   return null;
 }
 
@@ -174,8 +187,9 @@ function normalizeToolIds(scope: NodeToolbarScope, value: unknown, fallback: str
   if (!Array.isArray(value)) return [...fallback];
   const picked: string[] = [];
   for (const item of value) {
-    const id = typeof item === "string" ? item : "";
-    if ((!known.has(id) && !/^plugin:[a-z0-9][a-z0-9._-]*:[a-z0-9][a-z0-9._-]*$/.test(id)) || picked.includes(id)) continue;
+    const id = typeof item === 'string' ? item : '';
+    if ((!known.has(id) && !/^plugin:[a-z0-9][a-z0-9._-]*:[a-z0-9][a-z0-9._-]*$/.test(id)) || picked.includes(id))
+      continue;
     picked.push(id);
   }
   return picked;
@@ -189,48 +203,34 @@ function normalizeHidden(scope: NodeToolbarScope, value: unknown) {
   return normalizeToolIds(scope, value, []);
 }
 
-export function normalizeCanvasToolbarCustomization(
-  value: unknown = {},
-): CanvasToolbarCustomization {
-  const source = value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, any>)
-    : {};
+export function normalizeCanvasToolbarCustomization(value: unknown = {}): CanvasToolbarCustomization {
+  const source = value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, any>) : {};
   // 结构版本对不上就整体回到默认：跨版本的排布没有可以安全搬运的语义。
-  if (
-    source.layoutVersion !== undefined
-    && Number(source.layoutVersion) !== CANVAS_TOOLBAR_LAYOUT_VERSION
-  ) {
+  if (source.layoutVersion !== undefined && Number(source.layoutVersion) !== CANVAS_TOOLBAR_LAYOUT_VERSION) {
     return defaultCanvasToolbarCustomization();
   }
-  const pinned = source.pinned && typeof source.pinned === "object"
-    ? (source.pinned as Record<string, any>)
-    : {};
-  const hidden = source.hidden && typeof source.hidden === "object"
-    ? (source.hidden as Record<string, any>)
-    : {};
+  const pinned = source.pinned && typeof source.pinned === 'object' ? (source.pinned as Record<string, any>) : {};
+  const hidden = source.hidden && typeof source.hidden === 'object' ? (source.hidden as Record<string, any>) : {};
   return {
     layoutVersion: CANVAS_TOOLBAR_LAYOUT_VERSION,
     showLabels: source.showLabels === true,
     pinned: {
-      text: normalizePinned("text", pinned.text),
-      image: normalizePinned("image", pinned.image),
-      video: normalizePinned("video", pinned.video),
-      audio: normalizePinned("audio", pinned.audio),
+      text: normalizePinned('text', pinned.text),
+      image: normalizePinned('image', pinned.image),
+      video: normalizePinned('video', pinned.video),
+      audio: normalizePinned('audio', pinned.audio),
     },
     hidden: {
-      text: normalizeHidden("text", hidden.text),
-      image: normalizeHidden("image", hidden.image),
-      video: normalizeHidden("video", hidden.video),
-      audio: normalizeHidden("audio", hidden.audio),
+      text: normalizeHidden('text', hidden.text),
+      image: normalizeHidden('image', hidden.image),
+      video: normalizeHidden('video', hidden.video),
+      audio: normalizeHidden('audio', hidden.audio),
     },
   };
 }
 
 /** 实际渲染的已显示顺序：用户排布在前，自动出现的插件工具追加在后，但可被明确收起。 */
-export function nodeToolbarEffectivePinnedIds(
-  scope: NodeToolbarScope,
-  customization: CanvasToolbarCustomization,
-) {
+export function nodeToolbarEffectivePinnedIds(scope: NodeToolbarScope, customization: CanvasToolbarCustomization) {
   const pinned = customization.pinned[scope] || [];
   const hidden = new Set(customization.hidden[scope] || []);
   const pinnedSet = new Set(pinned);

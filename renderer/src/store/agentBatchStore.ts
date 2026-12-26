@@ -59,7 +59,7 @@ export function recordAgentBatch(project: MutableProject, payload: AgentBatch = 
     id,
     batchId: id,
     type: 'agent-batch',
-    title: payload.title || t("ui.agentBatchStore.text.9ea96d4e"),
+    title: payload.title || t('ui.agentBatchStore.text.9ea96d4e'),
     source: payload.source || 'external-agent',
     createdNodeIds: [...(payload.createdNodeIds || [])],
     changedNodeIds: [...(payload.changedNodeIds || [])],

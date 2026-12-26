@@ -24,28 +24,34 @@ type Manifest = {
 };
 
 export function missingCreativeCapabilities(manifest: Manifest) {
-  return (manifest.capabilities?.required ?? []).filter(name => {
+  return (manifest.capabilities?.required ?? []).filter((name) => {
     if (!Object.hasOwn(creativeCapabilitySpecs, name)) return true;
     const spec = creativeCapabilitySpecs[name as CreativeCapability];
     return !manifest.permissions.includes(spec.permission) || ('taskEntry' in spec && !manifest.entries.task);
   });
 }
 
-export function creativeSessionCapabilities(manifest: Manifest, surface: Surface, options: {
-  section?: boolean;
-  imageOutputs?: boolean;
-  nativeExport?: boolean;
-  selection?: boolean;
-} = {}) {
-  return (Object.keys(creativeCapabilitySpecs) as CreativeCapability[]).filter(name => {
+export function creativeSessionCapabilities(
+  manifest: Manifest,
+  surface: Surface,
+  options: {
+    section?: boolean;
+    imageOutputs?: boolean;
+    nativeExport?: boolean;
+    selection?: boolean;
+  } = {},
+) {
+  return (Object.keys(creativeCapabilitySpecs) as CreativeCapability[]).filter((name) => {
     const spec = creativeCapabilitySpecs[name];
-    return (spec.surfaces as readonly Surface[]).includes(surface)
-      && manifest.permissions.includes(spec.permission)
-      && (!('taskEntry' in spec) || Boolean(manifest.entries.task))
-      && (name !== 'tasks.section' || options.section === true)
-      && (name !== 'tasks.imageOutputs' || options.imageOutputs === true)
-      && (name !== 'assets.selection' || options.selection === true)
-      && (name !== 'native.export' || options.nativeExport === true);
+    return (
+      (spec.surfaces as readonly Surface[]).includes(surface) &&
+      manifest.permissions.includes(spec.permission) &&
+      (!('taskEntry' in spec) || Boolean(manifest.entries.task)) &&
+      (name !== 'tasks.section' || options.section === true) &&
+      (name !== 'tasks.imageOutputs' || options.imageOutputs === true) &&
+      (name !== 'assets.selection' || options.selection === true) &&
+      (name !== 'native.export' || options.nativeExport === true)
+    );
   });
 }
 
@@ -55,8 +61,16 @@ export function creativeError(error: unknown) {
     ? 'PERMISSION_DENIED'
     : ['Plugin session unavailable', 'Task session unavailable', 'Task source unavailable'].includes(message)
       ? 'SESSION_UNAVAILABLE'
-      : ['Unknown SDK method', 'Unsupported SDK method', 'Unknown task method', 'Unsupported toolbar operation', 'Unsupported task operation',
-        'Native export is unavailable', 'Workspace unavailable', 'Unknown plugin capability'].includes(message)
+      : [
+            'Unknown SDK method',
+            'Unsupported SDK method',
+            'Unknown task method',
+            'Unsupported toolbar operation',
+            'Unsupported task operation',
+            'Native export is unavailable',
+            'Workspace unavailable',
+            'Unknown plugin capability',
+          ].includes(message)
         ? 'UNSUPPORTED'
         : 'OPERATION_FAILED';
   return { error: message, code };

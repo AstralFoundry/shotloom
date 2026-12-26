@@ -6,18 +6,19 @@
   "api": 2,
   "sdk": 1,
   "capabilities": {
-    "required": ["assets.inputs", "models.read", "models.invoke", "project.storage", "tasks.start", "tasks.section", "tasks.receipt"],
+    "required": [
+      "assets.inputs",
+      "models.read",
+      "models.invoke",
+      "project.storage",
+      "tasks.start",
+      "tasks.section",
+      "tasks.receipt"
+    ],
     "optional": ["tasks.imageOutputs"]
   },
   "schema": 1,
-  "permissions": [
-    "project.storage",
-    "assets.read",
-    "assets.create",
-    "agent.tools",
-    "models.read",
-    "models.invoke"
-  ],
+  "permissions": ["project.storage", "assets.read", "assets.create", "agent.tools", "models.read", "models.invoke"],
   "agent": {
     "skill": "先读取图层状态，用 id 指定图层。位置是相对于画布左上角的像素坐标，透明度范围 0 到 1。",
     "tools": {

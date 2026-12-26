@@ -39,7 +39,10 @@ function parseBuiltInSkill(content: string, manifest: AnyRecord): BuiltInSkill {
   for (const line of String(frontmatter?.[1] || '').split(/\r?\n/)) {
     // YAML list item continuation
     if (currentListKey && /^\s+-\s+.+/.test(line)) {
-      const value = line.replace(/^\s+-\s+/, '').trim().replace(/^['"]|['"]$/g, '');
+      const value = line
+        .replace(/^\s+-\s+/, '')
+        .trim()
+        .replace(/^['"]|['"]$/g, '');
       if (!metadata[currentListKey]) metadata[currentListKey] = [];
       metadata[currentListKey].push(value);
       continue;
@@ -64,9 +67,7 @@ function parseBuiltInSkill(content: string, manifest: AnyRecord): BuiltInSkill {
     }
   }
   const name = metadata.name || manifest.id;
-  const nativeMetadata = metadata.metadata && typeof metadata.metadata === 'object'
-    ? metadata.metadata
-    : {};
+  const nativeMetadata = metadata.metadata && typeof metadata.metadata === 'object' ? metadata.metadata : {};
   if (!manifest.id || !name) throw new Error(`Invalid built-in Skill identity: ${manifest.id || name}`);
   return {
     id: manifest.id,
@@ -74,7 +75,9 @@ function parseBuiltInSkill(content: string, manifest: AnyRecord): BuiltInSkill {
     description: metadata.description || '',
     category: String(nativeMetadata.category || 'general'),
     version: Number(nativeMetadata.version) || 1,
-    instructions: String(content || '').slice(frontmatter?.[0]?.length || 0).trim(),
+    instructions: String(content || '')
+      .slice(frontmatter?.[0]?.length || 0)
+      .trim(),
     contracts: Array.isArray(metadata.contracts) ? metadata.contracts : undefined,
     workflow: typeof metadata.workflow === 'string' ? metadata.workflow : undefined,
     metadata: nativeMetadata,
@@ -121,16 +124,28 @@ export function skillDisplayDescription(skill: { id: string; description?: strin
 }
 
 const skillCategoryKeys = {
-  '商业广告': 'commercial', '专业影视': 'film', '动画': 'animation',
-  '创意实验': 'experimental', '教育': 'education', '短剧漫剧': 'drama',
-  '平台工具': 'platform', video: 'video', general: 'general', text: 'text',
-  film: 'film', social: 'social', marketing: 'marketing', ecommerce: 'ecommerce',
+  商业广告: 'commercial',
+  专业影视: 'film',
+  动画: 'animation',
+  创意实验: 'experimental',
+  教育: 'education',
+  短剧漫剧: 'drama',
+  平台工具: 'platform',
+  video: 'video',
+  general: 'general',
+  text: 'text',
+  film: 'film',
+  social: 'social',
+  marketing: 'marketing',
+  ecommerce: 'ecommerce',
 } as const;
 
 export function skillDisplayCategory(skill: { id: string; category?: string; builtIn?: boolean }): string {
   const category = String(skill.category || '');
   const baseline = skill.builtIn ? getBuiltInSkill(skill.id) : null;
-  const key = baseline && category === baseline.category
-    ? skillCategoryKeys[category as keyof typeof skillCategoryKeys] : undefined;
+  const key =
+    baseline && category === baseline.category
+      ? skillCategoryKeys[category as keyof typeof skillCategoryKeys]
+      : undefined;
   return key ? t(`skill.category.${key}`) : category;
 }

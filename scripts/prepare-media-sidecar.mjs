@@ -22,18 +22,16 @@ const packageSource = require('ffmpeg-static');
 // have stopped working, so validate each local candidate before selecting it.
 const suffix = platform === 'win32' ? '.exe' : '';
 const sidecarTarget = resolve('electron', 'resources', `ffmpeg${suffix}`);
-const sourceCandidates = [
-  packageSource,
-  sidecarTarget,
-  resolve('node_modules', 'ffmpeg-static', `ffmpeg${suffix}`),
-];
+const sourceCandidates = [packageSource, sidecarTarget, resolve('node_modules', 'ffmpeg-static', `ffmpeg${suffix}`)];
 async function validateBinary(candidate) {
   const info = await stat(candidate);
   if (!info.isFile() || info.size < 1_000_000) throw new Error('binary is incomplete');
   if (platform !== 'win32') await chmod(candidate, 0o755);
   const version = spawnSync(candidate, ['-version'], { encoding: 'utf8' });
   if (version.status !== 0 || !String(version.stdout).startsWith('ffmpeg version')) {
-    throw new Error(version.error?.message || version.signal || version.stderr?.trim() || `exit status ${version.status}`);
+    throw new Error(
+      version.error?.message || version.signal || version.stderr?.trim() || `exit status ${version.status}`,
+    );
   }
 }
 
@@ -49,7 +47,9 @@ for (const candidate of sourceCandidates) {
   }
 }
 if (!source) {
-  throw new Error(`No working FFmpeg binary found. Run "npm rebuild ffmpeg-static --foreground-scripts" first.\n${failures.join('\n')}`);
+  throw new Error(
+    `No working FFmpeg binary found. Run "npm rebuild ffmpeg-static --foreground-scripts" first.\n${failures.join('\n')}`,
+  );
 }
 
 const target = sidecarTarget;
@@ -71,7 +71,4 @@ console.log(`Prepared FFmpeg sidecar at ${target}`);
 
 const packageJson = require.resolve('ffmpeg-static/package.json');
 await mkdir(resolve('electron', 'resources'), { recursive: true });
-await copyFile(
-  resolve(dirname(packageJson), 'LICENSE'),
-  resolve('electron', 'resources', 'FFmpeg-GPL-3.0.txt'),
-);
+await copyFile(resolve(dirname(packageJson), 'LICENSE'), resolve('electron', 'resources', 'FFmpeg-GPL-3.0.txt'));

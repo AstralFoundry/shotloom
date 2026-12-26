@@ -46,7 +46,7 @@ export type PoseFilters = { keyword?: string; system?: string; category?: string
 type UnknownRecord = Record<string, unknown>;
 
 function record(value: unknown): UnknownRecord | null {
-  return value && typeof value === 'object' && !Array.isArray(value) ? value as UnknownRecord : null;
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as UnknownRecord) : null;
 }
 
 function text(value: unknown): string {
@@ -112,7 +112,10 @@ function mergePoseItems(poses: Pose[]): Pose[] {
   return [...grouped.values()].map((pose) => ({
     ...pose,
     items: pose.items.slice().sort((a, b) => {
-      const rank = (angle: string) => { const index = (POSE_LIBRARY_ANGLES as readonly string[]).indexOf(angle); return index < 0 ? POSE_LIBRARY_ANGLES.length : index; };
+      const rank = (angle: string) => {
+        const index = (POSE_LIBRARY_ANGLES as readonly string[]).indexOf(angle);
+        return index < 0 ? POSE_LIBRARY_ANGLES.length : index;
+      };
       return rank(a.angle) - rank(b.angle) || a.angle.localeCompare(b.angle, 'zh-CN');
     }),
   }));
@@ -173,7 +176,16 @@ export function parsePosePack(value: unknown): PoseCatalog | null {
       name,
       system,
       category,
-      searchText: [name, text(item.code), system, category, angle, ...(Array.isArray(item.keywords) ? item.keywords.map(text) : [])].join(' ').toLowerCase(),
+      searchText: [
+        name,
+        text(item.code),
+        system,
+        category,
+        angle,
+        ...(Array.isArray(item.keywords) ? item.keywords.map(text) : []),
+      ]
+        .join(' ')
+        .toLowerCase(),
       items: [poseItem],
     });
   }
@@ -225,13 +237,12 @@ export function poseFacets(poses: Pose[], filters: PoseFilters) {
       angles.set(item.angle, (angles.get(item.angle) || 0) + 1);
     }
   }
-  const toFacets = (map: Map<string, number>): PoseFacet[] => [...map.entries()]
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'zh-CN'));
+  const toFacets = (map: Map<string, number>): PoseFacet[] =>
+    [...map.entries()]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'zh-CN'));
   const angleRank = new Map<string, number>(POSE_LIBRARY_ANGLES.map((name, index) => [name, index]));
-  const sortedAngles = toFacets(angles).sort((a, b) => (
-    (angleRank.get(a.name) ?? 99) - (angleRank.get(b.name) ?? 99)
-  ));
+  const sortedAngles = toFacets(angles).sort((a, b) => (angleRank.get(a.name) ?? 99) - (angleRank.get(b.name) ?? 99));
   return { systems: toFacets(systems), categories: toFacets(categories), angles: sortedAngles };
 }
 

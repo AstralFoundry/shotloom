@@ -11,20 +11,20 @@ import {
   isHistoricalModelTask,
   retryTask,
   statusLabel,
-} from "../../store/taskStore.ts";
-import { store } from "../../store/projectStore.ts";
-import type { GenerationTask } from "../views/TasksView";
+} from '../../store/taskStore.ts';
+import { store } from '../../store/projectStore.ts';
+import type { GenerationTask } from '../views/TasksView';
 
 export const taskTypeLabels: Record<string, string> = {
-  pluginProcessing: t("tasks.pluginProcessing"),
-  imageGeneration: t("ui.taskAdapter.imageGeneration.1f6a9dab"),
-  videoGeneration: t("ui.taskAdapter.videoGeneration.19978a8d"),
-  audioGeneration: t("ui.taskAdapter.audioGeneration.d371481a"),
-  textGeneration: t("ui.taskAdapter.textGeneration.9612898b"),
+  pluginProcessing: t('tasks.pluginProcessing'),
+  imageGeneration: t('ui.taskAdapter.imageGeneration.1f6a9dab'),
+  videoGeneration: t('ui.taskAdapter.videoGeneration.19978a8d'),
+  audioGeneration: t('ui.taskAdapter.audioGeneration.d371481a'),
+  textGeneration: t('ui.taskAdapter.textGeneration.9612898b'),
 };
 
 export function taskTypeLabel(task: GenerationTask) {
-  return taskTypeLabels[task.type || ""] || task.type || t("ui.taskAdapter.text.cafe3d5c");
+  return taskTypeLabels[task.type || ''] || task.type || t('ui.taskAdapter.text.cafe3d5c');
 }
 
 /** 搜索按界面上看得见的中文标签命中，原始枚举与 ID 片段一并保留，贴日志时仍能搜到。 */
@@ -34,14 +34,17 @@ export function taskSearchText(task: GenerationTask) {
     taskTypeLabel(task),
     task.type,
     statusLabel(task.status),
-    task.historical ? statusLabel("historical") : "",
+    task.historical ? statusLabel('historical') : '',
     task.status,
     task.model,
     task.modelLabel,
     task.error,
     task.nodeId,
-    task.id ? `#${String(task.id).slice(-8)}` : "",
-  ].filter(Boolean).join(" ").toLowerCase();
+    task.id ? `#${String(task.id).slice(-8)}` : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
 }
 
 export interface TaskStatusFilter {
@@ -52,14 +55,14 @@ export interface TaskStatusFilter {
 
 /** 状态筛选用 taskStore 的真实状态集合分桶，历史任务的底层状态仍是它当时的结果。 */
 export const taskStatusFilters: TaskStatusFilter[] = [
-  { key: "all", label: t("ui.taskAdapter.label.778fc8f9"), match: () => true },
+  { key: 'all', label: t('ui.taskAdapter.label.778fc8f9'), match: () => true },
   {
-    key: "active",
-    label: t("ui.taskAdapter.label.6f1972e4"),
+    key: 'active',
+    label: t('ui.taskAdapter.label.6f1972e4'),
     match: (task) => isActiveTaskStatus(task.status),
   },
-  { key: "failed", label: t("ui.taskAdapter.label.3e3c8068"), match: (task) => failedTaskStatuses.has(task.status) },
-  { key: "completed", label: t("ui.taskAdapter.label.e99b48a2"), match: (task) => task.status === "completed" },
+  { key: 'failed', label: t('ui.taskAdapter.label.3e3c8068'), match: (task) => failedTaskStatuses.has(task.status) },
+  { key: 'completed', label: t('ui.taskAdapter.label.e99b48a2'), match: (task) => task.status === 'completed' },
 ];
 
 /**
@@ -67,17 +70,19 @@ export const taskStatusFilters: TaskStatusFilter[] = [
  * URL 能看出请求实际打到了哪个厂商，是排查凭据与路由问题的第一手信息。
  */
 export function splitTaskError(error: string) {
-  const index = error.indexOf("：");
+  const index = error.indexOf('：');
   return index > 0
     ? { summary: error.slice(0, index), detail: error.slice(index + 1).trim() }
-    : { summary: error, detail: "" };
+    : { summary: error, detail: '' };
 }
 
 export function taskViewData(): GenerationTask[] {
   return (store.project.tasks || []).map((task: GenerationTask) => ({
     ...task,
     modelLabel: task.model ? getModelInfo(task.model)?.name || task.model : undefined,
-    locateNodeId: task.sourceNodeIds ? task.sourceNodeIds.find(id => store.project.nodes.some((node: { id: string }) => node.id === id)) || '' : task.nodeId || '',
+    locateNodeId: task.sourceNodeIds
+      ? task.sourceNodeIds.find((id) => store.project.nodes.some((node: { id: string }) => node.id === id)) || ''
+      : task.nodeId || '',
     historical: isHistoricalModelTask(task),
     canRetry: canRetryTask(task),
     canAdoptRemote: canAdoptRemoteTask(task),

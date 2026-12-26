@@ -31,10 +31,16 @@ const surfaces = [
 ];
 
 test('内容区提供唯一的大工作区挂载点', () => {
-  assert.match(shell, /<section className="content">\s*\{view\}\s*<div className="workbench-surface-root" ref=\{setWorkbenchSurfaceRoot\} \/>/);
-  assert.match(shell, /import \{ setWorkbenchSurfaceRoot \} from "\.\/layout\/workbenchSurface"/);
+  assert.match(
+    shell,
+    /<section className="content">\s*\{view\}\s*<div className="workbench-surface-root" ref=\{setWorkbenchSurfaceRoot\} \/>/,
+  );
+  assert.match(shell, /import\s+\{\s+setWorkbenchSurfaceRoot\s+\}\s+from\s+["']\.\/layout\/workbenchSurface["']/);
   assert.match(shellStyles, /\.content \{[\s\S]*?position: relative;[\s\S]*?isolation: isolate;/);
-  assert.match(shellStyles, /\.workbench-surface-root \{[\s\S]*?position: absolute;[\s\S]*?inset: 0;[\s\S]*?z-index: 130;[\s\S]*?pointer-events: none;/);
+  assert.match(
+    shellStyles,
+    /\.workbench-surface-root \{[\s\S]*?position: absolute;[\s\S]*?inset: 0;[\s\S]*?z-index: 130;[\s\S]*?pointer-events: none;/,
+  );
   assert.match(shellStyles, /\.workbench-surface-root > \* \{[\s\S]*?pointer-events: auto;/);
 });
 
@@ -56,7 +62,7 @@ test('三个大工作区都挂进内容区挂载点而不是 document.body', () 
   const mount = read('renderer/src/app/editor/openReel/useEditorMount.ts');
   assert.match(editorSource, /useEditorMount\(surface, canvasNode/);
   assert.match(mount, /const parent = expanded \? surface : nodeRoot/);
-  assert.match(mount, /const nodeRoot = anchor\?\.closest<HTMLElement>\("\.react-flow__node"\)/);
+  assert.match(mount, /const\s+nodeRoot\s+=\s+anchor\?\.closest<HTMLElement>\(["']\.react-flow__node["']\)/);
   assert.doesNotMatch(mount, /document\.body/);
   // 导演台的节点标题仍属于画布内部层叠，只有详情面板进内容区。
   assert.match(directorSource, /\{labelRoot &&\s+createPortal\(/);
@@ -81,8 +87,14 @@ test('文本界面与导演台详情铺满内容区，不是压暗背景上的�
   const textSurface = rule(viewerStyles, '\\.media-viewer-backdrop\\.is-text');
   assert.match(textSurface, /grid-template-rows: 46px minmax\(0, 1fr\);/);
   assert.doesNotMatch(textSurface, /backdrop-filter|padding: 32px|align-content: center|--viewer-card-width/);
-  assert.doesNotMatch(rule(viewerStyles, '\\.media-viewer-backdrop\\.is-text \\.media-viewer-stage'), /box-shadow|border-radius/);
-  assert.doesNotMatch(rule(viewerStyles, '\\.media-viewer-backdrop\\.is-text \\.media-viewer-toolbar'), /border-radius|justify-self: center/);
+  assert.doesNotMatch(
+    rule(viewerStyles, '\\.media-viewer-backdrop\\.is-text \\.media-viewer-stage'),
+    /box-shadow|border-radius/,
+  );
+  assert.doesNotMatch(
+    rule(viewerStyles, '\\.media-viewer-backdrop\\.is-text \\.media-viewer-toolbar'),
+    /border-radius|justify-self: center/,
+  );
   assert.doesNotMatch(rule(directorStyles, '\\.previs-detail-backdrop'), /backdrop-filter|place-items: center|padding/);
   assert.doesNotMatch(rule(directorStyles, '\\.previs-detail-window'), /box-shadow|border-radius|min\(1600px/);
   // 图片与视频预览仍是真正的灯箱：压暗背景保留。
@@ -104,8 +116,12 @@ test('暗色由 antd 算法跟随 .dark，而不是只改根节点别名', () =>
   // antd 6 会在组件作用域重新生成 --ant-*；只覆盖 :root 的变量盖不住 Select / InputNumber。
   assert.match(antdProvider, /antdTheme\.darkAlgorithm/);
   assert.match(antdProvider, /new MutationObserver\(sync\)/);
-  assert.match(antdProvider, /classList\.contains\("dark"\)/);
-  assert.doesNotMatch(antdThemeCss, /\.dark\s*\{[^}]*--ant-color/, '暗色组件变量必须由 darkAlgorithm 生成，不能靠根节点覆盖');
+  assert.match(antdProvider, /classList\.contains\(["']dark["']\)/);
+  assert.doesNotMatch(
+    antdThemeCss,
+    /\.dark\s*\{[^}]*--ant-color/,
+    '暗色组件变量必须由 darkAlgorithm 生成，不能靠根节点覆盖',
+  );
 });
 
 // 文本界面把编辑器和 Agent 面板放在同一个舞台里：舞台的媒体规则一旦写成后代选择器，
@@ -123,17 +139,23 @@ test('舞台的媒体尺寸规则只作用于舞台直接展示的图与视频',
 test('空文本编辑器由草稿驱动占位提示而不是 :empty', () => {
   assert.match(viewerStyles, /\.media-viewer-text\[data-empty\]::before \{ content: attr\(data-placeholder\)/);
   assert.doesNotMatch(viewerStyles, /\.media-viewer-text:empty::before/);
-  assert.match(viewerSource, /data-empty=\{textDraft\.trim\(\) \? undefined : ""\}/);
+  assert.match(viewerSource, /data-empty=\{textDraft\.trim\(\)\s+\?\s+undefined\s+:\s+["']["']\}/);
 });
 
 // 编辑器与助手列的宽度是用户决定，不是固定表格：列宽只经一个变量下发，
 // 拖动条、grid 轨道和浮层偏好共用同一个值。
 test('文本助手列宽由拖动条决定并统一经变量下发', () => {
-  assert.match(viewerStyles, /\.media-viewer-backdrop\.is-text\.is-agent-open \{[\s\S]*?--viewer-columns: minmax\(0, 1fr\) var\(--text-agent-panel-width\);/);
+  assert.match(
+    viewerStyles,
+    /\.media-viewer-backdrop\.is-text\.is-agent-open \{[\s\S]*?--viewer-columns: minmax\(0, 1fr\) var\(--text-agent-panel-width\);/,
+  );
   assert.match(viewerStyles, /\.is-history-open\.is-agent-open \{[\s\S]*?286px var\(--text-agent-panel-width\);/);
-  assert.match(viewerSource, /"--text-agent-panel-width": `\$\{agentPanelWidth\}px`/);
+  assert.match(viewerSource, /["']--text-agent-panel-width["']:\s+`\$\{agentPanelWidth\}px`/);
   assert.match(viewerSource, /className="text-agent-divider"[\s\S]*?style=\{\{ right: agentPanelWidth \}\}/);
-  assert.match(viewerSource, /role="separator"[\s\S]*?onPointerDown=\{startTextAgentResize\}[\s\S]*?onKeyDown=\{resizeTextAgentWithKeyboard\}/);
+  assert.match(
+    viewerSource,
+    /role="separator"[\s\S]*?onPointerDown=\{startTextAgentResize\}[\s\S]*?onKeyDown=\{resizeTextAgentWithKeyboard\}/,
+  );
 });
 
 // 共享助手面板根节点默认 z-index 100（画布停靠用）。在文本浮层里不降回普通层级，
@@ -148,8 +170,14 @@ test('助手面板不得盖住列宽拖动条', () => {
 // 拖出来的宽度是偏好；版本历史列一开或浮层变窄，只能收窄渲染值，
 // 不能把一时的窄空间写回偏好，否则关掉历史列后宽度就回不来了。
 test('助手列偏好与可用空间分离且留出编辑器最小宽度', () => {
-  assert.match(viewerSource, /const agentSpace = \(stageWidth \|\| window\.innerWidth\) - \(historyOpen \? 286 : 0\) - TEXT_EDITOR_MIN_WIDTH;/);
-  assert.match(viewerSource, /const agentPanelWidth = Math\.min\(textAgentWidth, Math\.max\(TEXT_AGENT_MIN_WIDTH, Math\.min\(TEXT_AGENT_MAX_WIDTH, agentSpace\)\)\);/);
+  assert.match(
+    viewerSource,
+    /const agentSpace = \(stageWidth \|\| window\.innerWidth\) - \(historyOpen \? 286 : 0\) - TEXT_EDITOR_MIN_WIDTH;/,
+  );
+  assert.match(
+    viewerSource,
+    /const\s+agentPanelWidth\s+=\s+Math\.min\(\s*textAgentWidth,\s+Math\.max\(TEXT_AGENT_MIN_WIDTH,\s+Math\.min\(TEXT_AGENT_MAX_WIDTH,\s+agentSpace\)\s*\)\s*,?\s*\)\s*;/,
+  );
   assert.match(viewerSource, /localStorage\.setItem\(TEXT_AGENT_WIDTH_KEY, String\(width\)\)/);
   assert.doesNotMatch(viewerSource, /localStorage\.setItem\(TEXT_AGENT_WIDTH_KEY, String\(agentPanelWidth\)\)/);
   assert.match(viewerSource, /new ResizeObserver\(measure\)/);

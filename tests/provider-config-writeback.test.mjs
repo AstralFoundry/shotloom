@@ -65,8 +65,11 @@ test('磁盘上没有生效地址时，加载设置会把规范化后的地址�
   const written = bridge.written[0].providerConfigs;
   assert.equal(written.openai.baseUrl, 'https://api.openai.com/v1');
   assert.equal(written.openai.apiKey, 'sk-openai');
-  assert.deepEqual(Object.keys(written).sort(), Object.keys(normalizeProviderConfigs({})).sort(),
-    '回写的必须是完整的内置厂商表，而不是只有出现过的那一个');
+  assert.deepEqual(
+    Object.keys(written).sort(),
+    Object.keys(normalizeProviderConfigs({})).sort(),
+    '回写的必须是完整的内置厂商表，而不是只有出现过的那一个',
+  );
   assert.equal(settingsStore.settingsStore.providerConfigs.openai.baseUrl, 'https://api.openai.com/v1');
 });
 
@@ -93,6 +96,9 @@ test('陈旧地址与生效地址不一致时按用户覆盖为准回写', async
   }
 
   assert.equal(bridge.written.length, 1);
-  assert.equal(bridge.written[0].providerConfigs.openai.baseUrl, 'https://relay.example.com/v1',
-    '结尾斜杠要去掉，否则原生层拼出的地址带双斜杠');
+  assert.equal(
+    bridge.written[0].providerConfigs.openai.baseUrl,
+    'https://relay.example.com/v1',
+    '结尾斜杠要去掉，否则原生层拼出的地址带双斜杠',
+  );
 });

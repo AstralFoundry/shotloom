@@ -6,11 +6,15 @@ export const catalog_metadata = sqliteTable('catalog_metadata', {
   payload: text('payload').notNull(),
 });
 
-export const canvas_history = sqliteTable('canvas_history', {
-  stack: text('stack').notNull(),
-  position: integer('position').notNull(),
-  payload: text('payload').notNull(),
-}, table => [primaryKey({ columns: [table.stack, table.position] })]);
+export const canvas_history = sqliteTable(
+  'canvas_history',
+  {
+    stack: text('stack').notNull(),
+    position: integer('position').notNull(),
+    payload: text('payload').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.stack, table.position] })],
+);
 
 export const production_plans = sqliteTable('production_plans', {
   id: text('id').notNull().primaryKey(),
@@ -64,8 +68,12 @@ export const nodes = sqliteTable('nodes', {
 export const edges = sqliteTable('edges', {
   id: text('id').notNull().primaryKey(),
   position: integer('position').notNull(),
-  source: text('source').notNull().references(() => nodes.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
-  target: text('target').notNull().references(() => nodes.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+  source: text('source')
+    .notNull()
+    .references(() => nodes.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+  target: text('target')
+    .notNull()
+    .references(() => nodes.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
   payload: text('payload').notNull(),
 });
 
@@ -129,11 +137,15 @@ export const recipes = sqliteTable('recipes', {
   payload: text('payload').notNull(),
 });
 
-export const editor_records = sqliteTable('editor_records', {
-  node_id: text('node_id').notNull(),
-  key: text('key').notNull(),
-  payload: text('payload').notNull(),
-}, table => [primaryKey({ columns: [table.node_id, table.key] })]);
+export const editor_records = sqliteTable(
+  'editor_records',
+  {
+    node_id: text('node_id').notNull(),
+    key: text('key').notNull(),
+    payload: text('payload').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.node_id, table.key] })],
+);
 
 export const recent_projects = sqliteTable('recent_projects', {
   file_path: text('file_path').notNull().primaryKey(),
@@ -151,5 +163,17 @@ export const clipboard_records = sqliteTable('clipboard_records', {
   payload: text('payload').notNull(),
 });
 
-export const collectionTables = { nodes, edges, tasks, assets, materials, conversations, production_plans, agent_batches, agent_evaluations, skills, recipes } as const;
+export const collectionTables = {
+  nodes,
+  edges,
+  tasks,
+  assets,
+  materials,
+  conversations,
+  production_plans,
+  agent_batches,
+  agent_evaluations,
+  skills,
+  recipes,
+} as const;
 export type CollectionName = keyof typeof collectionTables;

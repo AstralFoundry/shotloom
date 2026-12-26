@@ -17,8 +17,10 @@ test('projectStore 的工程写入只保留保存队列一个出口', () => {
   assert.ok(helperAt > queueAt, '应存在 saveProjectSerialized 统一写入入口');
   const calls = [...source.matchAll(/desktopApi\.project\.save\(/g)];
   assert.equal(calls.length, 1, `desktopApi.project.save 只应出现在队列回调里，实际 ${calls.length} 次`);
-  assert.ok(calls[0].index > queueAt && calls[0].index < helperAt,
-    '唯一的 desktopApi.project.save 调用必须位于 projectSaveQueue 回调内');
+  assert.ok(
+    calls[0].index > queueAt && calls[0].index < helperAt,
+    '唯一的 desktopApi.project.save 调用必须位于 projectSaveQueue 回调内',
+  );
 });
 
 test('新建、克隆与素材恢复写入都改走串行入口', () => {

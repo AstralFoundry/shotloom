@@ -21,20 +21,25 @@ beforeEach(async () => {
   store.project = createProject();
   store.projectDir = '/project-a';
   store.project.library = { enabled: true, assetRootDir: '/legacy/shared/assets' };
-  trashed = []; copied = [];
+  trashed = [];
+  copied = [];
   api.file.pathExists = async () => true;
   api.file.copyToDirectory = async (source, directory, name) => {
     copied.push({ source, directory });
     return { path: directory + '/' + name };
   };
-  api.file.trash = async path => { trashed.push(path); return { ok: true }; };
+  api.file.trash = async (path) => {
+    trashed.push(path);
+    return { ok: true };
+  };
   api.project.snapshotList = async () => [];
   api.project.snapshotRead = async () => null;
   api.project.getEditorMediaState = async () => [];
   await api.localAssets.setCatalog({
     storageVersion: 1,
     materials: [{ id: 'global-m', path: '/global/hero.png', name: 'hero.png', storageScope: 'library' }],
-    assets: [{ id: 'global-a', materialId: 'global-m' }], references: [],
+    assets: [{ id: 'global-a', materialId: 'global-m' }],
+    references: [],
   });
 });
 const card = { localLibraryAssetId: 'global-a' };
@@ -45,7 +50,12 @@ async function seedNode() {
   return { material, asset, node };
 }
 async function clean() {
-  await cleanup.cleanupProjectAssets(store.project, store.projectDir, () => true, () => {});
+  await cleanup.cleanupProjectAssets(
+    store.project,
+    store.projectDir,
+    () => true,
+    () => {},
+  );
 }
 
 test('global originals are copied into each project; repeat use reuses its own copy', async () => {
@@ -54,7 +64,8 @@ test('global originals are copied into each project; repeat use reuses its own c
   assert.equal(a.material.id, again.material.id);
   assert.equal(a.material.path, '/project-a/assets/hero.png');
   assert.equal(a.referenced, false);
-  store.project = createProject(); store.projectDir = '/project-b';
+  store.project = createProject();
+  store.projectDir = '/project-b';
   const b = await library.useLocalAssetInProject(card);
   assert.equal(b.material.path, '/project-b/assets/hero.png');
   assert.notEqual(a.material.id, b.material.id);
@@ -103,9 +114,10 @@ test('undo restores node and material without a missing file; history expiry per
   assert.equal(trashed.length, 0);
   history.undoCanvas();
   assert.equal(store.project.nodes[0].id, 'n1');
-  assert.ok(store.project.materials.some(m => m.id === material.id));
+  assert.ok(store.project.materials.some((m) => m.id === material.id));
   graph.deleteCanvasNodeData('n1');
-  store.project.canvasHistory = []; store.project.canvasRedoStack = [];
+  store.project.canvasHistory = [];
+  store.project.canvasRedoStack = [];
   await clean();
   assert.deepEqual(trashed, [material.path]);
 });
@@ -146,8 +158,15 @@ test('editor database and its history protect files even outside the project JSO
 });
 
 test('only candidates included in the completed save may be trashed', async () => {
-  await seedNode(); graph.deleteCanvasNodeData('n1');
-  await cleanup.cleanupProjectAssets(store.project, store.projectDir, () => true, () => {}, new Set());
+  await seedNode();
+  graph.deleteCanvasNodeData('n1');
+  await cleanup.cleanupProjectAssets(
+    store.project,
+    store.projectDir,
+    () => true,
+    () => {},
+    new Set(),
+  );
   assert.equal(trashed.length, 0);
 });
 
@@ -155,12 +174,15 @@ test('unflushed live editor changes protect files before any database write', as
   const { material } = await seedNode();
   graph.deleteCanvasNodeData('n1');
   const { registerClipSnapshotReader } = await env.load('services/clipSnapshotStore');
-  const unregister = registerClipSnapshotReader(store.projectDir, 'editor-1',
-    async () => ({ assets: [{ sourceFile: material.path }] }));
+  const unregister = registerClipSnapshotReader(store.projectDir, 'editor-1', async () => ({
+    assets: [{ sourceFile: material.path }],
+  }));
   try {
     await clean();
     assert.equal(trashed.length, 0);
-  } finally { unregister(); }
+  } finally {
+    unregister();
+  }
   await clean();
   assert.deepEqual(trashed, [material.path]);
 });
@@ -171,7 +193,9 @@ test('manual material deletion protects path-only timeline uses and unreadable h
   store.project.videoEditor = { assets: [{ sourceFile: material.path }] };
   assert.equal((await assetStore.deleteMaterialFile(material.id)).ok, false);
   store.project.videoEditor = {};
-  api.project.snapshotList = async () => { throw new Error('history unavailable'); };
+  api.project.snapshotList = async () => {
+    throw new Error('history unavailable');
+  };
   assert.equal((await assetStore.deleteMaterialFile(material.id)).ok, false);
   assert.equal(trashed.length, 0);
 });
@@ -180,8 +204,16 @@ test('project switch during reference verification cancels cleanup', async () =>
   await seedNode();
   graph.deleteCanvasNodeData('n1');
   let current = true;
-  api.project.snapshotList = async () => { current = false; return []; };
-  await cleanup.cleanupProjectAssets(store.project, store.projectDir, () => current, () => {});
+  api.project.snapshotList = async () => {
+    current = false;
+    return [];
+  };
+  await cleanup.cleanupProjectAssets(
+    store.project,
+    store.projectDir,
+    () => current,
+    () => {},
+  );
   assert.equal(trashed.length, 0);
 });
 
@@ -202,13 +234,16 @@ test('successful project save automatically runs queued cleanup', async () => {
     savedBeforeTrash = true;
     return { filePath: directory + '/project.sqlite', project };
   };
-  api.file.trash = async path => {
+  api.file.trash = async (path) => {
     assert.equal(savedBeforeTrash, true);
-    trashed.push(path); return { ok: true };
+    trashed.push(path);
+    return { ok: true };
   };
   try {
     const { saveProject } = await env.load('store/projectStore');
     await saveProject();
     assert.deepEqual(trashed, [material.path]);
-  } finally { api.project.save = save; }
+  } finally {
+    api.project.save = save;
+  }
 });

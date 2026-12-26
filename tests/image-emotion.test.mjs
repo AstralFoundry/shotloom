@@ -91,13 +91,16 @@ test('脸部框与蒙版几何归一化，画面比例变化也不会越界', ()
 
 test('表情调节会派生只改脸的蒙版节点，并写入表情快照', () => {
   resetProject(sourceImage());
-  assert.equal(applyEmotionEdit('src-image', {
-    maskFilePath: '/tmp/emotion-mask.png',
-    presetId: 'tender',
-    extraPrompt: '眼神再柔和一点',
-    faceRect: { x: 0.3, y: 0.2, width: 0.4, height: 0.4 },
-    model: 'gpt-image-2.6-sunburst',
-  }), true);
+  assert.equal(
+    applyEmotionEdit('src-image', {
+      maskFilePath: '/tmp/emotion-mask.png',
+      presetId: 'tender',
+      extraPrompt: '眼神再柔和一点',
+      faceRect: { x: 0.3, y: 0.2, width: 0.4, height: 0.4 },
+      model: 'gpt-image-2.6-sunburst',
+    }),
+    true,
+  );
   assert.equal(store.project.nodes.length, 2);
   const derived = store.project.nodes[1];
   assert.equal(derived.type, 'imageGeneration');
@@ -130,19 +133,25 @@ test('表情调节会派生只改脸的蒙版节点，并写入表情快照', ()
 
 test('未知表情或不支持蒙版的模型不会建节点', () => {
   resetProject(sourceImage());
-  assert.equal(applyEmotionEdit('src-image', {
-    maskFilePath: '/tmp/emotion-mask.png',
-    presetId: 'no-such-preset',
-    faceRect: emotion.DEFAULT_FACE_RECT,
-  }), false);
+  assert.equal(
+    applyEmotionEdit('src-image', {
+      maskFilePath: '/tmp/emotion-mask.png',
+      presetId: 'no-such-preset',
+      faceRect: emotion.DEFAULT_FACE_RECT,
+    }),
+    false,
+  );
   assert.equal(store.project.nodes.length, 1);
 
   resetProject({ ...sourceImage(), model: 'no-such-model' });
-  assert.equal(applyEmotionEdit('src-image', {
-    maskFilePath: '/tmp/emotion-mask.png',
-    presetId: 'tender',
-    faceRect: emotion.DEFAULT_FACE_RECT,
-  }), false);
+  assert.equal(
+    applyEmotionEdit('src-image', {
+      maskFilePath: '/tmp/emotion-mask.png',
+      presetId: 'tender',
+      faceRect: emotion.DEFAULT_FACE_RECT,
+    }),
+    false,
+  );
   assert.equal(store.project.nodes.length, 1);
 });
 
@@ -157,15 +166,27 @@ test('表情工具的工具栏、覆盖层与动作接线完整', () => {
   const icon = readSource('renderer/src/app/components/IconSymbol.tsx');
   const facePreview = readSource('renderer/src/app/canvas/EmotionFacePreview.tsx');
 
-  assert.match(registry, /id: "emotion", label: t\("imageEmotion\.tool\.label"\), icon: "smile"/);
-  assert.match(registry, /image: \[[^\]]*"mask-edit", "emotion"[^\]]*\]/);
-  assert.match(toolbar, /case "emotion":[\s\S]*?pressed: imageEmotionOpen[\s\S]*?onClick: onImageEmotionOpen/);
-  assert.match(canvas, /applyEmotionEdit: \(id: string, input: \{[\s\S]*?presetId: string;[\s\S]*?faceRect:/);
+  assert.match(
+    registry,
+    /id:\s+["']emotion["'],\s+label:\s+t\(["']imageEmotion\.tool\.label["']\),\s+icon:\s+["']smile["']/,
+  );
+  assert.match(registry, /image:\s+\[[^\]]*["']mask-edit["'],\s+["']emotion["'][^\]]*\]/);
+  assert.match(
+    toolbar,
+    /case\s+["']emotion["']:[\s\S]*?pressed:\s+imageEmotionOpen[\s\S]*?onClick:\s+onImageEmotionOpen/,
+  );
+  assert.match(
+    canvas,
+    /applyEmotionEdit:\s+\(\s*id:\s+string,\s+input:\s+\{[\s\S]*?presetId:\s+string;[\s\S]*?faceRect:/,
+  );
   assert.match(canvas, /setImageEmotionOpen\(\(current\) => !current\)/);
-  assert.match(overlays, /<ImageEmotionEditor[\s\S]*?model=\{String\(node\.model[\s\S]*?modelSupported=\{maskModels\.includes/);
+  assert.match(
+    overlays,
+    /<ImageEmotionEditor[\s\S]*?model=\{String\(node\.model[\s\S]*?modelSupported=\{maskModels\.includes/,
+  );
   assert.match(overlays, /actions\.applyEmotionEdit\(node\.id, \{ maskFilePath, presetId, extraPrompt, faceRect \}\)/);
   assert.match(overlays, /-emotion-mask\.png/);
-  assert.match(adapter, /import \{ applyEmotionEdit \} from "\.\/canvas\/imageEmotionActions"/);
+  assert.match(adapter, /import\s+\{\s+applyEmotionEdit\s+\}\s+from\s+["']\.\/canvas\/imageEmotionActions["']/);
   assert.match(adapter, /^  applyEmotionEdit,$/m);
 
   // 5×5 情绪盘 + 可拖动/缩放的矩形脸部框 + 复用节点参数面板。
@@ -181,7 +202,7 @@ test('表情工具的工具栏、覆盖层与动作接线完整', () => {
   assert.match(editor, /className="image-emotion-frame"/);
   assert.match(editor, /image-emotion-handle/);
   assert.match(editor, /emotionMaskEllipse/);
-    // 3D 脸部预览走独立 chunk，避免 three 进主包。
+  // 3D 脸部预览走独立 chunk，避免 three 进主包。
   assert.match(editor, /lazy\(\(\) => import\('\.\/EmotionFacePreview'\)\)/);
   assert.match(editor, /<Suspense fallback=\{<div className="image-emotion-face-stage" \/>\}/);
   assert.match(facePreview, /GLTFLoader/);
@@ -195,7 +216,7 @@ test('表情工具的工具栏、覆盖层与动作接线完整', () => {
   assert.match(icon, /smile:/);
   assert.match(styles, /\.image-emotion-pad \{/);
   assert.match(styles, /\.image-emotion-frame \{/);
-  });
+});
 
 test('25 个情绪词条在中文和英文里都存在', async () => {
   const zh = (await env.load('i18n/locales/zh-CN.json')).default;

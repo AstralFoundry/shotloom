@@ -16,9 +16,7 @@ export const TEXT_SUBTASK_OPTIONS = Object.freeze([
 ]);
 
 export function normalizeTextSubtask(value: unknown) {
-  return TEXT_SUBTASK_OPTIONS.some((option) => option.value === value)
-    ? value
-    : TEXT_SUBTASKS.GENERATE;
+  return TEXT_SUBTASK_OPTIONS.some((option) => option.value === value) ? value : TEXT_SUBTASKS.GENERATE;
 }
 
 export function stripJsonFence(value: unknown = '') {
@@ -31,18 +29,20 @@ export function parseSemanticSplitResult(value: unknown = '') {
   try {
     const parsed = JSON.parse(stripJsonFence(value));
     if (!Array.isArray(parsed)) return null;
-    const segments = parsed.map((item: AnyRecord, index: number) => {
-      if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
-      const content = typeof item.content === 'string' ? item.content.trim() : '';
-      const summary = typeof item.summary === 'string' ? item.summary.trim() : '';
-      if (!content || !summary) return null;
-      const sourceId = Number(item.id);
-      return {
-        id: Number.isFinite(sourceId) ? sourceId : index + 1,
-        summary,
-        content,
-      };
-    }).filter(Boolean);
+    const segments = parsed
+      .map((item: AnyRecord, index: number) => {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+        const content = typeof item.content === 'string' ? item.content.trim() : '';
+        const summary = typeof item.summary === 'string' ? item.summary.trim() : '';
+        if (!content || !summary) return null;
+        const sourceId = Number(item.id);
+        return {
+          id: Number.isFinite(sourceId) ? sourceId : index + 1,
+          summary,
+          content,
+        };
+      })
+      .filter(Boolean);
     return segments.length ? segments : null;
   } catch {
     return null;
@@ -54,35 +54,37 @@ export function parseStoryboardResult(value: unknown = '', rows = 3, cols = 3) {
   try {
     const parsed = JSON.parse(stripJsonFence(value));
     if (!Array.isArray(parsed)) return null;
-    const cells = parsed.map((item: AnyRecord | string, index: number) => {
-      if (typeof item === 'string') {
-        const content = item.trim();
-        return content ? { id: index + 1, content } : null;
-      }
-      if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
-      const content = typeof item.content === 'string' ? item.content.trim() : '';
-      if (!content) return null;
-      const sourceId = Number(item.id);
-      return {
-        id: Number.isFinite(sourceId) ? sourceId : index + 1,
-        summary: typeof item.summary === 'string' ? item.summary.trim() : '',
-        content,
-        schemaVersion: 2,
-        scene: cleanStoryboardText(item.scene),
-        shotSize: cleanStoryboardText(item.shotSize),
-        cameraMove: cleanStoryboardText(item.cameraMove),
-        action: cleanStoryboardText(item.action),
-        orientation: cleanStoryboardText(item.orientation),
-        spatialRelation: cleanStoryboardText(item.spatialRelation),
-        emotion: cleanStoryboardText(item.emotion),
-        duration: normalizeStoryboardDuration(item.duration),
-        dialogue: cleanStoryboardText(item.dialogue),
-        sound: cleanStoryboardText(item.sound),
-      };
-    }).filter(Boolean);
+    const cells = parsed
+      .map((item: AnyRecord | string, index: number) => {
+        if (typeof item === 'string') {
+          const content = item.trim();
+          return content ? { id: index + 1, content } : null;
+        }
+        if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+        const content = typeof item.content === 'string' ? item.content.trim() : '';
+        if (!content) return null;
+        const sourceId = Number(item.id);
+        return {
+          id: Number.isFinite(sourceId) ? sourceId : index + 1,
+          summary: typeof item.summary === 'string' ? item.summary.trim() : '',
+          content,
+          schemaVersion: 2,
+          scene: cleanStoryboardText(item.scene),
+          shotSize: cleanStoryboardText(item.shotSize),
+          cameraMove: cleanStoryboardText(item.cameraMove),
+          action: cleanStoryboardText(item.action),
+          orientation: cleanStoryboardText(item.orientation),
+          spatialRelation: cleanStoryboardText(item.spatialRelation),
+          emotion: cleanStoryboardText(item.emotion),
+          duration: normalizeStoryboardDuration(item.duration),
+          dialogue: cleanStoryboardText(item.dialogue),
+          sound: cleanStoryboardText(item.sound),
+        };
+      })
+      .filter(Boolean);
     if (!cells.length) return null;
     return Array.from({ length: count }, (_, index) => ({
-      ...cells[index] || {},
+      ...(cells[index] || {}),
       id: index + 1,
     }));
   } catch {
@@ -101,13 +103,17 @@ function normalizeStoryboardDuration(value: unknown) {
 
 function orientationEntries(value: unknown) {
   const entries = new Map<string, string>();
-  cleanStoryboardText(value).split(/[;；]/).map((item) => item.trim()).filter(Boolean).forEach((item) => {
-    const separator = item.search(/[-—:：]/);
-    const name = separator > 0 ? item.slice(0, separator).trim() : '主体';
-    const detail = separator > 0 ? item.slice(separator + 1).trim() : item;
-    const direction = /朝左|向左|面左/.test(detail) ? 'left' : /朝右|向右|面右/.test(detail) ? 'right' : '';
-    if (direction) entries.set(name, direction);
-  });
+  cleanStoryboardText(value)
+    .split(/[;；]/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .forEach((item) => {
+      const separator = item.search(/[-—:：]/);
+      const name = separator > 0 ? item.slice(0, separator).trim() : '主体';
+      const detail = separator > 0 ? item.slice(separator + 1).trim() : item;
+      const direction = /朝左|向左|面左/.test(detail) ? 'left' : /朝右|向右|面右/.test(detail) ? 'right' : '';
+      if (direction) entries.set(name, direction);
+    });
   return entries;
 }
 
@@ -126,10 +132,9 @@ function spatialEntries(value: unknown) {
 }
 
 function hasTransitionEvidence(cell: AnyRecord | undefined) {
-  return /转身|转头|回身|绕行|绕到|换位|移动|走到|跑到|穿过|越过|过轴|轴线变化|反向建立/.test([
-    cell?.action,
-    cell?.content,
-  ].filter(Boolean).join(' '));
+  return /转身|转头|回身|绕行|绕到|换位|移动|走到|跑到|穿过|越过|过轴|轴线变化|反向建立/.test(
+    [cell?.action, cell?.content].filter(Boolean).join(' '),
+  );
 }
 
 function sameContinuitySpace(previous: AnyRecord | undefined, current: AnyRecord | undefined) {
@@ -139,10 +144,21 @@ function sameContinuitySpace(previous: AnyRecord | undefined, current: AnyRecord
 }
 
 export function isStructuredStoryboardCell(cell: AnyRecord | null | undefined) {
-  return Number(cell?.schemaVersion) >= 2 || [
-    'scene', 'shotSize', 'cameraMove', 'action', 'orientation', 'spatialRelation',
-    'emotion', 'duration', 'dialogue', 'sound',
-  ].some((key) => cell?.[key] !== undefined && cell?.[key] !== '' && cell?.[key] !== null);
+  return (
+    Number(cell?.schemaVersion) >= 2 ||
+    [
+      'scene',
+      'shotSize',
+      'cameraMove',
+      'action',
+      'orientation',
+      'spatialRelation',
+      'emotion',
+      'duration',
+      'dialogue',
+      'sound',
+    ].some((key) => cell?.[key] !== undefined && cell?.[key] !== '' && cell?.[key] !== null)
+  );
 }
 
 export function storyboardImagePrompt(cell: AnyRecord = {}) {
@@ -173,7 +189,9 @@ export function storyboardCellMetadata(cell: AnyRecord = {}) {
     cell.duration && `时长：${cell.duration}s`,
     cell.dialogue && `台词：${cell.dialogue}`,
     cell.sound && `音效：${cell.sound}`,
-  ].filter(Boolean).join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 export function analyzeStoryboardContinuity(cells: AnyRecord[] = []) {
@@ -183,11 +201,21 @@ export function analyzeStoryboardContinuity(cells: AnyRecord[] = []) {
     if (!isStructuredStoryboardCell(cell)) return;
     const duration = Number(cell.duration);
     if (duration > 12) {
-      issues.push({ code: 'duration-too-long', severity: 'warning', shotIndex: index, message: `镜头 ${index + 1} 时长 ${duration}s，建议拆镜或缩短到 12s 内` });
+      issues.push({
+        code: 'duration-too-long',
+        severity: 'warning',
+        shotIndex: index,
+        message: `镜头 ${index + 1} 时长 ${duration}s，建议拆镜或缩短到 12s 内`,
+      });
     }
     const dialogueLength = cleanStoryboardText(cell.dialogue).replace(/[\s，。！？、“”‘’：；,.!?"']/g, '').length;
     if (duration > 0 && dialogueLength > 0 && duration < Math.ceil(dialogueLength / 3) + 1) {
-      issues.push({ code: 'dialogue-too-dense', severity: 'warning', shotIndex: index, message: `镜头 ${index + 1} 的 ${duration}s 可能放不下当前台词` });
+      issues.push({
+        code: 'dialogue-too-dense',
+        severity: 'warning',
+        shotIndex: index,
+        message: `镜头 ${index + 1} 的 ${duration}s 可能放不下当前台词`,
+      });
     }
     if (!index || !sameContinuitySpace(shots[index - 1], cell) || hasTransitionEvidence(cell)) return;
     const previous = shots[index - 1] as AnyRecord;
@@ -195,7 +223,12 @@ export function analyzeStoryboardContinuity(cells: AnyRecord[] = []) {
     const currentOrientations = orientationEntries(cell.orientation);
     for (const [name, direction] of currentOrientations) {
       if (previousOrientations.has(name) && previousOrientations.get(name) !== direction) {
-        issues.push({ code: 'orientation-flip', severity: 'warning', shotIndex: index, message: `镜头 ${index + 1} 的${name === '主体' ? '主体' : `“${name}”`}左右朝向改变，但动作中没有转身或过轴说明` });
+        issues.push({
+          code: 'orientation-flip',
+          severity: 'warning',
+          shotIndex: index,
+          message: `镜头 ${index + 1} 的${name === '主体' ? '主体' : `“${name}”`}左右朝向改变，但动作中没有转身或过轴说明`,
+        });
       }
     }
     const previousPositions = spatialEntries(previous.spatialRelation);
@@ -203,8 +236,17 @@ export function analyzeStoryboardContinuity(cells: AnyRecord[] = []) {
     for (const [name, position] of currentPositions) {
       const before = previousPositions.get(name);
       if (!before) continue;
-      if (before.horizontal !== position.horizontal && before.horizontal !== 'center' && position.horizontal !== 'center') {
-        issues.push({ code: 'position-jump', severity: 'warning', shotIndex: index, message: `镜头 ${index + 1} 的“${name}”从画面${before.horizontal === 'left' ? '左' : '右'}侧跳到${position.horizontal === 'left' ? '左' : '右'}侧，但动作中没有换位说明` });
+      if (
+        before.horizontal !== position.horizontal &&
+        before.horizontal !== 'center' &&
+        position.horizontal !== 'center'
+      ) {
+        issues.push({
+          code: 'position-jump',
+          severity: 'warning',
+          shotIndex: index,
+          message: `镜头 ${index + 1} 的“${name}”从画面${before.horizontal === 'left' ? '左' : '右'}侧跳到${position.horizontal === 'left' ? '左' : '右'}侧，但动作中没有换位说明`,
+        });
       }
     }
   });

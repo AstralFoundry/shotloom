@@ -48,14 +48,17 @@ export const DEFAULT_GENERATION_TIMEOUT_MS = 900000;
 // ── Computed ────────────────────────────────────────────────────────────────
 
 /** 当前选中的画布节点。 */
-export const selectedNode = computed(() => (
-  store.project.nodes.find((node: NodeLike) => node.id === store.selectedNodeId) || null
-));
+export const selectedNode = computed(
+  () => store.project.nodes.find((node: NodeLike) => node.id === store.selectedNodeId) || null,
+);
 
 export const selectedNodes = computed(() => {
-  const ids = Array.isArray(store.selectedNodeIds) && store.selectedNodeIds.length
-    ? store.selectedNodeIds
-    : store.selectedNodeId ? [store.selectedNodeId] : [];
+  const ids =
+    Array.isArray(store.selectedNodeIds) && store.selectedNodeIds.length
+      ? store.selectedNodeIds
+      : store.selectedNodeId
+        ? [store.selectedNodeId]
+        : [];
   const idSet = new Set(ids);
   return store.project.nodes.filter((node: NodeLike) => idSet.has(node.id || ''));
 });
@@ -64,14 +67,14 @@ export const selectedNodes = computed(() => {
 
 const NODE_TYPE_LABELS: Record<string, string> = {
   canvasSection: t('canvas.section.default'),
-  imageGeneration: t("ui.taskAdapter.imageGeneration.1f6a9dab"),
-  videoGeneration: t("ui.taskAdapter.videoGeneration.19978a8d"),
-  audioGeneration: t("ui.taskAdapter.audioGeneration.d371481a"),
-  textGeneration: t("catalog.label.9612898b53"),
-  resource: t("ui.CanvasNodes.text.64586ce4"),
-  threeDDirector: t("ui.navigation.label.1386e28f"),
-  clipStudio: t("ui.videoEditorActions.text.801f1d23"),
-  batchTable: t("canvas.batch.title"),
+  imageGeneration: t('ui.taskAdapter.imageGeneration.1f6a9dab'),
+  videoGeneration: t('ui.taskAdapter.videoGeneration.19978a8d'),
+  audioGeneration: t('ui.taskAdapter.audioGeneration.d371481a'),
+  textGeneration: t('catalog.label.9612898b53'),
+  resource: t('ui.CanvasNodes.text.64586ce4'),
+  threeDDirector: t('ui.navigation.label.1386e28f'),
+  clipStudio: t('ui.videoEditorActions.text.801f1d23'),
+  batchTable: t('canvas.batch.title'),
 };
 
 /** 将节点类型标识映射为中文标签。 */
@@ -101,7 +104,10 @@ export function ensureGenerationConfig(node: NodeLike | null | undefined): Recor
 // ── Node CRUD ───────────────────────────────────────────────────────────────
 
 /** 在画布上创建一个新节点。 */
-export function addNode(type = 'imageGeneration', options: { select?: boolean } = {}): NodeLike & { id: string; type: string } {
+export function addNode(
+  type = 'imageGeneration',
+  options: { select?: boolean } = {},
+): NodeLike & { id: string; type: string } {
   if (!canvasNodeTypes.includes(type)) type = 'imageGeneration';
   const isGenerationNode = generationNodeTypes.includes(type);
   const isDirector = type === 'threeDDirector';
@@ -128,9 +134,7 @@ export function addNode(type = 'imageGeneration', options: { select?: boolean } 
     // 优先用工程默认；它不可用时退到同类型第一个已配置模型，避免新建节点
     // 直接落在一个没有 Key 的模型上。
     const preferredAvailable = Boolean(preferred) && getModelCredentialStatus(preferred).available;
-    node.model = preferredAvailable
-      ? preferred
-      : (getAvailableModelIdsByType(type)[0] || preferred);
+    node.model = preferredAvailable ? preferred : getAvailableModelIdsByType(type)[0] || preferred;
     const defaultInputMode = getGenerationInputModes(node.model || '')[0]?.value;
     if (defaultInputMode) node.inputMode = defaultInputMode;
     node.config = defaultGenerationConfig(type, node.model);
@@ -170,13 +174,23 @@ export function selectNode(nodeId: string, options: { additive?: boolean } = {})
   if (store.connectFromId && store.connectFromId !== nodeId) {
     const source = store.project.nodes.find((node: NodeLike) => node.id === store.connectFromId);
     const target = store.project.nodes.find((node: NodeLike) => node.id === nodeId);
-    if (!source || !target || !generationNodeTypes.includes(String(source.type)) || !generationNodeTypes.includes(String(target.type))) {
+    if (
+      !source ||
+      !target ||
+      !generationNodeTypes.includes(String(source.type)) ||
+      !generationNodeTypes.includes(String(target.type))
+    ) {
       store.connectFromId = null;
       store.selectedNodeId = nodeId;
       store.selectedNodeIds = [nodeId];
       return;
     }
-    const validation = validateAgentInputRole(store.project as AgentProject, source as AgentNode, target as AgentNode, 'auto');
+    const validation = validateAgentInputRole(
+      store.project as AgentProject,
+      source as AgentNode,
+      target as AgentNode,
+      'auto',
+    );
     const modes = getGenerationInputModes(target.model || '');
     const activeMode = modes.find((item) => item.value === target.inputMode) || modes[0];
     if (activeMode && validation.role !== 'textContext') target.inputMode = activeMode.value;
@@ -184,19 +198,32 @@ export function selectNode(nodeId: string, options: { additive?: boolean } = {})
       .filter((edge: EdgeLike) => edge.target === nodeId)
       .map((edge: EdgeLike) => edge.data?.inputSlot)
       .filter(Boolean) as GenerationInputSlot[];
-    const inputSlot = validation.role === 'textContext' ? '' : defaultInputSlot(
-      activeMode?.value || 'reference', validation.role, occupied,
-    );
-    const result = validation.valid ? addCanvasEdge(store.project as CanvasProjectLike, store.connectFromId, nodeId, {
-      touch: false,
-      edge: { kind: 'typed-input', data: { inputRole: validation.role, ...(inputSlot ? { inputSlot } : {}), required: true, creationSource: 'manual' } },
-    }) : { ok: false, error: validation.error };
-    if (!result.ok) showToast(result.error || t("ui.nodeStore.text.7c25cd80"));
+    const inputSlot =
+      validation.role === 'textContext'
+        ? ''
+        : defaultInputSlot(activeMode?.value || 'reference', validation.role, occupied);
+    const result = validation.valid
+      ? addCanvasEdge(store.project as CanvasProjectLike, store.connectFromId, nodeId, {
+          touch: false,
+          edge: {
+            kind: 'typed-input',
+            data: {
+              inputRole: validation.role,
+              ...(inputSlot ? { inputSlot } : {}),
+              required: true,
+              creationSource: 'manual',
+            },
+          },
+        })
+      : { ok: false, error: validation.error };
+    if (!result.ok) showToast(result.error || t('ui.nodeStore.text.7c25cd80'));
     store.connectFromId = null;
     touchProject();
   }
   if (options.additive) {
-    const next = new Set<string>(store.selectedNodeIds?.length ? store.selectedNodeIds : store.selectedNodeId ? [store.selectedNodeId] : []);
+    const next = new Set<string>(
+      store.selectedNodeIds?.length ? store.selectedNodeIds : store.selectedNodeId ? [store.selectedNodeId] : [],
+    );
     if (next.has(nodeId)) next.delete(nodeId);
     else next.add(nodeId);
     setSelectedNodeIds([...next]);
@@ -208,11 +235,11 @@ export function selectNode(nodeId: string, options: { additive?: boolean } = {})
 /** 进入连接模式：当前选中节点成为源节点，等待选取目标。 */
 export function startConnect(): void {
   if (!store.selectedNodeId) {
-    showToast(t("ui.nodeStore.text.191c1344"));
+    showToast(t('ui.nodeStore.text.191c1344'));
     return;
   }
   store.connectFromId = store.selectedNodeId;
-  showToast(t("ui.nodeStore.text.d333376c"));
+  showToast(t('ui.nodeStore.text.d333376c'));
 }
 
 /** 删除当前选中节点及其关联的所有边。 */
@@ -224,8 +251,12 @@ export function deleteSelectedNode(): void {
 export function deleteNodeById(nodeId: string, { touch = true }: { touch?: boolean } = {}): boolean {
   if (!nodeId || !store.project.nodes.some((node: NodeLike) => node.id === nodeId)) return false;
   const reason = projectOperationBlockReason(store.project, [nodeId]);
-  if (reason) { showToast(reason); return false; }
-  if (!store.project.nodes.some((node: NodeLike) => node.id === nodeId && node.type === 'pluginProcessing')) cancelNode(nodeId);
+  if (reason) {
+    showToast(reason);
+    return false;
+  }
+  if (!store.project.nodes.some((node: NodeLike) => node.id === nodeId && node.type === 'pluginProcessing'))
+    cancelNode(nodeId);
   return deleteCanvasNodeData(nodeId, { touch });
 }
 
@@ -233,7 +264,10 @@ export function deleteSelectedNodes(): void {
   const ids = selectedNodes.value.map((node: NodeLike) => node.id || '');
   if (!ids.length) return;
   const reason = projectOperationBlockReason(store.project, ids);
-  if (reason) { showToast(reason); return; }
+  if (reason) {
+    showToast(reason);
+    return;
+  }
   ids.forEach((id: string) => deleteNodeById(id, { touch: false }));
   store.selectedNodeIds = [];
   store.selectedNodeId = null;

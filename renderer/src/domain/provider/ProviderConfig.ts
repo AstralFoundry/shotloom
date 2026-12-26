@@ -22,13 +22,27 @@ export type ProviderConfigs = Record<string, ProviderConfig>;
  */
 export function normalizeProviderConfigs(configs: Record<string, any> = {}): ProviderConfigs {
   // Keep disconnected/disabled plugin credentials; loading or disabling a package must never erase them.
-  const retained = Object.fromEntries(Object.entries(configs).filter(([, value]) => value && typeof value === 'object').map(([id, config]) => [id, {
-    apiKey: String(config.apiKey || '').trim(), baseUrl: String(config.baseUrl || '').trim(),
-    ...(config.cacheRetention === 'short' || config.cacheRetention === 'long' ? { cacheRetention: config.cacheRetention as 'short' | 'long' } : {}),
-  }]));
+  const retained = Object.fromEntries(
+    Object.entries(configs)
+      .filter(([, value]) => value && typeof value === 'object')
+      .map(([id, config]) => [
+        id,
+        {
+          apiKey: String(config.apiKey || '').trim(),
+          baseUrl: String(config.baseUrl || '').trim(),
+          ...(config.cacheRetention === 'short' || config.cacheRetention === 'long'
+            ? { cacheRetention: config.cacheRetention as 'short' | 'long' }
+            : {}),
+        },
+      ]),
+  );
   for (const adapter of getProviderAdapters()) {
     const config = configs?.[adapter.id] || {};
-    retained[adapter.id] = { ...retained[adapter.id], apiKey: String(config.apiKey || '').trim(), baseUrl: resolveProviderBaseUrl(adapter, config) };
+    retained[adapter.id] = {
+      ...retained[adapter.id],
+      apiKey: String(config.apiKey || '').trim(),
+      baseUrl: resolveProviderBaseUrl(adapter, config),
+    };
   }
   return retained;
 }

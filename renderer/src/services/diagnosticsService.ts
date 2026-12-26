@@ -120,13 +120,16 @@ function runtimeSummary() {
 
 export function collectDiagnosticsBundle(now = Date.now()): DiagnosticsBundle {
   const tasks = (Array.isArray(store.project?.tasks) ? store.project.tasks : []).map(taskSummary);
-  return buildDiagnosticsBundle({
-    events,
-    tasks,
-    runtime: runtimeSummary(),
-    modelConfig: modelConfigSummary(),
-    project: store.project ? { id: store.project.id, name: store.project.name } : null,
-  }, now);
+  return buildDiagnosticsBundle(
+    {
+      events,
+      tasks,
+      runtime: runtimeSummary(),
+      modelConfig: modelConfigSummary(),
+      project: store.project ? { id: store.project.id, name: store.project.name } : null,
+    },
+    now,
+  );
 }
 
 export interface DiagnosticsPreview {

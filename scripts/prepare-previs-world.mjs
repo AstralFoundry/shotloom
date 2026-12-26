@@ -26,7 +26,9 @@ function runNpm(args) {
 }
 
 const dependencyStamp = path.join(source, 'node_modules/.shotloom-dependencies');
-const lockHash = createHash('sha256').update(await readFile(path.join(source, 'package-lock.json'))).digest('hex');
+const lockHash = createHash('sha256')
+  .update(await readFile(path.join(source, 'package-lock.json')))
+  .digest('hex');
 const installedHash = existsSync(dependencyStamp) ? await readFile(dependencyStamp, 'utf8') : '';
 if (installedHash !== lockHash) {
   runNpm(['ci', '--ignore-scripts']);

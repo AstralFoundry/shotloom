@@ -59,7 +59,10 @@ const windowConfig = (() => {
 // CSP 的 'self'、localStorage 与 Worker 都会随 file:// 一起失效。
 protocol.registerSchemesAsPrivileged([
   { scheme: 'shotloom-plugin', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
-  { scheme: 'shotloom', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
+  {
+    scheme: 'shotloom',
+    privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true },
+  },
 ]);
 
 let mainWindow: BrowserWindow | null = null;
@@ -138,7 +141,10 @@ function assetResponse(request: Request): Response {
     }
   }
   if (request.method === 'HEAD') {
-    return new Response(null, { status: 200, headers: { 'content-type': type, 'content-length': String(size), 'accept-ranges': 'bytes' } });
+    return new Response(null, {
+      status: 200,
+      headers: { 'content-type': type, 'content-length': String(size), 'accept-ranges': 'bytes' },
+    });
   }
   return new Response(Readable.toWeb(createReadStream(file)) as unknown as ReadableStream, {
     status: 200,
@@ -162,7 +168,10 @@ function registerDialogs(): void {
     properties.push(options.directory ? 'openDirectory' : 'openFile');
     if (options.multiple) properties.push('multiSelections');
     const filters = Array.isArray(options.filters)
-      ? (options.filters as { name?: string; extensions?: string[] }[]).map(filter => ({ name: filter.name || 'Files', extensions: filter.extensions || ['*'] }))
+      ? (options.filters as { name?: string; extensions?: string[] }[]).map((filter) => ({
+          name: filter.name || 'Files',
+          extensions: filter.extensions || ['*'],
+        }))
       : [];
     const pickOptions = {
       title: typeof options.title === 'string' ? options.title : undefined,
@@ -179,7 +188,10 @@ function registerDialogs(): void {
     assertTrustedSender(event);
     const window = BrowserWindow.fromWebContents(event.sender) ?? mainWindow;
     const filters = Array.isArray(options.filters)
-      ? (options.filters as { name?: string; extensions?: string[] }[]).map(filter => ({ name: filter.name || 'Files', extensions: filter.extensions || ['*'] }))
+      ? (options.filters as { name?: string; extensions?: string[] }[]).map((filter) => ({
+          name: filter.name || 'Files',
+          extensions: filter.extensions || ['*'],
+        }))
       : [];
     const saveOptions = {
       title: typeof options.title === 'string' ? options.title : undefined,
@@ -197,18 +209,34 @@ function registerWindowControls(): void {
     const window = BrowserWindow.fromWebContents(event.sender) ?? mainWindow;
     if (!window) return null;
     switch (String(action)) {
-      case 'minimize': window.minimize(); return null;
-      case 'maximize': window.isMaximized() ? window.unmaximize() : window.maximize(); return window.isMaximized();
-      case 'close': window.close(); return null;
-      case 'destroy':
-        if (quitRequested) { quitApproved = true; app.quit(); }
-        else window.destroy();
+      case 'minimize':
+        window.minimize();
         return null;
-      case 'cancel-close': quitRequested = false; relaunchRequested = false; return null;
-      case 'is-maximized': return window.isMaximized();
-      case 'title': return window.getTitle();
-      case 'set-title': window.setTitle(String(value ?? '')); return null;
-      default: throw new Error(`unknown window action: ${String(action)}`);
+      case 'maximize':
+        window.isMaximized() ? window.unmaximize() : window.maximize();
+        return window.isMaximized();
+      case 'close':
+        window.close();
+        return null;
+      case 'destroy':
+        if (quitRequested) {
+          quitApproved = true;
+          app.quit();
+        } else window.destroy();
+        return null;
+      case 'cancel-close':
+        quitRequested = false;
+        relaunchRequested = false;
+        return null;
+      case 'is-maximized':
+        return window.isMaximized();
+      case 'title':
+        return window.getTitle();
+      case 'set-title':
+        window.setTitle(String(value ?? ''));
+        return null;
+      default:
+        throw new Error(`unknown window action: ${String(action)}`);
     }
   });
   ipcMain.handle('shotloom:relaunch', (event) => {
@@ -216,10 +244,22 @@ function registerWindowControls(): void {
     relaunchRequested = true;
     app.quit();
   });
-  ipcMain.handle('shotloom:update-check', (event) => { assertTrustedSender(event); return checkForUpdate(); });
-  ipcMain.handle('shotloom:update-download', (event, version: unknown) => { assertTrustedSender(event); return downloadUpdate(String(version ?? '')); });
-  ipcMain.handle('shotloom:update-cancel', (event, version: unknown) => { assertTrustedSender(event); return cancelUpdateDownload(String(version ?? '')); });
-  ipcMain.handle('shotloom:update-install', (event, version: unknown) => { assertTrustedSender(event); return installUpdate(String(version ?? '')); });
+  ipcMain.handle('shotloom:update-check', (event) => {
+    assertTrustedSender(event);
+    return checkForUpdate();
+  });
+  ipcMain.handle('shotloom:update-download', (event, version: unknown) => {
+    assertTrustedSender(event);
+    return downloadUpdate(String(version ?? ''));
+  });
+  ipcMain.handle('shotloom:update-cancel', (event, version: unknown) => {
+    assertTrustedSender(event);
+    return cancelUpdateDownload(String(version ?? ''));
+  });
+  ipcMain.handle('shotloom:update-install', (event, version: unknown) => {
+    assertTrustedSender(event);
+    return installUpdate(String(version ?? ''));
+  });
 }
 
 function createWindow(): BrowserWindow {
@@ -247,17 +287,27 @@ function createWindow(): BrowserWindow {
     if (!isTrustedPage(url)) event.preventDefault();
   });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  window.once('ready-to-show', () => { window.show(); });
-  window.on('resize', () => { emitEvent(window.webContents, 'window-resized', {}); });
-  window.on('maximize', () => { emitEvent(window.webContents, 'window-resized', {}); });
-  window.on('unmaximize', () => { emitEvent(window.webContents, 'window-resized', {}); });
+  window.once('ready-to-show', () => {
+    window.show();
+  });
+  window.on('resize', () => {
+    emitEvent(window.webContents, 'window-resized', {});
+  });
+  window.on('maximize', () => {
+    emitEvent(window.webContents, 'window-resized', {});
+  });
+  window.on('unmaximize', () => {
+    emitEvent(window.webContents, 'window-resized', {});
+  });
   // 关闭请求交给渲染进程决定（未保存确认/最小化到后台），与 Tauri 的 onCloseRequested 一致。
   window.on('close', (event) => {
     if (quitApproved || window.webContents.isDestroyed()) return;
     event.preventDefault();
     emitEvent(window.webContents, 'window-close-requested', { reason: 'close' });
   });
-  window.on('closed', () => { mainWindow = null; });
+  window.on('closed', () => {
+    mainWindow = null;
+  });
 
   if (isDevelopment) void window.loadURL(process.env.SHOTLOOM_DEV_URL as string);
   else void window.loadURL('shotloom://app/index.html');
@@ -276,7 +326,7 @@ async function runSmoke(window: BrowserWindow): Promise<void> {
   });
   window.webContents.once('did-finish-load', async () => {
     try {
-      await new Promise(resolve => setTimeout(resolve, 3000));
+      await new Promise((resolve) => setTimeout(resolve, 3000));
       const agentHost = process.env.SHOTLOOM_AGENT_HOST || '';
       const report = await window.webContents.executeJavaScript(`(async () => {
         const invoke = (command, args) => window.shotloomDesktop.invoke(command, args).then(value => ({ ok: true, value }), error => ({ ok: false, error: String(error) }));
@@ -357,17 +407,38 @@ async function runSmoke(window: BrowserWindow): Promise<void> {
       })()`);
       console.log(`[smoke] ${JSON.stringify(report)}`);
       if (consoleErrors.length) console.log(`[smoke] console errors: ${JSON.stringify(consoleErrors.slice(0, 5))}`);
-      const passed = report.bridge && report.platform?.ok === true && report.platform.value === process.platform && report.appHtmlLength > 0
-        && report.settingsVersion === 7 && typeof report.projectsRoot === 'string' && typeof report.recentCount === 'number'
-        && report.storageOk && typeof report.diagnosticsBytes === 'number' && report.diagnosticsBytes > 0
-        && report.savedNodes === 1 && report.readRevision === 1 && report.historyEntries === 1
-        && report.snapshots === 1 && report.exported && report.exported.count >= 1
-        && report.importedNodes === 1 && report.recentAfterAdd === 1 && report.recentAfterRemove === 0
-        && report.snapshotCreate === true
-        && report.probe && report.probe.width === 1 && report.probe.height === 1
-        && typeof report.pluginCount === 'number' && report.pluginCount > 0
-        && typeof report.previewBytes === 'number' && report.previewBytes > 0
-        && (!agentHost || (report.harness.running === true && report.harness.ready === true && report.harness.stoppedRunning === false));
+      const passed =
+        report.bridge &&
+        report.platform?.ok === true &&
+        report.platform.value === process.platform &&
+        report.appHtmlLength > 0 &&
+        report.settingsVersion === 7 &&
+        typeof report.projectsRoot === 'string' &&
+        typeof report.recentCount === 'number' &&
+        report.storageOk &&
+        typeof report.diagnosticsBytes === 'number' &&
+        report.diagnosticsBytes > 0 &&
+        report.savedNodes === 1 &&
+        report.readRevision === 1 &&
+        report.historyEntries === 1 &&
+        report.snapshots === 1 &&
+        report.exported &&
+        report.exported.count >= 1 &&
+        report.importedNodes === 1 &&
+        report.recentAfterAdd === 1 &&
+        report.recentAfterRemove === 0 &&
+        report.snapshotCreate === true &&
+        report.probe &&
+        report.probe.width === 1 &&
+        report.probe.height === 1 &&
+        typeof report.pluginCount === 'number' &&
+        report.pluginCount > 0 &&
+        typeof report.previewBytes === 'number' &&
+        report.previewBytes > 0 &&
+        (!agentHost ||
+          (report.harness.running === true &&
+            report.harness.ready === true &&
+            report.harness.stoppedRunning === false));
       clearTimeout(timeout);
       app.exit(passed ? 0 : 1);
     } catch (error) {

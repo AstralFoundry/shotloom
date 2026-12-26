@@ -35,11 +35,18 @@ after(async () => {
 
 function contextFor(conversationId) {
   return {
-    requestId: 'test', turnId: 'turn', projectKey: 'project', conversationId,
+    requestId: 'test',
+    turnId: 'turn',
+    projectKey: 'project',
+    conversationId,
     agentId: 'text-primary',
     signal: new AbortController().signal,
-    loadedSkillIds: new Set(), attachments: [],
-    capabilities: { nodeExecution: true }, run: createAgentRunFacts(), state: createAgentSessionState(), emit: () => {},
+    loadedSkillIds: new Set(),
+    attachments: [],
+    capabilities: { nodeExecution: true },
+    run: createAgentRunFacts(),
+    state: createAgentSessionState(),
+    emit: () => {},
   };
 }
 
@@ -51,10 +58,14 @@ async function runTool(name, input, context) {
 test('文本 Agent 只看见草稿读写工具，会话未绑定节点或编辑器关闭时不可用', () => {
   const project = projectStore.store.project;
   const text = conversations.createHarnessSession(project, {
-    title: '文本 Agent', agentId: 'text-primary', textNodeId: 'text-a',
+    title: '文本 Agent',
+    agentId: 'text-primary',
+    textNodeId: 'text-a',
   });
   const unregister = bridge.registerTextDraftTarget({
-    nodeId: 'text-a', read: () => '正文', apply: (content) => content,
+    nodeId: 'text-a',
+    read: () => '正文',
+    apply: (content) => content,
   });
 
   const visible = registry.listAgentTools(contextFor(text.id)).map((tool) => tool.id);
@@ -63,14 +74,20 @@ test('文本 Agent 只看见草稿读写工具，会话未绑定节点或编辑�
 
   unregister();
   assert.deepEqual(
-    registry.listAgentTools(contextFor(text.id)).map((tool) => tool.id).filter((id) => id.startsWith('text_draft_')),
+    registry
+      .listAgentTools(contextFor(text.id))
+      .map((tool) => tool.id)
+      .filter((id) => id.startsWith('text_draft_')),
     [],
     '编辑器关闭后草稿工具不得进入模型请求',
   );
 
   const canvas = conversations.getActiveHarnessSession(project);
   assert.deepEqual(
-    registry.listAgentTools(contextFor(canvas.id)).map((tool) => tool.id).filter((id) => id.startsWith('text_draft_')),
+    registry
+      .listAgentTools(contextFor(canvas.id))
+      .map((tool) => tool.id)
+      .filter((id) => id.startsWith('text_draft_')),
     [],
     '画布会话没有绑定文本节点',
   );
@@ -79,10 +96,14 @@ test('文本 Agent 只看见草稿读写工具，会话未绑定节点或编辑�
 test('读取与写入落在会话绑定的草稿上，追加会合并用户已输入的内容', async () => {
   const project = projectStore.store.project;
   const textA = conversations.createHarnessSession(project, {
-    title: '文本 Agent', agentId: 'text-primary', textNodeId: 'text-a',
+    title: '文本 Agent',
+    agentId: 'text-primary',
+    textNodeId: 'text-a',
   });
   const textB = conversations.createHarnessSession(project, {
-    title: '文本 Agent', agentId: 'text-primary', textNodeId: 'text-b',
+    title: '文本 Agent',
+    agentId: 'text-primary',
+    textNodeId: 'text-b',
   });
   let draftA = '用户已写的开头';
   let draftB = '另一个节点的内容';
@@ -96,7 +117,12 @@ test('读取与写入落在会话绑定的草稿上，追加会合并用户已�
       },
     }),
     bridge.registerTextDraftTarget({
-      nodeId: 'text-b', read: () => draftB, apply: (content) => { draftB = content; return content; },
+      nodeId: 'text-b',
+      read: () => draftB,
+      apply: (content) => {
+        draftB = content;
+        return content;
+      },
     }),
   ];
 
@@ -105,42 +131,39 @@ test('读取与写入落在会话绑定的草稿上，追加会合并用户已�
   assert.equal(read.characters, read.content.length);
 
   const writeDefinition = registry.prepareAgentToolCall(
-    'text_draft_write', JSON.stringify({ content: 'placeholder' }), contextFor(textA.id),
+    'text_draft_write',
+    JSON.stringify({ content: 'placeholder' }),
+    contextFor(textA.id),
   ).definition;
   const appended = await runTool('text_draft_write', { content: '补一段结尾', mode: 'append' }, contextFor(textA.id));
   assert.equal(draftA, '用户已写的开头\n\n补一段结尾');
   assert.equal(draftB, '另一个节点的内容', '会话不能改动其他节点的草稿');
   assert.equal(appended.characters, draftA.length);
-  assert.deepEqual(
-    writeDefinition.summarizeResult(appended),
-    { summary: `已追加 ${'补一段结尾'.length} 字，草稿共 ${draftA.length} 字` },
-  );
+  assert.deepEqual(writeDefinition.summarizeResult(appended), {
+    summary: `已追加 ${'补一段结尾'.length} 字，草稿共 ${draftA.length} 字`,
+  });
 
   const replaced = await runTool('text_draft_write', { content: '整篇重写', mode: 'replace' }, contextFor(textA.id));
   assert.equal(draftA, '整篇重写');
   assert.equal(replaced.replacedCharacters, '用户已写的开头\n\n补一段结尾'.length);
-  assert.deepEqual(
-    writeDefinition.summarizeResult(replaced),
-    { summary: '已写入草稿，共 4 字' },
-  );
+  assert.deepEqual(writeDefinition.summarizeResult(replaced), { summary: '已写入草稿，共 4 字' });
 
-  await assert.rejects(
-    () => runTool('text_draft_write', { content: '   ' }, contextFor(textA.id)),
-    /写入内容为空/,
-  );
+  await assert.rejects(() => runTool('text_draft_write', { content: '   ' }, contextFor(textA.id)), /写入内容为空/);
 
   for (const off of unregisters) off();
 });
 
-
-
 test('草稿桥只服务已注册的节点，重复注册以最后一次为准', () => {
   const unregister = bridge.registerTextDraftTarget({
-    nodeId: 'shared', read: () => 'first', apply: (content) => content,
+    nodeId: 'shared',
+    read: () => 'first',
+    apply: (content) => content,
   });
   assert.equal(bridge.textDraftTarget('shared').read(), 'first');
   const unregisterSecond = bridge.registerTextDraftTarget({
-    nodeId: 'shared', read: () => 'second', apply: (content) => content,
+    nodeId: 'shared',
+    read: () => 'second',
+    apply: (content) => content,
   });
   assert.equal(bridge.textDraftTarget('shared').read(), 'second');
   unregister();

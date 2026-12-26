@@ -16,11 +16,7 @@ import { addCanvasEdge, deleteCanvasNodeData } from '@/store/canvasGraphStore';
 import { toggleCanvasEdge } from '@/store/canvasEdgeStore';
 import { cancelNode, failedTaskStatuses, findLatestTaskForNode, runNode } from '@/store/taskStore';
 import { validateAgentInputRole } from '@/services/agentInputRole';
-import {
-  defaultInputSlot,
-  isSlotValidForMode,
-  type GenerationInputSlot,
-} from '@/domain/graph/GenerationInputContract';
+import { defaultInputSlot, isSlotValidForMode, type GenerationInputSlot } from '@/domain/graph/GenerationInputContract';
 import { numberFromAgentAction, sizeFromAgentAction } from '@/services/agentNodeFactory';
 import { canvasArtifactType } from '../agentTypes';
 import type {
@@ -84,13 +80,15 @@ function asRecords<T>(value: unknown): T[] {
 }
 
 function nodeTypeForResource(resourceType: string): string {
-  return {
-    image: 'imageGeneration',
-    video: 'videoGeneration',
-    audio: 'audioGeneration',
-    text: 'textGeneration',
-    file: 'textGeneration',
-  }[resourceType] || 'textGeneration';
+  return (
+    {
+      image: 'imageGeneration',
+      video: 'videoGeneration',
+      audio: 'audioGeneration',
+      text: 'textGeneration',
+      file: 'textGeneration',
+    }[resourceType] || 'textGeneration'
+  );
 }
 
 function resourceTypeForAttachment(file: Record<string, unknown> = {}): string {
@@ -98,8 +96,7 @@ function resourceTypeForAttachment(file: Record<string, unknown> = {}): string {
   if (explicit.includes('image')) return 'image';
   if (explicit.includes('video')) return 'video';
   if (explicit.includes('audio')) return 'audio';
-  const stem = String(file.name || file.fileName || file.path || file.filePath || '')
-    .split(/[?#]/)[0] ?? '';
+  const stem = String(file.name || file.fileName || file.path || file.filePath || '').split(/[?#]/)[0] ?? '';
   const ext = stem.split('.').pop()?.toLowerCase() || '';
   if (['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif', 'bmp', 'svg'].includes(ext)) return 'image';
   if (['mp4', 'mov', 'webm', 'm4v'].includes(ext)) return 'video';
@@ -109,10 +106,14 @@ function resourceTypeForAttachment(file: Record<string, unknown> = {}): string {
 
 function preferredModel(nodeType: string): string {
   const remoteDefault = getTypeMeta(nodeType).defaultModel;
-  const preferred = nodeType === 'textGeneration' ? settingsStore.agentPreferredTextModel
-    : nodeType === 'imageGeneration' ? settingsStore.agentPreferredImageModel
-      : nodeType === 'videoGeneration' ? settingsStore.agentPreferredVideoModel
-        : remoteDefault;
+  const preferred =
+    nodeType === 'textGeneration'
+      ? settingsStore.agentPreferredTextModel
+      : nodeType === 'imageGeneration'
+        ? settingsStore.agentPreferredImageModel
+        : nodeType === 'videoGeneration'
+          ? settingsStore.agentPreferredVideoModel
+          : remoteDefault;
   const available = getAvailableModelIdsByType(nodeType);
   return available.includes(preferred) ? preferred : available[0] || '';
 }
@@ -207,11 +208,17 @@ function connectInputEdge(
   const modes = getGenerationInputModes(String(target.model || ''));
   const activeMode = modes.find((item) => item.value === target.inputMode) || modes[0];
   if (!activeMode) {
-    return { applied: false, error: t('agent.execution.noModes', { value0: target.model || t('agent.execution.unset'), value1: role }) };
+    return {
+      applied: false,
+      error: t('agent.execution.noModes', { value0: target.model || t('agent.execution.unset'), value1: role }),
+    };
   }
-  const capacity = role === 'referenceImage' ? activeMode.maxImages
-    : role === 'inputVideo' ? activeMode.maxVideos
-      : activeMode.maxAudios;
+  const capacity =
+    role === 'referenceImage'
+      ? activeMode.maxImages
+      : role === 'inputVideo'
+        ? activeMode.maxVideos
+        : activeMode.maxAudios;
   if (capacity <= 0) {
     return { applied: false, error: t('agent.execution.roleUnsupported', { value0: activeMode.label, value1: role }) };
   }
@@ -219,9 +226,9 @@ function connectInputEdge(
     .filter((edge) => edge.target === targetId)
     .map((edge) => String(edge.data?.inputSlot || ''))
     .filter(Boolean) as GenerationInputSlot[];
-  const slot = (link.slot
-    ? String(link.slot)
-    : defaultInputSlot(activeMode.value, role, occupied)) as GenerationInputSlot;
+  const slot = (
+    link.slot ? String(link.slot) : defaultInputSlot(activeMode.value, role, occupied)
+  ) as GenerationInputSlot;
   if (!isSlotValidForMode(activeMode.value, slot, role)) {
     return { applied: false, error: t('agent.execution.slotMode', { value0: slot, value1: activeMode.value }) };
   }
@@ -233,7 +240,9 @@ function resolveProjectMaterial(project: AgentProject, action: AgentAction) {
   const assets = asRecords<AssetLike>(project.assets);
   const materials = asRecords<MaterialLike>(project.materials);
   const materialById = new Map(materials.map((item) => [String(item.id), item]));
-  const assetName = String(action.assetName || '').trim().toLocaleLowerCase();
+  const assetName = String(action.assetName || '')
+    .trim()
+    .toLocaleLowerCase();
   let asset: AssetLike | null = null;
   let material: MaterialLike | null = null;
   if (action.assetId) {
@@ -244,19 +253,32 @@ function resolveProjectMaterial(project: AgentProject, action: AgentAction) {
     material = materialById.get(String(action.materialId)) || null;
     asset = assets.find((item) => String(item.materialId) === String(action.materialId)) || null;
   } else {
-    const matches = materials.filter((item) => String(item.name || '').trim().toLocaleLowerCase() === assetName);
+    const matches = materials.filter(
+      (item) =>
+        String(item.name || '')
+          .trim()
+          .toLocaleLowerCase() === assetName,
+    );
     for (const item of assets) {
-      if (String(item.name || '').trim().toLocaleLowerCase() !== assetName) continue;
+      if (
+        String(item.name || '')
+          .trim()
+          .toLocaleLowerCase() !== assetName
+      )
+        continue;
       const candidate = materialById.get(String(item.materialId));
       if (candidate && !matches.some((value) => value.id === candidate.id)) matches.push(candidate);
     }
     if (matches.length > 1) return { error: t('agent.execution.ambiguousAsset', { value0: String(action.assetName) }) };
     material = matches[0] || null;
-    asset = material
-      ? assets.find((item) => String(item.materialId) === String(material?.id)) || null
-      : null;
+    asset = material ? assets.find((item) => String(item.materialId) === String(material?.id)) || null : null;
   }
-  if (!material) return { error: t('agent.execution.materialMissing', { value0: String(action.materialId || action.assetName || action.assetId) }) };
+  if (!material)
+    return {
+      error: t('agent.execution.materialMissing', {
+        value0: String(action.materialId || action.assetName || action.assetId),
+      }),
+    };
   const resourceType = String(asset?.resourceType || material.resourceType || resourceTypeForAttachment(material));
   if (!material.path && !material.filePath && resourceType !== 'text' && !material.content) {
     return { error: t('agent.execution.assetFile', { value0: String(asset?.name || material.name || material.id) }) };
@@ -344,12 +366,18 @@ function createGenerationNode(action: AgentAction, context: ActionHandlerContext
   context.project.nodes.push(node);
   if (action.tempId) context.tempIdMap.set(String(action.tempId), node.id);
   const links = Array.isArray(action.inputLinks) ? action.inputLinks : [];
-  const inputLinkResults = links.map((link) => connectInputEdge(node.id, {
-    source: link?.nodeId,
-    role: link?.role,
-    slot: link?.slot,
-    required: link?.required,
-  }, context));
+  const inputLinkResults = links.map((link) =>
+    connectInputEdge(
+      node.id,
+      {
+        source: link?.nodeId,
+        role: link?.role,
+        slot: link?.slot,
+        required: link?.required,
+      },
+      context,
+    ),
+  );
   return {
     applied: true,
     createdNodeId: node.id,
@@ -433,7 +461,7 @@ function updateGenerationConfig(action: AgentAction, context: ActionHandlerConte
   const nextOutputSpec = generationOutputSpec(
     node.type,
     {},
-    { ...(node.outputSpec as Record<string, unknown> || {}), ...outputSpecPatch },
+    { ...((node.outputSpec as Record<string, unknown>) || {}), ...outputSpecPatch },
   );
   const nextConfig = compileGenerationNodeConfig(
     configSourceForOutputSpecUpdate(node.config || {}, action),
@@ -453,8 +481,7 @@ function updateGenerationConfig(action: AgentAction, context: ActionHandlerConte
   node.maxRetries = normalizedInteger(node.maxRetries, 2);
   node.timeoutMs = normalizedInteger(node.timeoutMs, DEFAULT_GENERATION_TIMEOUT_MS);
   const status = String(node.status || '');
-  if (['failed', 'timeout', 'error', 'cancelled'].includes(status)
-    || (status === 'idle' && node.error)) {
+  if (['failed', 'timeout', 'error', 'cancelled'].includes(status) || (status === 'idle' && node.error)) {
     node.status = 'idle';
     node.progress = 0;
     node.retryCount = 0;
@@ -479,7 +506,8 @@ async function startGeneration(action: AgentAction, context: ActionHandlerContex
   if (currentStatus === 'completed' && action.force !== true) return { applied: false };
   const latestTask = findLatestTaskForNode(node.id);
   const nextRetryCount = failedTaskStatuses.has(currentStatus)
-    ? Number(latestTask?.retryCount || node.retryCount || 0) + 1 : 0;
+    ? Number(latestTask?.retryCount || node.retryCount || 0) + 1
+    : 0;
   const maxRetries = normalizedInteger(latestTask?.maxRetries ?? node.maxRetries, 2);
   if (failedTaskStatuses.has(currentStatus) && nextRetryCount > maxRetries) return { applied: false };
   const options = { onlyRetryFailed: action.force !== true, retryCount: nextRetryCount };
@@ -507,9 +535,9 @@ function deleteEdge(action: AgentAction, context: ActionHandlerContext): AgentAc
   const before = project.edges.length;
   const sourceId = context.resolveNodeId(action.source);
   const targetId = context.resolveNodeId(action.target);
-  project.edges = project.edges.filter((edge) => (
-    action.edgeId ? edge.id !== action.edgeId : !(edge.source === sourceId && edge.target === targetId)
-  ));
+  project.edges = project.edges.filter((edge) =>
+    action.edgeId ? edge.id !== action.edgeId : !(edge.source === sourceId && edge.target === targetId),
+  );
   return { applied: before !== project.edges.length };
 }
 
@@ -542,30 +570,44 @@ function toggleEdge(action: AgentAction, context: ActionHandlerContext): AgentAc
  * 这里的默认分支只兜住"契约新增了类型但还没有落地实现"，
  * 返回可修复的回执让模型改参数，而不是抛错终止整轮运行。
  */
-export async function applyAgentAction(
-  action: AgentAction,
-  context: ActionHandlerContext,
-): Promise<AgentActionResult> {
+export async function applyAgentAction(action: AgentAction, context: ActionHandlerContext): Promise<AgentActionResult> {
   switch (action?.type) {
-    case 'create_gen_node': return createGenerationNode(action, context);
-    case 'place_asset_on_canvas': return placeAssetOnCanvas(action, context);
-    case 'update_gen_config': return updateGenerationConfig(action, context);
-    case 'set_artifact_type': return setArtifactType(action, context);
-    case 'start_generation': return startGeneration(action, context);
+    case 'create_gen_node':
+      return createGenerationNode(action, context);
+    case 'place_asset_on_canvas':
+      return placeAssetOnCanvas(action, context);
+    case 'update_gen_config':
+      return updateGenerationConfig(action, context);
+    case 'set_artifact_type':
+      return setArtifactType(action, context);
+    case 'start_generation':
+      return startGeneration(action, context);
     case 'connect_nodes': {
       const targetId = context.resolveNodeId(action.target);
       if (!targetId) return { applied: false, error: t('agent.execution.targetMissing') };
-      return connectInputEdge(targetId, {
-        source: action.source,
-        role: action.role,
-        slot: action.slot,
-        required: action.required,
-      }, context);
+      return connectInputEdge(
+        targetId,
+        {
+          source: action.source,
+          role: action.role,
+          slot: action.slot,
+          required: action.required,
+        },
+        context,
+      );
     }
-    case 'delete_node': return deleteNode(action, context);
-    case 'delete_edge': return deleteEdge(action, context);
-    case 'move_node': return moveNode(action, context);
-    case 'toggle_edge': return toggleEdge(action, context);
-    default: return { applied: false, error: t('agent.execution.unimplemented', { value0: action?.type || t('agent.execution.empty') }) };
+    case 'delete_node':
+      return deleteNode(action, context);
+    case 'delete_edge':
+      return deleteEdge(action, context);
+    case 'move_node':
+      return moveNode(action, context);
+    case 'toggle_edge':
+      return toggleEdge(action, context);
+    default:
+      return {
+        applied: false,
+        error: t('agent.execution.unimplemented', { value0: action?.type || t('agent.execution.empty') }),
+      };
   }
 }

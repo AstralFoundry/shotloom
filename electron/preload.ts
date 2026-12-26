@@ -35,11 +35,15 @@ const api = {
     const name = `shotloom:event:${event}`;
     const wrapped = (_event: IpcRendererEvent, payload: unknown) => handler(payload);
     ipcRenderer.on(name, wrapped);
-    return () => { ipcRenderer.removeListener(name, wrapped); };
+    return () => {
+      ipcRenderer.removeListener(name, wrapped);
+    };
   },
   createChannel(id: string, handler: Listener): () => void {
     channelHandlers.set(id, handler);
-    return () => { channelHandlers.delete(id); };
+    return () => {
+      channelHandlers.delete(id);
+    };
   },
   convertFileSrc(path: string): string {
     return `shotloom://asset/${encodeURIComponent(String(path))}`;

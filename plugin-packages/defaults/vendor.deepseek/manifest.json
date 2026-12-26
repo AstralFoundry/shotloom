@@ -54,9 +54,7 @@
           "supportsStructuredOutput": true,
           "maxTokens": 16384
         },
-        "capabilities": [
-          "reasoning"
-        ],
+        "capabilities": ["reasoning"],
         "params": [
           {
             "key": "maxTokens",
@@ -64,11 +62,7 @@
             "type": "select",
             "default": 8192,
             "numeric": true,
-            "options": [
-              4096,
-              8192,
-              16384
-            ],
+            "options": [4096, 8192, 16384],
             "labelKey": "catalog.label.c6f7a87b1e"
           },
           {
@@ -76,13 +70,7 @@
             "label": "推理强度",
             "type": "select",
             "default": "medium",
-            "options": [
-              "low",
-              "medium",
-              "high",
-              "xhigh",
-              "max"
-            ],
+            "options": ["low", "medium", "high", "xhigh", "max"],
             "optionLabels": {
               "low": "低",
               "medium": "中",
@@ -145,9 +133,7 @@
           "supportsStructuredOutput": true,
           "maxTokens": 16384
         },
-        "capabilities": [
-          "reasoning"
-        ],
+        "capabilities": ["reasoning"],
         "params": [
           {
             "key": "maxTokens",
@@ -155,11 +141,7 @@
             "type": "select",
             "default": 8192,
             "numeric": true,
-            "options": [
-              4096,
-              8192,
-              16384
-            ],
+            "options": [4096, 8192, 16384],
             "labelKey": "catalog.label.c6f7a87b1e"
           }
         ],
@@ -208,9 +190,7 @@
           },
           "images": {
             "max": 1,
-            "roles": [
-              "referenceImage"
-            ]
+            "roles": ["referenceImage"]
           }
         },
         "outputConstraints": {
@@ -218,9 +198,7 @@
           "supportsStructuredOutput": true,
           "maxTokens": 393216
         },
-        "capabilities": [
-          "reasoning"
-        ],
+        "capabilities": ["reasoning"],
         "params": [
           {
             "key": "maxTokens",
@@ -228,16 +206,7 @@
             "type": "select",
             "default": 8192,
             "numeric": true,
-            "options": [
-              4096,
-              8192,
-              16384,
-              32768,
-              65536,
-              131072,
-              262144,
-              393216
-            ],
+            "options": [4096, 8192, 16384, 32768, 65536, 131072, 262144, 393216],
             "labelKey": "catalog.label.c6f7a87b1e"
           },
           {
@@ -245,12 +214,7 @@
             "label": "推理强度",
             "type": "select",
             "default": "high",
-            "options": [
-              "none",
-              "low",
-              "high",
-              "max"
-            ],
+            "options": ["none", "low", "high", "max"],
             "optionLabels": {
               "none": "关闭",
               "low": "低",
@@ -319,11 +283,7 @@
             "type": "select",
             "default": 8192,
             "numeric": true,
-            "options": [
-              4096,
-              8192,
-              16384
-            ],
+            "options": [4096, 8192, 16384],
             "labelKey": "catalog.label.c6f7a87b1e"
           },
           {
@@ -331,14 +291,7 @@
             "label": "推理强度",
             "type": "select",
             "default": "medium",
-            "options": [
-              "none",
-              "minimal",
-              "low",
-              "medium",
-              "high",
-              "xhigh"
-            ],
+            "options": ["none", "minimal", "low", "medium", "high", "xhigh"],
             "optionLabels": {
               "none": "关闭",
               "minimal": "极简",
@@ -358,9 +311,7 @@
             }
           }
         ],
-        "capabilities": [
-          "reasoning"
-        ],
+        "capabilities": ["reasoning"],
         "labelKey": "catalog.label.9612898b53"
       }
     }
@@ -404,9 +355,7 @@
                 "supportsStructuredOutput": true,
                 "maxTokens": 393216
               },
-              "capabilities": [
-                "reasoning"
-              ],
+              "capabilities": ["reasoning"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -414,16 +363,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384,
-                    32768,
-                    65536,
-                    131072,
-                    262144,
-                    393216
-                  ],
+                  "options": [4096, 8192, 16384, 32768, 65536, 131072, 262144, 393216],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -442,9 +382,7 @@
                 "supportsStructuredOutput": true,
                 "maxTokens": 393216
               },
-              "capabilities": [
-                "structured-output"
-              ],
+              "capabilities": ["structured-output"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -452,16 +390,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384,
-                    32768,
-                    65536,
-                    131072,
-                    262144,
-                    393216
-                  ],
+                  "options": [4096, 8192, 16384, 32768, 65536, 131072, 262144, 393216],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -480,9 +409,7 @@
                 "supportsStructuredOutput": true,
                 "maxTokens": 393216
               },
-              "capabilities": [
-                "structured-output"
-              ],
+              "capabilities": ["structured-output"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -490,16 +417,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384,
-                    32768,
-                    65536,
-                    131072,
-                    262144,
-                    393216
-                  ],
+                  "options": [4096, 8192, 16384, 32768, 65536, 131072, 262144, 393216],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -533,9 +451,7 @@
                 "supportsStructuredOutput": true,
                 "maxTokens": 393216
               },
-              "capabilities": [
-                "reasoning"
-              ],
+              "capabilities": ["reasoning"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -543,16 +459,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384,
-                    32768,
-                    65536,
-                    131072,
-                    262144,
-                    393216
-                  ],
+                  "options": [4096, 8192, 16384, 32768, 65536, 131072, 262144, 393216],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -571,9 +478,7 @@
                 "supportsStructuredOutput": true,
                 "maxTokens": 393216
               },
-              "capabilities": [
-                "structured-output"
-              ],
+              "capabilities": ["structured-output"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -581,16 +486,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384,
-                    32768,
-                    65536,
-                    131072,
-                    262144,
-                    393216
-                  ],
+                  "options": [4096, 8192, 16384, 32768, 65536, 131072, 262144, 393216],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -609,9 +505,7 @@
                 "supportsStructuredOutput": true,
                 "maxTokens": 393216
               },
-              "capabilities": [
-                "structured-output"
-              ],
+              "capabilities": ["structured-output"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -619,16 +513,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384,
-                    32768,
-                    65536,
-                    131072,
-                    262144,
-                    393216
-                  ],
+                  "options": [4096, 8192, 16384, 32768, 65536, 131072, 262144, 393216],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],

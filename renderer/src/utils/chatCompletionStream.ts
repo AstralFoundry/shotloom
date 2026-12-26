@@ -18,11 +18,11 @@ export function mergeChatCompletionStreamFragment(current = '', incoming = '') {
 function appendToolCall(message: any, chunk: any = {}, fallbackIndex = 0) {
   const index = Number.isInteger(chunk.index) ? chunk.index : fallbackIndex;
   message.tool_calls ||= [];
-  const current = message.tool_calls[index] ||= {
+  const current = (message.tool_calls[index] ||= {
     id: '',
     type: 'function',
     function: { name: '', arguments: '' },
-  };
+  });
   if (chunk.id) current.id = chunk.id;
   if (chunk.type) current.type = chunk.type;
   if (chunk.function?.name) {
@@ -64,14 +64,21 @@ export class IncrementalActionsParser {
         else if (char === '"') this.inString = false;
         continue;
       }
-      if (char === '"') { this.inString = true; continue; }
+      if (char === '"') {
+        this.inString = true;
+        continue;
+      }
       if (char === '{') {
         if (this.depth === 0) this.objectStart = this.cursor;
         this.depth += 1;
       } else if (char === '}' && this.depth > 0) {
         this.depth -= 1;
         if (this.depth === 0 && this.objectStart >= 0) {
-          try { output.push(JSON.parse(this.buffer.slice(this.objectStart, this.cursor + 1))); } catch { /* final parser reports it */ }
+          try {
+            output.push(JSON.parse(this.buffer.slice(this.objectStart, this.cursor + 1)));
+          } catch {
+            /* final parser reports it */
+          }
           this.objectStart = -1;
         }
       }
@@ -97,7 +104,7 @@ export function createChatCompletionStreamAccumulator(
 
   return {
     push(event: any = {}) {
-      if (event?.error) throw new Error(event.error?.message || event.error || t("model.stream.error"));
+      if (event?.error) throw new Error(event.error?.message || event.error || t('model.stream.error'));
       onEvent(event);
       eventCount += 1;
       if (event.usage) usage = event.usage;
@@ -131,7 +138,9 @@ export function createChatCompletionStreamAccumulator(
         ...(usage ? { usage } : {}),
       };
     },
-    get eventCount() { return eventCount; },
+    get eventCount() {
+      return eventCount;
+    },
   };
 }
 

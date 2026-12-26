@@ -7,7 +7,13 @@
 
 import { resolveModelRuntimeContract } from '@/domain/catalog/ModelCatalog';
 import { getProviderAdapter } from '@/domain/provider/adapters';
-import { buildOptimizerInstruction, parseOptimizerResult, type OptimizerMode, type OptimizerReference, type OptimizerResult } from '@/domain/prompt/optimizer';
+import {
+  buildOptimizerInstruction,
+  parseOptimizerResult,
+  type OptimizerMode,
+  type OptimizerReference,
+  type OptimizerResult,
+} from '@/domain/prompt/optimizer';
 import { extractGeneratedText } from '@/utils/generatedOutputParsing';
 import { getModelCredentialStatus, settingsStore } from '@/store/settingsStore';
 
@@ -52,9 +58,10 @@ export async function optimizePrompt(input: OptimizePromptInput): Promise<Optimi
 
   const task = await adapter.submit(compiled);
   if (task.status === 'failed') throw new Error(task.error || 'promptOptimizer.failed');
-  const text = extractGeneratedText(task.result)
-    || extractGeneratedText((task.result as AnyRecord)?.raw)
-    || extractGeneratedText(task.raw);
+  const text =
+    extractGeneratedText(task.result) ||
+    extractGeneratedText((task.result as AnyRecord)?.raw) ||
+    extractGeneratedText(task.raw);
   if (!text) throw new Error('promptOptimizer.empty');
   return parseOptimizerResult(text);
 }

@@ -37,25 +37,30 @@ test('插件 Agent 工具目录替代旧工具，调用活工作区并只下发�
   settingsStore.agentApprovalPolicy = 'ask';
   settingsStore.agentCanRunNodes = false;
   project.nodes = [{ id: 'node-editor', type: 'clipStudio', title: 'Editor' }];
-  const conversation = sessions.createHarnessSession(project, { agentId: 'editor-primary', editorNodeId: 'node-editor' });
+  const conversation = sessions.createHarnessSession(project, {
+    agentId: 'editor-primary',
+    editorNodeId: 'node-editor',
+  });
 
-  creativePlugins.records = [{
-    enabled: true,
-    digest: 'digest',
-    manifest: {
-      id: 'shotloom.editor',
-      permissions: ['agent.tools', 'assets.read'],
-      canvasNodeTypes: ['clipStudio'],
-      entries: {},
+  creativePlugins.records = [
+    {
+      enabled: true,
+      digest: 'digest',
+      manifest: {
+        id: 'shotloom.editor',
+        permissions: ['agent.tools', 'assets.read'],
+        canvasNodeTypes: ['clipStudio'],
+        entries: {},
+      },
+      agentTools: {
+        tools: [
+          editorDescriptor({ stripBinaryPayloads: true, capabilities: ['media.candidates'] }),
+          editorDescriptor({ id: 'editor_locked', method: 'lockedRead', locked: true }),
+          editorDescriptor({ id: 'editor_unlock', method: 'unlockTools', unlocksTools: true }),
+        ],
+      },
     },
-    agentTools: {
-      tools: [
-        editorDescriptor({ stripBinaryPayloads: true, capabilities: ['media.candidates'] }),
-        editorDescriptor({ id: 'editor_locked', method: 'lockedRead', locked: true }),
-        editorDescriptor({ id: 'editor_unlock', method: 'unlockTools', unlocksTools: true }),
-      ],
-    },
-  }];
+  ];
 
   registerCreativeNodeCapability('node-editor', 'media.candidates', async () => ({
     assets: [{ id: 'asset-a' }],
@@ -112,29 +117,45 @@ test('插件 Agent 工具目录替代旧工具，调用活工作区并只下发�
   };
   tools.bindProductSession(binding);
   const catalog = tools.productToolCatalog(binding);
-  assert.ok(catalog.some(tool => tool.name === 'editor_probe'));
-  assert.ok(!catalog.some(tool => tool.name === 'editor_locked'));
+  assert.ok(catalog.some((tool) => tool.name === 'editor_probe'));
+  assert.ok(!catalog.some((tool) => tool.name === 'editor_locked'));
   assert.equal(hasAgentTool('editor_probe'), true);
-  assert.equal(hasAgentTool('video_project_get'), false, 'legacy editor tools should not be registered when the plugin catalog covers the binding');
+  assert.equal(
+    hasAgentTool('video_project_get'),
+    false,
+    'legacy editor tools should not be registered when the plugin catalog covers the binding',
+  );
 
   const probe = await tools.executeProductRequest({
-    requestId: crypto.randomUUID(), binding, toolName: 'editor_probe', input: {},
+    requestId: crypto.randomUUID(),
+    binding,
+    toolName: 'editor_probe',
+    input: {},
   });
   assert.equal(probe.result.success, true);
   assert.equal(probe.result.assetCount, 1);
   assert.match(probe.result.binary, /媒体正文已省略/);
   assert.deepEqual(calls[0], {
-    method: 'probeRead', toolId: 'editor_probe', nodeId: 'node-editor', origin: 'shotloom-plugin://digest',
+    method: 'probeRead',
+    toolId: 'editor_probe',
+    nodeId: 'node-editor',
+    origin: 'shotloom-plugin://digest',
   });
 
   const unlock = await tools.executeProductRequest({
-    requestId: crypto.randomUUID(), binding, toolName: 'editor_unlock', input: {},
+    requestId: crypto.randomUUID(),
+    binding,
+    toolName: 'editor_unlock',
+    input: {},
   });
   assert.equal(unlock.result.unlockedCount, 1);
   assert.equal('unlockedTools' in unlock.result, false);
-  assert.ok(tools.productToolCatalog(binding).some(tool => tool.name === 'editor_locked'));
+  assert.ok(tools.productToolCatalog(binding).some((tool) => tool.name === 'editor_locked'));
   const locked = await tools.executeProductRequest({
-    requestId: crypto.randomUUID(), binding, toolName: 'editor_locked', input: {},
+    requestId: crypto.randomUUID(),
+    binding,
+    toolName: 'editor_locked',
+    input: {},
   });
   assert.equal(locked.result.locked, true);
 
@@ -163,39 +184,46 @@ test('插件页面工具写入绑定节点状态，状态被并发修改时返�
   projects.store.filePath = '/plugin-project/project.shotloom.json';
   settingsStore.agentApprovalPolicy = 'ask';
   settingsStore.agentCanRunNodes = false;
-  project.nodes = [{ id: 'world-a', type: 'threeDDirector', title: 'World', directorData: { scene: { id: 's0', title: 'Before' } } }];
+  project.nodes = [
+    { id: 'world-a', type: 'threeDDirector', title: 'World', directorData: { scene: { id: 's0', title: 'Before' } } },
+  ];
   const conversation = sessions.createHarnessSession(project, {
-    agentId: 'director-primary', directorNodeId: 'world-a',
+    agentId: 'director-primary',
+    directorNodeId: 'world-a',
   });
-  creativePlugins.records = [{
-    enabled: true,
-    digest: 'director-digest',
-    manifest: {
-      id: 'shotloom.director',
-      permissions: ['agent.tools'],
-      canvasNodeTypes: ['threeDDirector'],
-      entries: { agent: 'agent.html' },
+  creativePlugins.records = [
+    {
+      enabled: true,
+      digest: 'director-digest',
+      manifest: {
+        id: 'shotloom.director',
+        permissions: ['agent.tools'],
+        canvasNodeTypes: ['threeDDirector'],
+        entries: { agent: 'agent.html' },
+      },
+      agentTools: {
+        tools: [
+          {
+            id: 'previs_scene_write',
+            agent: 'director-primary',
+            method: 'writeScene',
+            transport: 'page',
+            title: 'Write scene',
+            description: 'Replace the bound scene',
+            inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+            effect: 'canvas_write',
+            nodeType: 'threeDDirector',
+            state: {
+              path: 'directorData.scene',
+              historyLabel: 'agent.role.director',
+              conflictCode: 'PREVIS_REVISION_CONFLICT',
+              conflictError: 'Scene changed. Read it again and retry.',
+            },
+          },
+        ],
+      },
     },
-    agentTools: {
-      tools: [{
-        id: 'previs_scene_write',
-        agent: 'director-primary',
-        method: 'writeScene',
-        transport: 'page',
-        title: 'Write scene',
-        description: 'Replace the bound scene',
-        inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-        effect: 'canvas_write',
-        nodeType: 'threeDDirector',
-        state: {
-          path: 'directorData.scene',
-          historyLabel: 'agent.role.director',
-          conflictCode: 'PREVIS_REVISION_CONFLICT',
-          conflictError: 'Scene changed. Read it again and retry.',
-        },
-      }],
-    },
-  }];
+  ];
 
   let mutateScene = false;
   let builtFrames = 0;
@@ -228,7 +256,9 @@ test('插件页面工具写入绑定节点状态，状态被并发修改时返�
       },
     },
   };
-  context.after(() => { delete globalThis.document; });
+  context.after(() => {
+    delete globalThis.document;
+  });
 
   const binding = {
     sessionId: crypto.randomUUID(),
@@ -238,10 +268,14 @@ test('插件页面工具写入绑定节点状态，状态被并发修改时返�
     nodeId: 'world-a',
   };
   tools.bindProductSession(binding);
-  assert.ok(tools.productToolCatalog(binding).some(tool => tool.name === 'previs_scene_write'));
+  assert.ok(tools.productToolCatalog(binding).some((tool) => tool.name === 'previs_scene_write'));
 
   const first = await tools.executeProductRequest({
-    requestId: crypto.randomUUID(), binding, toolName: 'previs_scene_write', input: {}, approvedByHarness: true,
+    requestId: crypto.randomUUID(),
+    binding,
+    toolName: 'previs_scene_write',
+    input: {},
+    approvedByHarness: true,
   });
   assert.equal(first.result.success, true);
   assert.equal(project.nodes[0].directorData.scene.title, 'After');
@@ -249,7 +283,11 @@ test('插件页面工具写入绑定节点状态，状态被并发修改时返�
 
   mutateScene = true;
   const stale = await tools.executeProductRequest({
-    requestId: crypto.randomUUID(), binding, toolName: 'previs_scene_write', input: {}, approvedByHarness: true,
+    requestId: crypto.randomUUID(),
+    binding,
+    toolName: 'previs_scene_write',
+    input: {},
+    approvedByHarness: true,
   });
   assert.equal(stale.result.success, false);
   assert.equal(stale.result.applied, false);

@@ -27,7 +27,8 @@ function updateReady() {
   const usable = Boolean(source && engine && planner);
   start.disabled = !usable;
   if (!usable && !source) setHint('请选择一个图片节点', true);
-  else if (!engine) setHint('没有可用的拆层模型，请在插件中心启用支持 AI 拆图层的模型插件，或配置支持参考图的生图模型', true);
+  else if (!engine)
+    setHint('没有可用的拆层模型，请在插件中心启用支持 AI 拆图层的模型插件，或配置支持参考图的生图模型', true);
   else if (!planner) setHint('拆层需要先分析原图，请在设置中配置支持图片输入的规划模型', true);
   else setHint('');
 }
@@ -38,19 +39,21 @@ function optionList(entries) {
 
 function layerLabel(layer, layers) {
   const provider = layer.pluginName || layer.modelName || layer.title;
-  const shared = layers.filter(candidate => (candidate.pluginName || candidate.modelName || candidate.title) === provider).length > 1;
+  const shared =
+    layers.filter((candidate) => (candidate.pluginName || candidate.modelName || candidate.title) === provider).length >
+    1;
   return shared && layer.modelName && layer.modelName !== provider ? `${provider} · ${layer.modelName}` : provider;
 }
 
 function loadEngines(models) {
   const layers = models.layers || [];
   engines = [
-    ...layers.map(layer => ({ type: 'layer', layer, label: layerLabel(layer, layers) })),
-    ...(models.images || []).map(model => ({ type: 'image', model, label: `回退生图 · ${model.name}` })),
+    ...layers.map((layer) => ({ type: 'layer', layer, label: layerLabel(layer, layers) })),
+    ...(models.images || []).map((model) => ({ type: 'image', model, label: `回退生图 · ${model.name}` })),
   ];
   engineSelect.replaceChildren(...optionList(engines));
-  const nativeIndex = engines.findIndex(entry => entry.type === 'layer');
-  engineSelect.value = nativeIndex >= 0 ? String(nativeIndex) : (engines.length ? '0' : '');
+  const nativeIndex = engines.findIndex((entry) => entry.type === 'layer');
+  engineSelect.value = nativeIndex >= 0 ? String(nativeIndex) : engines.length ? '0' : '';
 }
 
 try {
@@ -60,7 +63,7 @@ try {
   source = input;
   const blob = input.bytes
     ? new Blob([input.bytes], { type: input.mime || 'image/png' })
-    : await fetch(input.dataUrl).then(response => response.blob());
+    : await fetch(input.dataUrl).then((response) => response.blob());
   const image = await createImageBitmap(blob);
   const width = image.width;
   const height = image.height;
@@ -98,16 +101,22 @@ start.onclick = async () => {
       sourceId: source.id,
       section: {
         title: `AI 拆图层 · ${String(source.name || '图层').slice(0, 40)}`,
-        label: '正在读取原图…', failureLabel: 'AI 拆分失败',
+        label: '正在读取原图…',
+        failureLabel: 'AI 拆分失败',
       },
       plannerModel: planner.id,
       prompt: String(prompt.value || '').trim(),
       userPrompt: String(prompt.value || '').trim(),
       ...(engine.type === 'layer'
-        ? { layer: {
-          key: engine.layer.key, connectionId: engine.layer.connectionId,
-          modelId: engine.layer.modelId, modelName: engine.layer.modelName, title: engine.layer.title,
-        } }
+        ? {
+            layer: {
+              key: engine.layer.key,
+              connectionId: engine.layer.connectionId,
+              modelId: engine.layer.modelId,
+              modelName: engine.layer.modelName,
+              title: engine.layer.title,
+            },
+          }
         : { imageModel: engine.model.id }),
     });
     sdk.ui.close();

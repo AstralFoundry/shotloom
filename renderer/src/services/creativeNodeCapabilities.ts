@@ -22,7 +22,9 @@ const exporters = new Map<string, ExportWorkspace>();
 
 export function registerCreativeNodeCapture(nodeId: string, capture: CaptureFrame) {
   captures.set(nodeId, capture);
-  return () => { if (captures.get(nodeId) === capture) captures.delete(nodeId); };
+  return () => {
+    if (captures.get(nodeId) === capture) captures.delete(nodeId);
+  };
 }
 
 export async function captureCreativeNode(nodeId: string, request: CreativeNodeCaptureRequest) {
@@ -35,7 +37,9 @@ export async function captureCreativeNode(nodeId: string, request: CreativeNodeC
 
 export function registerCreativeNodeExport(nodeId: string, exporter: ExportWorkspace) {
   exporters.set(nodeId, exporter);
-  return () => { if (exporters.get(nodeId) === exporter) exporters.delete(nodeId); };
+  return () => {
+    if (exporters.get(nodeId) === exporter) exporters.delete(nodeId);
+  };
 }
 
 export async function exportCreativeNode(nodeId: string, request: ExportRequest) {
@@ -50,7 +54,10 @@ const capabilities = new Map<string, Map<string, NodeCapability>>();
 /** A mounted plugin workspace exposes product workbenches and media services through generic names. */
 export function registerCreativeNodeCapability(nodeId: string, method: string, handler: NodeCapability) {
   let available = capabilities.get(nodeId);
-  if (!available) { available = new Map(); capabilities.set(nodeId, available); }
+  if (!available) {
+    available = new Map();
+    capabilities.set(nodeId, available);
+  }
   available.set(method, handler);
   return () => {
     const current = capabilities.get(nodeId);
@@ -60,7 +67,11 @@ export function registerCreativeNodeCapability(nodeId: string, method: string, h
   };
 }
 
-export async function invokeCreativeNodeCapability(nodeId: string, method: string, payload: Record<string, unknown> = {}) {
+export async function invokeCreativeNodeCapability(
+  nodeId: string,
+  method: string,
+  payload: Record<string, unknown> = {},
+) {
   if (!nodeId) throw new Error('The bound workspace is not available.');
   const handler = capabilities.get(nodeId)?.get(method);
   if (!handler) throw new Error(`Workspace capability unavailable: ${method}`);

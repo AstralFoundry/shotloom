@@ -42,8 +42,11 @@ export interface MaskedEditNodeInput {
 const MASK_NODE_GAP = 96;
 
 function findImageNode(nodeId: string): AnyNode | null {
-  return (store.project.nodes as AnyNode[])
-    .find((node) => node.id === nodeId && node.type === 'imageGeneration' && !node.archived) ?? null;
+  return (
+    (store.project.nodes as AnyNode[]).find(
+      (node) => node.id === nodeId && node.type === 'imageGeneration' && !node.archived,
+    ) ?? null
+  );
 }
 
 /**
@@ -83,9 +86,8 @@ export function createMaskedEditNode(nodeId: string, input: MaskedEditNodeInput)
   derived.title = input.title(sourceName);
   derived.model = model;
   // 没有显式参数时沿用源节点的生成参数，避免派生节点悄悄换回默认尺寸。
-  derived.config = input.config && typeof input.config === 'object'
-    ? { ...input.config }
-    : { ...(source.config || {}) };
+  derived.config =
+    input.config && typeof input.config === 'object' ? { ...input.config } : { ...(source.config || {}) };
   ensureGenerationConfig(derived);
   derived.prompt = prompt;
   derived.imageEdit = {

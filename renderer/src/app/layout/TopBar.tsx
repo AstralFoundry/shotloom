@@ -1,4 +1,4 @@
-import { WindowControls } from "../components/WindowControls";
+import { WindowControls } from '../components/WindowControls';
 
 interface TopBarProps {
   platform: string;
@@ -6,13 +6,9 @@ interface TopBarProps {
 
 export function TopBar({ platform }: TopBarProps) {
   return (
-    <header
-      className={`topbar${platform === "darwin" ? " is-mac" : ""}`}
-    >
+    <header className={`topbar${platform === 'darwin' ? ' is-mac' : ''}`}>
       <div className="window-drag-strip" />
-      <div className="user-tools">
-        {platform === "win32" && <WindowControls />}
-      </div>
+      <div className="user-tools">{platform === 'win32' && <WindowControls />}</div>
     </header>
   );
 }

@@ -9,10 +9,7 @@ let activePreviews = 0;
 let pumpScheduled = false;
 
 type IdleWindow = Window & {
-  requestIdleCallback?: (
-    callback: () => void,
-    options?: { timeout: number },
-  ) => number;
+  requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
 };
 
 function schedulePump() {
@@ -24,10 +21,13 @@ function schedulePump() {
       const job = queue.shift()!;
       if (job.cancelled) continue;
       activePreviews += 1;
-      void job.run().catch(() => {}).finally(() => {
-        activePreviews -= 1;
-        schedulePump();
-      });
+      void job
+        .run()
+        .catch(() => {})
+        .finally(() => {
+          activePreviews -= 1;
+          schedulePump();
+        });
     }
   };
   const requestIdle = (window as IdleWindow).requestIdleCallback;

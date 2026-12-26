@@ -54,10 +54,7 @@ function overlaps(spans: Array<[number, number]>, start: number, end: number): b
 /**
  * 找出可以转换的指代。重叠的命中只保留最长的那个（「参考图1」不会再拆出「图1」）。
  */
-export function findSmartReferences(
-  prompt: string,
-  targets: SmartReferenceTarget[],
-): SmartReferenceMatch[] {
+export function findSmartReferences(prompt: string, targets: SmartReferenceTarget[]): SmartReferenceMatch[] {
   const text = String(prompt || '');
   if (!text) return [];
 
@@ -95,7 +92,7 @@ export function findSmartReferences(
     }
   }
 
-  raw.sort((left, right) => left.start - right.start || (right.end - right.start) - (left.end - left.start));
+  raw.sort((left, right) => left.start - right.start || right.end - right.start - (left.end - left.start));
   const picked: typeof raw = [];
   for (const candidate of raw) {
     if (picked.some((item) => candidate.start < item.end && candidate.end > item.start)) continue;

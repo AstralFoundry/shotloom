@@ -6,7 +6,10 @@ import { runInNewContext } from 'node:vm';
 // Exercise the handler shipped in the native client, not a duplicate of its
 // logic. Real-browser QA also exercises the complete official ModelSelect in
 // separate composer/overlay ShadowRoots with model and effort selections.
-const source = await readFile(new URL('../client-dist/plugins/@deepseek-ai/dsh-client-ui-model-selection/native.js', import.meta.url), 'utf8');
+const source = await readFile(
+  new URL('../client-dist/plugins/@deepseek-ai/dsh-client-ui-model-selection/native.js', import.meta.url),
+  'utf8',
+);
 const start = source.indexOf('const onBlur = (event) => {');
 const end = source.indexOf('const settleSelection =', start);
 assert.ok(start >= 0 && end > start, 'Official picker blur handler must exist');
@@ -19,13 +22,23 @@ test('unavailable selection never exposes an internal provider route in the comp
 
 function fixture() {
   class Node {}
-  const trigger = new Node(), option = new Node(), shadowHost = new Node(), outside = new Node();
-  const rootRef = { current: { contains: node => node === trigger } };
-  const menuRef = { current: { contains: node => node === option } };
+  const trigger = new Node(),
+    option = new Node(),
+    shadowHost = new Node(),
+    outside = new Node();
+  const rootRef = { current: { contains: (node) => node === trigger } };
+  const menuRef = { current: { contains: (node) => node === option } };
   const document = { activeElement: null };
   let closes = 0;
   const onBlur = runInNewContext(`(() => { ${handler} return onBlur; })()`, {
-    Node, rootRef, menuRef, document, queueMicrotask, close: () => { closes++; },
+    Node,
+    rootRef,
+    menuRef,
+    document,
+    queueMicrotask,
+    close: () => {
+      closes++;
+    },
   });
   return { onBlur, trigger, option, shadowHost, outside, document, rootRef, menuRef, closes: () => closes };
 }

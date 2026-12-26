@@ -1,8 +1,8 @@
-import { useCreativeLayout } from "@/app/canvas/CreativeLayout";
-import { t } from "@/i18n";
-import { Dropdown, type MenuProps } from "antd";
-import { showErrorMessage } from "../../store/notificationStore";
-import { clipExportPresets } from "./editorMediaPresentation";
+import { useCreativeLayout } from '@/app/canvas/CreativeLayout';
+import { t } from '@/i18n';
+import { Dropdown, type MenuProps } from 'antd';
+import { showErrorMessage } from '../../store/notificationStore';
+import { clipExportPresets } from './editorMediaPresentation';
 
 /**
  * 导出菜单由 antd Dropdown 定位：目标分组用 Menu group 同时列出，
@@ -17,50 +17,46 @@ export function ClipExportMenu({
   anchor: { x: number; y: number; top?: number };
   project: unknown;
   onClose: () => void;
-  onExport: (options: {
-    target: "canvas" | "local";
-    presetId?: string;
-    format?: "video" | "srt";
-  }) => Promise<unknown>;
+  onExport: (options: { target: 'canvas' | 'local'; presetId?: string; format?: 'video' | 'srt' }) => Promise<unknown>;
 }) {
   const layout = useCreativeLayout();
   const run = (options: Parameters<typeof onExport>[0]) => {
     onClose();
     void onExport(options).catch((cause) => {
-      if (cause instanceof DOMException && cause.name === "AbortError") return;
+      if (cause instanceof DOMException && cause.name === 'AbortError') return;
       showErrorMessage(cause instanceof Error ? cause.message : String(cause));
     });
   };
 
-  const presetItems = (target: "canvas" | "local") =>
+  const presetItems = (target: 'canvas' | 'local') =>
     clipExportPresets(project).map((preset) => ({
       key: `${target}:${preset.id}`,
-      label: layout("ClipExportMenu.clip-export-item", {
-        "strong.content0": preset.label,
-        "strong.content1": preset.recommended ? t("ui.ClipExportMenu.text.a727b813") : "",
-        "span.content0": preset.desc,
+      label: layout('ClipExportMenu.clip-export-item', {
+        'strong.content0': preset.label,
+        'strong.content1': preset.recommended ? t('ui.ClipExportMenu.text.a727b813') : '',
+        'span.content0': preset.desc,
       }),
     }));
 
-  const items: MenuProps["items"] = [
+  const items: MenuProps['items'] = [
     {
-      type: "group",
-      label: t("ui.ClipExportMenu.text.dc3c7852"),
-      children: presetItems("canvas"),
+      type: 'group',
+      label: t('ui.ClipExportMenu.text.dc3c7852'),
+      children: presetItems('canvas'),
     },
     {
-      type: "group",
-      label: t("ui.ClipExportMenu.text.bbcd1bff"),
-      children: presetItems("local"),
+      type: 'group',
+      label: t('ui.ClipExportMenu.text.bbcd1bff'),
+      children: presetItems('local'),
     },
-    { type: "divider" },
-    { key: "srt", label: t("ui.ClipExportMenu.text.1e20ec9d") },
+    { type: 'divider' },
+    { key: 'srt', label: t('ui.ClipExportMenu.text.1e20ec9d') },
   ];
 
   function onClick({ key }: { key: string }) {
-    if (key === "srt") return run({ target: "local", format: "srt" });
-    const [target, presetId] = key.split(":");
-    run({ target: target as "canvas" | "local", presetId: presetId ?? "" });
+    if (key === 'srt') return run({ target: 'local', format: 'srt' });
+    const [target, presetId] = key.split(':');
+    run({ target: target as 'canvas' | 'local', presetId: presetId ?? '' });
   }
 
   return (
@@ -73,8 +69,8 @@ export function ClipExportMenu({
         if (!open) onClose();
       }}
     >
-      {layout("ClipExportMenu.clip-export-anchor", {
-        "clip-export-anchor.style": { position: "fixed", left: anchor.x, top: anchor.y },
+      {layout('ClipExportMenu.clip-export-anchor', {
+        'clip-export-anchor.style': { position: 'fixed', left: anchor.x, top: anchor.y },
       })}
     </Dropdown>
   );

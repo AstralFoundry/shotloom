@@ -12,10 +12,14 @@ export function isCanvasActionShortcut(value: unknown) {
   if (value.type === 'mouse') {
     return value.button === 'middle' && (value.gesture === 'singleClick' || value.gesture === 'doubleClick');
   }
-  return value.type === 'keyboard'
-    && typeof value.key === 'string' && value.key.length > 0
-    && typeof value.code === 'string' && value.code.length > 0
-    && ['altKey', 'ctrlKey', 'metaKey', 'shiftKey'].every((key) => typeof value[key] === 'boolean');
+  return (
+    value.type === 'keyboard' &&
+    typeof value.key === 'string' &&
+    value.key.length > 0 &&
+    typeof value.code === 'string' &&
+    value.code.length > 0 &&
+    ['altKey', 'ctrlKey', 'metaKey', 'shiftKey'].every((key) => typeof value[key] === 'boolean')
+  );
 }
 
 export function normalizeCanvasActionShortcuts(value: unknown = {}) {
@@ -44,12 +48,14 @@ export function createKeyboardCanvasActionShortcut(event: KeyboardEvent | null |
 }
 
 export function matchesCanvasKeyboardShortcut(event: KeyboardEvent, shortcut: any) {
-  return shortcut?.type === 'keyboard'
-    && event.code === shortcut.code
-    && event.altKey === shortcut.altKey
-    && event.ctrlKey === shortcut.ctrlKey
-    && event.metaKey === shortcut.metaKey
-    && event.shiftKey === shortcut.shiftKey;
+  return (
+    shortcut?.type === 'keyboard' &&
+    event.code === shortcut.code &&
+    event.altKey === shortcut.altKey &&
+    event.ctrlKey === shortcut.ctrlKey &&
+    event.metaKey === shortcut.metaKey &&
+    event.shiftKey === shortcut.shiftKey
+  );
 }
 
 export function matchesCanvasMouseShortcut(shortcut: any, gesture: string) {
@@ -59,22 +65,29 @@ export function matchesCanvasMouseShortcut(shortcut: any, gesture: string) {
 export function areCanvasActionShortcutsEqual(left: any, right: any) {
   if (left?.type !== right?.type) return false;
   if (left?.type === 'mouse') return left.button === right.button && left.gesture === right.gesture;
-  return left?.type === 'keyboard'
-    && left.code === right.code
-    && left.altKey === right.altKey
-    && left.ctrlKey === right.ctrlKey
-    && left.metaKey === right.metaKey
-    && left.shiftKey === right.shiftKey;
+  return (
+    left?.type === 'keyboard' &&
+    left.code === right.code &&
+    left.altKey === right.altKey &&
+    left.ctrlKey === right.ctrlKey &&
+    left.metaKey === right.metaKey &&
+    left.shiftKey === right.shiftKey
+  );
 }
 
 export function isEditableShortcutTarget(target: EventTarget | null) {
-  return target instanceof HTMLElement
-    && (target.isContentEditable || Boolean(target.closest('input, textarea, select, [contenteditable="true"]')));
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable || Boolean(target.closest('input, textarea, select, [contenteditable="true"]')))
+  );
 }
 
 export function canvasActionShortcutLabel(shortcut: any, compact = false) {
-  if (shortcut?.type === 'mouse') return shortcut.gesture === 'doubleClick' ? t("ui.canvasActionShortcuts.text.7987dc58") : t("ui.canvasActionShortcuts.text.181df97d");
-  if (shortcut?.type !== 'keyboard') return t("ui.canvasActionShortcuts.text.55a04b58");
+  if (shortcut?.type === 'mouse')
+    return shortcut.gesture === 'doubleClick'
+      ? t('ui.canvasActionShortcuts.text.7987dc58')
+      : t('ui.canvasActionShortcuts.text.181df97d');
+  if (shortcut?.type !== 'keyboard') return t('ui.canvasActionShortcuts.text.55a04b58');
   const keys: string[] = [];
   if (shortcut.metaKey) keys.push(compact ? '⌘' : 'Meta');
   if (shortcut.ctrlKey) keys.push(compact ? '⌃' : 'Ctrl');

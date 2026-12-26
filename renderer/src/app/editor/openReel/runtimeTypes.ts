@@ -1,1 +1,1 @@
-export type * from "@/domain/editor/RuntimeContract";
+export type * from '@/domain/editor/RuntimeContract';

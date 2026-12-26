@@ -8,7 +8,11 @@ import { uid } from '@/utils/format';
 import { selectedNodes, nodeTypeLabel } from '@/store/nodeStore';
 import { addCanvasEdge, remapImportedNodeReferences } from '@/store/canvasGraphStore';
 import { recordCanvasHistory } from '@/store/canvasHistoryStore';
-import { captureClipWorkflowNodes, copyClipWorkflowResources, restoreClipWorkflowNodes } from '@/services/clipWorkflowTransfer';
+import {
+  captureClipWorkflowNodes,
+  copyClipWorkflowResources,
+  restoreClipWorkflowNodes,
+} from '@/services/clipWorkflowTransfer';
 import { canvasSectionMembers } from '@/domain/graph/CanvasSections.ts';
 
 type AnyRecord = Record<string, any>;
@@ -18,7 +22,12 @@ function clone(value: unknown): AnyRecord {
 }
 
 function basename(value: unknown): string {
-  return String(value || '').split(/[\\/]/).filter(Boolean).pop() || '';
+  return (
+    String(value || '')
+      .split(/[\\/]/)
+      .filter(Boolean)
+      .pop() || ''
+  );
 }
 
 function stripFileProtocol(value: unknown): string {
@@ -119,28 +128,36 @@ function collectWorkflowMaterials(nodes: AnyRecord[] = []): AnyRecord[] {
 
   for (const node of nodes) {
     for (const asset of node.type === 'clipStudio' ? node.videoEditProject?.assets || [] : []) {
-      if (asset.sourceFile) addPath(asset.sourceFile, {
-        materialId: asset.id, nodeId: node.id, name: asset.name, resourceType: asset.type,
-      });
+      if (asset.sourceFile)
+        addPath(asset.sourceFile, {
+          materialId: asset.id,
+          nodeId: node.id,
+          name: asset.name,
+          resourceType: asset.type,
+        });
     }
     if (node.materialId) nodeMaterialIds.add(node.materialId);
     if (node.uploadedFile?.materialId) nodeMaterialIds.add(node.uploadedFile.materialId);
-    nodeResourceCandidates(node).forEach((path) => addPath(path, {
-      materialId: node.materialId || node.uploadedFile?.materialId || '',
-      nodeId: node.id,
-      name: node.fileName || node.uploadedFile?.name || node.title,
-      fileName: node.fileName || node.uploadedFile?.name || '',
-      resourceType: node.resourceType || node.uploadedFile?.resourceType || '',
-      source: node.source || 'workflow-node',
-    }));
-    nodeObjectKeyCandidates(node).forEach((objectKey) => addObjectKey(objectKey, {
-      materialId: node.materialId || node.uploadedFile?.materialId || '',
-      nodeId: node.id,
-      name: node.fileName || node.resourceName || node.uploadedFile?.name || node.title,
-      fileName: node.fileName || node.resourceName || node.uploadedFile?.name || '',
-      resourceType: node.resourceType || node.mediaType || node.uploadedFile?.resourceType || '',
-      source: node.source || 'workflow-node',
-    }));
+    nodeResourceCandidates(node).forEach((path) =>
+      addPath(path, {
+        materialId: node.materialId || node.uploadedFile?.materialId || '',
+        nodeId: node.id,
+        name: node.fileName || node.uploadedFile?.name || node.title,
+        fileName: node.fileName || node.uploadedFile?.name || '',
+        resourceType: node.resourceType || node.uploadedFile?.resourceType || '',
+        source: node.source || 'workflow-node',
+      }),
+    );
+    nodeObjectKeyCandidates(node).forEach((objectKey) =>
+      addObjectKey(objectKey, {
+        materialId: node.materialId || node.uploadedFile?.materialId || '',
+        nodeId: node.id,
+        name: node.fileName || node.resourceName || node.uploadedFile?.name || node.title,
+        fileName: node.fileName || node.resourceName || node.uploadedFile?.name || '',
+        resourceType: node.resourceType || node.mediaType || node.uploadedFile?.resourceType || '',
+        source: node.source || 'workflow-node',
+      }),
+    );
   }
 
   const materials: AnyRecord[] = [];
@@ -149,9 +166,9 @@ function collectWorkflowMaterials(nodes: AnyRecord[] = []): AnyRecord[] {
   for (const material of (store.project.materials || []) as AnyRecord[]) {
     const objectKey = stripFileProtocol(material.objectKey || material.ossObjectKey || '');
     if (
-      !nodeMaterialIds.has(material.id)
-      && !resourcePaths.has(stripFileProtocol(material.path || material.filePath))
-      && !resourceObjectKeys.has(objectKey)
+      !nodeMaterialIds.has(material.id) &&
+      !resourcePaths.has(stripFileProtocol(material.path || material.filePath)) &&
+      !resourceObjectKeys.has(objectKey)
     ) {
       continue;
     }
@@ -225,7 +242,11 @@ function resetRuntimeState(node: AnyRecord) {
   }
 }
 
-function remapPastedResourceNode(node: AnyRecord, materialIdMap: Map<string, string>, pastedMaterial: AnyRecord | null) {
+function remapPastedResourceNode(
+  node: AnyRecord,
+  materialIdMap: Map<string, string>,
+  pastedMaterial: AnyRecord | null,
+) {
   if (node.materialId && materialIdMap.has(node.materialId)) {
     node.materialId = materialIdMap.get(node.materialId);
   }
@@ -242,7 +263,7 @@ function remapPastedResourceNode(node: AnyRecord, materialIdMap: Map<string, str
   node.filePath = pastedMaterial.path;
   node.localPath = pastedMaterial.path;
   node.fileName = pastedMaterial.fileName || pastedMaterial.name || basename(pastedMaterial.path);
-  node.content = looksLikeLocalPath(node.content) ? pastedMaterial.path : (node.content || pastedMaterial.path);
+  node.content = looksLikeLocalPath(node.content) ? pastedMaterial.path : node.content || pastedMaterial.path;
   if (looksLikeLocalPath(node.url)) node.url = pastedMaterial.path;
   if (looksLikeLocalPath(node.resourceUrl)) node.resourceUrl = pastedMaterial.path;
   if (looksLikeLocalPath(node.previewUrl)) node.previewUrl = pastedMaterial.path;
@@ -258,9 +279,13 @@ export async function stageSelectedWorkflow(options: AnyRecord = {}) {
     withUpstream: Boolean(options.withUpstream),
   });
   const snapshotId = uid();
-  const objectKeys = [...new Set(snapshot.materials
-    .flatMap((item: AnyRecord) => [item.objectKey, item.ossObjectKey, item.path, item.filePath])
-    .filter(Boolean))];
+  const objectKeys = [
+    ...new Set(
+      snapshot.materials
+        .flatMap((item: AnyRecord) => [item.objectKey, item.ossObjectKey, item.path, item.filePath])
+        .filter(Boolean),
+    ),
+  ];
   const result: AnyRecord = await desktopApi.clipboard.stageWorkflow({
     snapshotId,
     nodes: snapshot.nodes,
@@ -271,9 +296,11 @@ export async function stageSelectedWorkflow(options: AnyRecord = {}) {
     summary: snapshot.summary,
   });
   const summary = result.summary || snapshot.summary;
-  showToast(options.withUpstream
-    ? t("ui.clipboardStore.text.fb6cabf0", { value0: String(summary.nodeCount) })
-    : t("ui.clipboardStore.text.bbe33d7c", { value0: String(summary.nodeCount) }));
+  showToast(
+    options.withUpstream
+      ? t('ui.clipboardStore.text.fb6cabf0', { value0: String(summary.nodeCount) })
+      : t('ui.clipboardStore.text.bbe33d7c', { value0: String(summary.nodeCount) }),
+  );
 }
 
 /**
@@ -286,17 +313,28 @@ export async function pasteStagedWorkflow(position?: { x: number; y: number }) {
   const sentinel = await desktopApi.clipboard.readStagedSentinel();
   if (!sentinel) return false;
   const payload: AnyRecord = await desktopApi.clipboard.loadStagedPayload(sentinel.snapshotId);
-  if (!payload) { showToast(t("ui.clipboardStore.text.09a71daf")); return false; }
-  if (!Array.isArray(payload.nodes) || !payload.nodes.length) { showToast(t("ui.clipboardStore.text.75dda049")); return false; }
-  if (store.project !== owner || store.projectDir !== directory) throw new Error(t("errors.ce6bbc529b"));
+  if (!payload) {
+    showToast(t('ui.clipboardStore.text.09a71daf'));
+    return false;
+  }
+  if (!Array.isArray(payload.nodes) || !payload.nodes.length) {
+    showToast(t('ui.clipboardStore.text.75dda049'));
+    return false;
+  }
+  if (store.project !== owner || store.projectDir !== directory) throw new Error(t('errors.ce6bbc529b'));
   const idMap = new Map<string, string>();
   const resources = await copyClipWorkflowResources(payload.nodes, payload.resources || [], String(directory || ''));
-  if (store.project !== owner || store.projectDir !== directory) throw new Error(t("errors.de659eff9f"));
+  if (store.project !== owner || store.projectDir !== directory) throw new Error(t('errors.de659eff9f'));
   const pastedMaterials = buildPastedMaterials(resources);
-  const origin = position && payload.nodes.reduce((bounds: { x: number; y: number }, node: AnyRecord) => ({
-    x: Math.min(bounds.x, Number(node.x) || 0),
-    y: Math.min(bounds.y, Number(node.y) || 0),
-  }), { x: Infinity, y: Infinity });
+  const origin =
+    position &&
+    payload.nodes.reduce(
+      (bounds: { x: number; y: number }, node: AnyRecord) => ({
+        x: Math.min(bounds.x, Number(node.x) || 0),
+        y: Math.min(bounds.y, Number(node.y) || 0),
+      }),
+      { x: Infinity, y: Infinity },
+    );
   const nodes: AnyRecord[] = payload.nodes.map((node: AnyRecord, index: number) => {
     const nextId = uid();
     idMap.set(node.id, nextId);
@@ -305,7 +343,7 @@ export async function pasteStagedWorkflow(position?: { x: number; y: number }) {
       id: nextId,
       x: (node.x || 0) + (position && origin ? position.x - origin.x : 60 + index * 16),
       y: (node.y || 0) + (position && origin ? position.y - origin.y : 60 + index * 16),
-      title: t("ui.clipboardStore.text.2d813dfb", { value0: String(node.title || nodeTypeLabel(node.type)) }),
+      title: t('ui.clipboardStore.text.2d813dfb', { value0: String(node.title || nodeTypeLabel(node.type)) }),
     };
     resetRuntimeState(next);
     remapPastedResourceNode(
@@ -327,11 +365,18 @@ export async function pasteStagedWorkflow(position?: { x: number; y: number }) {
       return next;
     });
   const edgeIds = new Map<string, string>();
-  payload.edges.filter((edge: AnyRecord) => idMap.has(edge.source) && idMap.has(edge.target))
+  payload.edges
+    .filter((edge: AnyRecord) => idMap.has(edge.source) && idMap.has(edge.target))
     .forEach((edge: AnyRecord, index: number) => edgeIds.set(edge.id, edges[index]!.id));
-  await restoreClipWorkflowNodes(nodes, idMap, edgeIds, new Map([...pastedMaterials.bySourcePath].map(([path, material]) => [path, material.path])), edges);
-  if (store.project !== owner || store.projectDir !== directory) throw new Error(t("errors.0ed287b7ab"));
-  recordCanvasHistory(t("ui.clipboardStore.text.2c9527b0"));
+  await restoreClipWorkflowNodes(
+    nodes,
+    idMap,
+    edgeIds,
+    new Map([...pastedMaterials.bySourcePath].map(([path, material]) => [path, material.path])),
+    edges,
+  );
+  if (store.project !== owner || store.projectDir !== directory) throw new Error(t('errors.0ed287b7ab'));
+  recordCanvasHistory(t('ui.clipboardStore.text.2c9527b0'));
   store.project.nodes.push(...nodes);
   const importedEdges = [];
   for (const edge of edges) {
@@ -342,7 +387,9 @@ export async function pasteStagedWorkflow(position?: { x: number; y: number }) {
   store.selectedNodeIds = nodes.map((node: AnyRecord) => node.id);
   store.project.materials.push(...pastedMaterials.materials);
   touchProject();
-  showToast(t("ui.clipboardStore.text.1209cbdc", { value0: String(nodes.length), value1: String(importedEdges.length) }));
+  showToast(
+    t('ui.clipboardStore.text.1209cbdc', { value0: String(nodes.length), value1: String(importedEdges.length) }),
+  );
   return true;
 }
 
@@ -352,10 +399,14 @@ export async function pasteStagedWorkflow(position?: { x: number; y: number }) {
  * @param {{ selectedOnly?: boolean }} [options]
  * @returns {{ nodes: Array, edges: Array, assets: Array, materials: Array, sourceProjectName: string, summary: Object }}
  */
-export async function captureWorkflowSnapshot({ selectedOnly = false, withUpstream = false }: { selectedOnly?: boolean; withUpstream?: boolean } = {}) {
-  const selected = selectedOnly && selectedNodes.value.length
-    ? collectSelectedWorkflowNodes({ withUpstream })
-    : (store.project.nodes as AnyRecord[]);
+export async function captureWorkflowSnapshot({
+  selectedOnly = false,
+  withUpstream = false,
+}: { selectedOnly?: boolean; withUpstream?: boolean } = {}) {
+  const selected =
+    selectedOnly && selectedNodes.value.length
+      ? collectSelectedWorkflowNodes({ withUpstream })
+      : (store.project.nodes as AnyRecord[]);
   const ids = new Set(selected.map((node: AnyRecord) => node.id));
   const nodes = selected.map((node: AnyRecord) => clone(node));
   await captureClipWorkflowNodes(nodes);
@@ -364,13 +415,16 @@ export async function captureWorkflowSnapshot({ selectedOnly = false, withUpstre
     .map((edge: AnyRecord) => clone(edge));
   const materials = collectWorkflowMaterials(nodes);
   return {
-    nodes, edges,
+    nodes,
+    edges,
     assets: clone(store.project.assets),
     materials,
     sourceProjectName: store.project.name,
     summary: {
-      nodeCount: nodes.length, edgeCount: edges.length,
-      assetCount: materials.length, materialCount: materials.length,
+      nodeCount: nodes.length,
+      edgeCount: edges.length,
+      assetCount: materials.length,
+      materialCount: materials.length,
     },
   };
 }
@@ -406,25 +460,29 @@ function collectSelectedWorkflowNodes({ withUpstream = false }: { withUpstream?:
  * @param {string} [title='模板'] - 模板名称，用于 toast 提示
  * @returns {{ importedNodes: number, importedEdges: number }}
  */
-export async function importWorkflowTemplate(workflow: AnyRecord, title = t("ui.clipboardStore.text.06d0f38d")) {
+export async function importWorkflowTemplate(workflow: AnyRecord, title = t('ui.clipboardStore.text.06d0f38d')) {
   const owner = store.project;
   const directory = store.projectDir;
-  const templateNodes = ((Array.isArray(workflow?.nodes) ? workflow.nodes : []) as AnyRecord[])
-    .filter((node: AnyRecord) => node?.type !== 'group');
+  const templateNodes = ((Array.isArray(workflow?.nodes) ? workflow.nodes : []) as AnyRecord[]).filter(
+    (node: AnyRecord) => node?.type !== 'group',
+  );
   if (!templateNodes.length) {
-    showToast(t("ui.clipboardStore.text.1b2e4184"));
+    showToast(t('ui.clipboardStore.text.1b2e4184'));
     return { importedNodes: 0, importedEdges: 0 };
   }
   const idMap = new Map<string, string>();
   const baseOffset = 80 + store.project.nodes.length * 12;
-  templateNodes.forEach((node: AnyRecord) => { idMap.set(node.id, uid()); });
+  templateNodes.forEach((node: AnyRecord) => {
+    idMap.set(node.id, uid());
+  });
   const nodes: AnyRecord[] = templateNodes.map((node: AnyRecord, index: number) => ({
     ...JSON.parse(JSON.stringify(node)),
     id: idMap.get(node.id),
     title: node.title || nodeTypeLabel(node.type),
     x: (Number(node.x) || 0) + baseOffset + index * 10,
     y: (Number(node.y) || 0) + baseOffset + index * 10,
-    status: 'idle', progress: 0,
+    status: 'idle',
+    progress: 0,
     createdAt: new Date().toISOString(),
   }));
   remapImportedNodeReferences(nodes, idMap);
@@ -432,11 +490,12 @@ export async function importWorkflowTemplate(workflow: AnyRecord, title = t("ui.
     .filter((edge: AnyRecord) => idMap.has(edge.source) && idMap.has(edge.target))
     .map((edge: AnyRecord) => ({ ...edge, id: uid(), source: idMap.get(edge.source), target: idMap.get(edge.target) }));
   const edgeIds = new Map<string, string>();
-  (workflow.edges || []).filter((edge: AnyRecord) => idMap.has(edge.source) && idMap.has(edge.target))
+  (workflow.edges || [])
+    .filter((edge: AnyRecord) => idMap.has(edge.source) && idMap.has(edge.target))
     .forEach((edge: AnyRecord, index: number) => edgeIds.set(edge.id, edges[index]!.id));
   await restoreClipWorkflowNodes(nodes, idMap, edgeIds, new Map(), edges);
-  if (store.project !== owner || store.projectDir !== directory) throw new Error(t("errors.27f3a444ab"));
-  recordCanvasHistory(t("ui.clipboardStore.text.a939e0cd"));
+  if (store.project !== owner || store.projectDir !== directory) throw new Error(t('errors.27f3a444ab'));
+  recordCanvasHistory(t('ui.clipboardStore.text.a939e0cd'));
   store.project.nodes.push(...nodes);
   const importedEdges = [];
   for (const edge of edges) {
@@ -447,6 +506,6 @@ export async function importWorkflowTemplate(workflow: AnyRecord, title = t("ui.
   store.selectedNodeIds = nodes.map((node: AnyRecord) => node.id);
   store.route = 'creation';
   touchProject();
-  showToast(t("ui.clipboardStore.text.46aa31b9", { value0: String(title) }));
+  showToast(t('ui.clipboardStore.text.46aa31b9', { value0: String(title) }));
   return { importedNodes: nodes.length, importedEdges: importedEdges.length };
 }

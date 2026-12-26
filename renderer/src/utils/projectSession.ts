@@ -18,7 +18,11 @@ function persistedProjectIdentity(project: any = {}) {
  * 已落盘项目只在 WebView 存储中保留启动所需的身份信息。项目文件才是完整
  * 数据的唯一真值，避免节点、生成结果和历史快照重复占满 localStorage。
  */
-export function buildProjectSession({ project, projectDir, filePath }: {
+export function buildProjectSession({
+  project,
+  projectDir,
+  filePath,
+}: {
   project: any;
   projectDir?: string | null;
   filePath?: string | null;

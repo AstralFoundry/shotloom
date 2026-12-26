@@ -10,21 +10,42 @@ import { registerCommandChannel } from '../electron/ipc/registry';
 import { stageCreativeAssets, stageSdkPlugin } from './prepare-creative-assets.mjs';
 
 app.setPath('userData', __dirname);
-protocol.registerSchemesAsPrivileged(['shotloom', 'shotloom-plugin'].map(scheme => ({
-  scheme, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true },
-})));
+protocol.registerSchemesAsPrivileged(
+  ['shotloom', 'shotloom-plugin'].map((scheme) => ({
+    scheme,
+    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true },
+  })),
+);
 
 async function run() {
   const registry = new CreativeRegistry(join(__dirname, 'creative-plugins'));
   await registry.restore();
   const manifest = JSON.parse(await readFile('creative-plugins/director/manifest.json', 'utf8'));
   const archive = join(__dirname, 'director.slc');
-  await packCreative(await stageCreativeAssets(__dirname, join('creative-plugins/director/build', manifest.buildAssets), 'creative-plugins/director/ui', manifest.sdk === 1), manifest, archive);
+  await packCreative(
+    await stageCreativeAssets(
+      __dirname,
+      join('creative-plugins/director/build', manifest.buildAssets),
+      'creative-plugins/director/ui',
+      manifest.sdk === 1,
+    ),
+    manifest,
+    archive,
+  );
   const { digest } = await inspectCreative(archive);
   await registry.install(archive, digest);
   const editor = JSON.parse(await readFile('creative-plugins/editor/manifest.json', 'utf8'));
   const editorArchive = join(__dirname, 'editor.slc');
-  await packCreative(await stageCreativeAssets(__dirname, join('creative-plugins/editor/build', editor.buildAssets), 'creative-plugins/editor/ui', editor.sdk === 1), editor, editorArchive);
+  await packCreative(
+    await stageCreativeAssets(
+      __dirname,
+      join('creative-plugins/editor/build', editor.buildAssets),
+      'creative-plugins/editor/ui',
+      editor.sdk === 1,
+    ),
+    editor,
+    editorArchive,
+  );
   const editorIndex = await inspectCreative(editorArchive);
   await registry.install(editorArchive, editorIndex.digest);
   const layers = JSON.parse(await readFile('creative-plugins/layers/manifest.json', 'utf8'));
@@ -43,10 +64,20 @@ async function run() {
   const buildPreview = async (label: string) => {
     const next = join(__dirname, 'next.slc');
     await writeFile(join(previewSource, 'view.html'), `<body>${label}</body>`);
-    await packCreative(previewSource, {
-      id: 'studio.preview', version: '1.0.0', name: 'Preview', api: 1, schema: 1, permissions: [], entries: {},
-      contributes: { nodes: [{ id: 'view', entry: 'view.html', title: 'View' }] },
-    }, next);
+    await packCreative(
+      previewSource,
+      {
+        id: 'studio.preview',
+        version: '1.0.0',
+        name: 'Preview',
+        api: 1,
+        schema: 1,
+        permissions: [],
+        entries: {},
+        contributes: { nodes: [{ id: 'view', entry: 'view.html', title: 'View' }] },
+      },
+      next,
+    );
     const { digest } = await inspectCreative(next);
     await rename(next, previewPath);
     return digest;
@@ -56,24 +87,39 @@ async function run() {
   process.env.SHOTLOOM_APPDATA_DIR = __dirname;
   process.env.SHOTLOOM_CREATIVE_PREVIEW = previewPath;
   const types: Record<string, string> = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
-  await registerCreativePlugins(path => types[extname(path)] ?? 'application/octet-stream');
+  await registerCreativePlugins((path) => types[extname(path)] ?? 'application/octet-stream');
   const html = await readFile('renderer/index.html', 'utf8');
-  protocol.handle('shotloom', () => new Response(`${html.split('</head>')[0]}</head><body></body>`, {
-    headers: { 'Content-Type': 'text/html' },
-  }));
-  const window = new BrowserWindow({ show: false, width: 1280, height: 800, webPreferences: { backgroundThrottling: false } });
+  protocol.handle(
+    'shotloom',
+    () =>
+      new Response(`${html.split('</head>')[0]}</head><body></body>`, {
+        headers: { 'Content-Type': 'text/html' },
+      }),
+  );
+  const window = new BrowserWindow({
+    show: false,
+    width: 1280,
+    height: 800,
+    webPreferences: { backgroundThrottling: false },
+  });
   const contents = window.webContents;
   contents.on('console-message', (_event, _level, message) => console.log(message.slice(0, 300)));
   await window.loadURL('shotloom://app/index.html');
   registerCommandChannel();
   const preload = join(__dirname, 'lease-preload.cjs');
-  await writeFile(preload, `
+  await writeFile(
+    preload,
+    `
     const { contextBridge, ipcRenderer } = require('electron');
     contextBridge.exposeInMainWorld('pluginCommand', (operation, id) =>
       ipcRenderer.invoke('shotloom:command', 'creative_plugins', { operation, id }));
-  `);
+  `,
+  );
   const openClient = async () => {
-    const client = new BrowserWindow({ show: false, webPreferences: { preload, sandbox: true, contextIsolation: true } });
+    const client = new BrowserWindow({
+      show: false,
+      webPreferences: { preload, sandbox: true, contextIsolation: true },
+    });
     await client.loadURL('shotloom://app/index.html');
     return client;
   };
@@ -81,7 +127,9 @@ async function run() {
   const peer = await openClient();
   const lease = `${colorIndex.digest}:smoke`;
   const command = async (client: BrowserWindow, operation: string, id: string, blocked = false) => {
-    const result = await client.webContents.executeJavaScript(`window.pluginCommand(${JSON.stringify(operation)}, ${JSON.stringify(id)})`);
+    const result = await client.webContents.executeJavaScript(
+      `window.pluginCommand(${JSON.stringify(operation)}, ${JSON.stringify(id)})`,
+    );
     if (blocked ? result.ok || !String(result.error).includes('in use') : !result.ok)
       throw new Error(`Unexpected lease result: ${operation}: ${result.error}`);
   };
@@ -97,27 +145,32 @@ async function run() {
   await command(peer, 'enable', color.id);
   peer.destroy();
   console.log('Task leases: window isolation, release and owner exit passed');
-  const readPreview = (digest: string) => contents.executeJavaScript(`new Promise(resolve => {
+  const readPreview = (digest: string) =>
+    contents
+      .executeJavaScript(
+        `new Promise(resolve => {
     const frame = document.createElement('iframe');
     frame.sandbox.add('allow-scripts', 'allow-same-origin');
     frame.onload = () => resolve(true);
     frame.src = 'shotloom-plugin://${digest}/view.html';
     document.body.append(frame);
-  })`).then(async () => {
-    const child = contents.mainFrame.frames.find(item => item.url.includes(digest));
-    const label = await child?.executeJavaScript('document.body.textContent');
-    await contents.executeJavaScript("document.querySelector('iframe').remove()");
-    return label;
-  });
-  if (await readPreview(firstPreview) !== 'before') throw new Error('Preview startup failed');
+  })`,
+      )
+      .then(async () => {
+        const child = contents.mainFrame.frames.find((item) => item.url.includes(digest));
+        const label = await child?.executeJavaScript('document.body.textContent');
+        await contents.executeJavaScript("document.querySelector('iframe').remove()");
+        return label;
+      });
+  if ((await readPreview(firstPreview)) !== 'before') throw new Error('Preview startup failed');
   const nextPreview = await buildPreview('after');
   for (let attempt = 0; attempt < 50; attempt++) {
     await delay(100);
     const restored = new CreativeRegistry(join(__dirname, 'creative-plugins'));
     await restored.restore();
-    if (restored.list().some(item => item.digest === nextPreview)) break;
+    if (restored.list().some((item) => item.digest === nextPreview)) break;
   }
-  if (await readPreview(nextPreview) !== 'after') throw new Error('Preview reload failed');
+  if ((await readPreview(nextPreview)) !== 'after') throw new Error('Preview reload failed');
   console.log('Preview: third-party node hot reload passed');
   const layerOrigin = `shotloom-plugin://${layersIndex.digest}`;
   await contents.executeJavaScript(`new Promise((resolve,reject) => {
@@ -155,7 +208,7 @@ async function run() {
     frame.src = '${layerOrigin}/index.html';
     document.body.append(frame);
   })`);
-  const layerFrame = contents.mainFrame.frames.find(child => child.url.startsWith(layerOrigin));
+  const layerFrame = contents.mainFrame.frames.find((child) => child.url.startsWith(layerOrigin));
   if (!layerFrame) throw new Error('Missing layer frame');
   await layerFrame.executeJavaScript(`(async () => {
     for (let attempt=0;attempt<100 && document.querySelector('#publish').disabled;attempt++)
@@ -185,13 +238,17 @@ async function run() {
     ${await readFile(join(__dirname, 'workspace.js'), 'utf8')}
     void 0;
   `);
-  const layerFrames = () => contents.mainFrame.frames.filter(child => child.url.startsWith(layerOrigin));
+  const layerFrames = () => contents.mainFrame.frames.filter((child) => child.url.startsWith(layerOrigin));
   async function waitForLayer(index: number, opacity: number) {
     for (let attempt = 0; attempt < 150; attempt++) {
       const child = layerFrames()[index];
-      if (child && await child.executeJavaScript(`Boolean(document.querySelector('#expand:not([hidden])') &&
-        document.querySelector('aside button') && Number(document.querySelector('input').value) === ${opacity})`)) return child;
-      await new Promise(resolve => setTimeout(resolve, 30));
+      if (
+        child &&
+        (await child.executeJavaScript(`Boolean(document.querySelector('#expand:not([hidden])') &&
+        document.querySelector('aside button') && Number(document.querySelector('input').value) === ${opacity})`))
+      )
+        return child;
+      await new Promise((resolve) => setTimeout(resolve, 30));
     }
     throw new Error(`Layer frame ${index} did not sync opacity ${opacity}`);
   }
@@ -239,7 +296,7 @@ async function run() {
     panel.src = '${colorOrigin}/panel.html';
     document.body.append(panel);
   })`);
-  const colorFrame = contents.mainFrame.frames.find(child => child.url.startsWith(colorOrigin));
+  const colorFrame = contents.mainFrame.frames.find((child) => child.url.startsWith(colorOrigin));
   if (!colorFrame) throw new Error('Missing color panel');
   await colorFrame.executeJavaScript(`(async () => {
     for (let attempt=0;attempt<100 && document.querySelector('#apply').disabled;attempt++)
@@ -313,7 +370,9 @@ async function run() {
     panel.src = '${layerOrigin}/panel.html';
     document.body.append(panel);
   })`);
-  const layersPanel = contents.mainFrame.frames.find(child => child.url.startsWith(layerOrigin) && child.url.endsWith('/panel.html'));
+  const layersPanel = contents.mainFrame.frames.find(
+    (child) => child.url.startsWith(layerOrigin) && child.url.endsWith('/panel.html'),
+  );
   if (!layersPanel) throw new Error('Missing Layers AI panel');
   await layersPanel.executeJavaScript(`(async () => {
     for (let attempt = 0; attempt < 150 && document.querySelector('#start').disabled; attempt++)
@@ -557,8 +616,13 @@ async function run() {
     frame.src = '${layerOrigin}/agent.html';
     document.body.append(frame);
   })`);
-  if (transformed[0].id !== 'blue' || transformed[0].alpha !== 1 ||
-      transformed[1].left !== 13 || transformed[1].alpha !== 0.5) throw new Error('Incorrect layer transform');
+  if (
+    transformed[0].id !== 'blue' ||
+    transformed[0].alpha !== 1 ||
+    transformed[1].left !== 13 ||
+    transformed[1].alpha !== 0.5
+  )
+    throw new Error('Incorrect layer transform');
   console.log('Layers: Agent transform passed');
   await contents.executeJavaScript(await readFile(join(__dirname, 'controller.js'), 'utf8'));
   const snapshot = await contents.executeJavaScript(`(async () => {
@@ -652,11 +716,29 @@ async function run() {
     root.remove();
     return result.buffer;
   })()`);
-  const pixel = execFileSync(process.env.FFMPEG_PATH || 'ffmpeg', [
-    '-loglevel', 'error', '-i', 'pipe:0', '-ss', '0.5', '-frames:v', '1', '-vf', 'scale=1:1',
-    '-pix_fmt', 'rgb24', '-f', 'rawvideo', 'pipe:1',
-  ], { input: Buffer.from(snapshot) });
-  if (pixel.length !== 3 || pixel[0] < 180 || pixel[1] > 100) throw new Error(`Unexpected decoded frame: ${[...pixel]}`);
+  const pixel = execFileSync(
+    process.env.FFMPEG_PATH || 'ffmpeg',
+    [
+      '-loglevel',
+      'error',
+      '-i',
+      'pipe:0',
+      '-ss',
+      '0.5',
+      '-frames:v',
+      '1',
+      '-vf',
+      'scale=1:1',
+      '-pix_fmt',
+      'rgb24',
+      '-f',
+      'rawvideo',
+      'pipe:1',
+    ],
+    { input: Buffer.from(snapshot) },
+  );
+  if (pixel.length !== 3 || pixel[0] < 180 || pixel[1] > 100)
+    throw new Error(`Unexpected decoded frame: ${[...pixel]}`);
   console.log('Editor: decoded video, RGB', [...pixel]);
   const origin = `shotloom-plugin://${digest}`;
   await contents.executeJavaScript(`new Promise((resolve, reject) => {
@@ -694,10 +776,11 @@ async function run() {
     frame.src = '${origin}/index.html?instanceId=test';
     document.body.append(frame);
   })`);
-  const frame = contents.mainFrame.frames.find(child => child.url.startsWith(origin));
+  const frame = contents.mainFrame.frames.find((child) => child.url.startsWith(origin));
   if (!frame) throw new Error('Missing director frame');
   for (let attempt = 0; attempt < 100; attempt++) {
-    const rendered = await frame.executeJavaScript(`!window.shotloomDesktop && !!document.querySelector('.previs-desk') &&
+    const rendered =
+      await frame.executeJavaScript(`!window.shotloomDesktop && !!document.querySelector('.previs-desk') &&
       Array.from(document.querySelectorAll('canvas')).some(canvas => canvas.width > 0 && canvas.getContext('webgl2'))`);
     if (rendered) {
       console.log('Director: frame, message handshake, WebGL and desktop bridge isolation passed');
@@ -708,4 +791,13 @@ async function run() {
   throw new Error('Director failed to render WebGL');
 }
 
-app.whenReady().then(run).then(() => app.exit(0), error => { console.error(error); app.exit(1); });
+app
+  .whenReady()
+  .then(run)
+  .then(
+    () => app.exit(0),
+    (error) => {
+      console.error(error);
+      app.exit(1);
+    },
+  );

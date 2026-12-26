@@ -6,15 +6,8 @@
   "icon": "icon.svg",
   "api": 1,
   "schema": 1,
-  "canvasNodeTypes": [
-    "threeDDirector"
-  ],
-  "permissions": [
-    "assets.read",
-    "assets.create",
-    "project.storage",
-    "agent.tools"
-  ],
+  "canvasNodeTypes": ["threeDDirector"],
+  "permissions": ["assets.read", "assets.create", "project.storage", "agent.tools"],
   "entries": {
     "layout": "layout.json",
     "styles": "layout.css",

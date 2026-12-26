@@ -1,0 +1,39 @@
+# 依赖、构建产物与本地资源
+node_modules
+dist
+output
+tmp
+release
+vendor
+.worktrees
+.idea
+.openidea
+
+# 装配或生成的运行时资源
+renderer/public
+electron/resources
+creative-plugins/editor/build
+creative-plugins/director/build
+harness/host/dist
+harness/host/client-dist
+
+# 随插件维护的上游引擎源码，保持上游格式
+creative-plugins/editor/src
+creative-plugins/director/src
+
+# 生成物（改生成脚本，不直接格式化）
+package-lock.json
+renderer/src/config/shotloom-defaults.generated.json
+renderer/src/i18n/message-parameters.d.ts
+creative-plugins/editor/ui/agent-tools.json
+tests/fixtures
+
+# 本轮格式化的范围是 TS / JS / JSON 源码；样式、标记与文档各有自己的约定
+*.css
+*.html
+*.md
+*.yml
+*.yaml
+.editorconfig
+.gitattributes
+.github

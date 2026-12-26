@@ -1,9 +1,9 @@
 import { t } from '../i18n/index.ts';
 import { assertNativeSnapshot } from '../domain/editor/NativeSnapshot';
-import { desktopApi } from "./desktopApi.ts";
-import type { OpenReelNativeState } from "@/domain/editor/RuntimeContract";
+import { desktopApi } from './desktopApi.ts';
+import type { OpenReelNativeState } from '@/domain/editor/RuntimeContract';
 
-const SNAPSHOT_DIR = "project.sqlite#editor";
+const SNAPSHOT_DIR = 'project.sqlite#editor';
 // Failed drafts outlive the React editor that produced them. A remount may
 // recover them, while writes to the same file remain ordered across writers.
 const drafts = new Map<string, OpenReelNativeState>();
@@ -17,17 +17,23 @@ export async function readLiveClipMediaState(directory: string): Promise<unknown
   for (const [path, reader] of readers) if (path.startsWith(prefix)) states.push(await reader());
   return states;
 }
-export type SnapshotSaveStatus = "dirty" | "saving" | "saved" | "failed";
+export type SnapshotSaveStatus = 'dirty' | 'saving' | 'saved' | 'failed';
 
 /** Capture the engine's latest revision before copying, including edits not yet posted to the host. */
-export function registerClipSnapshotReader(directory: string, nodeId: string, read: () => Promise<OpenReelNativeState>) {
+export function registerClipSnapshotReader(
+  directory: string,
+  nodeId: string,
+  read: () => Promise<OpenReelNativeState>,
+) {
   const path = snapshotAbsolutePath(directory, nodeId);
   readers.set(path, read);
-  return () => { if (readers.get(path) === read) readers.delete(path); };
+  return () => {
+    if (readers.get(path) === read) readers.delete(path);
+  };
 }
 
 function safeNodeId(nodeId: string) {
-  return String(nodeId || "editor").replace(/[\\/:*?"<>|]/g, "-");
+  return String(nodeId || 'editor').replace(/[\\/:*?"<>|]/g, '-');
 }
 
 export function snapshotRelativePath(nodeId: string) {
@@ -35,13 +41,19 @@ export function snapshotRelativePath(nodeId: string) {
 }
 
 export function snapshotAbsolutePath(projectDir: string, nodeId: string) {
-  const dir = String(projectDir || "").replace(/[\\/]$/, "");
+  const dir = String(projectDir || '').replace(/[\\/]$/, '');
   return `${dir}/${snapshotRelativePath(nodeId)}`;
 }
 
-export function requiresNativeSnapshot(summary: { openReelSnapshot?: unknown; assets: unknown[]; tracks: { clips: unknown[] }[] }) {
-  return Boolean(summary.openReelSnapshot) &&
-    (summary.assets.length > 0 || summary.tracks.some(track => track.clips.length > 0));
+export function requiresNativeSnapshot(summary: {
+  openReelSnapshot?: unknown;
+  assets: unknown[];
+  tracks: { clips: unknown[] }[];
+}) {
+  return (
+    Boolean(summary.openReelSnapshot) &&
+    (summary.assets.length > 0 || summary.tracks.some((track) => track.clips.length > 0))
+  );
 }
 
 export async function readNativeSnapshot(
@@ -61,12 +73,11 @@ export async function readNativeSnapshot(
   if (draft) return JSON.parse(JSON.stringify(draft));
   const parsed: unknown = await desktopApi.project.getEditorSnapshot(projectDir, nodeId);
   if (parsed == null) {
-    if (expected) throw new Error(t("editor.snapshot.missing"));
+    if (expected) throw new Error(t('editor.snapshot.missing'));
     return null;
   }
   assertNativeSnapshot(parsed);
   return parsed;
-
 }
 
 export async function writeNativeSnapshot(
@@ -79,21 +90,26 @@ export async function writeNativeSnapshot(
   const path = snapshotAbsolutePath(projectDir, nodeId);
   const captured = structuredClone(native);
   const previous = fileWrites.get(path) || Promise.resolve();
-  const operation = previous.catch(() => {}).then(async () => {
-    const written = await desktopApi.project.setEditorSnapshot(projectDir, nodeId, captured);
-    if (!written) throw new Error(t("editor.snapshot.writeFailed"));
-    return snapshotRelativePath(nodeId);
-  });
+  const operation = previous
+    .catch(() => {})
+    .then(async () => {
+      const written = await desktopApi.project.setEditorSnapshot(projectDir, nodeId, captured);
+      if (!written) throw new Error(t('editor.snapshot.writeFailed'));
+      return snapshotRelativePath(nodeId);
+    });
   fileWrites.set(path, operation);
-  try { return await operation; }
-  finally { if (fileWrites.get(path) === operation) fileWrites.delete(path); }
+  try {
+    return await operation;
+  } finally {
+    if (fileWrites.get(path) === operation) fileWrites.delete(path);
+  }
 }
 
 export function createSnapshotWriter(
   projectDir: string,
   nodeId: string,
   delay = 800,
-  onError: (error: Error) => void = (error) => console.error("[openreel] snapshot write failed", error),
+  onError: (error: Error) => void = (error) => console.error('[openreel] snapshot write failed', error),
   onStatus: (status: SnapshotSaveStatus) => void = () => {},
 ) {
   const path = snapshotAbsolutePath(projectDir, nodeId);
@@ -106,34 +122,38 @@ export function createSnapshotWriter(
     timer = null;
     // Serialise writes even when another flush has already consumed pending.
     // A failed write retains its draft; an explicit flush can retry it.
-    writing = writing.catch(() => {}).then(async () => {
-      while (pending) {
-        const snapshot = pending;
-        pending = null;
-        if (drafts.get(path) !== snapshot) continue;
-        try {
-          onStatus("saving");
-          await writeNativeSnapshot(projectDir, nodeId, snapshot);
-          if (drafts.get(path) === snapshot) drafts.delete(path);
-          onStatus(pending || drafts.has(path) ? "dirty" : "saved");
-        } catch (cause) {
-          if (!pending && drafts.get(path) === snapshot) pending = snapshot;
-          const error = cause instanceof Error ? cause : new Error(String(cause));
-          onStatus("failed");
-          onError(error);
-          throw error;
+    writing = writing
+      .catch(() => {})
+      .then(async () => {
+        while (pending) {
+          const snapshot = pending;
+          pending = null;
+          if (drafts.get(path) !== snapshot) continue;
+          try {
+            onStatus('saving');
+            await writeNativeSnapshot(projectDir, nodeId, snapshot);
+            if (drafts.get(path) === snapshot) drafts.delete(path);
+            onStatus(pending || drafts.has(path) ? 'dirty' : 'saved');
+          } catch (cause) {
+            if (!pending && drafts.get(path) === snapshot) pending = snapshot;
+            const error = cause instanceof Error ? cause : new Error(String(cause));
+            onStatus('failed');
+            onError(error);
+            throw error;
+          }
         }
-      }
-    });
+      });
     return writing;
   };
 
   const schedule = (snapshot: OpenReelNativeState) => {
     pending = JSON.parse(JSON.stringify(snapshot));
     drafts.set(path, pending!);
-    onStatus("dirty");
+    onStatus('dirty');
     if (timer) clearTimeout(timer);
-    timer = setTimeout(() => { void flush().catch(() => {}); }, delay);
+    timer = setTimeout(() => {
+      void flush().catch(() => {});
+    }, delay);
   };
 
   return { schedule, flush, dispose: flush };

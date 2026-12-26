@@ -13,8 +13,9 @@ let ephemeralProjectSequence = 0;
 let projectGeneration = 0;
 
 function newInstanceId() {
-  return globalThis.crypto?.randomUUID?.()
-    || `instance-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  return (
+    globalThis.crypto?.randomUUID?.() || `instance-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+  );
 }
 
 export function getAgentProjectIdentity(): AgentProjectIdentity {
@@ -51,10 +52,12 @@ export function assertAgentProject(
   expectedGeneration?: number,
 ): string {
   const current = getAgentProjectIdentity();
-  if ((expectedProjectKey && expectedProjectKey !== current.projectKey)
-    || (expectedInstanceId && expectedInstanceId !== current.instanceId)
-    || (expectedGeneration != null && expectedGeneration !== current.generation)) {
-    const error = new Error(t("errors.f4bbd06a54"));
+  if (
+    (expectedProjectKey && expectedProjectKey !== current.projectKey) ||
+    (expectedInstanceId && expectedInstanceId !== current.instanceId) ||
+    (expectedGeneration != null && expectedGeneration !== current.generation)
+  ) {
+    const error = new Error(t('errors.f4bbd06a54'));
     error.name = 'AgentProjectChangedError';
     throw error;
   }

@@ -1,6 +1,6 @@
 import { t } from '@/i18n';
-import { Button, Segmented, Slider } from "antd";
-import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { Button, Segmented, Slider } from 'antd';
+import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 
 import {
   ANGLE_DISTANCE_RANGE,
@@ -13,8 +13,8 @@ import {
   normalizeAngleParams,
   type ImageAngleParams,
 } from '@/domain/graph/imageRecipe';
-import { IconSymbol } from "../components/IconSymbol";
-import { ImageRecipePanelFrame } from "./ImageRecipePanelFrame";
+import { IconSymbol } from '../components/IconSymbol';
+import { ImageRecipePanelFrame } from './ImageRecipePanelFrame';
 
 const PANEL_WIDTH = 664;
 const PANEL_HEIGHT = 540;
@@ -92,8 +92,10 @@ export function ImageAnglePanel({
   onClose: () => void;
   onConfirm: (params: ImageAngleParams) => void;
 }) {
-  const [params, setParams] = useState<ImageAngleParams>(() => normalizeAngleParams(initialParams ?? DEFAULT_ANGLE_PARAMS));
-  const [previewMode, setPreviewMode] = useState<"camera" | "skybox">("camera");
+  const [params, setParams] = useState<ImageAngleParams>(() =>
+    normalizeAngleParams(initialParams ?? DEFAULT_ANGLE_PARAMS),
+  );
+  const [previewMode, setPreviewMode] = useState<'camera' | 'skybox'>('camera');
   const [dragging, setDragging] = useState(false);
   // 摄像头模式要把主体放平，卡片比例只能取自真实图片；缺图时按 3:4 占位。
   const [imageAspect, setImageAspect] = useState(3 / 4);
@@ -101,11 +103,11 @@ export function ImageAnglePanel({
   const activePreset = anglePresetId(params);
   const update = (patch: Partial<ImageAngleParams>) => setParams((current) => ({ ...current, ...patch }));
   const distanceLabel = angleDistanceLabel(params.cameraDistance);
-  const currentPresetLabel = ANGLE_PRESETS.find((preset) => preset.id === activePreset)?.label
-    ?? t('imageRecipe.angle.preset.custom');
+  const currentPresetLabel =
+    ANGLE_PRESETS.find((preset) => preset.id === activePreset)?.label ?? t('imageRecipe.angle.preset.custom');
 
   function startDrag(event: ReactPointerEvent<HTMLDivElement>) {
-    if ((event.target as HTMLElement).closest("button")) return;
+    if ((event.target as HTMLElement).closest('button')) return;
     event.preventDefault();
     dragStart.current = {
       x: event.clientX,
@@ -121,8 +123,16 @@ export function ImageAnglePanel({
     const start = dragStart.current;
     if (!start) return;
     update({
-      horizontalAngle: clamp(Math.round(start.horizontalAngle + (event.clientX - start.x) * 0.5), ANGLE_HORIZONTAL_RANGE.min, ANGLE_HORIZONTAL_RANGE.max),
-      pitchAngle: clamp(Math.round(start.pitchAngle - (event.clientY - start.y) * 0.5), ANGLE_PITCH_RANGE.min, ANGLE_PITCH_RANGE.max),
+      horizontalAngle: clamp(
+        Math.round(start.horizontalAngle + (event.clientX - start.x) * 0.5),
+        ANGLE_HORIZONTAL_RANGE.min,
+        ANGLE_HORIZONTAL_RANGE.max,
+      ),
+      pitchAngle: clamp(
+        Math.round(start.pitchAngle - (event.clientY - start.y) * 0.5),
+        ANGLE_PITCH_RANGE.min,
+        ANGLE_PITCH_RANGE.max,
+      ),
     });
   }
 
@@ -131,33 +141,43 @@ export function ImageAnglePanel({
     dragStart.current = null;
     setDragging(false);
     if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
-      try { event.currentTarget.releasePointerCapture(event.pointerId); } catch { /* 指针已经离开窗口 */ }
+      try {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      } catch {
+        /* 指针已经离开窗口 */
+      }
     }
   }
 
   function bump(horizontal: number, pitch: number) {
     update({
-      horizontalAngle: clamp(Math.round(params.horizontalAngle + horizontal), ANGLE_HORIZONTAL_RANGE.min, ANGLE_HORIZONTAL_RANGE.max),
+      horizontalAngle: clamp(
+        Math.round(params.horizontalAngle + horizontal),
+        ANGLE_HORIZONTAL_RANGE.min,
+        ANGLE_HORIZONTAL_RANGE.max,
+      ),
       pitchAngle: clamp(Math.round(params.pitchAngle + pitch), ANGLE_PITCH_RANGE.min, ANGLE_PITCH_RANGE.max),
     });
   }
 
   const radians = Math.PI / 180;
   const stageScale = previewScale(params.cameraDistance);
-  const cardWidth = imageAspect >= SUBJECT_MAX_WIDTH / SUBJECT_MAX_HEIGHT
-    ? SUBJECT_MAX_WIDTH
-    : Math.max(SUBJECT_MIN_SIZE, Math.round(SUBJECT_MAX_HEIGHT * imageAspect));
+  const cardWidth =
+    imageAspect >= SUBJECT_MAX_WIDTH / SUBJECT_MAX_HEIGHT
+      ? SUBJECT_MAX_WIDTH
+      : Math.max(SUBJECT_MIN_SIZE, Math.round(SUBJECT_MAX_HEIGHT * imageAspect));
   const cardHeight = Math.max(SUBJECT_MIN_SIZE, Math.round(cardWidth / imageAspect));
   // 90° 为右侧、270° 为左侧；cos 只用来把"前方机位"压到轨道下方、"后方机位"抬到上方，
   // 这样正面视角的摄像头不会正好落在主体上。
   const cameraDirectionX = Math.sin(params.horizontalAngle * radians) * Math.cos(params.pitchAngle * radians);
-  const cameraDirectionY = -Math.sin(params.pitchAngle * radians) + FRONT_DEPTH_BIAS * Math.cos(params.horizontalAngle * radians);
+  const cameraDirectionY =
+    -Math.sin(params.pitchAngle * radians) + FRONT_DEPTH_BIAS * Math.cos(params.horizontalAngle * radians);
   const cameraDirectionLength = Math.hypot(cameraDirectionX, cameraDirectionY) || 1;
   const cameraOffset = SPHERE_RADIUS * CAMERA_ORBIT_RATIO * stageScale;
   const cameraX = (cameraDirectionX / cameraDirectionLength) * cameraOffset;
   const cameraY = (cameraDirectionY / cameraDirectionLength) * cameraOffset;
   const cameraSightAngle = (Math.atan2(-cameraY, -cameraX) * 180) / Math.PI;
-  const cubeStyle = { "--image-angle-cube-half": `${CUBE_SIZE / 2}px` } as CSSProperties;
+  const cubeStyle = { '--image-angle-cube-half': `${CUBE_SIZE / 2}px` } as CSSProperties;
 
   return (
     <ImageRecipePanelFrame
@@ -172,9 +192,7 @@ export function ImageAnglePanel({
     >
       <div className="image-recipe-chips" role="group" aria-label={t('imageRecipe.angle.commonAngles')}>
         {/* 自定义是"没有一个预设匹配"的状态标记，点它不该把参数重置成某个角度。 */}
-        <span
-          className={`image-recipe-chip image-recipe-chip--state${activePreset === 'custom' ? ' is-active' : ''}`}
-        >
+        <span className={`image-recipe-chip image-recipe-chip--state${activePreset === 'custom' ? ' is-active' : ''}`}>
           {t('imageRecipe.angle.preset.custom')}
         </span>
         {ANGLE_PRESETS.filter((preset) => preset.id !== 'custom').map((preset) => (
@@ -192,7 +210,7 @@ export function ImageAnglePanel({
 
       <div className="image-angle-body">
         <div
-          className={`image-angle-stage is-${previewMode}${dragging ? " is-dragging" : ""}`}
+          className={`image-angle-stage is-${previewMode}${dragging ? ' is-dragging' : ''}`}
           role="group"
           aria-label={t('imageRecipe.angle.aria.stage')}
           onPointerDown={startDrag}
@@ -202,7 +220,7 @@ export function ImageAnglePanel({
         >
           <div className="image-angle-viewport">
             {/* 指向主体的虚线画在主体下面：线延伸到球心，被不透明的主体卡自然截断。 */}
-            {previewMode === "camera" && (
+            {previewMode === 'camera' && (
               <span
                 className="image-angle-camera-sight"
                 style={{
@@ -216,11 +234,17 @@ export function ImageAnglePanel({
             )}
             <div
               className="image-angle-orbit"
-              style={{ transform: `scale(${stageScale}) rotateX(${-params.pitchAngle}deg) rotateY(${params.horizontalAngle}deg)` }}
+              style={{
+                transform: `scale(${stageScale}) rotateX(${-params.pitchAngle}deg) rotateY(${params.horizontalAngle}deg)`,
+              }}
             >
               <div className="image-angle-sphere" style={{ width: SPHERE_RADIUS * 2, height: SPHERE_RADIUS * 2 }}>
                 {MERIDIANS.map((angle) => (
-                  <span key={`meridian-${angle}`} className="image-angle-meridian" style={{ transform: `rotateY(${angle}deg)` }} />
+                  <span
+                    key={`meridian-${angle}`}
+                    className="image-angle-meridian"
+                    style={{ transform: `rotateY(${angle}deg)` }}
+                  />
                 ))}
                 {PARALLELS.map((latitude) => {
                   const scale = Math.cos(latitude * radians);
@@ -230,17 +254,23 @@ export function ImageAnglePanel({
                     <span
                       key={`parallel-${latitude}`}
                       className="image-angle-parallel"
-                      style={{ width: diameter, height: diameter, transform: `translate(-50%, -50%) rotateX(90deg) translateZ(${offset}px)` }}
+                      style={{
+                        width: diameter,
+                        height: diameter,
+                        transform: `translate(-50%, -50%) rotateX(90deg) translateZ(${offset}px)`,
+                      }}
                     />
                   );
                 })}
                 {/* 天空盒是看"盒子外面"：图像贴在立方体正面，其余面标出方向。 */}
-                {previewMode === "skybox" && (
+                {previewMode === 'skybox' && (
                   <div className="image-angle-cube" style={cubeStyle}>
                     <span className="image-angle-face is-front">
-                      {imageUrl
-                        ? <img src={imageUrl} alt="" draggable={false} />
-                        : <span className="image-angle-face-empty">{t('imageRecipe.angle.face.empty')}</span>}
+                      {imageUrl ? (
+                        <img src={imageUrl} alt="" draggable={false} />
+                      ) : (
+                        <span className="image-angle-face-empty">{t('imageRecipe.angle.face.empty')}</span>
+                      )}
                     </span>
                     <span className="image-angle-face is-back">{t('imageRecipe.angle.face.back')}</span>
                     <span className="image-angle-face is-right">{t('imageRecipe.angle.face.right')}</span>
@@ -252,42 +282,67 @@ export function ImageAnglePanel({
               </div>
             </div>
             {/* 摄像头是看"镜头里的主体"：平面主体不随轨道旋转，只反映景别。 */}
-            {previewMode === "camera" && (
+            {previewMode === 'camera' && (
               <div
                 className="image-angle-subject"
-                style={{ width: cardWidth, height: cardHeight, transform: `translate(-50%, -50%) scale(${stageScale})` }}
+                style={{
+                  width: cardWidth,
+                  height: cardHeight,
+                  transform: `translate(-50%, -50%) scale(${stageScale})`,
+                }}
               >
-                {imageUrl
-                  ? (
-                    <img
-                      src={imageUrl}
-                      alt=""
-                      draggable={false}
-                      onLoad={(event) => {
-                        const image = event.currentTarget;
-                        if (image.naturalWidth > 0 && image.naturalHeight > 0) setImageAspect(image.naturalWidth / image.naturalHeight);
-                      }}
-                    />
-                  )
-                  : <span className="image-angle-subject-empty">{t('imageRecipe.angle.face.empty')}</span>}
+                {imageUrl ? (
+                  <img
+                    src={imageUrl}
+                    alt=""
+                    draggable={false}
+                    onLoad={(event) => {
+                      const image = event.currentTarget;
+                      if (image.naturalWidth > 0 && image.naturalHeight > 0)
+                        setImageAspect(image.naturalWidth / image.naturalHeight);
+                    }}
+                  />
+                ) : (
+                  <span className="image-angle-subject-empty">{t('imageRecipe.angle.face.empty')}</span>
+                )}
               </div>
             )}
           </div>
 
-          <button type="button" className="image-angle-arrow is-up" aria-label={t('imageRecipe.angle.aria.up')} onClick={() => bump(0, 5)}>
+          <button
+            type="button"
+            className="image-angle-arrow is-up"
+            aria-label={t('imageRecipe.angle.aria.up')}
+            onClick={() => bump(0, 5)}
+          >
             <IconSymbol name="chevron-up" />
           </button>
-          <button type="button" className="image-angle-arrow is-down" aria-label={t('imageRecipe.angle.aria.down')} onClick={() => bump(0, -5)}>
+          <button
+            type="button"
+            className="image-angle-arrow is-down"
+            aria-label={t('imageRecipe.angle.aria.down')}
+            onClick={() => bump(0, -5)}
+          >
             <IconSymbol name="chevron-down" />
           </button>
-          <button type="button" className="image-angle-arrow is-left" aria-label={t('imageRecipe.angle.aria.left')} onClick={() => bump(-5, 0)}>
+          <button
+            type="button"
+            className="image-angle-arrow is-left"
+            aria-label={t('imageRecipe.angle.aria.left')}
+            onClick={() => bump(-5, 0)}
+          >
             <IconSymbol name="chevron-left" />
           </button>
-          <button type="button" className="image-angle-arrow is-right" aria-label={t('imageRecipe.angle.aria.right')} onClick={() => bump(5, 0)}>
+          <button
+            type="button"
+            className="image-angle-arrow is-right"
+            aria-label={t('imageRecipe.angle.aria.right')}
+            onClick={() => bump(5, 0)}
+          >
             <IconSymbol name="chevron-right" />
           </button>
 
-          {previewMode === "camera" && (
+          {previewMode === 'camera' && (
             <span
               className="image-angle-camera"
               style={{ left: `calc(50% + ${cameraX}px)`, top: `calc(50% + ${cameraY}px)` }}
@@ -306,7 +361,7 @@ export function ImageAnglePanel({
             block
             size="small"
             value={previewMode}
-            onChange={(value) => setPreviewMode(value as "camera" | "skybox")}
+            onChange={(value) => setPreviewMode(value as 'camera' | 'skybox')}
             options={[
               { value: 'skybox', label: t('imageRecipe.angle.mode.skybox') },
               { value: 'camera', label: t('imageRecipe.angle.mode.camera') },

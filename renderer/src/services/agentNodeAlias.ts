@@ -3,11 +3,16 @@ type AnyRecord = Record<string, any>;
 
 /** Deterministic short alias: stable across inserts, deletes and layout changes. */
 export function agentNodeStableAlias(node: AnyRecord | null | undefined): string {
-  const slug = String(node?.id || '').replace(/[^a-z0-9]/gi, '').toUpperCase();
+  const slug = String(node?.id || '')
+    .replace(/[^a-z0-9]/gi, '')
+    .toUpperCase();
   return `N-${slug.slice(0, 10) || 'UNKNOWN'}`;
 }
 
-export function agentNodeAliasMaps(nodes: AnyRecord[] = []): { aliasMap: Record<string, string>; aliasById: Record<string, string> } {
+export function agentNodeAliasMaps(nodes: AnyRecord[] = []): {
+  aliasMap: Record<string, string>;
+  aliasById: Record<string, string>;
+} {
   const aliasMap: Record<string, string> = {};
   const aliasById: Record<string, string> = {};
   const used = new Set<string>();

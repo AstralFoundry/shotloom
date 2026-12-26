@@ -35,8 +35,12 @@ test('本地资源协议失败后使用一次性 Blob 读取视频元数据', as
       duration: 9.5,
       videoWidth: 1920,
       videoHeight: 1080,
-      addEventListener(name, callback) { listeners.set(name, callback); },
-      removeEventListener(name) { listeners.delete(name); },
+      addEventListener(name, callback) {
+        listeners.set(name, callback);
+      },
+      removeEventListener(name) {
+        listeners.delete(name);
+      },
       set src(value) {
         queueMicrotask(() => listeners.get(value.startsWith('blob:') ? 'loadedmetadata' : 'error')?.());
       },

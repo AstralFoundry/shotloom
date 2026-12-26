@@ -16,21 +16,30 @@ const skillsStyles = readSource('renderer/styles/skills.css');
 const tokenStyles = readSource('renderer/styles/tokens.css');
 
 test('技能是应用级路由，未打开工程也能进入且能被恢复', () => {
-  assert.match(projectNavigation, /APPLICATION_ROUTES = new Set\(\['projects', 'skills', 'plugins', \.\.\.PROJECT_WORKSPACE_ROUTES\]\)/);
+  assert.match(
+    projectNavigation,
+    /APPLICATION_ROUTES = new Set\(\['projects', 'skills', 'plugins', \.\.\.PROJECT_WORKSPACE_ROUTES\]\)/,
+  );
   // 技能目录不隶属工程，因此不能进工作区路由集合，否则恢复路由时会被弹回项目库。
   assert.doesNotMatch(projectNavigation, /PROJECT_WORKSPACE_ROUTES = new Set\(\[[^\]]*'skills'/);
-  assert.match(appStore, /PROJECT_FREE_ROUTES = new Set<AppRoute>\(\["projects", "skills", "plugins"\]\)/);
+  assert.match(
+    appStore,
+    /PROJECT_FREE_ROUTES\s+=\s+new\s+Set<AppRoute>\(\[["']projects["'],\s+["']skills["'],\s+["']plugins["']\]\)/,
+  );
   assert.match(appStore, /if \(!PROJECT_FREE_ROUTES\.has\(route\) && !get\(\)\.currentProject\) return false;/);
   assert.match(workbench, /APPLICATION_ROUTES\.has\(route\)/);
   assert.doesNotMatch(workbench, /\["projects", "creation", "tasks", "assets", "materials"\]/);
-  assert.match(workbench, /appRoute === "skills"[\s\S]*<SkillsFeature \/>/);
+  assert.match(workbench, /appRoute\s+===\s+["']skills["'][\s\S]*<SkillsFeature\s+\/>/);
 });
 
 test('技能入口常驻侧栏且与工程入口分开成组', () => {
-  assert.match(navigation, /export const applicationItems: NavigationItem\[\] = \[\s*\{\s*id: "skills"/);
+  assert.match(
+    navigation,
+    /export\s+const\s+applicationItems:\s+NavigationItem\[\]\s+=\s+\[\s*\{\s*id:\s+["']skills["']/,
+  );
   assert.match(sidebar, /\{projectScopedNavigation\}\s*\{applicationNavigation\}/);
-  assert.match(sidebar, /route === "projects" \|\| route === "skills"/);
-  assert.match(sidebar, /className=\{`side-item\$\{route === item\.id \? " active" : ""\}\`/);
+  assert.match(sidebar, /route\s+===\s+["']projects["']\s+\|\|\s+route\s+===\s+["']skills["']/);
+  assert.match(sidebar, /className=\{`side-item\$\{route\s+===\s+item\.id\s+\?\s+["']\s+active["']\s+:\s+["']["']\}\`/);
 });
 
 test('技能清单占满内容区，编辑与新建从右侧抽屉覆盖', () => {
@@ -44,10 +53,16 @@ test('技能清单占满内容区，编辑与新建从右侧抽屉覆盖', () =>
   // 内容区自己已经有一层边框，清单不再套第二张卡片。
   assert.doesNotMatch(skillsStyles, /\.skills-list-pane \{[^}]*border:/);
   // 抽屉贴住窗口右侧，左侧圆角由产品样式提供。
-  assert.match(skillsStyles, /\.skills-drawer \.ant-drawer-section \{[^}]*border-radius: var\(--radius-xl\) 0 0 var\(--radius-xl\)/);
+  assert.match(
+    skillsStyles,
+    /\.skills-drawer \.ant-drawer-section \{[^}]*border-radius: var\(--radius-xl\) 0 0 var\(--radius-xl\)/,
+  );
   assert.match(skillsStyles, /\.skills-drawer \.ant-drawer-content-wrapper \{[\s\S]*?padding: 0/);
   assert.doesNotMatch(skillsStyles, /\.skills-drawer \.ant-drawer-section \{[^}]*box-shadow/);
-  assert.match(skillsView, /mask: \{ background: "color-mix\(in srgb, var\(--scrim-modal\) 55%, transparent\)"/);
+  assert.match(
+    skillsView,
+    /mask:\s+\{\s+background:\s+["']color-mix\(in\s+srgb,\s+var\(--scrim-modal\)\s+55%,\s+transparent\)["']/,
+  );
   // 抽屉正文随窗口高度滚动，字段本身不能被 Flex 压缩裁切。
   assert.match(skillsStyles, /\.skill-editor-body \{[^}]*flex: 1 1 auto[^}]*overflow-y: auto/);
   assert.match(skillsStyles, /\.skill-editor-body > \* \{ flex-shrink: 0; \}/);

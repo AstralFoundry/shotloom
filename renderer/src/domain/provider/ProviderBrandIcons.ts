@@ -89,12 +89,25 @@ export const PROVIDER_ICON_OPTIONS: readonly ProviderIconOption[] = Object.freez
 const ICONS_BY_ID = new Map<string, ProviderIconOption>(PROVIDER_ICON_OPTIONS.map((icon) => [icon.id, icon]));
 
 const MODEL_ICON_RULES: Array<[string, string]> = [
-  ['doubao', 'doubao'], ['seedream', 'doubao'], ['seedance', 'doubao'],
-  ['gemini', 'gemini'], ['grok', 'grok'], ['claude', 'claude'], ['qwen', 'qwen'],
-  ['kimi', 'kimi'], ['moonshot', 'moonshot'], ['glm', 'zhipu'], ['minimax', 'minimax'],
+  ['doubao', 'doubao'],
+  ['seedream', 'doubao'],
+  ['seedance', 'doubao'],
+  ['gemini', 'gemini'],
+  ['grok', 'grok'],
+  ['claude', 'claude'],
+  ['qwen', 'qwen'],
+  ['kimi', 'kimi'],
+  ['moonshot', 'moonshot'],
+  ['glm', 'zhipu'],
+  ['minimax', 'minimax'],
   ['kling', 'kling'],
-  ['mistral', 'mistral'], ['deepseek', 'deepseek'], ['midjourney', 'midjourney'],
-  ['stable', 'stability'], ['sdxl', 'stability'], ['flux', 'fal'], ['ollama', 'ollama'],
+  ['mistral', 'mistral'],
+  ['deepseek', 'deepseek'],
+  ['midjourney', 'midjourney'],
+  ['stable', 'stability'],
+  ['sdxl', 'stability'],
+  ['flux', 'fal'],
+  ['ollama', 'ollama'],
 ];
 
 export function getProviderIcon(iconId: string): ProviderIconOption | undefined {

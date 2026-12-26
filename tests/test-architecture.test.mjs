@@ -22,8 +22,11 @@ test('读产品源码与起 SSR 各自只有一个实现，测试只能调用它
   for (const name of testFiles()) {
     const source = readSource(`tests/${name}`);
     assert.doesNotMatch(source, /createServer\(/, `${name} 不得自己装配 Vite SSR`);
-    assert.doesNotMatch(source, /readFileSync\(\s*new URL\([^)]*import\.meta\.url/,
-      `${name} 不得自己拼仓库根路径读源码`);
+    assert.doesNotMatch(
+      source,
+      /readFileSync\(\s*new URL\([^)]*import\.meta\.url/,
+      `${name} 不得自己拼仓库根路径读源码`,
+    );
   }
 });
 
@@ -38,8 +41,7 @@ test('共享装配层暴露的正是测试需要的三件事', () => {
   assert.match(readsHelper, /export function readSource\(/);
   assert.match(readsHelper, /export function readSources\(/);
   assert.match(readsHelper, /export function sourceExists\(/);
-  assert.match(readsHelper, /sources\.set\(key, readFileSync\(new URL\(key, repoRoot\)/,
-    '路径基准只能是仓库根');
+  assert.match(readsHelper, /sources\.set\(key, readFileSync\(new URL\(key, repoRoot\)/, '路径基准只能是仓库根');
 });
 
 test('门禁把重复装配挡在测试之外', () => {

@@ -17,5 +17,5 @@ export function clipNodeHeight(project: unknown) {
 }
 
 export function clipNodePreviewHeight(width: number) {
-  return width * 9 / 16 + CLIP_NODE_LAYOUT.previewGap;
+  return (width * 9) / 16 + CLIP_NODE_LAYOUT.previewGap;
 }

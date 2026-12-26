@@ -33,21 +33,56 @@ export const updateStore = reactive({
 function transition(event: AnyRecord): AnyRecord {
   switch (event.type) {
     case 'CHECK_STARTED':
-      return { phase: 'checking', checking: true, error: '', notice: '', warning: '', progress: null, recoveryMode: false };
+      return {
+        phase: 'checking',
+        checking: true,
+        error: '',
+        notice: '',
+        warning: '',
+        progress: null,
+        recoveryMode: false,
+      };
     case 'AVAILABLE':
-      return { phase: event.downloaded ? 'ready' : 'available', checking: false, info: event.info, error: '', notice: '', retryCount: 0 };
+      return {
+        phase: event.downloaded ? 'ready' : 'available',
+        checking: false,
+        info: event.info,
+        error: '',
+        notice: '',
+        retryCount: 0,
+      };
     case 'UP_TO_DATE':
       return { phase: 'idle', checking: false, info: null, error: '', notice: event.message || '', retryCount: 0 };
     case 'DOWNLOAD_STARTED':
-      return { phase: 'downloading', progress: { received: 0, total: 0, percent: 0 }, error: '', notice: '', cancellable: true };
+      return {
+        phase: 'downloading',
+        progress: { received: 0, total: 0, percent: 0 },
+        error: '',
+        notice: '',
+        cancellable: true,
+      };
     case 'DOWNLOAD_PROGRESS':
       return { progress: event.progress };
     case 'DOWNLOAD_CANCELLED':
       return { phase: 'available', progress: null, cancellable: false, error: '' };
     case 'DOWNLOADED':
-      return { phase: 'ready', info: event.info, progress: event.progress, cancellable: false, error: '', notice: '', retryCount: 0 };
+      return {
+        phase: 'ready',
+        info: event.info,
+        progress: event.progress,
+        cancellable: false,
+        error: '',
+        notice: '',
+        retryCount: 0,
+      };
     case 'SUPERSEDED':
-      return { phase: 'available', info: event.info, progress: null, cancellable: false, warning: t("ui.updateStore.text.543c1a43") };
+      return {
+        phase: 'available',
+        info: event.info,
+        progress: null,
+        cancellable: false,
+        warning: t('ui.updateStore.text.543c1a43'),
+      };
     case 'INSTALL_STARTED':
       return { phase: 'installing', error: '', cancellable: false };
     case 'FAILED':
@@ -74,18 +109,19 @@ function clearRetry() {
   retryTimer = null;
 }
 
-function scheduleRetry(
-  action: (options?: AnyRecord) => Promise<AnyRecord>,
-  error: string,
-  fallbackPhase: string,
-) {
+function scheduleRetry(action: (options?: AnyRecord) => Promise<AnyRecord>, error: string, fallbackPhase: string) {
   const retryCount = updateStore.retryCount + 1;
   if (retryCount > MAX_RETRIES) {
     dispatch({ type: 'FAILED', error, fallbackPhase, recoveryMode: true, retryCount: MAX_RETRIES });
     return false;
   }
-  const delay = Math.min(RETRY_BASE_MS * (2 ** (retryCount - 1)), 30_000);
-  dispatch({ type: 'FAILED', error: t("ui.updateStore.text.6447c966", { value0: String(error), value1: String(Math.round(delay / 1000)) }), fallbackPhase, retryCount });
+  const delay = Math.min(RETRY_BASE_MS * 2 ** (retryCount - 1), 30_000);
+  dispatch({
+    type: 'FAILED',
+    error: t('ui.updateStore.text.6447c966', { value0: String(error), value1: String(Math.round(delay / 1000)) }),
+    fallbackPhase,
+    retryCount,
+  });
   clearRetry();
   retryTimer = window.setTimeout(() => {
     retryTimer = null;
@@ -112,16 +148,16 @@ export async function checkForUpdate({
     if (result.info) {
       applyAvailable(result.info, result.downloaded ? 'ready' : 'available');
     } else if (result.error) {
-      scheduleRetry(checkForUpdate, t("ui.updateStore.text.05c77d3e"), 'idle');
+      scheduleRetry(checkForUpdate, t('ui.updateStore.text.05c77d3e'), 'idle');
     } else {
-      dispatch({ type: 'UP_TO_DATE', message: openWhenNone ? t("ui.updateStore.text.db620f17") : '' });
+      dispatch({ type: 'UP_TO_DATE', message: openWhenNone ? t('ui.updateStore.text.db620f17') : '' });
     }
     return result;
   } catch (cause) {
     if (currentOperation !== operationId) return { hasUpdate: false, cancelled: true };
     const error = cause instanceof Error ? cause.message || '' : '';
-    scheduleRetry(checkForUpdate, error || t("ui.updateStore.text.05c77d3e"), 'idle');
-    return { hasUpdate: false, downloaded: false, info: null, error: error || t("ui.updateStore.text.05c77d3e") };
+    scheduleRetry(checkForUpdate, error || t('ui.updateStore.text.05c77d3e'), 'idle');
+    return { hasUpdate: false, downloaded: false, info: null, error: error || t('ui.updateStore.text.05c77d3e') };
   } finally {
     if (currentOperation === operationId) updateStore.checking = false;
   }
@@ -137,7 +173,7 @@ export async function downloadUpdate(): Promise<AnyRecord> {
   if (currentOperation !== operationId) return { ok: false, cancelled: true };
   if (!result.ok) {
     if (result.cancelled) dispatch({ type: 'DOWNLOAD_CANCELLED' });
-    else scheduleRetry(downloadUpdate, result.error || t("ui.updateStore.text.e0dab22b"), 'available');
+    else scheduleRetry(downloadUpdate, result.error || t('ui.updateStore.text.e0dab22b'), 'available');
   } else {
     applyAvailable(result.info || updateStore.info, 'ready');
     const fileSize = result.info?.fileSize || updateStore.progress?.total || 0;
@@ -151,7 +187,7 @@ export async function downloadUpdate(): Promise<AnyRecord> {
 }
 
 export async function cancelUpdateDownload() {
-  if (updateStore.phase !== 'downloading') return { ok: false, error: t("ui.updateStore.text.e6f31f7e") };
+  if (updateStore.phase !== 'downloading') return { ok: false, error: t('ui.updateStore.text.e6f31f7e') };
   operationId += 1;
   clearRetry();
   const result = await desktopApi.update.cancelDownload();
@@ -166,13 +202,15 @@ export async function executeUpdateRestart() {
     dispatch({ type: 'SUPERSEDED', info: freshness.info });
     return { ok: false, superseded: true };
   }
-  if (freshness.warning) updateStore.warning = t("ui.updateStore.text.7d066d15");
+  if (freshness.warning) updateStore.warning = t('ui.updateStore.text.7d066d15');
   dispatch({ type: 'INSTALL_STARTED' });
   const result = await desktopApi.update.executeRestart();
   if (!result.ok) {
     dispatch({
-      type: 'FAILED', fallbackPhase: 'ready', recoveryMode: true,
-      error: result.error || t("ui.updateStore.text.d5b1f890"),
+      type: 'FAILED',
+      fallbackPhase: 'ready',
+      recoveryMode: true,
+      error: result.error || t('ui.updateStore.text.d5b1f890'),
     });
   }
   return result;

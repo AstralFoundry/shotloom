@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  buildCanvasContext,
-  omitModelBinaryPayloads,
-} from '../renderer/src/services/agentCanvasContext.ts';
+import { buildCanvasContext, omitModelBinaryPayloads } from '../renderer/src/services/agentCanvasContext.ts';
 
 function snapshot() {
   const selected = {
@@ -15,10 +12,18 @@ function snapshot() {
     preview: `data:image/png;base64,${'a'.repeat(20_000)}`,
   };
   const neighbor = {
-    id: 'neighbor', alias: 'N-NEIGHBOR', type: 'videoGeneration', title: '下游节点', prompt: '下游提示词',
+    id: 'neighbor',
+    alias: 'N-NEIGHBOR',
+    type: 'videoGeneration',
+    title: '下游节点',
+    prompt: '下游提示词',
   };
   const unrelated = {
-    id: 'unrelated', alias: 'N-UNRELATED', type: 'textGeneration', title: '无关节点', prompt: '无关提示词',
+    id: 'unrelated',
+    alias: 'N-UNRELATED',
+    type: 'textGeneration',
+    title: '无关节点',
+    prompt: '无关提示词',
   };
   return {
     project: { updatedAt: '2026-07-23T00:00:00.000Z' },
@@ -37,8 +42,14 @@ test('selection 画布视图只返回选中节点及一跳邻居，不回退为 
   const project = {};
   const result = buildCanvasContext(project, snapshot(), { view: 'selection' });
   assert.equal(result.contextMode, 'selection');
-  assert.deepEqual(result.nodes.map((node) => node.id), ['selected', 'neighbor']);
-  assert.equal(result.nodes.some((node) => node.id === 'unrelated'), false);
+  assert.deepEqual(
+    result.nodes.map((node) => node.id),
+    ['selected', 'neighbor'],
+  );
+  assert.equal(
+    result.nodes.some((node) => node.id === 'unrelated'),
+    false,
+  );
   assert.equal(result.nodes[0].prompt, '需要完整保留的生成提示词');
   assert.match(result.nodes[0].preview, /媒体正文已省略/);
 });

@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 
-import { IconSymbol, type IconName } from "../components/IconSymbol";
+import { IconSymbol, type IconName } from '../components/IconSymbol';
 
 type Rect = { left: number; top: number; width: number; height: number };
 
@@ -14,7 +14,11 @@ const PANEL_MARGIN = 12;
  * 留在节点里会被媒体卡的 overflow 裁掉，所以统一从这里 portal 出去，
  * 再按锚点矩形的屏幕位置决定落在节点右侧还是左侧。
  */
-function panelPlacement(anchor: Rect, host: { width: number; height: number }, preferred: { width: number; height: number }) {
+function panelPlacement(
+  anchor: Rect,
+  host: { width: number; height: number },
+  preferred: { width: number; height: number },
+) {
   const width = Math.max(280, Math.min(preferred.width, host.width - PANEL_MARGIN * 2));
   const height = Math.max(220, Math.min(preferred.height, host.height - PANEL_MARGIN * 2));
   const right = anchor.left + anchor.width + PANEL_GAP;
@@ -81,12 +85,12 @@ export function ImageRecipePanelFrame({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== 'Escape') return;
       event.stopPropagation();
       onCloseRef.current();
     };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
   }, []);
 
   if (!root) return null;
@@ -105,7 +109,9 @@ export function ImageRecipePanelFrame({
       onDoubleClick={(event) => event.stopPropagation()}
     >
       <header className="image-recipe-head">
-        <span className="image-recipe-head-icon"><IconSymbol name={icon} /></span>
+        <span className="image-recipe-head-icon">
+          <IconSymbol name={icon} />
+        </span>
         <strong>{title}</strong>
         <button type="button" className="image-recipe-close" aria-label={closeLabel} onClick={onClose}>
           <IconSymbol name="x" />

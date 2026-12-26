@@ -6,7 +6,7 @@ type MediaFacts = { duration: number; width: number; height: number };
 export function inferEditorMediaType(path = ''): 'image' | 'audio' | 'video' {
   const type = inferMediaType(path);
   if (type === 'image' || type === 'audio' || type === 'video') return type;
-  throw new Error(t("media.import.unsupportedFormat", { path }));
+  throw new Error(t('media.import.unsupportedFormat', { path }));
 }
 
 export function editorMediaMimeType(path = '', type: string = inferEditorMediaType(path)) {
@@ -28,8 +28,13 @@ function factsAreUsable(facts: any, type: string) {
   return Number.isFinite(facts.duration) && facts.duration > 0;
 }
 
-async function probeUrl(type: string, url: string, createElement: (tag: string) => any, timeoutMs: number): Promise<MediaFacts> {
-  if (!url) throw new Error(t("media.import.emptyUrl"));
+async function probeUrl(
+  type: string,
+  url: string,
+  createElement: (tag: string) => any,
+  timeoutMs: number,
+): Promise<MediaFacts> {
+  if (!url) throw new Error(t('media.import.emptyUrl'));
   const media = createElement(type === 'image' ? 'img' : type);
   return new Promise((resolve, reject) => {
     let settled = false;
@@ -48,13 +53,10 @@ async function probeUrl(type: string, url: string, createElement: (tag: string) 
     const loaded = () => {
       const facts = mediaFacts(media, type);
       if (factsAreUsable(facts, type)) finish(resolve, facts);
-      else finish(reject, new Error(t("media.import.incompleteMetadata")));
+      else finish(reject, new Error(t('media.import.incompleteMetadata')));
     };
-    const failed = () => finish(reject, new Error(t("media.import.decodeFailed")));
-    const timer = setTimeout(
-      () => finish(reject, new Error(t("media.import.timeout"))),
-      timeoutMs,
-    );
+    const failed = () => finish(reject, new Error(t('media.import.decodeFailed')));
+    const timer = setTimeout(() => finish(reject, new Error(t('media.import.timeout'))), timeoutMs);
     media.addEventListener(eventName, loaded, { once: true });
     media.addEventListener('error', failed, { once: true });
     if (type !== 'image') media.preload = 'metadata';
@@ -101,10 +103,8 @@ export async function probeEditorMedia({
   } catch (urlError) {
     if (!sourceFile || !readArrayBuffer) throw urlError;
     const buffer = await readArrayBuffer(sourceFile);
-    if (!buffer?.byteLength) throw new Error(t("media.import.emptyFile"));
-    const blobUrl = createObjectUrl(
-      new Blob([buffer], { type: editorMediaMimeType(sourceFile, type) }),
-    );
+    if (!buffer?.byteLength) throw new Error(t('media.import.emptyFile'));
+    const blobUrl = createObjectUrl(new Blob([buffer], { type: editorMediaMimeType(sourceFile, type) }));
     try {
       return await probeUrl(type, blobUrl, createElement, timeoutMs);
     } finally {

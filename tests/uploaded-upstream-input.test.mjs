@@ -58,12 +58,15 @@ test('上传文件和素材应用节点可通过普通画布连线作为下游�
 });
 
 test('上传图片也支持显式参考图角色', () => {
-  const { target, project } = fixture({
-    name: 'reference.png',
-    path: '/project/assets/reference.png',
-    type: 'image/png',
-    resourceType: 'image',
-  }, 'referenceImage');
+  const { target, project } = fixture(
+    {
+      name: 'reference.png',
+      path: '/project/assets/reference.png',
+      type: 'image/png',
+      resourceType: 'image',
+    },
+    'referenceImage',
+  );
 
   assert.deepEqual(generationUpstreamReadiness(target, project).issues, []);
   const [reference] = buildGenerationPayload(target, project).modelInputs.images;
@@ -99,10 +102,15 @@ test('已选定素材输出的节点即使状态是 idle 也能作为参考图�
     nodes: [source, target],
     edges: [{ id: 'edge', source: source.id, target: target.id, data: { inputRole: 'referenceImage' } }],
     tasks: [],
-    materials: [{
-      id: 'scene-output', nodeId: source.id, name: '场景.png',
-      path: '/project/assets/scene.png', resourceType: 'image',
-    }],
+    materials: [
+      {
+        id: 'scene-output',
+        nodeId: source.id,
+        name: '场景.png',
+        path: '/project/assets/scene.png',
+        resourceType: 'image',
+      },
+    ],
   };
 
   assert.deepEqual(generationUpstreamReadiness(target, project).issues, []);

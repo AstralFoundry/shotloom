@@ -20,10 +20,7 @@ test('注册后把请求交给宿主，并能返回确认/取消', async () => {
   try {
     assert.equal(await confirmAction({ title: '允许', danger: true }), true);
     assert.equal(await confirmAction({ title: '拒绝' }), false);
-    assert.deepEqual(requests, [
-      { title: '允许', danger: true },
-      { title: '拒绝' },
-    ]);
+    assert.deepEqual(requests, [{ title: '允许', danger: true }, { title: '拒绝' }]);
   } finally {
     dispose();
   }

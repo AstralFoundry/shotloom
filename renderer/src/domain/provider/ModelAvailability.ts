@@ -26,14 +26,11 @@ export function isProviderConfigured(providerId: string, configs: ProviderConfig
   if (!adapter) return false;
   const config = configs?.[providerId];
   const baseUrl = resolveProviderBaseUrl(adapter, config || {});
-  const authRequired = registeredProviders().find(provider => provider.id === providerId)?.authRequired !== false;
+  const authRequired = registeredProviders().find((provider) => provider.id === providerId)?.authRequired !== false;
   return Boolean((!authRequired || String(config?.apiKey || '').trim()) && baseUrl);
 }
 
-export function getModelCredentialStatus(
-  modelId: string,
-  configs: ProviderConfigs = {},
-): ModelCredentialStatus {
+export function getModelCredentialStatus(modelId: string, configs: ProviderConfigs = {}): ModelCredentialStatus {
   const info = getModelInfo(modelId);
   const providerId = String(info?.provider || '');
   const providerName = findProviderAdapter(providerId)?.name || providerId || t('provider.unknown');
@@ -49,12 +46,8 @@ export function getModelCredentialStatus(
   };
 }
 
-export function getConfiguredModelIdsByType(
-  nodeType: string,
-  configs: ProviderConfigs = {},
-): string[] {
-  return getModelIdsByType(nodeType)
-    .filter((modelId) => getModelCredentialStatus(modelId, configs).available);
+export function getConfiguredModelIdsByType(nodeType: string, configs: ProviderConfigs = {}): string[] {
+  return getModelIdsByType(nodeType).filter((modelId) => getModelCredentialStatus(modelId, configs).available);
 }
 
 export function getConfiguredAgentModelCatalog(configs: ProviderConfigs = {}) {
@@ -89,18 +82,18 @@ function declaredInputs(model: CatalogModel): ProviderModelRow['inputs'] {
     for (const variant of mode.inputVariants || []) constraints.push(variant.inputConstraints);
   }
   const keys = { image: 'images', video: 'videos', audio: 'audios' } as const;
-  return MODEL_INPUT_KINDS.filter((kind) =>
-    constraints.some((constraint) => acceptsInput(constraint, keys[kind])));
+  return MODEL_INPUT_KINDS.filter((kind) => constraints.some((constraint) => acceptsInput(constraint, keys[kind])));
 }
 
 let agentModelIds: Set<string> | null = null;
 let agentCatalogRevision = -1;
 function isAgentModel(modelId: string) {
-  if (agentCatalogRevision !== providerPluginRevision()) { agentModelIds = null; agentCatalogRevision = providerPluginRevision(); }
+  if (agentCatalogRevision !== providerPluginRevision()) {
+    agentModelIds = null;
+    agentCatalogRevision = providerPluginRevision();
+  }
   if (!agentModelIds) {
-    agentModelIds = new Set(
-      getAgentModelCatalog().flatMap((entry) => entry.models.map((model) => model.id)),
-    );
+    agentModelIds = new Set(getAgentModelCatalog().flatMap((entry) => entry.models.map((model) => model.id)));
   }
   return agentModelIds.has(modelId);
 }
@@ -110,10 +103,11 @@ const MODEL_TYPE_ORDER = new Map(GENERATION_TYPES.map((meta, index) => [meta.val
 /** 插件注册表中的可用模型，按生成类型和目录顺序排列，供界面直接展示。 */
 export function getProviderModelRows(providerId: string): ProviderModelRow[] {
   return getCatalogModels(providerId)
-    .sort((a, b) =>
-      (MODEL_TYPE_ORDER.get(a.type) ?? MODEL_TYPE_ORDER.size) -
-        (MODEL_TYPE_ORDER.get(b.type) ?? MODEL_TYPE_ORDER.size) ||
-      (a.sortOrder || 99) - (b.sortOrder || 99))
+    .sort(
+      (a, b) =>
+        (MODEL_TYPE_ORDER.get(a.type) ?? MODEL_TYPE_ORDER.size) -
+          (MODEL_TYPE_ORDER.get(b.type) ?? MODEL_TYPE_ORDER.size) || (a.sortOrder || 99) - (b.sortOrder || 99),
+    )
     .map((model) => ({
       id: model.id,
       name: model.name,

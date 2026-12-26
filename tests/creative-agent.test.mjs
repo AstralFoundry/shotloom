@@ -3,14 +3,20 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { createRendererEnv } from './helpers/rendererSsr.mjs';
 
-test('剪辑和导演台仅在插件完整提供节点入口时开放，不重复注册', async context => {
+test('剪辑和导演台仅在插件完整提供节点入口时开放，不重复注册', async (context) => {
   const env = await createRendererEnv({ storage: new Map(), withWindow: true });
   context.after(() => env.dispose());
   const { desktopApi } = await env.load('services/desktopApi');
   desktopApi.creativePlugins.supported = true;
-  const { creativePlugins, nativeNodeAvailable, creativeNodePlugins, creativeBindingEntry } = await env.load('store/creativePluginStore');
-  for (const [folder, type] of [['editor', 'clipStudio'], ['director', 'threeDDirector']]) {
-    const manifest = JSON.parse(await readFile(new URL(`../creative-plugins/${folder}/manifest.json`, import.meta.url), 'utf8'));
+  const { creativePlugins, nativeNodeAvailable, creativeNodePlugins, creativeBindingEntry } =
+    await env.load('store/creativePluginStore');
+  for (const [folder, type] of [
+    ['editor', 'clipStudio'],
+    ['director', 'threeDDirector'],
+  ]) {
+    const manifest = JSON.parse(
+      await readFile(new URL(`../creative-plugins/${folder}/manifest.json`, import.meta.url), 'utf8'),
+    );
     creativePlugins.records = [{ manifest, enabled: false }];
     assert.equal(nativeNodeAvailable(type), false);
     creativePlugins.records = [{ manifest, enabled: true, digest: 'abc' }];
@@ -28,7 +34,7 @@ test('剪辑和导演台仅在插件完整提供节点入口时开放，不重�
   }
 });
 
-test('同一插件不同节点只允许各自声明的 Agent 操作', async context => {
+test('同一插件不同节点只允许各自声明的 Agent 操作', async (context) => {
   const env = await createRendererEnv({ storage: new Map(), withWindow: true });
   context.after(() => env.dispose());
   const { creativePlugins } = await env.load('store/creativePluginStore');
@@ -37,26 +43,39 @@ test('同一插件不同节点只允许各自声明的 Agent 操作', async cont
   const { registerCreativeTools } = await env.load('agent/tools/creativeTools');
   const { allAgentTools } = await env.load('agent/core/toolRegistry');
   const id = 'studio.notes';
-  creativePlugins.records = [{ enabled: true, manifest: {
-    id, schema: 1, entries: { node: 'default.html' }, permissions: ['agent.tools', 'project.storage'],
-    agent: { skill: 'Notes', tools: { rename: 'Rename', move: 'Move' } },
-    contributes: { nodes: [{ id: 'note', agentTools: ['rename'] }, { id: 'board' }] },
-  } }];
-  store.project.nodes = ['note', 'board', ''].map(nodeType => ({
-    id: nodeType || 'default', type: 'creative', creative: { id, nodeType, schema: 1, revision: 0, state: {} },
+  creativePlugins.records = [
+    {
+      enabled: true,
+      manifest: {
+        id,
+        schema: 1,
+        entries: { node: 'default.html' },
+        permissions: ['agent.tools', 'project.storage'],
+        agent: { skill: 'Notes', tools: { rename: 'Rename', move: 'Move' } },
+        contributes: { nodes: [{ id: 'note', agentTools: ['rename'] }, { id: 'board' }] },
+      },
+    },
+  ];
+  store.project.nodes = ['note', 'board', ''].map((nodeType) => ({
+    id: nodeType || 'default',
+    type: 'creative',
+    creative: { id, nodeType, schema: 1, revision: 0, state: {} },
   }));
   const { projectKey, instanceId, generation } = getAgentProjectIdentity();
   const session = { projectKey, projectInstanceId: instanceId, projectGeneration: generation };
   registerCreativeTools();
-  const inspect = allAgentTools().find(tool => tool.id === 'creative_inspect');
-  const edit = allAgentTools().find(tool => tool.id === 'creative_edit');
+  const inspect = allAgentTools().find((tool) => tool.id === 'creative_inspect');
+  const edit = allAgentTools().find((tool) => tool.id === 'creative_edit');
   assert.deepEqual((await inspect.execute({ nodeId: 'note' }, session)).tools, { rename: 'Rename' });
-  await assert.rejects(edit.execute({ nodeId: 'note', method: 'move', revision: 0 }, session), /Unknown plugin operation/);
+  await assert.rejects(
+    edit.execute({ nodeId: 'note', method: 'move', revision: 0 }, session),
+    /Unknown plugin operation/,
+  );
   await assert.rejects(inspect.execute({ nodeId: 'board' }, session), /No Agent operations/);
   assert.deepEqual(Object.keys((await inspect.execute({ nodeId: 'default' }, session)).tools), ['rename', 'move']);
 });
 
-test('桌面 Agent 工具随官方插件和授权启停，恢复不重复注册', async context => {
+test('桌面 Agent 工具随官方插件和授权启停，恢复不重复注册', async (context) => {
   const env = await createRendererEnv({ storage: new Map(), withWindow: true });
   context.after(() => env.dispose());
   const { desktopApi } = await env.load('services/desktopApi');
@@ -64,10 +83,15 @@ test('桌面 Agent 工具随官方插件和授权启停，恢复不重复注册'
   const { creativePlugins } = await env.load('store/creativePluginStore');
   const { productToolCount } = await env.load('services/harnessProductTools');
   const { hasAgentTool } = await env.load('agent/core/toolRegistry');
-  const manifest = async (folder) => JSON.parse(await readFile(new URL(`../creative-plugins/${folder}/manifest.json`, import.meta.url), 'utf8'));
-  const catalog = async (folder) => JSON.parse(await readFile(new URL(`../creative-plugins/${folder}/ui/agent-tools.json`, import.meta.url), 'utf8'));
+  const manifest = async (folder) =>
+    JSON.parse(await readFile(new URL(`../creative-plugins/${folder}/manifest.json`, import.meta.url), 'utf8'));
+  const catalog = async (folder) =>
+    JSON.parse(await readFile(new URL(`../creative-plugins/${folder}/ui/agent-tools.json`, import.meta.url), 'utf8'));
   const [editorManifest, directorManifest, editorCatalog, directorCatalog] = await Promise.all([
-    manifest('editor'), manifest('director'), catalog('editor'), catalog('director'),
+    manifest('editor'),
+    manifest('director'),
+    catalog('editor'),
+    catalog('director'),
   ]);
   const base = productToolCount();
   assert.equal(hasAgentTool('canvas_prepare_editor'), false);
@@ -88,8 +112,17 @@ test('桌面 Agent 工具随官方插件和授权启停，恢复不重复注册'
   creativePlugins.records[1].manifest.permissions = ['agent.tools'];
   assert.equal(productToolCount(), active);
   assert.equal(productToolCount(), active);
-  creativePlugins.records.push({ enabled: true, digest: 'layers-digest', bytes: 0, manifest: { id: 'shotloom.layers', schema: 1,
-    permissions: ['agent.tools', 'project.storage'], agent: { skill: 'Edit layers', tools: { transform: 'Move' } } } });
+  creativePlugins.records.push({
+    enabled: true,
+    digest: 'layers-digest',
+    bytes: 0,
+    manifest: {
+      id: 'shotloom.layers',
+      schema: 1,
+      permissions: ['agent.tools', 'project.storage'],
+      agent: { skill: 'Edit layers', tools: { transform: 'Move' } },
+    },
+  });
   assert.equal(productToolCount(), active + 2);
   assert.equal(hasAgentTool('creative_inspect'), true);
   assert.equal(hasAgentTool('creative_edit'), true);

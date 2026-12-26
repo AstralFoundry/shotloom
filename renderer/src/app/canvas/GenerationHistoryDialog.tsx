@@ -48,20 +48,32 @@ function HistoryCard({ item, busy, onInsert }: { item: GenerationHistoryItem; bu
   const date = created && !Number.isNaN(created.getTime()) ? created.toLocaleString() : '';
   return (
     <article className="generation-history-card">
-      <div className="generation-history-thumb"><HistoryThumb item={item} /></div>
+      <div className="generation-history-thumb">
+        <HistoryThumb item={item} />
+      </div>
       <div className="generation-history-meta">
         <span>{item.model || t('imageHistory.itemTitle')}</span>
         <span>{date}</span>
       </div>
       {item.kind !== 'text' && <p className="generation-history-prompt">{item.prompt || item.title}</p>}
       <div className="generation-history-actions">
-        <Button size="small" type="primary" loading={busy} onClick={onInsert}>{t('imageHistory.insert')}</Button>
+        <Button size="small" type="primary" loading={busy} onClick={onInsert}>
+          {t('imageHistory.insert')}
+        </Button>
       </div>
     </article>
   );
 }
 
-export function GenerationHistoryDialog({ open, nodeId, onClose }: { open: boolean; nodeId: string; onClose: () => void }) {
+export function GenerationHistoryDialog({
+  open,
+  nodeId,
+  onClose,
+}: {
+  open: boolean;
+  nodeId: string;
+  onClose: () => void;
+}) {
   const items = useMemo(() => (open && nodeId ? listNodeGenerationHistory(nodeId) : []), [nodeId, open]);
   const [busyKey, setBusyKey] = useState('');
   function insert(item: GenerationHistoryItem) {

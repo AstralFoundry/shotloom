@@ -1,7 +1,50 @@
-const URL_KEYS = ['url', 'image_url', 'video_url', 'audio_url', 'result_url', 'fileUrl', 'file_url', 'downloadUrl', 'download_url', 'outputUrl', 'output_url', 'assetUrl', 'asset_url', 'resourceUrl', 'resource_url'];
-const PREVIEW_URL_KEYS = ['previewUrl', 'preview_url', 'thumbnailUrl', 'thumbnail_url', 'coverUrl', 'cover_url', 'posterUrl', 'poster_url'];
+const URL_KEYS = [
+  'url',
+  'image_url',
+  'video_url',
+  'audio_url',
+  'result_url',
+  'fileUrl',
+  'file_url',
+  'downloadUrl',
+  'download_url',
+  'outputUrl',
+  'output_url',
+  'assetUrl',
+  'asset_url',
+  'resourceUrl',
+  'resource_url',
+];
+const PREVIEW_URL_KEYS = [
+  'previewUrl',
+  'preview_url',
+  'thumbnailUrl',
+  'thumbnail_url',
+  'coverUrl',
+  'cover_url',
+  'posterUrl',
+  'poster_url',
+];
 const OBJECT_KEY_KEYS = ['objectKey', 'storageKey', 'key'];
-const CHILD_KEYS = ['data', 'output', 'result', 'content', 'text', 'message', 'media', 'artifact', 'artifacts', 'files', 'fileUrls', 'assets', 'outputs', 'images', 'videos', 'audios', 'items'];
+const CHILD_KEYS = [
+  'data',
+  'output',
+  'result',
+  'content',
+  'text',
+  'message',
+  'media',
+  'artifact',
+  'artifacts',
+  'files',
+  'fileUrls',
+  'assets',
+  'outputs',
+  'images',
+  'videos',
+  'audios',
+  'items',
+];
 const TEXT_KEYS = ['text', 'content', 'message', 'resultText', 'outputText'];
 
 function isHttpUrl(value: unknown) {
@@ -26,10 +69,18 @@ function normalizeFileLike(value: any) {
   const downloadEndpoint = value.metadata?.downloadAuth?.endpointPath || '';
   if (!isHttpUrl(url) && !isHttpUrl(previewUrl) && !objectKey && !b64Json && !dataUrl && !downloadEndpoint) return null;
   return {
-    url: isHttpUrl(url) ? url : '', previewUrl: isHttpUrl(previewUrl) ? previewUrl : '', objectKey, b64Json, dataUrl,
+    url: isHttpUrl(url) ? url : '',
+    previewUrl: isHttpUrl(previewUrl) ? previewUrl : '',
+    objectKey,
+    b64Json,
+    dataUrl,
     name: value.name || value.fileName || value.filename || value.title || '',
-    mimeType: value.mimeType || value.contentType || '', resourceType: value.resourceType || value.type || '',
-    metadata: value.metadata || null, downloadEndpoint, cloudCache: value.cloudCache || null, raw: value,
+    mimeType: value.mimeType || value.contentType || '',
+    resourceType: value.resourceType || value.type || '',
+    metadata: value.metadata || null,
+    downloadEndpoint,
+    cloudCache: value.cloudCache || null,
+    raw: value,
   };
 }
 
@@ -37,7 +88,10 @@ function collectFiles(value: any, files: any[] = []) {
   if (!value) return files;
   if (typeof value === 'string') {
     if (isHttpUrl(value)) files.push({ url: value.trim() });
-    else (value.match(/https?:\/\/[^\s<>()"']+/gi) || []).forEach((url) => files.push({ url: url.replace(/[.,;!?]+$/, '') }));
+    else
+      (value.match(/https?:\/\/[^\s<>()"']+/gi) || []).forEach((url) =>
+        files.push({ url: url.replace(/[.,;!?]+$/, '') }),
+      );
     return files;
   }
   if (Array.isArray(value)) {
@@ -47,7 +101,9 @@ function collectFiles(value: any, files: any[] = []) {
   if (typeof value !== 'object') return files;
   const fileLike = normalizeFileLike(value);
   if (fileLike) files.push(fileLike);
-  CHILD_KEYS.forEach((key) => { if (value[key]) collectFiles(value[key], files); });
+  CHILD_KEYS.forEach((key) => {
+    if (value[key]) collectFiles(value[key], files);
+  });
   return files;
 }
 
@@ -76,10 +132,12 @@ export function compactGeneratedOutput(value: any, seen = new WeakSet()): any {
   if (seen.has(value)) return null;
   seen.add(value);
   if (Array.isArray(value)) return value.map((item: any) => compactGeneratedOutput(item, seen));
-  return Object.fromEntries(Object.entries(value).map(([key, item]) => {
-    if (['b64Json', 'b64_json', 'dataUrl', 'base64'].includes(key) && typeof item === 'string') {
-      return [key, `[已归档，原始数据 ${item.length} 字符]`];
-    }
-    return [key, compactGeneratedOutput(item, seen)];
-  }));
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => {
+      if (['b64Json', 'b64_json', 'dataUrl', 'base64'].includes(key) && typeof item === 'string') {
+        return [key, `[已归档，原始数据 ${item.length} 字符]`];
+      }
+      return [key, compactGeneratedOutput(item, seen)];
+    }),
+  );
 }

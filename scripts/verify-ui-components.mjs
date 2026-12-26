@@ -21,21 +21,13 @@ const HANDWRITTEN_DIALOG_EXCEPTIONS = new Set([
 ]);
 
 // 原生输入白名单：按文件 + 控件类型登记，不能因为一个控件放行整份文件。
-const NATIVE_INPUT_EXCEPTIONS = new Map([
-  ['canvas/CanvasDisplaySettings.tsx', new Set(['checkbox'])],
-]);
+const NATIVE_INPUT_EXCEPTIONS = new Map([['canvas/CanvasDisplaySettings.tsx', new Set(['checkbox'])]]);
 
 // 自绘遮罩白名单：只剩媒体灯箱和 3D 导演台详情，它们需要压在画布/素材上。
-const HANDWRITTEN_BACKDROP_EXCEPTIONS = new Set([
-  'canvas/PrevisWorldNode.tsx',
-  'components/MediaViewer.tsx',
-]);
+const HANDWRITTEN_BACKDROP_EXCEPTIONS = new Set(['canvas/PrevisWorldNode.tsx', 'components/MediaViewer.tsx']);
 
 // 自绘 menu 白名单：画布工具栏与画布右键菜单跟随 React Flow 坐标系。
-const HANDWRITTEN_MENU_EXCEPTIONS = new Set([
-  'canvas/CanvasContextMenu.tsx',
-  'canvas/CanvasNodeToolbar.tsx',
-]);
+const HANDWRITTEN_MENU_EXCEPTIONS = new Set(['canvas/CanvasContextMenu.tsx', 'canvas/CanvasNodeToolbar.tsx']);
 
 const violations = [];
 
@@ -64,22 +56,26 @@ for (const file of sourceFiles(appRoot)) {
 
   // 原生下拉没有可复用的键盘导航、搜索和边缘翻转，统一用 antd Select。
   for (const match of text.matchAll(/<select\b/g)) {
-    violations.push(`${relative}:${lineOf(text, match.index)} 使用原生 <select>（改用 antd Select，需要搜索时加 showSearch）`);
+    violations.push(
+      `${relative}:${lineOf(text, match.index)} 使用原生 <select>（改用 antd Select，需要搜索时加 showSearch）`,
+    );
   }
 
   // 复选、数值、滑杆、文件选择、搜索、密码与取色都已有库组件；搜索统一走 SearchInput。
-  for (const match of text.matchAll(/<input\b[^>]*?\btype=["'](checkbox|number|range|file|search|password|color)["']/g)) {
+  for (const match of text.matchAll(
+    /<input\b[^>]*?\btype=["'](checkbox|number|range|file|search|password|color)["']/g,
+  )) {
     const type = match[1];
     const allowed = NATIVE_INPUT_EXCEPTIONS.get(relative);
     if (allowed?.has(type)) continue;
     const hint = {
-      checkbox: "antd Checkbox / Switch",
-      number: "antd InputNumber",
-      range: "antd Slider",
-      file: "antd Upload",
-      search: "components/SearchInput",
-      password: "antd Input.Password",
-      color: "antd ColorPicker",
+      checkbox: 'antd Checkbox / Switch',
+      number: 'antd InputNumber',
+      range: 'antd Slider',
+      file: 'antd Upload',
+      search: 'components/SearchInput',
+      password: 'antd Input.Password',
+      color: 'antd ColorPicker',
     }[type];
     violations.push(`${relative}:${lineOf(text, match.index)} 使用原生 input[type=${type}]（改用 ${hint}）`);
   }
@@ -88,8 +84,12 @@ for (const file of sourceFiles(appRoot)) {
     // 手写遮罩通常也意味着自己管 Esc、滚动锁定和焦点；弹窗外壳统一交给 antd Modal/Drawer。
     // 只认 className/rootClassName/classNames 里的类名，避免把 backdropFilter 样式误判成遮罩。
     if (!HANDWRITTEN_BACKDROP_EXCEPTIONS.has(relative)) {
-      for (const match of text.matchAll(/(?:root)?[cC]lassNames?\s*=\s*(?:"[^"]*backdrop[^"]*"|`[^`]*backdrop[^`]*`|\{[^}]*backdrop[^}]*\})/g)) {
-        violations.push(`${relative}:${lineOf(text, match.index)} 出现手写遮罩类名（改用 antd Modal/Drawer 的遮罩；确实要自绘时登记到脚本例外表）`);
+      for (const match of text.matchAll(
+        /(?:root)?[cC]lassNames?\s*=\s*(?:"[^"]*backdrop[^"]*"|`[^`]*backdrop[^`]*`|\{[^}]*backdrop[^}]*\})/g,
+      )) {
+        violations.push(
+          `${relative}:${lineOf(text, match.index)} 出现手写遮罩类名（改用 antd Modal/Drawer 的遮罩；确实要自绘时登记到脚本例外表）`,
+        );
       }
     }
 
@@ -101,21 +101,26 @@ for (const file of sourceFiles(appRoot)) {
     // 自绘 role="menu" 要自己管定位、键盘和点外关闭；标准菜单统一用 Dropdown。
     if (!HANDWRITTEN_MENU_EXCEPTIONS.has(relative)) {
       for (const match of text.matchAll(/\srole\s*=\s*["']menu["']/g)) {
-        violations.push(`${relative}:${lineOf(text, match.index)} 手写 role="menu"（改用 antd Dropdown + Menu；画布菜单请登记例外）`);
+        violations.push(
+          `${relative}:${lineOf(text, match.index)} 手写 role="menu"（改用 antd Dropdown + Menu；画布菜单请登记例外）`,
+        );
       }
     }
-
   }
 
   // 所有确认都走 confirmService / App.useApp().modal.confirm，才能跟随主题并被键盘操作。
   for (const match of text.matchAll(/window\.confirm\s*\(/g)) {
-    violations.push(`${relative}:${lineOf(text, match.index)} 使用 window.confirm（改用 confirmService / App.useApp().modal.confirm）`);
+    violations.push(
+      `${relative}:${lineOf(text, match.index)} 使用 window.confirm（改用 confirmService / App.useApp().modal.confirm）`,
+    );
   }
 
   // 手写 role="dialog" 通常意味着自己管遮罩、Esc 和焦点陷阱；统一交给 antd Modal。
   if (!HANDWRITTEN_DIALOG_EXCEPTIONS.has(relative)) {
     for (const match of text.matchAll(/\srole\s*=\s*["']dialog["']/g)) {
-      violations.push(`${relative}:${lineOf(text, match.index)} 手写 role="dialog"（改用 antd Modal；确实需要自绘时登记到脚本例外表）`);
+      violations.push(
+        `${relative}:${lineOf(text, match.index)} 手写 role="dialog"（改用 antd Modal；确实需要自绘时登记到脚本例外表）`,
+      );
     }
   }
 }

@@ -41,11 +41,32 @@ export const LENS_OPTIONS = Object.freeze([
 ]);
 
 export const FOCAL_LENGTH_OPTIONS = Object.freeze([
-  '14mm', '18mm', '24mm', '35mm', '40mm', '50mm', '65mm', '75mm', '85mm', '100mm', '105mm', '135mm', '200mm',
+  '14mm',
+  '18mm',
+  '24mm',
+  '35mm',
+  '40mm',
+  '50mm',
+  '65mm',
+  '75mm',
+  '85mm',
+  '100mm',
+  '105mm',
+  '135mm',
+  '200mm',
 ]);
 
 export const APERTURE_OPTIONS = Object.freeze([
-  'f/1.2', 'f/1.4', 'f/1.8', 'f/2.0', 'f/2.8', 'f/4.0', 'f/5.6', 'f/8.0', 'f/11', 'f/16',
+  'f/1.2',
+  'f/1.4',
+  'f/1.8',
+  'f/2.0',
+  'f/2.8',
+  'f/4.0',
+  'f/5.6',
+  'f/8.0',
+  'f/11',
+  'f/16',
 ]);
 
 export const DEFAULT_CAMERA_CONFIG = Object.freeze({
@@ -66,12 +87,14 @@ function profileIdOrDefault(value: unknown, ids: Set<string>, fallback: string) 
 }
 
 export function normalizeCameraConfig(config: CameraConfigLike | null = {}) {
-  const cameraProfileId = typeof config?.cameraProfileId === 'string'
-    ? profileIdOrDefault(config.cameraProfileId, new Set(CINEMA_CAMERAS.map((item) => item.id)), '')
-    : '';
-  const lensProfileId = typeof config?.lensProfileId === 'string'
-    ? profileIdOrDefault(config.lensProfileId, new Set(CINEMA_LENSES.map((item) => item.id)), '')
-    : '';
+  const cameraProfileId =
+    typeof config?.cameraProfileId === 'string'
+      ? profileIdOrDefault(config.cameraProfileId, new Set(CINEMA_CAMERAS.map((item) => item.id)), '')
+      : '';
+  const lensProfileId =
+    typeof config?.lensProfileId === 'string'
+      ? profileIdOrDefault(config.lensProfileId, new Set(CINEMA_LENSES.map((item) => item.id)), '')
+      : '';
   const cameraProfile = findCinemaCamera(cameraProfileId);
   const lensProfile = findCinemaLens(lensProfileId);
   return {
@@ -89,12 +112,14 @@ export function cameraPromptParts(config: CameraConfigLike | null = {}) {
   const camera = findCinemaCamera(normalized.cameraProfileId);
   const lens = findCinemaLens(normalized.lensProfileId);
   if (camera && lens) {
-    return [composeCinemaPrompt({
-      cameraId: camera.id,
-      lensId: lens.id,
-      focalLength: normalized.focalLength,
-      aperture: normalized.aperture,
-    })];
+    return [
+      composeCinemaPrompt({
+        cameraId: camera.id,
+        lensId: lens.id,
+        focalLength: normalized.focalLength,
+        aperture: normalized.aperture,
+      }),
+    ];
   }
   return [
     `Camera: ${normalized.camera}`,
@@ -105,7 +130,5 @@ export function cameraPromptParts(config: CameraConfigLike | null = {}) {
 }
 
 export function applyCameraConfigToPrompt(prompt = '', config: CameraConfigLike | null = {}) {
-  return [String(prompt || '').trim(), cameraPromptParts(config).join(', ')]
-    .filter(Boolean)
-    .join(', ');
+  return [String(prompt || '').trim(), cameraPromptParts(config).join(', ')].filter(Boolean).join(', ');
 }

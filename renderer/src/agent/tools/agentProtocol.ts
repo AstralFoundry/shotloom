@@ -1,5 +1,9 @@
 import type {
-  AgentAction, AgentInputLink, AgentInputRole, AgentInputSlot, JsonObject,
+  AgentAction,
+  AgentInputLink,
+  AgentInputRole,
+  AgentInputSlot,
+  JsonObject,
 } from '../../services/agentTypes';
 import type { JsonSchema } from '../core/types';
 
@@ -26,9 +30,8 @@ function resolveCommonPropertyRefs(value: unknown, commonProperties: Record<stri
   }
   if (!value || typeof value !== 'object') return value;
   const record = value as Record<string, unknown>;
-  const refName = typeof record.$ref === 'string'
-    ? record.$ref.match(/^#\/commonProperties\/([^/]+)$/)?.[1]
-    : undefined;
+  const refName =
+    typeof record.$ref === 'string' ? record.$ref.match(/^#\/commonProperties\/([^/]+)$/)?.[1] : undefined;
   if (refName) {
     const referenced = commonProperties[refName];
     if (!referenced) throw new Error(`Agent action schema references unknown common property: ${refName}`);
@@ -67,7 +70,7 @@ export function buildAgentActionSchema(
       // Existing generation actions intentionally allow runtime defaults even
       // when the storage contract lists fields as required. Connections have
       // no safe default, so expose their endpoints as schema-required.
-      required: ['type', ...(schemaRequiredActionTypes.has(type) ? (spec.required || []) : [])],
+      required: ['type', ...(schemaRequiredActionTypes.has(type) ? spec.required || [] : [])],
       additionalProperties: false,
     });
   }
@@ -114,10 +117,7 @@ export function flattenAgentActionSchema(schema: JsonSchema): JsonSchema {
   };
 }
 
-const createActionTypes = new Set([
-  'create_gen_node',
-  'place_asset_on_canvas',
-]);
+const createActionTypes = new Set(['create_gen_node', 'place_asset_on_canvas']);
 
 const schemaRequiredActionTypes = new Set(['connect_nodes']);
 
@@ -126,7 +126,11 @@ function inferActionType(action: AgentAction): string {
   if (String(action.type || '').trim()) return String(action.type).trim();
   if (action.source && action.target) return 'connect_nodes';
   if (action.nodeId && (action.position || action.x != null || action.y != null)) return 'move_node';
-  if (action.nodeId && (action.prompt != null || action.model != null || action.config != null || action.outputSpec != null)) return 'update_gen_config';
+  if (
+    action.nodeId &&
+    (action.prompt != null || action.model != null || action.config != null || action.outputSpec != null)
+  )
+    return 'update_gen_config';
   if (action.nodeType || action.prompt != null || action.model != null) return 'create_gen_node';
   return '';
 }
@@ -158,10 +162,12 @@ export function normalizeAgentAction(value: unknown, index = 0, batchId = 'agent
   }
   if (action.type === 'create_gen_node') action.nodeType = String(action.nodeType || 'imageGeneration');
   if (action.type === 'create_gen_node' || action.type === 'update_gen_config') {
-    action.config = action.config && typeof action.config === 'object' && !Array.isArray(action.config) ? action.config : {};
-    action.outputSpec = action.outputSpec && typeof action.outputSpec === 'object' && !Array.isArray(action.outputSpec)
-      ? action.outputSpec
-      : {};
+    action.config =
+      action.config && typeof action.config === 'object' && !Array.isArray(action.config) ? action.config : {};
+    action.outputSpec =
+      action.outputSpec && typeof action.outputSpec === 'object' && !Array.isArray(action.outputSpec)
+        ? action.outputSpec
+        : {};
   }
   return action;
 }

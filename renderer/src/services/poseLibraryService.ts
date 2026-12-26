@@ -1,10 +1,5 @@
 import { t } from '../i18n/index.ts';
-import {
-  POSE_LIBRARY_IMAGE_BASE,
-  parsePoseCatalog,
-  parsePosePack,
-  type PoseCatalog,
-} from '@/domain/pose/PoseLibrary';
+import { POSE_LIBRARY_IMAGE_BASE, parsePoseCatalog, parsePosePack, type PoseCatalog } from '@/domain/pose/PoseLibrary';
 
 const CACHE_KEY = 'shotloom:pose-catalog:v1';
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -35,14 +30,13 @@ function writeCache(value: CachedCatalog): void {
 
 function readImportedCatalog(cached: CachedCatalog | null) {
   if (!cached) return null;
-  return parsePosePack(cached.payload)
-    || (cached.imported ? parsePoseCatalog(cached.payload, cached.imageBase) : null);
+  return parsePosePack(cached.payload) || (cached.imported ? parsePoseCatalog(cached.payload, cached.imageBase) : null);
 }
 
 function parseDefaultCatalog(payload: unknown, imageBase: string) {
   const catalog = parsePoseCatalog(payload, imageBase);
   if (!catalog) return null;
-  const poses = catalog.poses.filter(pose => DEFAULT_SYSTEMS.has(pose.system));
+  const poses = catalog.poses.filter((pose) => DEFAULT_SYSTEMS.has(pose.system));
   return poses.length ? { ...catalog, poses } : null;
 }
 
@@ -79,7 +73,11 @@ export async function loadPoseCatalog(options: { force?: boolean; signal?: Abort
     }
   }
   if (cachedCatalog) return cachedCatalog;
-  throw new Error(t('canvas.pose.fetchFailed', { reason: upstreamError instanceof Error ? upstreamError.message : String(upstreamError) }));
+  throw new Error(
+    t('canvas.pose.fetchFailed', {
+      reason: upstreamError instanceof Error ? upstreamError.message : String(upstreamError),
+    }),
+  );
 }
 
 /** 导入自建姿势包后将其作为下一次打开姿势库的目录。 */

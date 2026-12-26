@@ -24,17 +24,7 @@
         },
         "inputConstraints": {},
         "outputConstraints": {
-          "durations": [
-            2,
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10
-          ],
+          "durations": [2, 3, 4, 5, 6, 7, 8, 9, 10],
           "defaultDuration": 5
         },
         "params": [
@@ -43,10 +33,7 @@
             "label": "画面比例",
             "labelKey": "plugins.parameter.aspectRatio",
             "type": "select",
-            "options": [
-              "16:9",
-              "9:16"
-            ],
+            "options": ["16:9", "9:16"],
             "default": "16:9",
             "numeric": false
           },
@@ -55,17 +42,7 @@
             "label": "时长",
             "labelKey": "plugins.parameter.duration",
             "type": "select",
-            "options": [
-              2,
-              3,
-              4,
-              5,
-              6,
-              7,
-              8,
-              9,
-              10
-            ],
+            "options": [2, 3, 4, 5, 6, 7, 8, 9, 10],
             "default": 5,
             "numeric": true
           }
@@ -130,23 +107,11 @@
           "images": {
             "min": 1,
             "max": 1,
-            "roles": [
-              "firstFrame"
-            ]
+            "roles": ["firstFrame"]
           }
         },
         "outputConstraints": {
-          "durations": [
-            2,
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10
-          ],
+          "durations": [2, 3, 4, 5, 6, 7, 8, 9, 10],
           "defaultDuration": 5
         },
         "params": [
@@ -155,10 +120,7 @@
             "label": "画面比例",
             "labelKey": "plugins.parameter.aspectRatio",
             "type": "select",
-            "options": [
-              "16:9",
-              "9:16"
-            ],
+            "options": ["16:9", "9:16"],
             "default": "16:9",
             "numeric": false
           },
@@ -167,17 +129,7 @@
             "label": "时长",
             "labelKey": "plugins.parameter.duration",
             "type": "select",
-            "options": [
-              2,
-              3,
-              4,
-              5,
-              6,
-              7,
-              8,
-              9,
-              10
-            ],
+            "options": [2, 3, 4, 5, 6, 7, 8, 9, 10],
             "default": 5,
             "numeric": true
           }
@@ -219,9 +171,7 @@
         },
         "labelKey": "catalog.label.7a36e3422a",
         "inputMode": "firstFrame",
-        "inputSlots": [
-          "firstFrame"
-        ],
+        "inputSlots": ["firstFrame"],
         "requestValueMaps": {
           "aspectRatio": {
             "16:9": "1280:720",
@@ -263,17 +213,7 @@
               "label": "文生视频",
               "inputConstraints": {},
               "outputConstraints": {
-                "durations": [
-                  2,
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10
-                ],
+                "durations": [2, 3, 4, 5, 6, 7, 8, 9, 10],
                 "defaultDuration": 5
               },
               "params": [
@@ -282,10 +222,7 @@
                   "label": "画面比例",
                   "labelKey": "plugins.parameter.aspectRatio",
                   "type": "select",
-                  "options": [
-                    "16:9",
-                    "9:16"
-                  ],
+                  "options": ["16:9", "9:16"],
                   "default": "16:9",
                   "numeric": false
                 },
@@ -294,17 +231,7 @@
                   "label": "时长",
                   "labelKey": "plugins.parameter.duration",
                   "type": "select",
-                  "options": [
-                    2,
-                    3,
-                    4,
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10
-                  ],
+                  "options": [2, 3, 4, 5, 6, 7, 8, 9, 10],
                   "default": 5,
                   "numeric": true
                 }
@@ -318,23 +245,11 @@
                 "images": {
                   "min": 1,
                   "max": 1,
-                  "roles": [
-                    "firstFrame"
-                  ]
+                  "roles": ["firstFrame"]
                 }
               },
               "outputConstraints": {
-                "durations": [
-                  2,
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10
-                ],
+                "durations": [2, 3, 4, 5, 6, 7, 8, 9, 10],
                 "defaultDuration": 5
               },
               "params": [
@@ -343,10 +258,7 @@
                   "label": "画面比例",
                   "labelKey": "plugins.parameter.aspectRatio",
                   "type": "select",
-                  "options": [
-                    "16:9",
-                    "9:16"
-                  ],
+                  "options": ["16:9", "9:16"],
                   "default": "16:9",
                   "numeric": false
                 },
@@ -355,26 +267,14 @@
                   "label": "时长",
                   "labelKey": "plugins.parameter.duration",
                   "type": "select",
-                  "options": [
-                    2,
-                    3,
-                    4,
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10
-                  ],
+                  "options": [2, 3, 4, 5, 6, 7, 8, 9, 10],
                   "default": 5,
                   "numeric": true
                 }
               ],
               "labelKey": "catalog.label.7a36e3422a",
               "inputMode": "firstFrame",
-              "inputSlots": [
-                "firstFrame"
-              ]
+              "inputSlots": ["firstFrame"]
             }
           ]
         },
@@ -397,23 +297,11 @@
                 "images": {
                   "min": 1,
                   "max": 1,
-                  "roles": [
-                    "firstFrame"
-                  ]
+                  "roles": ["firstFrame"]
                 }
               },
               "outputConstraints": {
-                "durations": [
-                  2,
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10
-                ],
+                "durations": [2, 3, 4, 5, 6, 7, 8, 9, 10],
                 "defaultDuration": 5
               },
               "params": [
@@ -422,10 +310,7 @@
                   "label": "画面比例",
                   "labelKey": "plugins.parameter.aspectRatio",
                   "type": "select",
-                  "options": [
-                    "16:9",
-                    "9:16"
-                  ],
+                  "options": ["16:9", "9:16"],
                   "default": "16:9",
                   "numeric": false
                 },
@@ -434,26 +319,14 @@
                   "label": "时长",
                   "labelKey": "plugins.parameter.duration",
                   "type": "select",
-                  "options": [
-                    2,
-                    3,
-                    4,
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10
-                  ],
+                  "options": [2, 3, 4, 5, 6, 7, 8, 9, 10],
                   "default": 5,
                   "numeric": true
                 }
               ],
               "labelKey": "catalog.label.7a36e3422a",
               "inputMode": "firstFrame",
-              "inputSlots": [
-                "firstFrame"
-              ]
+              "inputSlots": ["firstFrame"]
             }
           ]
         }

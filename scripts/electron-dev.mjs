@@ -23,16 +23,25 @@ export function ensureElectronResources({ exists = existsSync, run = spawnSync }
     { file: ['electron', 'resources', 'provider-plugins', 'index.json'], script: 'prepare:plugins' },
     { file: ['electron', 'resources', 'agent-host', 'dist', 'main.js'], script: 'prepare:harness' },
     { file: ['renderer', 'src', 'config', 'shotloom-defaults.generated.json'], script: 'config:generate' },
-    { file: ['node_modules', 'react-screenshots', 'lib', 'Screenshots', 'screenshots.css'], script: 'prepare:screenshots' },
+    {
+      file: ['node_modules', 'react-screenshots', 'lib', 'Screenshots', 'screenshots.css'],
+      script: 'prepare:screenshots',
+    },
   ];
   for (const item of required) {
     if (exists(join(rootDir, ...item.file))) continue;
     console.log(`[electron] missing ${item.file.join('/')}; running npm run ${item.script}`);
     // npm's JS entrypoint runs without .cmd resolution or shell quoting on Windows.
     const npmCli = process.env.npm_execpath;
-    const result = run(npmCli ? process.execPath : 'npm', npmCli ? [npmCli, 'run', item.script] : ['run', item.script], {
-      cwd: rootDir, stdio: 'inherit', shell: !npmCli && process.platform === 'win32',
-    });
+    const result = run(
+      npmCli ? process.execPath : 'npm',
+      npmCli ? [npmCli, 'run', item.script] : ['run', item.script],
+      {
+        cwd: rootDir,
+        stdio: 'inherit',
+        shell: !npmCli && process.platform === 'win32',
+      },
+    );
     if (result.error) throw result.error;
     if (result.status !== 0) throw new Error(`npm run ${item.script} failed`);
   }
@@ -74,9 +83,15 @@ export async function startElectronDev({ env = {}, prod = false } = {}) {
     await server?.close().catch(() => {});
     process.exit(code ?? 0);
   };
-  child.on('exit', (code) => { void shutdown(code ?? 0); });
-  process.on('SIGINT', () => { child.kill('SIGINT'); });
-  process.on('SIGTERM', () => { child.kill('SIGTERM'); });
+  child.on('exit', (code) => {
+    void shutdown(code ?? 0);
+  });
+  process.on('SIGINT', () => {
+    child.kill('SIGINT');
+  });
+  process.on('SIGTERM', () => {
+    child.kill('SIGTERM');
+  });
   return child;
 }
 

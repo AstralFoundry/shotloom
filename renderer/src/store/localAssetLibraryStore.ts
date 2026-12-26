@@ -9,8 +9,12 @@ import { isPathInsideAssetRoot, joinAssetPath, projectAssetRoot } from '@/utils/
 // 素材库目录条目是数据库记录；卡片与引用都允许历史扩展字段，按 AnyRecord 读写。
 type AnyRecord = Record<string, any>;
 
-
-const emptyCatalog = () => ({ storageVersion: 1, materials: [] as AnyRecord[], assets: [] as AnyRecord[], references: [] as AnyRecord[] });
+const emptyCatalog = () => ({
+  storageVersion: 1,
+  materials: [] as AnyRecord[],
+  assets: [] as AnyRecord[],
+  references: [] as AnyRecord[],
+});
 
 export const localAssetLibrary = reactive({
   loaded: false,
@@ -30,8 +34,10 @@ function normalizeCatalog(value: AnyRecord | null | undefined) {
 
 function projectIdentity() {
   return {
-    projectKey: String(store.project?.id || store.filePath || store.projectDir || store.project?.name || 'unsaved-project'),
-    projectName: String(store.project?.name || t("ui.ProjectCard.text.060f1435")),
+    projectKey: String(
+      store.project?.id || store.filePath || store.projectDir || store.project?.name || 'unsaved-project',
+    ),
+    projectName: String(store.project?.name || t('ui.ProjectCard.text.060f1435')),
   };
 }
 
@@ -55,7 +61,12 @@ export async function loadLocalAssetLibrary(force = false) {
 }
 
 function extensionFor(material: AnyRecord) {
-  return String(material.ext || material.name || 'asset.bin').split('.').pop()?.toLowerCase() || 'bin';
+  return (
+    String(material.ext || material.name || 'asset.bin')
+      .split('.')
+      .pop()
+      ?.toLowerCase() || 'bin'
+  );
 }
 
 async function sha256For(material: AnyRecord) {
@@ -63,7 +74,7 @@ async function sha256For(material: AnyRecord) {
     return { checksum: material.checksum, size: material.size || 0 };
   }
   const checked = await desktopApi.file.checksum(material.path);
-  if (!checked?.checksum) throw new Error(t("errors.c6c4bdbfc2"));
+  if (!checked?.checksum) throw new Error(t('errors.c6c4bdbfc2'));
   return checked;
 }
 
@@ -75,12 +86,12 @@ function cardFor(asset: AnyRecord, material: AnyRecord) {
     assetId: asset.id,
     localLibraryAssetId: asset.id,
     localLibraryMaterialId: material.id,
-    name: asset.name || material.name || t("ui.canvasMediaSelection.text.b61b7f74"),
+    name: asset.name || material.name || t('ui.canvasMediaSelection.text.b61b7f74'),
     category: assetCategoryFor(asset.category).id,
     note: asset.note || '',
     tags: asset.tags || [],
     storageScope: 'library',
-    scopeLabel: t("ui.resourceLibraryAdapter.text.1a0fdce8"),
+    scopeLabel: t('ui.resourceLibraryAdapter.text.1a0fdce8'),
     usageCount,
   };
 }
@@ -94,16 +105,18 @@ export const localAssetCards = computed(() => {
 
 export async function promoteMaterialToLocalLibrary(material: AnyRecord, asset: AnyRecord = {}) {
   await loadLocalAssetLibrary(true);
-  if (!material?.path) throw new Error(t("errors.a99eef2189"));
+  if (!material?.path) throw new Error(t('errors.a99eef2189'));
   const checked = await sha256For(material);
-  let libraryMaterial = localAssetLibrary.catalog.materials.find((item: AnyRecord) => item.checksum === checked.checksum);
+  let libraryMaterial = localAssetLibrary.catalog.materials.find(
+    (item: AnyRecord) => item.checksum === checked.checksum,
+  );
   if (!libraryMaterial) {
     const root = await desktopApi.file.getGlobalAssetRoot();
     const ext = extensionFor(material);
     const directory = joinAssetPath(root, checked.checksum.slice(0, 2));
     const target = joinAssetPath(directory, `${checked.checksum}.${ext}`);
     let saved = { path: target, filePath: target, name: material.name };
-    if (!await desktopApi.file.pathExists(target)) {
+    if (!(await desktopApi.file.pathExists(target))) {
       saved = await desktopApi.file.copyToDirectory(material.path, directory, `${checked.checksum}.${ext}`);
     }
     libraryMaterial = {
@@ -126,7 +139,7 @@ export async function promoteMaterialToLocalLibrary(material: AnyRecord, asset: 
     libraryAsset = {
       id: uid(),
       materialId: libraryMaterial.id,
-      name: asset.name || material.name || t("ui.canvasMediaSelection.text.b61b7f74"),
+      name: asset.name || material.name || t('ui.canvasMediaSelection.text.b61b7f74'),
       category: assetCategoryFor(asset.category).id,
       note: asset.note || '',
       tags: Array.isArray(asset.tags) ? [...asset.tags] : [],
@@ -137,7 +150,9 @@ export async function promoteMaterialToLocalLibrary(material: AnyRecord, asset: 
     localAssetLibrary.catalog.assets.unshift(libraryAsset);
   }
   material.localLibraryMaterialId = libraryMaterial.id;
-  const projectAsset = store.project.assets.find((item: AnyRecord) => item.id === asset.id || item.materialId === material.id);
+  const projectAsset = store.project.assets.find(
+    (item: AnyRecord) => item.id === asset.id || item.materialId === material.id,
+  );
   if (projectAsset) projectAsset.localLibraryAssetId = libraryAsset.id;
   await persistCatalog();
   touchProject();
@@ -147,17 +162,19 @@ export async function promoteMaterialToLocalLibrary(material: AnyRecord, asset: 
 function ensureReference(asset: AnyRecord, projectMaterial: AnyRecord) {
   if (projectMaterial.storageScope !== 'library') return;
   const identity = projectIdentity();
-  const exists = localAssetLibrary.catalog.references.some((item: AnyRecord) => (
-    item.assetId === asset.id && item.projectKey === identity.projectKey && item.materialId === projectMaterial.id
-  ));
-  if (!exists) localAssetLibrary.catalog.references.push({
-    id: uid(),
-    assetId: asset.id,
-    libraryMaterialId: asset.materialId,
-    materialId: projectMaterial.id,
-    ...identity,
-    createdAt: new Date().toISOString(),
-  });
+  const exists = localAssetLibrary.catalog.references.some(
+    (item: AnyRecord) =>
+      item.assetId === asset.id && item.projectKey === identity.projectKey && item.materialId === projectMaterial.id,
+  );
+  if (!exists)
+    localAssetLibrary.catalog.references.push({
+      id: uid(),
+      assetId: asset.id,
+      libraryMaterialId: asset.materialId,
+      materialId: projectMaterial.id,
+      ...identity,
+      createdAt: new Date().toISOString(),
+    });
 }
 
 // Global assets are sources for project-local copies. Legacy callers may still
@@ -167,36 +184,52 @@ export async function useLocalAssetInProject(card: AnyRecord, _options: { copy?:
   const project = store.project;
   const directory = store.projectDir;
   const root = directory ? projectAssetRoot({}, directory) : '';
-  if (!root) throw new Error(t("errors.c2fc00e90d"));
-  const libraryAsset = localAssetLibrary.catalog.assets.find((item: AnyRecord) => item.id === card.localLibraryAssetId || item.id === card.assetId);
-  const libraryMaterial = localAssetLibrary.catalog.materials.find((item: AnyRecord) => item.id === libraryAsset?.materialId || item.id === card.localLibraryMaterialId);
-  if (!libraryAsset || !libraryMaterial?.path) throw new Error(t("errors.5f966e3392"));
-  if (!await desktopApi.file.pathExists(libraryMaterial.path)) throw new Error(t("errors.34998ab5e0"));
+  if (!root) throw new Error(t('errors.c2fc00e90d'));
+  const libraryAsset = localAssetLibrary.catalog.assets.find(
+    (item: AnyRecord) => item.id === card.localLibraryAssetId || item.id === card.assetId,
+  );
+  const libraryMaterial = localAssetLibrary.catalog.materials.find(
+    (item: AnyRecord) => item.id === libraryAsset?.materialId || item.id === card.localLibraryMaterialId,
+  );
+  if (!libraryAsset || !libraryMaterial?.path) throw new Error(t('errors.5f966e3392'));
+  if (!(await desktopApi.file.pathExists(libraryMaterial.path))) throw new Error(t('errors.34998ab5e0'));
   // Existing references remain intact for old nodes and historical versions.
-  let projectMaterial = project.materials.find((item: AnyRecord) => item.localLibraryMaterialId === libraryMaterial.id
-    && item.storageScope === 'project' && isPathInsideAssetRoot(item.path, root));
+  let projectMaterial = project.materials.find(
+    (item: AnyRecord) =>
+      item.localLibraryMaterialId === libraryMaterial.id &&
+      item.storageScope === 'project' &&
+      isPathInsideAssetRoot(item.path, root),
+  );
   if (!projectMaterial) {
     const copied = await desktopApi.file.copyToDirectory(libraryMaterial.path, root, libraryMaterial.name);
     const path = copied.path || copied.filePath;
-    if (!isPathInsideAssetRoot(path, root)) throw new Error(t("errors.6a02cb5c9d"));
-    if (store.project !== project || store.projectDir !== directory) throw new Error('Project changed during asset copy');
+    if (!isPathInsideAssetRoot(path, root)) throw new Error(t('errors.6a02cb5c9d'));
+    if (store.project !== project || store.projectDir !== directory)
+      throw new Error('Project changed during asset copy');
     projectMaterial = {
       ...JSON.parse(JSON.stringify(libraryMaterial)),
-      id: uid(), path, filePath: path,
-      storageScope: 'project', projectAssetOwnerId: project.id,
+      id: uid(),
+      path,
+      filePath: path,
+      storageScope: 'project',
+      projectAssetOwnerId: project.id,
       localLibraryMaterialId: libraryMaterial.id,
-      source: 'local-library-copy', sourceType: 'local-library-copy',
+      source: 'local-library-copy',
+      sourceType: 'local-library-copy',
       importedAt: new Date().toISOString(),
     };
     project.materials.unshift(projectMaterial);
   }
-  let projectAsset = project.assets.find((item: AnyRecord) => item.localLibraryAssetId === libraryAsset.id
-    && item.materialId === projectMaterial.id);
+  let projectAsset = project.assets.find(
+    (item: AnyRecord) => item.localLibraryAssetId === libraryAsset.id && item.materialId === projectMaterial.id,
+  );
   if (!projectAsset) {
     projectAsset = {
       ...JSON.parse(JSON.stringify(libraryAsset)),
-      id: uid(), materialId: projectMaterial.id,
-      localLibraryAssetId: libraryAsset.id, createdAt: new Date().toISOString(),
+      id: uid(),
+      materialId: projectMaterial.id,
+      localLibraryAssetId: libraryAsset.id,
+      createdAt: new Date().toISOString(),
     };
     project.assets.unshift(projectAsset);
   }
@@ -208,9 +241,9 @@ export async function releaseLocalAssetReference(materialId: string) {
   await loadLocalAssetLibrary(true);
   const identity = projectIdentity();
   const before = localAssetLibrary.catalog.references.length;
-  localAssetLibrary.catalog.references = localAssetLibrary.catalog.references.filter((item: AnyRecord) => !(
-    item.projectKey === identity.projectKey && item.materialId === materialId
-  ));
+  localAssetLibrary.catalog.references = localAssetLibrary.catalog.references.filter(
+    (item: AnyRecord) => !(item.projectKey === identity.projectKey && item.materialId === materialId),
+  );
   if (localAssetLibrary.catalog.references.length !== before) await persistCatalog();
 }
 
@@ -218,19 +251,23 @@ export async function releaseAllLocalAssetReferences(projectKey: string) {
   if (!projectKey) return;
   await loadLocalAssetLibrary(true);
   const before = localAssetLibrary.catalog.references.length;
-  localAssetLibrary.catalog.references = localAssetLibrary.catalog.references
-    .filter((item: AnyRecord) => item.projectKey !== projectKey);
+  localAssetLibrary.catalog.references = localAssetLibrary.catalog.references.filter(
+    (item: AnyRecord) => item.projectKey !== projectKey,
+  );
   if (before !== localAssetLibrary.catalog.references.length) await persistCatalog();
 }
 
 export async function reconcileCurrentProjectLocalAssetReferences() {
   await loadLocalAssetLibrary(true);
   const identity = projectIdentity();
-  localAssetLibrary.catalog.references = localAssetLibrary.catalog.references
-    .filter((item: AnyRecord) => item.projectKey !== identity.projectKey);
+  localAssetLibrary.catalog.references = localAssetLibrary.catalog.references.filter(
+    (item: AnyRecord) => item.projectKey !== identity.projectKey,
+  );
   for (const material of (store.project.materials || []) as AnyRecord[]) {
     if (material.storageScope !== 'library' || !material.localLibraryMaterialId) continue;
-    const asset = localAssetLibrary.catalog.assets.find((item: AnyRecord) => item.materialId === material.localLibraryMaterialId);
+    const asset = localAssetLibrary.catalog.assets.find(
+      (item: AnyRecord) => item.materialId === material.localLibraryMaterialId,
+    );
     if (asset) ensureReference(asset, material);
   }
   await persistCatalog();
@@ -239,16 +276,25 @@ export async function reconcileCurrentProjectLocalAssetReferences() {
 export async function deleteLocalLibraryAsset(assetId: string) {
   await loadLocalAssetLibrary(true);
   const asset = localAssetLibrary.catalog.assets.find((item: AnyRecord) => item.id === assetId);
-  if (!asset) return { ok: false, error: t("ui.localAssetLibraryStore.text.291eddce") };
+  if (!asset) return { ok: false, error: t('ui.localAssetLibraryStore.text.291eddce') };
   const references = localAssetLibrary.catalog.references.filter((item: AnyRecord) => item.assetId === asset.id);
   if (references.length) {
-    return { ok: false, error: t("ui.localAssetLibraryStore.text.ae12865c", { value0: String(new Set(references.map((item: AnyRecord) => item.projectKey)).size) }) };
+    return {
+      ok: false,
+      error: t('ui.localAssetLibraryStore.text.ae12865c', {
+        value0: String(new Set(references.map((item: AnyRecord) => item.projectKey)).size),
+      }),
+    };
   }
   localAssetLibrary.catalog.assets = localAssetLibrary.catalog.assets.filter((item: AnyRecord) => item.id !== asset.id);
-  const materialStillUsed = localAssetLibrary.catalog.assets.some((item: AnyRecord) => item.materialId === asset.materialId);
+  const materialStillUsed = localAssetLibrary.catalog.assets.some(
+    (item: AnyRecord) => item.materialId === asset.materialId,
+  );
   if (!materialStillUsed) {
     const material = localAssetLibrary.catalog.materials.find((item: AnyRecord) => item.id === asset.materialId);
-    localAssetLibrary.catalog.materials = localAssetLibrary.catalog.materials.filter((item: AnyRecord) => item.id !== asset.materialId);
+    localAssetLibrary.catalog.materials = localAssetLibrary.catalog.materials.filter(
+      (item: AnyRecord) => item.id !== asset.materialId,
+    );
     if (material?.path) await desktopApi.file.trash(material.path);
   }
   await persistCatalog();

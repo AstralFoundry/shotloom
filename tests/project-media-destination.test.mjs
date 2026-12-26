@@ -31,7 +31,10 @@ test('媒体落盘只读取当前公共项目对象，切换后不使用旧会�
   store.project = { library: { assetRootDir: '/shared-assets' } };
   const next = await api.file.downloadUrlToProject('https://cdn.example.com/frame.png', 'frame.png');
   assert.equal(next.filePath, '/next-project/assets/frame.png');
-  assert.equal(calls.some((call) => JSON.stringify(call).includes('/old-project')), false);
+  assert.equal(
+    calls.some((call) => JSON.stringify(call).includes('/old-project')),
+    false,
+  );
 });
 
 test('没有当前工程目录时拒绝落盘，不能退回旧会话', async () => {

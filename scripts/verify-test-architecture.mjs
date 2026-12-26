@@ -53,8 +53,9 @@ for (const name of readdirSync(helpersDir)) {
 if (violations.length) {
   console.error('测试架构检查失败：');
   for (const violation of violations) console.error(`  ✗ ${violation}`);
-  console.error(`\n读产品源码走 ${SHARED_READS}，加载渲染进程模块走 ${SHARED_SSR}；`
-    + '新增测试不要复制这两套基础设施。');
+  console.error(
+    `\n读产品源码走 ${SHARED_READS}，加载渲染进程模块走 ${SHARED_SSR}；` + '新增测试不要复制这两套基础设施。',
+  );
   process.exit(1);
 }
 

@@ -55,8 +55,9 @@ export class LatestSaveQueue {
       this.metric(item, 'duplicate');
       return Promise.resolve({ skipped: true, sequence: item.sequence });
     }
-    const duplicate = [this.inFlight, this.pendingLatest]
-      .find((candidate) => candidate?.key && candidate.key === key && candidate.scope === scope);
+    const duplicate = [this.inFlight, this.pendingLatest].find(
+      (candidate) => candidate?.key && candidate.key === key && candidate.scope === scope,
+    );
     if (duplicate) {
       this.metric(item, 'duplicate-queued');
       return new Promise((resolve, reject) => duplicate.waiters.push({ resolve, reject }));

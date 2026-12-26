@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { pluginIconSource } from "../../../../shared/pluginIcon";
-import { getProviderIcon } from "../../domain/provider/ProviderBrandIcons.ts";
+import { useState } from 'react';
+import { pluginIconSource } from '../../../../shared/pluginIcon';
+import { getProviderIcon } from '../../domain/provider/ProviderBrandIcons.ts';
 
 interface ProviderBrandIconProps {
   icon?: string;
@@ -9,21 +9,16 @@ interface ProviderBrandIconProps {
   decorative?: boolean;
 }
 
-export function ProviderBrandIcon({
-  icon = "custom",
-  src,
-  className = "",
-  decorative = true,
-}: ProviderBrandIconProps) {
+export function ProviderBrandIcon({ icon = 'custom', src, className = '', decorative = true }: ProviderBrandIconProps) {
   const [failedSource, setFailedSource] = useState<string>();
   const imageSource = pluginIconSource(src);
-  const brand = getProviderIcon(icon) || { src: "", label: "" };
+  const brand = getProviderIcon(icon) || { src: '', label: '' };
   return (
     <img
       className={`provider-brand-icon ${className}`.trim()}
       src={imageSource && imageSource !== failedSource ? imageSource : brand.src}
       onError={() => setFailedSource(imageSource)}
-      alt={decorative ? "" : brand.label}
+      alt={decorative ? '' : brand.label}
       aria-hidden={decorative || undefined}
     />
   );

@@ -39,8 +39,11 @@ const derivationType: Record<ImageRecipeKind, string> = {
 };
 
 function findImageNode(nodeId: string): AnyNode | null {
-  return (store.project.nodes as AnyNode[])
-    .find((node) => node.id === nodeId && node.type === 'imageGeneration' && !node.archived) ?? null;
+  return (
+    (store.project.nodes as AnyNode[]).find(
+      (node) => node.id === nodeId && node.type === 'imageGeneration' && !node.archived,
+    ) ?? null
+  );
 }
 
 /**
@@ -57,8 +60,7 @@ function referenceModeFor(model: string) {
  * 而不是强行要求用户去配一个 OpenAI 模型。
  */
 function referenceCapableModel(): string {
-  return getAvailableModelIdsByType('imageGeneration')
-    .find((model) => referenceModeFor(model)) || '';
+  return getAvailableModelIdsByType('imageGeneration').find((model) => referenceModeFor(model)) || '';
 }
 
 function storedRecipe(recipe: ImageRecipe): Record<string, unknown> {
@@ -86,12 +88,9 @@ export function applyImageRecipe(nodeId: string, kind: ImageRecipeKind, params: 
   // 源模型能收参考图但没配凭据时，优先换到已配置且能收参考图的模型；
   // 若一个可用模型都没有，仍沿用源模型建节点（用户可能稍后配置 Key），
   // 由 runNode 的凭据校验给出可操作提示，而不是在这里拒绝派生。
-  const sourceUsable = Boolean(sourceMode) && Boolean(sourceModel)
-    && getModelCredentialStatus(sourceModel).available;
+  const sourceUsable = Boolean(sourceMode) && Boolean(sourceModel) && getModelCredentialStatus(sourceModel).available;
   const alternativeModel = referenceCapableModel();
-  const derivedModel = sourceUsable
-    ? sourceModel
-    : (alternativeModel || (sourceMode ? sourceModel : ''));
+  const derivedModel = sourceUsable ? sourceModel : alternativeModel || (sourceMode ? sourceModel : '');
 
   if (existing?.kind === kind) {
     if (!sourceMode) {

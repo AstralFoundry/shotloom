@@ -21,7 +21,9 @@ export function toolBaseName(toolId: string): string {
 }
 
 export function skillToolNamespace(skillId: string): string {
-  const safeId = String(skillId || '').toLowerCase().replace(/[^a-z0-9]/g, '_');
+  const safeId = String(skillId || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '_');
   if (!safeId) throw new Error('registerSkillTool requires a non-empty skillId');
   return `skill_${safeId}`;
 }

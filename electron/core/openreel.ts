@@ -59,11 +59,9 @@ const PRORES_PROFILE_NUMBERS: Record<string, string> = {
 };
 
 function invalidSettings(): Error {
-  return new Error(localizedError(
-    'native.error.dfa69e55f7',
-    {},
-    'Invalid native encoder dimensions, timing or audio settings',
-  ));
+  return new Error(
+    localizedError('native.error.dfa69e55f7', {}, 'Invalid native encoder dimensions, timing or audio settings'),
+  );
 }
 
 function frameBytes(settings: NativeEncoderSettings): number {
@@ -80,56 +78,51 @@ function safeInteger(value: unknown): number | null {
  * 本地化错误，不让渲染进程看到 serde 文案。
  */
 export function validateEncoderSettings(raw: unknown): NativeEncoderSettings {
-  const input = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
+  const input = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   const width = safeInteger(input.width);
   const height = safeInteger(input.height);
-  const frameRate = typeof input.frameRate === 'number' && Number.isFinite(input.frameRate)
-    ? input.frameRate
-    : null;
+  const frameRate = typeof input.frameRate === 'number' && Number.isFinite(input.frameRate) ? input.frameRate : null;
   const totalFrames = safeInteger(input.totalFrames);
   const audioSampleRate = safeInteger(input.audioSampleRate);
   const audioChannels = safeInteger(input.audioChannels);
-  if (width === null
-    || height === null
-    || width === 0
-    || height === 0
-    || width * height * 4 > MAX_FRAME_BYTES
-    || frameRate === null
-    || frameRate <= 0
-    || frameRate > 240
-    || totalFrames === null
-    || totalFrames === 0
-    || audioSampleRate === null
-    || !SAMPLE_RATES.includes(audioSampleRate)
-    || audioChannels === null
-    || !CHANNELS.includes(audioChannels)) {
+  if (
+    width === null ||
+    height === null ||
+    width === 0 ||
+    height === 0 ||
+    width * height * 4 > MAX_FRAME_BYTES ||
+    frameRate === null ||
+    frameRate <= 0 ||
+    frameRate > 240 ||
+    totalFrames === null ||
+    totalFrames === 0 ||
+    audioSampleRate === null ||
+    !SAMPLE_RATES.includes(audioSampleRate) ||
+    audioChannels === null ||
+    !CHANNELS.includes(audioChannels)
+  ) {
     throw invalidSettings();
   }
   const codec = typeof input.codec === 'string' ? input.codec : '';
   const format = typeof input.format === 'string' ? input.format : '';
-  const pairValid = format === 'mp4'
-    ? codec === 'h264' || codec === 'h265'
-    : format === 'webm'
-      ? codec === 'vp8' || codec === 'vp9'
-      : format === 'mov'
-        ? codec === 'h264' || codec === 'h265' || codec === 'prores'
-        : false;
+  const pairValid =
+    format === 'mp4'
+      ? codec === 'h264' || codec === 'h265'
+      : format === 'webm'
+        ? codec === 'vp8' || codec === 'vp9'
+        : format === 'mov'
+          ? codec === 'h264' || codec === 'h265' || codec === 'prores'
+          : false;
   if (!pairValid) {
-    throw new Error(localizedError(
-      'native.error.948f33bcc3',
-      {},
-      'Unsupported native codec/container pair',
-    ));
+    throw new Error(localizedError('native.error.948f33bcc3', {}, 'Unsupported native codec/container pair'));
   }
   const rawProfile = input.proresProfile;
-  if (rawProfile !== undefined
-    && rawProfile !== null
-    && (typeof rawProfile !== 'string' || !PRORES_PROFILES.includes(rawProfile))) {
-    throw new Error(localizedError(
-      'native.error.8d532e07cb',
-      {},
-      'Unknown ProRes profile',
-    ));
+  if (
+    rawProfile !== undefined &&
+    rawProfile !== null &&
+    (typeof rawProfile !== 'string' || !PRORES_PROFILES.includes(rawProfile))
+  ) {
+    throw new Error(localizedError('native.error.8d532e07cb', {}, 'Unknown ProRes profile'));
   }
   return {
     width,
@@ -179,7 +172,10 @@ class ExportJob {
   /** Rust 的 stream Mutex：帧计数、音频水位与 finish 准备必须串行。 */
   serialize<T>(task: () => Promise<T> | T): Promise<T> {
     const next = this.queue.then(task, task);
-    this.queue = next.then(() => undefined, () => undefined);
+    this.queue = next.then(
+      () => undefined,
+      () => undefined,
+    );
     return next;
   }
 }
@@ -188,12 +184,7 @@ class ExportJob {
 async function writeAll(handle: FileHandle, bytes: Buffer, position: number): Promise<void> {
   let written = 0;
   while (written < bytes.length) {
-    const { bytesWritten } = await handle.write(
-      bytes,
-      written,
-      bytes.length - written,
-      position + written,
-    );
+    const { bytesWritten } = await handle.write(bytes, written, bytes.length - written, position + written);
     if (bytesWritten === 0) throw new Error('temporary stream write made no progress');
     written += bytesWritten;
   }
@@ -241,11 +232,9 @@ async function publish(encoded: string, output: string): Promise<void> {
     await destination.close().catch(() => undefined);
     await rm(output, { force: true });
     const detail = errorMessage(error);
-    throw new Error(localizedError(
-      'native.error.67016eaa35',
-      { error: detail },
-      `Cannot publish native export: ${detail}`,
-    ));
+    throw new Error(
+      localizedError('native.error.67016eaa35', { error: detail }, `Cannot publish native export: ${detail}`),
+    );
   }
   // Rust 侧 close 由 Drop 完成，出错也不改变已经成功发布的事实。
   await destination.close().catch(() => undefined);
@@ -255,37 +244,55 @@ async function publish(encoded: string, output: string): Promise<void> {
 function encodeArguments(job: ExportJob, encoded: string): string[] {
   const settings = job.settings;
   const args = [
-    '-v', 'error',
+    '-v',
+    'error',
     '-nostdin',
-    '-f', 'rawvideo',
-    '-pixel_format', 'rgba',
-    '-video_size', `${settings.width}x${settings.height}`,
-    '-framerate', String(settings.frameRate),
-    '-i', join(job.scratch, 'video.rgba'),
-    '-i', join(job.scratch, 'audio.wav'),
-    '-map', '0:v:0',
-    '-map', '1:a:0',
-    '-frames:v', String(settings.totalFrames),
+    '-f',
+    'rawvideo',
+    '-pixel_format',
+    'rgba',
+    '-video_size',
+    `${settings.width}x${settings.height}`,
+    '-framerate',
+    String(settings.frameRate),
+    '-i',
+    join(job.scratch, 'video.rgba'),
+    '-i',
+    join(job.scratch, 'audio.wav'),
+    '-map',
+    '0:v:0',
+    '-map',
+    '1:a:0',
+    '-frames:v',
+    String(settings.totalFrames),
   ];
   switch (settings.codec) {
     case 'prores': {
       const profile = settings.proresProfile ?? 'hq';
       const number = PRORES_PROFILE_NUMBERS[profile] ?? '5';
       args.push(
-        '-c:v', 'prores_ks',
-        '-profile:v', number,
-        '-pix_fmt', number === '4' || number === '5' ? 'yuva444p10le' : 'yuv422p10le',
+        '-c:v',
+        'prores_ks',
+        '-profile:v',
+        number,
+        '-pix_fmt',
+        number === '4' || number === '5' ? 'yuva444p10le' : 'yuv422p10le',
       );
       break;
     }
     case 'vp8':
     case 'vp9':
       args.push(
-        '-c:v', settings.codec === 'vp9' ? 'libvpx-vp9' : 'libvpx',
-        '-pix_fmt', 'yuva420p',
-        '-auto-alt-ref', '0',
-        '-crf', '25',
-        '-b:v', '0',
+        '-c:v',
+        settings.codec === 'vp9' ? 'libvpx-vp9' : 'libvpx',
+        '-pix_fmt',
+        'yuva420p',
+        '-auto-alt-ref',
+        '0',
+        '-crf',
+        '25',
+        '-b:v',
+        '0',
       );
       break;
     case 'h265':
@@ -295,11 +302,7 @@ function encodeArguments(job: ExportJob, encoded: string): string[] {
       args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'medium', '-crf', '20');
   }
   // WebM 只能装 Opus；ProRes 走 PCM，其余容器用 AAC —— 与 Rust 的三分支一致。
-  const audioCodec = settings.format === 'webm'
-    ? 'libopus'
-    : settings.codec === 'prores'
-      ? 'pcm_s16le'
-      : 'aac';
+  const audioCodec = settings.format === 'webm' ? 'libopus' : settings.codec === 'prores' ? 'pcm_s16le' : 'aac';
   args.push('-c:a', audioCodec, '-shortest', encoded);
   return args;
 }
@@ -311,11 +314,9 @@ async function encodeJob(job: ExportJob): Promise<NativeExportReceipt> {
   const run = await runFfmpeg(ffmpeg, encodeArguments(job, encoded), job.flag);
   if (run.cancelled) throw cancelledError();
   if (!run.ok) {
-    throw new Error(localizedError(
-      'native.error.beb29ac164',
-      { detail: run.stderr },
-      `FFmpeg native export failed: ${run.stderr}`,
-    ));
+    throw new Error(
+      localizedError('native.error.beb29ac164', { detail: run.stderr }, `FFmpeg native export failed: ${run.stderr}`),
+    );
   }
   if (job.cancelled) throw cancelledError();
   const metadata = await stat(encoded);
@@ -326,11 +327,7 @@ async function encodeJob(job: ExportJob): Promise<NativeExportReceipt> {
   const parent = dirname(job.output);
   const canonicalParent = await realpath(parent);
   if (canonicalParent !== parent) {
-    throw new Error(localizedError(
-      'native.error.33dcae234c',
-      {},
-      'Export directory changed during encoding',
-    ));
+    throw new Error(localizedError('native.error.33dcae234c', {}, 'Export directory changed during encoding'));
   }
   await publish(encoded, job.output);
   if (job.cancelled) {
@@ -357,11 +354,7 @@ export class OpenReelExportRegistry {
   private get(owner: string, id: string): ExportJob {
     const job = this.jobs.get(id);
     if (!job || job.owner !== owner) {
-      throw new Error(localizedError(
-        'native.error.cf621a4f6c',
-        {},
-        'Native export session not found',
-      ));
+      throw new Error(localizedError('native.error.cf621a4f6c', {}, 'Native export session not found'));
     }
     if (job.cancelled) throw cancelledError();
     return job;
@@ -384,11 +377,7 @@ export class OpenReelExportRegistry {
       isProject = false;
     }
     if (!isProject) {
-      throw new Error(localizedError(
-        'native.error.ce0baa2719',
-        {},
-        'Native export requires a saved Shotloom project',
-      ));
+      throw new Error(localizedError('native.error.ce0baa2719', {}, 'Native export requires a saved Shotloom project'));
     }
     const assets = join(root, 'assets');
     try {
@@ -398,20 +387,11 @@ export class OpenReelExportRegistry {
     }
     const canonicalAssets = await realpath(assets);
     if (!isPathWithin(canonicalAssets, root)) {
-      throw new Error(localizedError(
-        'native.error.948293cf73',
-        {},
-        'Project assets escape the project directory',
-      ));
+      throw new Error(localizedError('native.error.948293cf73', {}, 'Project assets escape the project directory'));
     }
     const id = randomUUID();
     const scratch = await createTempDirectory('shotloom-openreel');
-    const job = new ExportJob(
-      owner,
-      settings,
-      scratch,
-      join(canonicalAssets, `openreel-${id}.${settings.format}`),
-    );
+    const job = new ExportJob(owner, settings, scratch, join(canonicalAssets, `openreel-${id}.${settings.format}`));
     this.jobs.set(id, job);
     return id;
   }
@@ -420,42 +400,28 @@ export class OpenReelExportRegistry {
     const job = this.get(owner, id);
     await job.serialize(async () => {
       if (job.encoding) {
-        throw new Error(localizedError(
-          'native.error.4f02b13584',
-          {},
-          'Native export is already encoding',
-        ));
+        throw new Error(localizedError('native.error.4f02b13584', {}, 'Native export is already encoding'));
       }
       const expectedFrameBytes = frameBytes(job.settings);
       let filename: string;
       if (kind === 'frame') {
-        if (bytes.length !== expectedFrameBytes
-          || position !== job.frames * expectedFrameBytes
-          || job.frames >= job.settings.totalFrames) {
-          throw new Error(localizedError(
-            'native.error.752472cc11',
-            {},
-            'Invalid RGBA frame size, position or frame count',
-          ));
+        if (
+          bytes.length !== expectedFrameBytes ||
+          position !== job.frames * expectedFrameBytes ||
+          job.frames >= job.settings.totalFrames
+        ) {
+          throw new Error(
+            localizedError('native.error.752472cc11', {}, 'Invalid RGBA frame size, position or frame count'),
+          );
         }
         filename = 'video.rgba';
       } else if (kind === 'audio') {
-        if (bytes.length === 0
-          || bytes.length > MAX_AUDIO_CHUNK_BYTES
-          || position > job.audioBytes) {
-          throw new Error(localizedError(
-            'native.error.4de569d2e1',
-            {},
-            'Invalid audio chunk size or sparse write',
-          ));
+        if (bytes.length === 0 || bytes.length > MAX_AUDIO_CHUNK_BYTES || position > job.audioBytes) {
+          throw new Error(localizedError('native.error.4de569d2e1', {}, 'Invalid audio chunk size or sparse write'));
         }
         filename = 'audio.wav';
       } else {
-        throw new Error(localizedError(
-          'native.error.06a6d4544f',
-          {},
-          'Unknown native export stream',
-        ));
+        throw new Error(localizedError('native.error.06a6d4544f', {}, 'Unknown native export stream'));
       }
       await writeAt(join(job.scratch, filename), position, bytes);
       if (kind === 'frame') job.frames += 1;
@@ -468,24 +434,22 @@ export class OpenReelExportRegistry {
     // 从这一刻起 finish 持有任务（等价于 Rust 里被 move 进 spawn_blocking 的 Arc），
     // cancel 只置取消标记，临时目录留给 finish 的 finally 删除。
     job.finishPending = true;
-    return job.serialize(() => {
-      if (job.encoding
-        || job.frames !== job.settings.totalFrames
-        || job.audioBytes < 44) {
-        throw new Error(localizedError(
-          'native.error.76128bca84',
-          {},
-          'Incomplete or already finishing native export',
-        ));
-      }
-      job.encoding = true;
-      return job;
-    }).catch(error => {
-      // 准备失败时任务还在注册表里，取消/退出仍需能清理它的临时目录；
-      // 若已有编码在跑（encoding 为真）则保持 finishPending，避免删掉正在读的帧。
-      if (!job.encoding) job.finishPending = false;
-      throw error;
-    });
+    return job
+      .serialize(() => {
+        if (job.encoding || job.frames !== job.settings.totalFrames || job.audioBytes < 44) {
+          throw new Error(
+            localizedError('native.error.76128bca84', {}, 'Incomplete or already finishing native export'),
+          );
+        }
+        job.encoding = true;
+        return job;
+      })
+      .catch((error) => {
+        // 准备失败时任务还在注册表里，取消/退出仍需能清理它的临时目录；
+        // 若已有编码在跑（encoding 为真）则保持 finishPending，避免删掉正在读的帧。
+        if (!job.encoding) job.finishPending = false;
+        throw error;
+      });
   }
 
   async finish(owner: string, id: string): Promise<NativeExportReceipt> {
@@ -503,11 +467,7 @@ export class OpenReelExportRegistry {
     const job = this.jobs.get(id);
     if (!job) return;
     if (job.owner !== owner) {
-      throw new Error(localizedError(
-        'native.error.fc99b3325a',
-        {},
-        'Native export owner mismatch',
-      ));
+      throw new Error(localizedError('native.error.fc99b3325a', {}, 'Native export owner mismatch'));
     }
     job.flag.cancelled = true;
     this.jobs.delete(id);

@@ -83,23 +83,9 @@
           }
         },
         "outputConstraints": {
-          "durations": [
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15
-          ],
+          "durations": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
           "defaultDuration": 5,
-          "formats": [
-            "mp4"
-          ]
+          "formats": ["mp4"]
         },
         "params": [
           {
@@ -115,19 +101,7 @@
             "type": "select",
             "default": 5,
             "numeric": true,
-            "options": [
-              5,
-              6,
-              7,
-              8,
-              9,
-              10,
-              11,
-              12,
-              13,
-              14,
-              15
-            ],
+            "options": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
             "labelKey": "catalog.label.29d0552d2e"
           },
           {
@@ -135,14 +109,7 @@
             "label": "比例",
             "type": "select",
             "default": "16:9",
-            "options": [
-              "21:9",
-              "16:9",
-              "4:3",
-              "1:1",
-              "3:4",
-              "9:16"
-            ],
+            "options": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
             "labelKey": "catalog.label.c27f341ce5"
           },
           {
@@ -150,10 +117,7 @@
             "label": "分辨率",
             "type": "select",
             "default": "768P",
-            "options": [
-              "480P",
-              "768P"
-            ],
+            "options": ["480P", "768P"],
             "labelKey": "catalog.label.cde9b52b23"
           }
         ],
@@ -231,44 +195,19 @@
         "id": "first-frame-to-video",
         "label": "首帧图生视频",
         "inputMode": "firstFrame",
-        "inputSlots": [
-          "firstFrame"
-        ],
+        "inputSlots": ["firstFrame"],
         "inputConstraints": {
           "images": {
             "min": 1,
             "max": 1,
-            "roles": [
-              "referenceImage"
-            ],
-            "formats": [
-              "jpg",
-              "jpeg",
-              "png",
-              "webp",
-              "heic",
-              "heif"
-            ]
+            "roles": ["referenceImage"],
+            "formats": ["jpg", "jpeg", "png", "webp", "heic", "heif"]
           }
         },
         "outputConstraints": {
-          "durations": [
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15
-          ],
+          "durations": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
           "defaultDuration": 5,
-          "formats": [
-            "mp4"
-          ]
+          "formats": ["mp4"]
         },
         "params": [
           {
@@ -284,19 +223,7 @@
             "type": "select",
             "default": 5,
             "numeric": true,
-            "options": [
-              5,
-              6,
-              7,
-              8,
-              9,
-              10,
-              11,
-              12,
-              13,
-              14,
-              15
-            ],
+            "options": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
             "labelKey": "catalog.label.29d0552d2e"
           },
           {
@@ -304,10 +231,7 @@
             "label": "分辨率",
             "type": "select",
             "default": "768P",
-            "options": [
-              "480P",
-              "768P"
-            ],
+            "options": ["480P", "768P"],
             "labelKey": "catalog.label.cde9b52b23"
           }
         ],
@@ -386,45 +310,19 @@
         "id": "first-last-frame-to-video",
         "label": "首尾帧",
         "inputMode": "firstLastFrame",
-        "inputSlots": [
-          "firstFrame",
-          "lastFrame"
-        ],
+        "inputSlots": ["firstFrame", "lastFrame"],
         "inputConstraints": {
           "images": {
             "min": 2,
             "max": 2,
-            "roles": [
-              "referenceImage"
-            ],
-            "formats": [
-              "jpg",
-              "jpeg",
-              "png",
-              "webp",
-              "heic",
-              "heif"
-            ]
+            "roles": ["referenceImage"],
+            "formats": ["jpg", "jpeg", "png", "webp", "heic", "heif"]
           }
         },
         "outputConstraints": {
-          "durations": [
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15
-          ],
+          "durations": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
           "defaultDuration": 5,
-          "formats": [
-            "mp4"
-          ]
+          "formats": ["mp4"]
         },
         "params": [
           {
@@ -440,19 +338,7 @@
             "type": "select",
             "default": 5,
             "numeric": true,
-            "options": [
-              5,
-              6,
-              7,
-              8,
-              9,
-              10,
-              11,
-              12,
-              13,
-              14,
-              15
-            ],
+            "options": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
             "labelKey": "catalog.label.29d0552d2e"
           },
           {
@@ -460,10 +346,7 @@
             "label": "分辨率",
             "type": "select",
             "default": "768P",
-            "options": [
-              "480P",
-              "768P"
-            ],
+            "options": ["480P", "768P"],
             "labelKey": "catalog.label.cde9b52b23"
           }
         ],
@@ -546,40 +429,21 @@
           "images": {
             "min": 0,
             "max": 9,
-            "roles": [
-              "referenceImage"
-            ],
-            "formats": [
-              "jpg",
-              "jpeg",
-              "png",
-              "webp",
-              "heic",
-              "heif"
-            ]
+            "roles": ["referenceImage"],
+            "formats": ["jpg", "jpeg", "png", "webp", "heic", "heif"]
           },
           "videos": {
             "min": 0,
             "max": 3,
-            "roles": [
-              "inputVideo"
-            ],
-            "formats": [
-              "mp4",
-              "mov"
-            ],
+            "roles": ["inputVideo"],
+            "formats": ["mp4", "mov"],
             "maxBytes": 52428800
           },
           "audios": {
             "min": 0,
             "max": 3,
-            "roles": [
-              "referenceAudio"
-            ],
-            "formats": [
-              "wav",
-              "mp3"
-            ],
+            "roles": ["referenceAudio"],
+            "formats": ["wav", "mp3"],
             "maxBytes": 15728640,
             "minDuration": 2,
             "maxDuration": 15,
@@ -587,23 +451,9 @@
           }
         },
         "outputConstraints": {
-          "durations": [
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15
-          ],
+          "durations": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
           "defaultDuration": 5,
-          "formats": [
-            "mp4"
-          ]
+          "formats": ["mp4"]
         },
         "params": [
           {
@@ -619,19 +469,7 @@
             "type": "select",
             "default": 5,
             "numeric": true,
-            "options": [
-              5,
-              6,
-              7,
-              8,
-              9,
-              10,
-              11,
-              12,
-              13,
-              14,
-              15
-            ],
+            "options": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
             "labelKey": "catalog.label.29d0552d2e"
           },
           {
@@ -639,15 +477,7 @@
             "label": "比例",
             "type": "select",
             "default": "adaptive",
-            "options": [
-              "adaptive",
-              "21:9",
-              "16:9",
-              "4:3",
-              "1:1",
-              "3:4",
-              "9:16"
-            ],
+            "options": ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
             "labelKey": "catalog.label.c27f341ce5"
           },
           {
@@ -655,20 +485,13 @@
             "label": "分辨率",
             "type": "select",
             "default": "768P",
-            "options": [
-              "480P",
-              "768P"
-            ],
+            "options": ["480P", "768P"],
             "labelKey": "catalog.label.cde9b52b23"
           }
         ],
         "labelKey": "catalog.label.d108de51ea",
         "inputMode": "reference",
-        "inputSlots": [
-          "reference",
-          "inputVideo",
-          "referenceAudio"
-        ]
+        "inputSlots": ["reference", "inputVideo", "referenceAudio"]
       }
     },
     {
@@ -716,9 +539,7 @@
         },
         "outputConstraints": {
           "maxCount": 1,
-          "formats": [
-            "mp3"
-          ]
+          "formats": ["mp3"]
         },
         "params": [
           {
@@ -936,14 +757,7 @@
             "type": "select",
             "numeric": true,
             "default": 32000,
-            "options": [
-              8000,
-              16000,
-              22050,
-              24000,
-              32000,
-              44100
-            ],
+            "options": [8000, 16000, 22050, 24000, 32000, 44100],
             "optionLabels": {
               "8000": "8 kHz",
               "16000": "16 kHz",
@@ -965,12 +779,7 @@
             "type": "select",
             "numeric": true,
             "default": 128000,
-            "options": [
-              32000,
-              64000,
-              128000,
-              256000
-            ],
+            "options": [32000, 64000, 128000, 256000],
             "optionLabels": {
               "32000": "32 kbps",
               "64000": "64 kbps",
@@ -1028,9 +837,7 @@
         },
         "outputConstraints": {
           "maxCount": 1,
-          "formats": [
-            "mp3"
-          ]
+          "formats": ["mp3"]
         },
         "params": [
           {
@@ -1080,12 +887,7 @@
             "type": "select",
             "numeric": true,
             "default": 44100,
-            "options": [
-              16000,
-              24000,
-              32000,
-              44100
-            ],
+            "options": [16000, 24000, 32000, 44100],
             "optionLabels": {
               "16000": "16 kHz",
               "24000": "24 kHz",
@@ -1105,12 +907,7 @@
             "type": "select",
             "numeric": true,
             "default": 256000,
-            "options": [
-              32000,
-              64000,
-              128000,
-              256000
-            ],
+            "options": [32000, 64000, 128000, 256000],
             "optionLabels": {
               "32000": "32 kbps",
               "64000": "64 kbps",
@@ -1177,9 +974,7 @@
           "maxTokens": 16384,
           "supportsStreaming": true
         },
-        "capabilities": [
-          "reasoning"
-        ],
+        "capabilities": ["reasoning"],
         "params": [
           {
             "key": "maxTokens",
@@ -1187,11 +982,7 @@
             "type": "select",
             "default": 8192,
             "numeric": true,
-            "options": [
-              4096,
-              8192,
-              16384
-            ],
+            "options": [4096, 8192, 16384],
             "labelKey": "catalog.label.c6f7a87b1e"
           },
           {
@@ -1199,13 +990,7 @@
             "label": "推理强度",
             "labelKey": "catalog.label.66778fdee4",
             "type": "select",
-            "options": [
-              "low",
-              "medium",
-              "high",
-              "xhigh",
-              "max"
-            ],
+            "options": ["low", "medium", "high", "xhigh", "max"],
             "default": "max",
             "numeric": false
           }
@@ -1229,11 +1014,7 @@
         "inputConstraints": {},
         "outputConstraints": {
           "maxCount": 4,
-          "formats": [
-            "jpeg",
-            "png",
-            "webp"
-          ]
+          "formats": ["jpeg", "png", "webp"]
         },
         "params": [
           {
@@ -1241,13 +1022,7 @@
             "label": "画面比例",
             "labelKey": "plugins.parameter.aspectRatio",
             "type": "select",
-            "options": [
-              "1:1",
-              "16:9",
-              "9:16",
-              "4:3",
-              "3:4"
-            ],
+            "options": ["1:1", "16:9", "9:16", "4:3", "3:4"],
             "default": "1:1",
             "numeric": false
           },
@@ -1256,12 +1031,7 @@
             "label": "数量",
             "labelKey": "plugins.parameter.generationCount",
             "type": "select",
-            "options": [
-              1,
-              2,
-              3,
-              4
-            ],
+            "options": [1, 2, 3, 4],
             "default": 1,
             "numeric": true
           }
@@ -1295,18 +1065,12 @@
           "images": {
             "min": 1,
             "max": 16,
-            "roles": [
-              "referenceImage"
-            ]
+            "roles": ["referenceImage"]
           }
         },
         "outputConstraints": {
           "maxCount": 4,
-          "formats": [
-            "jpeg",
-            "png",
-            "webp"
-          ]
+          "formats": ["jpeg", "png", "webp"]
         },
         "params": [
           {
@@ -1314,13 +1078,7 @@
             "label": "画面比例",
             "labelKey": "plugins.parameter.aspectRatio",
             "type": "select",
-            "options": [
-              "1:1",
-              "16:9",
-              "9:16",
-              "4:3",
-              "3:4"
-            ],
+            "options": ["1:1", "16:9", "9:16", "4:3", "3:4"],
             "default": "1:1",
             "numeric": false
           },
@@ -1329,12 +1087,7 @@
             "label": "数量",
             "labelKey": "plugins.parameter.generationCount",
             "type": "select",
-            "options": [
-              1,
-              2,
-              3,
-              4
-            ],
+            "options": [1, 2, 3, 4],
             "default": 1,
             "numeric": true
           }
@@ -1351,9 +1104,7 @@
         "labelKey": "catalog.label.a038dfa6cd",
         "resultFormatPath": "output_format",
         "inputMode": "reference",
-        "inputSlots": [
-          "reference"
-        ],
+        "inputSlots": ["reference"],
         "contentTemplate": {
           "image": {
             "image_url": "{{url}}"
@@ -1399,23 +1150,9 @@
                 }
               },
               "outputConstraints": {
-                "durations": [
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10,
-                  11,
-                  12,
-                  13,
-                  14,
-                  15
-                ],
+                "durations": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                 "defaultDuration": 5,
-                "formats": [
-                  "mp4"
-                ]
+                "formats": ["mp4"]
               },
               "params": [
                 {
@@ -1431,19 +1168,7 @@
                   "type": "select",
                   "default": 5,
                   "numeric": true,
-                  "options": [
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10,
-                    11,
-                    12,
-                    13,
-                    14,
-                    15
-                  ],
+                  "options": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                   "labelKey": "catalog.label.29d0552d2e"
                 },
                 {
@@ -1451,14 +1176,7 @@
                   "label": "比例",
                   "type": "select",
                   "default": "16:9",
-                  "options": [
-                    "21:9",
-                    "16:9",
-                    "4:3",
-                    "1:1",
-                    "3:4",
-                    "9:16"
-                  ],
+                  "options": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
                   "labelKey": "catalog.label.c27f341ce5"
                 },
                 {
@@ -1466,10 +1184,7 @@
                   "label": "分辨率",
                   "type": "select",
                   "default": "768P",
-                  "options": [
-                    "480P",
-                    "768P"
-                  ],
+                  "options": ["480P", "768P"],
                   "labelKey": "catalog.label.cde9b52b23"
                 }
               ],
@@ -1479,44 +1194,19 @@
               "id": "first-frame-to-video",
               "label": "首帧图生视频",
               "inputMode": "firstFrame",
-              "inputSlots": [
-                "firstFrame"
-              ],
+              "inputSlots": ["firstFrame"],
               "inputConstraints": {
                 "images": {
                   "min": 1,
                   "max": 1,
-                  "roles": [
-                    "referenceImage"
-                  ],
-                  "formats": [
-                    "jpg",
-                    "jpeg",
-                    "png",
-                    "webp",
-                    "heic",
-                    "heif"
-                  ]
+                  "roles": ["referenceImage"],
+                  "formats": ["jpg", "jpeg", "png", "webp", "heic", "heif"]
                 }
               },
               "outputConstraints": {
-                "durations": [
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10,
-                  11,
-                  12,
-                  13,
-                  14,
-                  15
-                ],
+                "durations": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                 "defaultDuration": 5,
-                "formats": [
-                  "mp4"
-                ]
+                "formats": ["mp4"]
               },
               "params": [
                 {
@@ -1532,19 +1222,7 @@
                   "type": "select",
                   "default": 5,
                   "numeric": true,
-                  "options": [
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10,
-                    11,
-                    12,
-                    13,
-                    14,
-                    15
-                  ],
+                  "options": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                   "labelKey": "catalog.label.29d0552d2e"
                 },
                 {
@@ -1552,10 +1230,7 @@
                   "label": "分辨率",
                   "type": "select",
                   "default": "768P",
-                  "options": [
-                    "480P",
-                    "768P"
-                  ],
+                  "options": ["480P", "768P"],
                   "labelKey": "catalog.label.cde9b52b23"
                 }
               ],
@@ -1565,45 +1240,19 @@
               "id": "first-last-frame-to-video",
               "label": "首尾帧",
               "inputMode": "firstLastFrame",
-              "inputSlots": [
-                "firstFrame",
-                "lastFrame"
-              ],
+              "inputSlots": ["firstFrame", "lastFrame"],
               "inputConstraints": {
                 "images": {
                   "min": 2,
                   "max": 2,
-                  "roles": [
-                    "referenceImage"
-                  ],
-                  "formats": [
-                    "jpg",
-                    "jpeg",
-                    "png",
-                    "webp",
-                    "heic",
-                    "heif"
-                  ]
+                  "roles": ["referenceImage"],
+                  "formats": ["jpg", "jpeg", "png", "webp", "heic", "heif"]
                 }
               },
               "outputConstraints": {
-                "durations": [
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10,
-                  11,
-                  12,
-                  13,
-                  14,
-                  15
-                ],
+                "durations": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                 "defaultDuration": 5,
-                "formats": [
-                  "mp4"
-                ]
+                "formats": ["mp4"]
               },
               "params": [
                 {
@@ -1619,19 +1268,7 @@
                   "type": "select",
                   "default": 5,
                   "numeric": true,
-                  "options": [
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10,
-                    11,
-                    12,
-                    13,
-                    14,
-                    15
-                  ],
+                  "options": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                   "labelKey": "catalog.label.29d0552d2e"
                 },
                 {
@@ -1639,10 +1276,7 @@
                   "label": "分辨率",
                   "type": "select",
                   "default": "768P",
-                  "options": [
-                    "480P",
-                    "768P"
-                  ],
+                  "options": ["480P", "768P"],
                   "labelKey": "catalog.label.cde9b52b23"
                 }
               ],
@@ -1655,40 +1289,21 @@
                 "images": {
                   "min": 0,
                   "max": 9,
-                  "roles": [
-                    "referenceImage"
-                  ],
-                  "formats": [
-                    "jpg",
-                    "jpeg",
-                    "png",
-                    "webp",
-                    "heic",
-                    "heif"
-                  ]
+                  "roles": ["referenceImage"],
+                  "formats": ["jpg", "jpeg", "png", "webp", "heic", "heif"]
                 },
                 "videos": {
                   "min": 0,
                   "max": 3,
-                  "roles": [
-                    "inputVideo"
-                  ],
-                  "formats": [
-                    "mp4",
-                    "mov"
-                  ],
+                  "roles": ["inputVideo"],
+                  "formats": ["mp4", "mov"],
                   "maxBytes": 52428800
                 },
                 "audios": {
                   "min": 0,
                   "max": 3,
-                  "roles": [
-                    "referenceAudio"
-                  ],
-                  "formats": [
-                    "wav",
-                    "mp3"
-                  ],
+                  "roles": ["referenceAudio"],
+                  "formats": ["wav", "mp3"],
                   "maxBytes": 15728640,
                   "minDuration": 2,
                   "maxDuration": 15,
@@ -1696,23 +1311,9 @@
                 }
               },
               "outputConstraints": {
-                "durations": [
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10,
-                  11,
-                  12,
-                  13,
-                  14,
-                  15
-                ],
+                "durations": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                 "defaultDuration": 5,
-                "formats": [
-                  "mp4"
-                ]
+                "formats": ["mp4"]
               },
               "params": [
                 {
@@ -1728,19 +1329,7 @@
                   "type": "select",
                   "default": 5,
                   "numeric": true,
-                  "options": [
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10,
-                    11,
-                    12,
-                    13,
-                    14,
-                    15
-                  ],
+                  "options": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                   "labelKey": "catalog.label.29d0552d2e"
                 },
                 {
@@ -1748,15 +1337,7 @@
                   "label": "比例",
                   "type": "select",
                   "default": "adaptive",
-                  "options": [
-                    "adaptive",
-                    "21:9",
-                    "16:9",
-                    "4:3",
-                    "1:1",
-                    "3:4",
-                    "9:16"
-                  ],
+                  "options": ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
                   "labelKey": "catalog.label.c27f341ce5"
                 },
                 {
@@ -1764,20 +1345,13 @@
                   "label": "分辨率",
                   "type": "select",
                   "default": "768P",
-                  "options": [
-                    "480P",
-                    "768P"
-                  ],
+                  "options": ["480P", "768P"],
                   "labelKey": "catalog.label.cde9b52b23"
                 }
               ],
               "labelKey": "catalog.label.d108de51ea",
               "inputMode": "reference",
-              "inputSlots": [
-                "reference",
-                "inputVideo",
-                "referenceAudio"
-              ]
+              "inputSlots": ["reference", "inputVideo", "referenceAudio"]
             }
           ]
         },
@@ -1805,24 +1379,9 @@
                 }
               },
               "outputConstraints": {
-                "durations": [
-                  4,
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10,
-                  11,
-                  12,
-                  13,
-                  14,
-                  15
-                ],
+                "durations": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                 "defaultDuration": 5,
-                "formats": [
-                  "mp4"
-                ]
+                "formats": ["mp4"]
               },
               "params": [
                 {
@@ -1838,20 +1397,7 @@
                   "type": "select",
                   "default": 5,
                   "numeric": true,
-                  "options": [
-                    4,
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10,
-                    11,
-                    12,
-                    13,
-                    14,
-                    15
-                  ],
+                  "options": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                   "labelKey": "catalog.label.29d0552d2e"
                 },
                 {
@@ -1859,14 +1405,7 @@
                   "label": "比例",
                   "type": "select",
                   "default": "16:9",
-                  "options": [
-                    "21:9",
-                    "16:9",
-                    "4:3",
-                    "1:1",
-                    "3:4",
-                    "9:16"
-                  ],
+                  "options": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
                   "labelKey": "catalog.label.c27f341ce5"
                 },
                 {
@@ -1874,10 +1413,7 @@
                   "label": "分辨率",
                   "type": "select",
                   "default": "768P",
-                  "options": [
-                    "768P",
-                    "2K"
-                  ],
+                  "options": ["768P", "2K"],
                   "labelKey": "catalog.label.cde9b52b23"
                 }
               ],
@@ -1887,45 +1423,19 @@
               "id": "first-frame-to-video",
               "label": "首帧图生视频",
               "inputMode": "firstFrame",
-              "inputSlots": [
-                "firstFrame"
-              ],
+              "inputSlots": ["firstFrame"],
               "inputConstraints": {
                 "images": {
                   "min": 1,
                   "max": 1,
-                  "roles": [
-                    "referenceImage"
-                  ],
-                  "formats": [
-                    "jpg",
-                    "jpeg",
-                    "png",
-                    "webp",
-                    "heic",
-                    "heif"
-                  ]
+                  "roles": ["referenceImage"],
+                  "formats": ["jpg", "jpeg", "png", "webp", "heic", "heif"]
                 }
               },
               "outputConstraints": {
-                "durations": [
-                  4,
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10,
-                  11,
-                  12,
-                  13,
-                  14,
-                  15
-                ],
+                "durations": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                 "defaultDuration": 5,
-                "formats": [
-                  "mp4"
-                ]
+                "formats": ["mp4"]
               },
               "params": [
                 {
@@ -1941,20 +1451,7 @@
                   "type": "select",
                   "default": 5,
                   "numeric": true,
-                  "options": [
-                    4,
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10,
-                    11,
-                    12,
-                    13,
-                    14,
-                    15
-                  ],
+                  "options": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                   "labelKey": "catalog.label.29d0552d2e"
                 },
                 {
@@ -1962,10 +1459,7 @@
                   "label": "分辨率",
                   "type": "select",
                   "default": "768P",
-                  "options": [
-                    "768P",
-                    "2K"
-                  ],
+                  "options": ["768P", "2K"],
                   "labelKey": "catalog.label.cde9b52b23"
                 }
               ],
@@ -1975,46 +1469,19 @@
               "id": "first-last-frame-to-video",
               "label": "首尾帧",
               "inputMode": "firstLastFrame",
-              "inputSlots": [
-                "firstFrame",
-                "lastFrame"
-              ],
+              "inputSlots": ["firstFrame", "lastFrame"],
               "inputConstraints": {
                 "images": {
                   "min": 2,
                   "max": 2,
-                  "roles": [
-                    "referenceImage"
-                  ],
-                  "formats": [
-                    "jpg",
-                    "jpeg",
-                    "png",
-                    "webp",
-                    "heic",
-                    "heif"
-                  ]
+                  "roles": ["referenceImage"],
+                  "formats": ["jpg", "jpeg", "png", "webp", "heic", "heif"]
                 }
               },
               "outputConstraints": {
-                "durations": [
-                  4,
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10,
-                  11,
-                  12,
-                  13,
-                  14,
-                  15
-                ],
+                "durations": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                 "defaultDuration": 5,
-                "formats": [
-                  "mp4"
-                ]
+                "formats": ["mp4"]
               },
               "params": [
                 {
@@ -2030,20 +1497,7 @@
                   "type": "select",
                   "default": 5,
                   "numeric": true,
-                  "options": [
-                    4,
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10,
-                    11,
-                    12,
-                    13,
-                    14,
-                    15
-                  ],
+                  "options": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                   "labelKey": "catalog.label.29d0552d2e"
                 },
                 {
@@ -2051,10 +1505,7 @@
                   "label": "分辨率",
                   "type": "select",
                   "default": "768P",
-                  "options": [
-                    "768P",
-                    "2K"
-                  ],
+                  "options": ["768P", "2K"],
                   "labelKey": "catalog.label.cde9b52b23"
                 }
               ],
@@ -2067,40 +1518,21 @@
                 "images": {
                   "min": 0,
                   "max": 9,
-                  "roles": [
-                    "referenceImage"
-                  ],
-                  "formats": [
-                    "jpg",
-                    "jpeg",
-                    "png",
-                    "webp",
-                    "heic",
-                    "heif"
-                  ]
+                  "roles": ["referenceImage"],
+                  "formats": ["jpg", "jpeg", "png", "webp", "heic", "heif"]
                 },
                 "videos": {
                   "min": 0,
                   "max": 3,
-                  "roles": [
-                    "inputVideo"
-                  ],
-                  "formats": [
-                    "mp4",
-                    "mov"
-                  ],
+                  "roles": ["inputVideo"],
+                  "formats": ["mp4", "mov"],
                   "maxBytes": 52428800
                 },
                 "audios": {
                   "min": 0,
                   "max": 3,
-                  "roles": [
-                    "referenceAudio"
-                  ],
-                  "formats": [
-                    "wav",
-                    "mp3"
-                  ],
+                  "roles": ["referenceAudio"],
+                  "formats": ["wav", "mp3"],
                   "maxBytes": 15728640,
                   "minDuration": 2,
                   "maxDuration": 15,
@@ -2108,24 +1540,9 @@
                 }
               },
               "outputConstraints": {
-                "durations": [
-                  4,
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10,
-                  11,
-                  12,
-                  13,
-                  14,
-                  15
-                ],
+                "durations": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                 "defaultDuration": 5,
-                "formats": [
-                  "mp4"
-                ]
+                "formats": ["mp4"]
               },
               "params": [
                 {
@@ -2141,20 +1558,7 @@
                   "type": "select",
                   "default": 5,
                   "numeric": true,
-                  "options": [
-                    4,
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10,
-                    11,
-                    12,
-                    13,
-                    14,
-                    15
-                  ],
+                  "options": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                   "labelKey": "catalog.label.29d0552d2e"
                 },
                 {
@@ -2162,15 +1566,7 @@
                   "label": "比例",
                   "type": "select",
                   "default": "adaptive",
-                  "options": [
-                    "adaptive",
-                    "21:9",
-                    "16:9",
-                    "4:3",
-                    "1:1",
-                    "3:4",
-                    "9:16"
-                  ],
+                  "options": ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
                   "labelKey": "catalog.label.c27f341ce5"
                 },
                 {
@@ -2178,20 +1574,13 @@
                   "label": "分辨率",
                   "type": "select",
                   "default": "768P",
-                  "options": [
-                    "768P",
-                    "2K"
-                  ],
+                  "options": ["768P", "2K"],
                   "labelKey": "catalog.label.cde9b52b23"
                 }
               ],
               "labelKey": "catalog.label.d108de51ea",
               "inputMode": "reference",
-              "inputSlots": [
-                "reference",
-                "inputVideo",
-                "referenceAudio"
-              ]
+              "inputSlots": ["reference", "inputVideo", "referenceAudio"]
             }
           ]
         },
@@ -2219,24 +1608,9 @@
                 }
               },
               "outputConstraints": {
-                "durations": [
-                  4,
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10,
-                  11,
-                  12,
-                  13,
-                  14,
-                  15
-                ],
+                "durations": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                 "defaultDuration": 5,
-                "formats": [
-                  "mp4"
-                ]
+                "formats": ["mp4"]
               },
               "params": [
                 {
@@ -2252,20 +1626,7 @@
                   "type": "select",
                   "default": 5,
                   "numeric": true,
-                  "options": [
-                    4,
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10,
-                    11,
-                    12,
-                    13,
-                    14,
-                    15
-                  ],
+                  "options": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                   "labelKey": "catalog.label.29d0552d2e"
                 },
                 {
@@ -2273,14 +1634,7 @@
                   "label": "比例",
                   "type": "select",
                   "default": "16:9",
-                  "options": [
-                    "21:9",
-                    "16:9",
-                    "4:3",
-                    "1:1",
-                    "3:4",
-                    "9:16"
-                  ],
+                  "options": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
                   "labelKey": "catalog.label.c27f341ce5"
                 },
                 {
@@ -2288,10 +1642,7 @@
                   "label": "分辨率",
                   "type": "select",
                   "default": "768P",
-                  "options": [
-                    "480P",
-                    "768P"
-                  ],
+                  "options": ["480P", "768P"],
                   "labelKey": "catalog.label.cde9b52b23"
                 }
               ],
@@ -2301,45 +1652,19 @@
               "id": "first-frame-to-video",
               "label": "首帧图生视频",
               "inputMode": "firstFrame",
-              "inputSlots": [
-                "firstFrame"
-              ],
+              "inputSlots": ["firstFrame"],
               "inputConstraints": {
                 "images": {
                   "min": 1,
                   "max": 1,
-                  "roles": [
-                    "referenceImage"
-                  ],
-                  "formats": [
-                    "jpg",
-                    "jpeg",
-                    "png",
-                    "webp",
-                    "heic",
-                    "heif"
-                  ]
+                  "roles": ["referenceImage"],
+                  "formats": ["jpg", "jpeg", "png", "webp", "heic", "heif"]
                 }
               },
               "outputConstraints": {
-                "durations": [
-                  4,
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10,
-                  11,
-                  12,
-                  13,
-                  14,
-                  15
-                ],
+                "durations": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                 "defaultDuration": 5,
-                "formats": [
-                  "mp4"
-                ]
+                "formats": ["mp4"]
               },
               "params": [
                 {
@@ -2355,20 +1680,7 @@
                   "type": "select",
                   "default": 5,
                   "numeric": true,
-                  "options": [
-                    4,
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10,
-                    11,
-                    12,
-                    13,
-                    14,
-                    15
-                  ],
+                  "options": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                   "labelKey": "catalog.label.29d0552d2e"
                 },
                 {
@@ -2376,10 +1688,7 @@
                   "label": "分辨率",
                   "type": "select",
                   "default": "768P",
-                  "options": [
-                    "480P",
-                    "768P"
-                  ],
+                  "options": ["480P", "768P"],
                   "labelKey": "catalog.label.cde9b52b23"
                 }
               ],
@@ -2389,46 +1698,19 @@
               "id": "first-last-frame-to-video",
               "label": "首尾帧",
               "inputMode": "firstLastFrame",
-              "inputSlots": [
-                "firstFrame",
-                "lastFrame"
-              ],
+              "inputSlots": ["firstFrame", "lastFrame"],
               "inputConstraints": {
                 "images": {
                   "min": 2,
                   "max": 2,
-                  "roles": [
-                    "referenceImage"
-                  ],
-                  "formats": [
-                    "jpg",
-                    "jpeg",
-                    "png",
-                    "webp",
-                    "heic",
-                    "heif"
-                  ]
+                  "roles": ["referenceImage"],
+                  "formats": ["jpg", "jpeg", "png", "webp", "heic", "heif"]
                 }
               },
               "outputConstraints": {
-                "durations": [
-                  4,
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10,
-                  11,
-                  12,
-                  13,
-                  14,
-                  15
-                ],
+                "durations": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                 "defaultDuration": 5,
-                "formats": [
-                  "mp4"
-                ]
+                "formats": ["mp4"]
               },
               "params": [
                 {
@@ -2444,20 +1726,7 @@
                   "type": "select",
                   "default": 5,
                   "numeric": true,
-                  "options": [
-                    4,
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10,
-                    11,
-                    12,
-                    13,
-                    14,
-                    15
-                  ],
+                  "options": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                   "labelKey": "catalog.label.29d0552d2e"
                 },
                 {
@@ -2465,10 +1734,7 @@
                   "label": "分辨率",
                   "type": "select",
                   "default": "768P",
-                  "options": [
-                    "480P",
-                    "768P"
-                  ],
+                  "options": ["480P", "768P"],
                   "labelKey": "catalog.label.cde9b52b23"
                 }
               ],
@@ -2481,40 +1747,21 @@
                 "images": {
                   "min": 0,
                   "max": 9,
-                  "roles": [
-                    "referenceImage"
-                  ],
-                  "formats": [
-                    "jpg",
-                    "jpeg",
-                    "png",
-                    "webp",
-                    "heic",
-                    "heif"
-                  ]
+                  "roles": ["referenceImage"],
+                  "formats": ["jpg", "jpeg", "png", "webp", "heic", "heif"]
                 },
                 "videos": {
                   "min": 0,
                   "max": 3,
-                  "roles": [
-                    "inputVideo"
-                  ],
-                  "formats": [
-                    "mp4",
-                    "mov"
-                  ],
+                  "roles": ["inputVideo"],
+                  "formats": ["mp4", "mov"],
                   "maxBytes": 52428800
                 },
                 "audios": {
                   "min": 0,
                   "max": 3,
-                  "roles": [
-                    "referenceAudio"
-                  ],
-                  "formats": [
-                    "wav",
-                    "mp3"
-                  ],
+                  "roles": ["referenceAudio"],
+                  "formats": ["wav", "mp3"],
                   "maxBytes": 15728640,
                   "minDuration": 2,
                   "maxDuration": 15,
@@ -2522,24 +1769,9 @@
                 }
               },
               "outputConstraints": {
-                "durations": [
-                  4,
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10,
-                  11,
-                  12,
-                  13,
-                  14,
-                  15
-                ],
+                "durations": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                 "defaultDuration": 5,
-                "formats": [
-                  "mp4"
-                ]
+                "formats": ["mp4"]
               },
               "params": [
                 {
@@ -2555,20 +1787,7 @@
                   "type": "select",
                   "default": 5,
                   "numeric": true,
-                  "options": [
-                    4,
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10,
-                    11,
-                    12,
-                    13,
-                    14,
-                    15
-                  ],
+                  "options": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                   "labelKey": "catalog.label.29d0552d2e"
                 },
                 {
@@ -2576,15 +1795,7 @@
                   "label": "比例",
                   "type": "select",
                   "default": "adaptive",
-                  "options": [
-                    "adaptive",
-                    "21:9",
-                    "16:9",
-                    "4:3",
-                    "1:1",
-                    "3:4",
-                    "9:16"
-                  ],
+                  "options": ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
                   "labelKey": "catalog.label.c27f341ce5"
                 },
                 {
@@ -2592,20 +1803,13 @@
                   "label": "分辨率",
                   "type": "select",
                   "default": "768P",
-                  "options": [
-                    "480P",
-                    "768P"
-                  ],
+                  "options": ["480P", "768P"],
                   "labelKey": "catalog.label.cde9b52b23"
                 }
               ],
               "labelKey": "catalog.label.d108de51ea",
               "inputMode": "reference",
-              "inputSlots": [
-                "reference",
-                "inputVideo",
-                "referenceAudio"
-              ]
+              "inputSlots": ["reference", "inputVideo", "referenceAudio"]
             }
           ]
         },
@@ -2633,24 +1837,9 @@
                 }
               },
               "outputConstraints": {
-                "durations": [
-                  4,
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10,
-                  11,
-                  12,
-                  13,
-                  14,
-                  15
-                ],
+                "durations": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                 "defaultDuration": 5,
-                "formats": [
-                  "mp4"
-                ]
+                "formats": ["mp4"]
               },
               "params": [
                 {
@@ -2666,20 +1855,7 @@
                   "type": "select",
                   "default": 5,
                   "numeric": true,
-                  "options": [
-                    4,
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10,
-                    11,
-                    12,
-                    13,
-                    14,
-                    15
-                  ],
+                  "options": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                   "labelKey": "catalog.label.29d0552d2e"
                 },
                 {
@@ -2687,14 +1863,7 @@
                   "label": "比例",
                   "type": "select",
                   "default": "16:9",
-                  "options": [
-                    "21:9",
-                    "16:9",
-                    "4:3",
-                    "1:1",
-                    "3:4",
-                    "9:16"
-                  ],
+                  "options": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
                   "labelKey": "catalog.label.c27f341ce5"
                 },
                 {
@@ -2702,10 +1871,7 @@
                   "label": "分辨率",
                   "type": "select",
                   "default": "768P",
-                  "options": [
-                    "480P",
-                    "768P"
-                  ],
+                  "options": ["480P", "768P"],
                   "labelKey": "catalog.label.cde9b52b23"
                 }
               ],
@@ -2715,45 +1881,19 @@
               "id": "first-frame-to-video",
               "label": "首帧图生视频",
               "inputMode": "firstFrame",
-              "inputSlots": [
-                "firstFrame"
-              ],
+              "inputSlots": ["firstFrame"],
               "inputConstraints": {
                 "images": {
                   "min": 1,
                   "max": 1,
-                  "roles": [
-                    "referenceImage"
-                  ],
-                  "formats": [
-                    "jpg",
-                    "jpeg",
-                    "png",
-                    "webp",
-                    "heic",
-                    "heif"
-                  ]
+                  "roles": ["referenceImage"],
+                  "formats": ["jpg", "jpeg", "png", "webp", "heic", "heif"]
                 }
               },
               "outputConstraints": {
-                "durations": [
-                  4,
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10,
-                  11,
-                  12,
-                  13,
-                  14,
-                  15
-                ],
+                "durations": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                 "defaultDuration": 5,
-                "formats": [
-                  "mp4"
-                ]
+                "formats": ["mp4"]
               },
               "params": [
                 {
@@ -2769,20 +1909,7 @@
                   "type": "select",
                   "default": 5,
                   "numeric": true,
-                  "options": [
-                    4,
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10,
-                    11,
-                    12,
-                    13,
-                    14,
-                    15
-                  ],
+                  "options": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                   "labelKey": "catalog.label.29d0552d2e"
                 },
                 {
@@ -2790,10 +1917,7 @@
                   "label": "分辨率",
                   "type": "select",
                   "default": "768P",
-                  "options": [
-                    "480P",
-                    "768P"
-                  ],
+                  "options": ["480P", "768P"],
                   "labelKey": "catalog.label.cde9b52b23"
                 }
               ],
@@ -2803,46 +1927,19 @@
               "id": "first-last-frame-to-video",
               "label": "首尾帧",
               "inputMode": "firstLastFrame",
-              "inputSlots": [
-                "firstFrame",
-                "lastFrame"
-              ],
+              "inputSlots": ["firstFrame", "lastFrame"],
               "inputConstraints": {
                 "images": {
                   "min": 2,
                   "max": 2,
-                  "roles": [
-                    "referenceImage"
-                  ],
-                  "formats": [
-                    "jpg",
-                    "jpeg",
-                    "png",
-                    "webp",
-                    "heic",
-                    "heif"
-                  ]
+                  "roles": ["referenceImage"],
+                  "formats": ["jpg", "jpeg", "png", "webp", "heic", "heif"]
                 }
               },
               "outputConstraints": {
-                "durations": [
-                  4,
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10,
-                  11,
-                  12,
-                  13,
-                  14,
-                  15
-                ],
+                "durations": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                 "defaultDuration": 5,
-                "formats": [
-                  "mp4"
-                ]
+                "formats": ["mp4"]
               },
               "params": [
                 {
@@ -2858,20 +1955,7 @@
                   "type": "select",
                   "default": 5,
                   "numeric": true,
-                  "options": [
-                    4,
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10,
-                    11,
-                    12,
-                    13,
-                    14,
-                    15
-                  ],
+                  "options": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                   "labelKey": "catalog.label.29d0552d2e"
                 },
                 {
@@ -2879,10 +1963,7 @@
                   "label": "分辨率",
                   "type": "select",
                   "default": "768P",
-                  "options": [
-                    "480P",
-                    "768P"
-                  ],
+                  "options": ["480P", "768P"],
                   "labelKey": "catalog.label.cde9b52b23"
                 }
               ],
@@ -2895,40 +1976,21 @@
                 "images": {
                   "min": 0,
                   "max": 9,
-                  "roles": [
-                    "referenceImage"
-                  ],
-                  "formats": [
-                    "jpg",
-                    "jpeg",
-                    "png",
-                    "webp",
-                    "heic",
-                    "heif"
-                  ]
+                  "roles": ["referenceImage"],
+                  "formats": ["jpg", "jpeg", "png", "webp", "heic", "heif"]
                 },
                 "videos": {
                   "min": 0,
                   "max": 3,
-                  "roles": [
-                    "inputVideo"
-                  ],
-                  "formats": [
-                    "mp4",
-                    "mov"
-                  ],
+                  "roles": ["inputVideo"],
+                  "formats": ["mp4", "mov"],
                   "maxBytes": 52428800
                 },
                 "audios": {
                   "min": 0,
                   "max": 3,
-                  "roles": [
-                    "referenceAudio"
-                  ],
-                  "formats": [
-                    "wav",
-                    "mp3"
-                  ],
+                  "roles": ["referenceAudio"],
+                  "formats": ["wav", "mp3"],
                   "maxBytes": 15728640,
                   "minDuration": 2,
                   "maxDuration": 15,
@@ -2936,24 +1998,9 @@
                 }
               },
               "outputConstraints": {
-                "durations": [
-                  4,
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10,
-                  11,
-                  12,
-                  13,
-                  14,
-                  15
-                ],
+                "durations": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                 "defaultDuration": 5,
-                "formats": [
-                  "mp4"
-                ]
+                "formats": ["mp4"]
               },
               "params": [
                 {
@@ -2969,20 +2016,7 @@
                   "type": "select",
                   "default": 5,
                   "numeric": true,
-                  "options": [
-                    4,
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10,
-                    11,
-                    12,
-                    13,
-                    14,
-                    15
-                  ],
+                  "options": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                   "labelKey": "catalog.label.29d0552d2e"
                 },
                 {
@@ -2990,15 +2024,7 @@
                   "label": "比例",
                   "type": "select",
                   "default": "adaptive",
-                  "options": [
-                    "adaptive",
-                    "21:9",
-                    "16:9",
-                    "4:3",
-                    "1:1",
-                    "3:4",
-                    "9:16"
-                  ],
+                  "options": ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
                   "labelKey": "catalog.label.c27f341ce5"
                 },
                 {
@@ -3006,20 +2032,13 @@
                   "label": "分辨率",
                   "type": "select",
                   "default": "768P",
-                  "options": [
-                    "480P",
-                    "768P"
-                  ],
+                  "options": ["480P", "768P"],
                   "labelKey": "catalog.label.cde9b52b23"
                 }
               ],
               "labelKey": "catalog.label.d108de51ea",
               "inputMode": "reference",
-              "inputSlots": [
-                "reference",
-                "inputVideo",
-                "referenceAudio"
-              ]
+              "inputSlots": ["reference", "inputVideo", "referenceAudio"]
             }
           ]
         },
@@ -3045,9 +2064,7 @@
               },
               "outputConstraints": {
                 "maxCount": 1,
-                "formats": [
-                  "mp3"
-                ]
+                "formats": ["mp3"]
               },
               "params": [
                 {
@@ -3265,14 +2282,7 @@
                   "type": "select",
                   "numeric": true,
                   "default": 32000,
-                  "options": [
-                    8000,
-                    16000,
-                    22050,
-                    24000,
-                    32000,
-                    44100
-                  ],
+                  "options": [8000, 16000, 22050, 24000, 32000, 44100],
                   "optionLabels": {
                     "8000": "8 kHz",
                     "16000": "16 kHz",
@@ -3294,12 +2304,7 @@
                   "type": "select",
                   "numeric": true,
                   "default": 128000,
-                  "options": [
-                    32000,
-                    64000,
-                    128000,
-                    256000
-                  ],
+                  "options": [32000, 64000, 128000, 256000],
                   "optionLabels": {
                     "32000": "32 kbps",
                     "64000": "64 kbps",
@@ -3340,9 +2345,7 @@
               },
               "outputConstraints": {
                 "maxCount": 1,
-                "formats": [
-                  "mp3"
-                ]
+                "formats": ["mp3"]
               },
               "params": [
                 {
@@ -3560,14 +2563,7 @@
                   "type": "select",
                   "numeric": true,
                   "default": 32000,
-                  "options": [
-                    8000,
-                    16000,
-                    22050,
-                    24000,
-                    32000,
-                    44100
-                  ],
+                  "options": [8000, 16000, 22050, 24000, 32000, 44100],
                   "optionLabels": {
                     "8000": "8 kHz",
                     "16000": "16 kHz",
@@ -3589,12 +2585,7 @@
                   "type": "select",
                   "numeric": true,
                   "default": 128000,
-                  "options": [
-                    32000,
-                    64000,
-                    128000,
-                    256000
-                  ],
+                  "options": [32000, 64000, 128000, 256000],
                   "optionLabels": {
                     "32000": "32 kbps",
                     "64000": "64 kbps",
@@ -3635,9 +2626,7 @@
               },
               "outputConstraints": {
                 "maxCount": 1,
-                "formats": [
-                  "mp3"
-                ]
+                "formats": ["mp3"]
               },
               "params": [
                 {
@@ -3687,12 +2676,7 @@
                   "type": "select",
                   "numeric": true,
                   "default": 44100,
-                  "options": [
-                    16000,
-                    24000,
-                    32000,
-                    44100
-                  ],
+                  "options": [16000, 24000, 32000, 44100],
                   "optionLabels": {
                     "16000": "16 kHz",
                     "24000": "24 kHz",
@@ -3712,12 +2696,7 @@
                   "type": "select",
                   "numeric": true,
                   "default": 256000,
-                  "options": [
-                    32000,
-                    64000,
-                    128000,
-                    256000
-                  ],
+                  "options": [32000, 64000, 128000, 256000],
                   "optionLabels": {
                     "32000": "32 kbps",
                     "64000": "64 kbps",
@@ -3760,9 +2739,7 @@
                 "maxTokens": 16384,
                 "supportsStreaming": true
               },
-              "capabilities": [
-                "reasoning"
-              ],
+              "capabilities": ["reasoning"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -3770,11 +2747,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384
-                  ],
+                  "options": [4096, 8192, 16384],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 },
                 {
@@ -3782,13 +2755,7 @@
                   "label": "推理强度",
                   "labelKey": "catalog.label.66778fdee4",
                   "type": "select",
-                  "options": [
-                    "low",
-                    "medium",
-                    "high",
-                    "xhigh",
-                    "max"
-                  ],
+                  "options": ["low", "medium", "high", "xhigh", "max"],
                   "default": "max",
                   "numeric": false
                 }
@@ -3821,9 +2788,7 @@
                 "maxTokens": 16384,
                 "supportsStreaming": true
               },
-              "capabilities": [
-                "reasoning"
-              ],
+              "capabilities": ["reasoning"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -3831,11 +2796,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384
-                  ],
+                  "options": [4096, 8192, 16384],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -3862,11 +2823,7 @@
               "inputConstraints": {},
               "outputConstraints": {
                 "maxCount": 4,
-                "formats": [
-                  "jpeg",
-                  "png",
-                  "webp"
-                ]
+                "formats": ["jpeg", "png", "webp"]
               },
               "params": [
                 {
@@ -3874,13 +2831,7 @@
                   "label": "画面比例",
                   "labelKey": "plugins.parameter.aspectRatio",
                   "type": "select",
-                  "options": [
-                    "1:1",
-                    "16:9",
-                    "9:16",
-                    "4:3",
-                    "3:4"
-                  ],
+                  "options": ["1:1", "16:9", "9:16", "4:3", "3:4"],
                   "default": "1:1",
                   "numeric": false
                 },
@@ -3889,12 +2840,7 @@
                   "label": "数量",
                   "labelKey": "plugins.parameter.generationCount",
                   "type": "select",
-                  "options": [
-                    1,
-                    2,
-                    3,
-                    4
-                  ],
+                  "options": [1, 2, 3, 4],
                   "default": 1,
                   "numeric": true
                 }
@@ -3908,18 +2854,12 @@
                 "images": {
                   "min": 1,
                   "max": 16,
-                  "roles": [
-                    "referenceImage"
-                  ]
+                  "roles": ["referenceImage"]
                 }
               },
               "outputConstraints": {
                 "maxCount": 4,
-                "formats": [
-                  "jpeg",
-                  "png",
-                  "webp"
-                ]
+                "formats": ["jpeg", "png", "webp"]
               },
               "params": [
                 {
@@ -3927,13 +2867,7 @@
                   "label": "画面比例",
                   "labelKey": "plugins.parameter.aspectRatio",
                   "type": "select",
-                  "options": [
-                    "1:1",
-                    "16:9",
-                    "9:16",
-                    "4:3",
-                    "3:4"
-                  ],
+                  "options": ["1:1", "16:9", "9:16", "4:3", "3:4"],
                   "default": "1:1",
                   "numeric": false
                 },
@@ -3942,21 +2876,14 @@
                   "label": "数量",
                   "labelKey": "plugins.parameter.generationCount",
                   "type": "select",
-                  "options": [
-                    1,
-                    2,
-                    3,
-                    4
-                  ],
+                  "options": [1, 2, 3, 4],
                   "default": 1,
                   "numeric": true
                 }
               ],
               "labelKey": "catalog.label.a038dfa6cd",
               "inputMode": "reference",
-              "inputSlots": [
-                "reference"
-              ]
+              "inputSlots": ["reference"]
             }
           ]
         },
@@ -3979,11 +2906,7 @@
               "inputConstraints": {},
               "outputConstraints": {
                 "maxCount": 4,
-                "formats": [
-                  "jpeg",
-                  "png",
-                  "webp"
-                ]
+                "formats": ["jpeg", "png", "webp"]
               },
               "params": [
                 {
@@ -3991,13 +2914,7 @@
                   "label": "画面比例",
                   "labelKey": "plugins.parameter.aspectRatio",
                   "type": "select",
-                  "options": [
-                    "1:1",
-                    "16:9",
-                    "9:16",
-                    "4:3",
-                    "3:4"
-                  ],
+                  "options": ["1:1", "16:9", "9:16", "4:3", "3:4"],
                   "default": "1:1",
                   "numeric": false
                 },
@@ -4006,12 +2923,7 @@
                   "label": "数量",
                   "labelKey": "plugins.parameter.generationCount",
                   "type": "select",
-                  "options": [
-                    1,
-                    2,
-                    3,
-                    4
-                  ],
+                  "options": [1, 2, 3, 4],
                   "default": 1,
                   "numeric": true
                 }
@@ -4025,18 +2937,12 @@
                 "images": {
                   "min": 1,
                   "max": 16,
-                  "roles": [
-                    "referenceImage"
-                  ]
+                  "roles": ["referenceImage"]
                 }
               },
               "outputConstraints": {
                 "maxCount": 4,
-                "formats": [
-                  "jpeg",
-                  "png",
-                  "webp"
-                ]
+                "formats": ["jpeg", "png", "webp"]
               },
               "params": [
                 {
@@ -4044,13 +2950,7 @@
                   "label": "画面比例",
                   "labelKey": "plugins.parameter.aspectRatio",
                   "type": "select",
-                  "options": [
-                    "1:1",
-                    "16:9",
-                    "9:16",
-                    "4:3",
-                    "3:4"
-                  ],
+                  "options": ["1:1", "16:9", "9:16", "4:3", "3:4"],
                   "default": "1:1",
                   "numeric": false
                 },
@@ -4059,21 +2959,14 @@
                   "label": "数量",
                   "labelKey": "plugins.parameter.generationCount",
                   "type": "select",
-                  "options": [
-                    1,
-                    2,
-                    3,
-                    4
-                  ],
+                  "options": [1, 2, 3, 4],
                   "default": 1,
                   "numeric": true
                 }
               ],
               "labelKey": "catalog.label.a038dfa6cd",
               "inputMode": "reference",
-              "inputSlots": [
-                "reference"
-              ]
+              "inputSlots": ["reference"]
             }
           ]
         }

@@ -13,16 +13,8 @@ import { omitModelBinaryPayloads } from './agentCanvasContext';
 import { desktopApi } from './desktopApi';
 import { buildAssetPayload } from './editorMediaPayload';
 import { findEditorMediaCandidate, findEditorMediaSource, resolveEditorMediaAsset } from './editorMediaCatalog';
-import {
-  captureCreativeNode,
-  exportCreativeNode,
-  invokeCreativeNodeCapability,
-} from './creativeNodeCapabilities';
-import {
-  hasCreativeSessionFrame,
-  invokeCreativeToolEnvelope,
-  type CreativeHostCapability,
-} from './creativeInvocation';
+import { captureCreativeNode, exportCreativeNode, invokeCreativeNodeCapability } from './creativeNodeCapabilities';
+import { hasCreativeSessionFrame, invokeCreativeToolEnvelope, type CreativeHostCapability } from './creativeInvocation';
 
 type PluginSession = {
   id?: string;
@@ -60,9 +52,12 @@ function catalogIdentity(catalog: CreativeAgentToolCatalog) {
 }
 
 function pluginActive(pluginId: string, permission?: string) {
-  const record = creativePlugins.records.find(item => item.manifest.id === pluginId);
-  return Boolean(record?.enabled && record.manifest.permissions.includes('agent.tools')
-    && (!permission || record.manifest.permissions.includes(permission)));
+  const record = creativePlugins.records.find((item) => item.manifest.id === pluginId);
+  return Boolean(
+    record?.enabled &&
+      record.manifest.permissions.includes('agent.tools') &&
+      (!permission || record.manifest.permissions.includes(permission)),
+  );
 }
 
 function readPath(target: unknown, path: string): unknown {
@@ -97,9 +92,7 @@ function sessionFor(context: AgentToolContext): PluginSession {
 
 function boundNode(session: PluginSession, descriptor: CreativeAgentToolDescriptor) {
   const nodeId = boundHarnessNodeId(session as never);
-  const node = nodeId
-    ? (store.project.nodes as BoundNode[]).find(item => item.id === nodeId)
-    : undefined;
+  const node = nodeId ? (store.project.nodes as BoundNode[]).find((item) => item.id === nodeId) : undefined;
   if (!node || node.archived || (descriptor.nodeType && node.type !== descriptor.nodeType)) {
     throw new Error(t('agent.bindingNodeMissing'));
   }
@@ -126,22 +119,23 @@ function hostCapabilities(
   pluginId: string,
   nodeId: string,
 ): Record<string, CreativeHostCapability> {
-  const plugin = creativePlugins.records.find(item => item.manifest.id === pluginId && item.enabled);
+  const plugin = creativePlugins.records.find((item) => item.manifest.id === pluginId && item.enabled);
   const allowed = (permission: string) => plugin?.manifest.permissions.includes(permission) === true;
   const host: Record<string, CreativeHostCapability> = {};
   for (const method of descriptor.capabilities || []) {
     if (method === 'node.capture') {
       // Capturing the plugin's own workspace preview is an asset-producing read.
       if (!allowed('assets.read')) continue;
-      host[method] = request => captureCreativeNode(nodeId, request as never);
+      host[method] = (request) => captureCreativeNode(nodeId, request as never);
       continue;
     }
     if (method === 'node.export') {
       if (!allowed('native.export')) continue;
-      host[method] = request => exportCreativeNode(nodeId, {
-        ...request,
-        ...(typeof request.requestKey === 'string' && request.requestKey ? { requestKey: request.requestKey } : {}),
-      });
+      host[method] = (request) =>
+        exportCreativeNode(nodeId, {
+          ...request,
+          ...(typeof request.requestKey === 'string' && request.requestKey ? { requestKey: request.requestKey } : {}),
+        });
       continue;
     }
     if (method === 'media.payload') {
@@ -155,7 +149,11 @@ function hostCapabilities(
           const payload = await buildAssetPayload(asset);
           return { success: true, id: asset.id, name: asset.name, payload };
         } catch (error) {
-          return { success: false, code: 'resolveFailed', error: error instanceof Error ? error.message : String(error) };
+          return {
+            success: false,
+            code: 'resolveFailed',
+            error: error instanceof Error ? error.message : String(error),
+          };
         }
       };
       continue;
@@ -175,8 +173,11 @@ function hostCapabilities(
             sourceSec,
             String(request.filename || `agent-frame-${assetId}.png`),
           );
-          const path = String((frame as { filePath?: string; path?: string } | null)?.filePath
-            || (frame as { path?: string } | null)?.path || '');
+          const path = String(
+            (frame as { filePath?: string; path?: string } | null)?.filePath ||
+              (frame as { path?: string } | null)?.path ||
+              '',
+          );
           if (!path) return { success: false, code: 'noFile' };
           const bytes = await desktopApi.file.readImagePreview(path, 1280);
           if (!bytes?.byteLength) return { success: false, code: 'unreadable' };
@@ -188,7 +189,7 @@ function hostCapabilities(
       continue;
     }
     if (method === 'media.candidates' && !allowed('assets.read')) continue;
-    host[method] = request => invokeCreativeNodeCapability(nodeId, method, request);
+    host[method] = (request) => invokeCreativeNodeCapability(nodeId, method, request);
   }
   return host;
 }
@@ -207,10 +208,12 @@ function toolDefinition(pluginId: string, descriptor: CreativeAgentToolDescripto
     inputSchema: descriptor.inputSchema as JsonSchema,
     approvalRequired: descriptor.approvalRequired === true,
     ...(descriptor.timeoutMs !== undefined ? { timeoutMs: descriptor.timeoutMs } : {}),
-    ...(descriptor.readOnlyWhen ? {
-      resolveEffect: (input: JsonObject) => input[descriptor.readOnlyWhen!.input] === descriptor.readOnlyWhen!.equals
-        ? 'read' : effect,
-    } : {}),
+    ...(descriptor.readOnlyWhen
+      ? {
+          resolveEffect: (input: JsonObject) =>
+            input[descriptor.readOnlyWhen!.input] === descriptor.readOnlyWhen!.equals ? 'read' : effect,
+        }
+      : {}),
     isAvailable(context: AgentToolContext) {
       if (!pluginActive(pluginId)) return false;
       if (descriptor.agent !== context.agentId) return false;
@@ -266,10 +269,12 @@ function toolDefinition(pluginId: string, descriptor: CreativeAgentToolDescripto
         }
         writePath(latest, statePath, envelope.state);
         latest.updatedAt = new Date().toISOString();
-        recordCanvasHistory(catalogLabel(
-          descriptor.state?.historyLabel || descriptor.title,
-          descriptor.state?.historyLabel || descriptor.titleKey,
-        ));
+        recordCanvasHistory(
+          catalogLabel(
+            descriptor.state?.historyLabel || descriptor.title,
+            descriptor.state?.historyLabel || descriptor.titleKey,
+          ),
+        );
         touchProject();
       }
       if (descriptor.stripBinaryPayloads) result = omitModelBinaryPayloads(result);
@@ -329,7 +334,11 @@ export function syncCreativeAgentTools() {
     const grants: Record<string, string[]> = {};
     for (const descriptor of entry.catalog.tools) {
       if (!isCreativeAgentToolDescriptor(descriptor)) continue;
-      try { agentDefinition(descriptor.agent); } catch { continue; }
+      try {
+        agentDefinition(descriptor.agent);
+      } catch {
+        continue;
+      }
       if (hasAgentTool(descriptor.id)) continue;
       registerAgentTool(toolDefinition(pluginId, descriptor));
       owners.set(descriptor.id, { source: pluginId, descriptor });

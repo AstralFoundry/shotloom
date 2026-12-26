@@ -5,8 +5,11 @@ export function isCanvasDomEvent(event: Event, canvas: EventTarget): boolean {
 
 /** Inspect the real event path because ShadowRoot retargets chat input events to its host. */
 export function isEditableCanvasEvent(event: Event): boolean {
-  return event.composedPath().some((target) => target instanceof HTMLElement && (
-    target.isContentEditable
-    || target.matches('input,textarea,select,[contenteditable="true"],[role="textbox"]')
-  ));
+  return event
+    .composedPath()
+    .some(
+      (target) =>
+        target instanceof HTMLElement &&
+        (target.isContentEditable || target.matches('input,textarea,select,[contenteditable="true"],[role="textbox"]')),
+    );
 }

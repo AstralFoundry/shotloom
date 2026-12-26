@@ -28,7 +28,7 @@ const resourceKeys = [
 
 export function archiveResourceNode(project: AnyProject, nodeId: string, { touch = true }: { touch?: boolean } = {}) {
   const node = project.nodes.find((item: NodeRecord) => item.id === nodeId);
-  if (!node || node.type !== 'resource') return { ok: false, error: t("ui.resourceNodeStore.text.b569e4df") };
+  if (!node || node.type !== 'resource') return { ok: false, error: t('ui.resourceNodeStore.text.b569e4df') };
   const before = JSON.parse(JSON.stringify(node));
   node.archived = true;
   node.archivedAt = new Date().toISOString();
@@ -39,7 +39,7 @@ export function archiveResourceNode(project: AnyProject, nodeId: string, { touch
 
 export function restoreResourceNode(project: AnyProject, nodeId: string, { touch = true }: { touch?: boolean } = {}) {
   const node = project.nodes.find((item: NodeRecord) => item.id === nodeId);
-  if (!node || node.type !== 'resource') return { ok: false, error: t("ui.resourceNodeStore.text.b569e4df") };
+  if (!node || node.type !== 'resource') return { ok: false, error: t('ui.resourceNodeStore.text.b569e4df') };
   const before = JSON.parse(JSON.stringify(node));
   node.archived = false;
   delete node.archivedAt;
@@ -48,9 +48,14 @@ export function restoreResourceNode(project: AnyProject, nodeId: string, { touch
   return { ok: true, node, before };
 }
 
-export function replaceResourceNode(project: AnyProject, nodeId: string, payload: AnyProject = {}, { touch = true }: { touch?: boolean } = {}) {
+export function replaceResourceNode(
+  project: AnyProject,
+  nodeId: string,
+  payload: AnyProject = {},
+  { touch = true }: { touch?: boolean } = {},
+) {
   const node = project.nodes.find((item: NodeRecord) => item.id === nodeId);
-  if (!node || node.type !== 'resource') return { ok: false, error: t("ui.resourceNodeStore.text.b569e4df") };
+  if (!node || node.type !== 'resource') return { ok: false, error: t('ui.resourceNodeStore.text.b569e4df') };
   const before = JSON.parse(JSON.stringify(node));
   for (const key of resourceKeys) {
     if (Object.prototype.hasOwnProperty.call(payload, key)) node[key] = payload[key];
@@ -65,14 +70,19 @@ export function replaceResourceNode(project: AnyProject, nodeId: string, payload
   return { ok: true, node, before };
 }
 
-export function connectResourceToNode(project: AnyProject, resourceNodeId: string, targetNodeId: string, { touch = true }: { touch?: boolean } = {}) {
+export function connectResourceToNode(
+  project: AnyProject,
+  resourceNodeId: string,
+  targetNodeId: string,
+  { touch = true }: { touch?: boolean } = {},
+) {
   if (!resourceNodeId || !targetNodeId || resourceNodeId === targetNodeId) {
-    return { ok: false, error: t("ui.canvasGraphStore.text.0e12c8c0") };
+    return { ok: false, error: t('ui.canvasGraphStore.text.0e12c8c0') };
   }
   const resource = project.nodes.find((node: NodeRecord) => node.id === resourceNodeId && node.type === 'resource');
   const target = project.nodes.find((node: NodeRecord) => node.id === targetNodeId);
-  if (!resource) return { ok: false, error: t("ui.resourceNodeStore.text.b569e4df") };
-  if (!target) return { ok: false, error: t("ui.canvasGraphStore.text.6d3d6060") };
+  if (!resource) return { ok: false, error: t('ui.resourceNodeStore.text.b569e4df') };
+  if (!target) return { ok: false, error: t('ui.canvasGraphStore.text.6d3d6060') };
   const result = addCanvasEdge(project as any, resourceNodeId, targetNodeId, {
     kind: 'resource-input',
     touch: false,
@@ -84,33 +94,51 @@ export function connectResourceToNode(project: AnyProject, resourceNodeId: strin
 }
 
 export function latestGeneratedResourceForNode(project: AnyProject, sourceNodeId: string): NodeRecord | null {
-  return project.nodes
-    .filter((node: NodeRecord) => node.type === 'resource' && !node.archived && node.generatedFrom?.nodeId === sourceNodeId)
-    .sort((a: NodeRecord, b: NodeRecord) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())[0] || null;
+  return (
+    project.nodes
+      .filter(
+        (node: NodeRecord) => node.type === 'resource' && !node.archived && node.generatedFrom?.nodeId === sourceNodeId,
+      )
+      .sort(
+        (a: NodeRecord, b: NodeRecord) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime(),
+      )[0] || null
+  );
 }
 
 export function listGeneratedResourcesForNode(project: AnyProject, sourceNodeId: string): NodeRecord[] {
   return project.nodes
-    .filter((node: NodeRecord) => node.type === 'resource' && !node.archived && node.generatedFrom?.nodeId === sourceNodeId)
-    .sort((a: NodeRecord, b: NodeRecord) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+    .filter(
+      (node: NodeRecord) => node.type === 'resource' && !node.archived && node.generatedFrom?.nodeId === sourceNodeId,
+    )
+    .sort(
+      (a: NodeRecord, b: NodeRecord) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime(),
+    );
 }
 
-export function selectGeneratedOutput(project: AnyProject, sourceNodeId: string, outputNodeId: string, { touch = true }: { touch?: boolean } = {}) {
+export function selectGeneratedOutput(
+  project: AnyProject,
+  sourceNodeId: string,
+  outputNodeId: string,
+  { touch = true }: { touch?: boolean } = {},
+) {
   const source = project.nodes.find((node: NodeRecord) => node.id === sourceNodeId);
   const output = project.nodes.find((node: NodeRecord) => node.id === outputNodeId && node.type === 'resource');
-  if (!source) return { ok: false, error: t("ui.canvasGraphStore.text.945ffbe2") };
+  if (!source) return { ok: false, error: t('ui.canvasGraphStore.text.945ffbe2') };
   if (String(outputNodeId || '').startsWith('material:')) {
     const materialId = String(outputNodeId).slice('material:'.length);
-    const material = (project.materials || []).find((item: NodeRecord) => item.id === materialId && item.nodeId === sourceNodeId);
-    if (!material) return { ok: false, error: t("ui.resourceNodeStore.text.0f0ac639") };
+    const material = (project.materials || []).find(
+      (item: NodeRecord) => item.id === materialId && item.nodeId === sourceNodeId,
+    );
+    if (!material) return { ok: false, error: t('ui.resourceNodeStore.text.0f0ac639') };
     source.selectedOutputNodeId = outputNodeId;
     source.selectedOutputTaskId = material.taskId || '';
     source.updatedAt = new Date().toISOString();
     if (touch) touchProject();
     return { ok: true, source, output: material };
   }
-  if (output?.archived) return { ok: false, error: t("ui.resourceNodeStore.text.d2f9fd6e") };
-  if (!output || output.generatedFrom?.nodeId !== sourceNodeId) return { ok: false, error: t("ui.resourceNodeStore.text.6fcd56cf") };
+  if (output?.archived) return { ok: false, error: t('ui.resourceNodeStore.text.d2f9fd6e') };
+  if (!output || output.generatedFrom?.nodeId !== sourceNodeId)
+    return { ok: false, error: t('ui.resourceNodeStore.text.6fcd56cf') };
   source.selectedOutputNodeId = output.id;
   source.selectedOutputTaskId = output.generatedFrom?.taskId || '';
   source.updatedAt = new Date().toISOString();

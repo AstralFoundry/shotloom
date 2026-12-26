@@ -1,6 +1,6 @@
-export type VideoEditorAssetType = "video" | "audio" | "image";
-export type VideoEditorTrackType = "video" | "audio" | "text" | "overlay" | "effect" | "transition";
-export type VideoEditorClipType = "video" | "audio" | "text" | "image" | "effect" | "transition";
+export type VideoEditorAssetType = 'video' | 'audio' | 'image';
+export type VideoEditorTrackType = 'video' | 'audio' | 'text' | 'overlay' | 'effect' | 'transition';
+export type VideoEditorClipType = 'video' | 'audio' | 'text' | 'image' | 'effect' | 'transition';
 
 export interface VideoEditorTransform extends Record<string, unknown> {
   x: number;
@@ -11,7 +11,7 @@ export interface VideoEditorTransform extends Record<string, unknown> {
   angle?: number;
   zIndex?: number;
   /** 片段框与素材比例不一致时的缩放语义：fit 留边（缺省），fill 居中裁剪填满。 */
-  fit?: "fit" | "fill";
+  fit?: 'fit' | 'fill';
 }
 
 export interface VideoEditorAsset extends Record<string, unknown> {
@@ -53,7 +53,7 @@ export interface VideoEditorTrack extends Record<string, unknown> {
 }
 
 export interface VideoEditorProject extends Record<string, unknown> {
-  schema: "shotloom.video-edit";
+  schema: 'shotloom.video-edit';
   version: 2;
   settings: {
     width: number;

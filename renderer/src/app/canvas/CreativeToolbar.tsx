@@ -31,19 +31,38 @@ export function CanvasCreativeToolbar({ actions }: Pick<Props, 'actions'>) {
   useSyncExternalStore(subscribeDomain, getDomainRevision, getDomainRevision);
   useEffect(() => {
     if (creativePlugins.ready) {
-      void restoreCreativeTasks(actions).catch(error => actions.notify(`读取后台任务失败：${String(error)}`));
+      void restoreCreativeTasks(actions).catch((error) => actions.notify(`读取后台任务失败：${String(error)}`));
     }
   }, [store.project, store.projectDir, creativePlugins.ready, creativePlugins.records]);
   if (!creativeToolbar('canvas').length) return null;
   const selected = store.project.nodes.find((item: { id: string }) => item.id === store.selectedNodeId);
   const path = localMediaPath(selectedNodeMedia(selected));
-  return <div className="creative-top-tools" role="toolbar">
-    <CreativeToolbar key={`${store.project.id}:${selected?.id}:${path}`} nodeId={selected?.id ?? ''}
-      scope="canvas" path={path} actions={actions} showLabels />
-  </div>;
+  return (
+    <div className="creative-top-tools" role="toolbar">
+      <CreativeToolbar
+        key={`${store.project.id}:${selected?.id}:${path}`}
+        nodeId={selected?.id ?? ''}
+        scope="canvas"
+        path={path}
+        actions={actions}
+        showLabels
+      />
+    </div>
+  );
 }
 
-export function CreativeToolbar({ nodeId, scope, path, actions, showLabels, menuKey, onClose, renderButtons = true, activeKey, onActiveChange }: Props) {
+export function CreativeToolbar({
+  nodeId,
+  scope,
+  path,
+  actions,
+  showLabels,
+  menuKey,
+  onClose,
+  renderButtons = true,
+  activeKey,
+  onActiveChange,
+}: Props) {
   useSyncExternalStore(subscribeDomain, getDomainRevision, getDomainRevision);
   const location = menuKey ? 'contextMenu' : 'toolbar';
   const tools = creativeToolbar(scope, location);
@@ -54,7 +73,7 @@ export function CreativeToolbar({ nodeId, scope, path, actions, showLabels, menu
     if (controlled) onActiveChange(key);
     else setLocalActive(key);
   };
-  const panel = tools.find(tool => tool.key === active);
+  const panel = tools.find((tool) => tool.key === active);
   const surface = useWorkbenchSurfaceRoot();
   const port = useRef<MessagePort | null>(null);
   const session = useRef<ReturnType<typeof createCreativeHostSession> | null>(null);
@@ -70,9 +89,11 @@ export function CreativeToolbar({ nodeId, scope, path, actions, showLabels, menu
   }, [active, panel?.key, menuKey, path, project]);
 
   useEffect(() => {
-    if (menuKey || active || !tools.some(tool => tool.shortcut)) return;
+    if (menuKey || active || !tools.some((tool) => tool.shortcut)) return;
     return registerCreativeShortcuts({
-      tools, eligible: () => scope === 'canvas' || nodeId === store.selectedNodeId, open: setActive,
+      tools,
+      eligible: () => scope === 'canvas' || nodeId === store.selectedNodeId,
+      open: setActive,
     });
   }, [active, menuKey, nodeId, scope, tools]);
 
@@ -86,11 +107,18 @@ export function CreativeToolbar({ nodeId, scope, path, actions, showLabels, menu
     const { plugin, key } = panel;
     const current = (permission?: string) => {
       const node = project.nodes.find((item: { id: string }) => item.id === nodeId);
-      if (!frame.isConnected || port.current !== port1 || project !== store.project || ((!node || node.archived) && (scope !== 'canvas' || nodeId)) ||
+      if (
+        !frame.isConnected ||
+        port.current !== port1 ||
+        project !== store.project ||
+        ((!node || node.archived) && (scope !== 'canvas' || nodeId)) ||
         (scope === 'canvas' && (store.selectedNodeId || '') !== nodeId) ||
         localMediaPath(selectedNodeMedia(node)) !== path ||
-        !creativeToolbar(scope, location).some(tool => tool.key === key)) throw new Error('Plugin session unavailable');
-      if (permission && !plugin.manifest.permissions.includes(permission)) throw new Error(`Missing plugin permission: ${permission}`);
+        !creativeToolbar(scope, location).some((tool) => tool.key === key)
+      )
+        throw new Error('Plugin session unavailable');
+      if (permission && !plugin.manifest.permissions.includes(permission))
+        throw new Error(`Missing plugin permission: ${permission}`);
       return node;
     };
     const capabilities = createCreativeHostSession({
@@ -98,24 +126,40 @@ export function CreativeToolbar({ nodeId, scope, path, actions, showLabels, menu
       permissions: plugin.manifest.permissions,
       projectDirectory: () => store.projectDir ?? '',
       nativeExport: desktopApi.platform !== 'browser',
-      assertActive: () => { if (!current()) throw new Error('Plugin node unavailable'); },
+      assertActive: () => {
+        if (!current()) throw new Error('Plugin node unavailable');
+      },
     });
     session.current = capabilities;
     port1.onmessage = async ({ data }) => {
       try {
-        if (data.method.startsWith('storage.') || data.method.startsWith('media.') || data.method.startsWith('nativeExport.') || data.method.startsWith('models.')) {
+        if (
+          data.method.startsWith('storage.') ||
+          data.method.startsWith('media.') ||
+          data.method.startsWith('nativeExport.') ||
+          data.method.startsWith('models.')
+        ) {
           port1.postMessage({ id: data.id, result: await capabilities.invoke(data.method, data.payload ?? {}) });
         } else if (data.method.startsWith('tasks.')) {
           current('assets.create');
-          const sources = scope === 'canvas' && plugin.manifest.permissions.includes('assets.read')
-            ? creativeSelection(project, nodeId) : undefined;
-          port1.postMessage({ id: data.id, result: await creativeTask(plugin, actions, nodeId, data.method, data.payload, undefined, sources) });
+          const sources =
+            scope === 'canvas' && plugin.manifest.permissions.includes('assets.read')
+              ? creativeSelection(project, nodeId)
+              : undefined;
+          port1.postMessage({
+            id: data.id,
+            result: await creativeTask(plugin, actions, nodeId, data.method, data.payload, undefined, sources),
+          });
         } else if (data.method === 'assets.inputs' || (scope === 'canvas' && data.method === 'assets.selection')) {
-          if (!plugin.manifest.permissions.includes('assets.read')) throw new Error('Missing plugin permission: assets.read');
+          if (!plugin.manifest.permissions.includes('assets.read'))
+            throw new Error('Missing plugin permission: assets.read');
           current();
           const ids = data.method === 'assets.selection' ? creativeSelection(project, nodeId) : [nodeId];
           const result = await readCreativeInputs(project, ids, () => current());
-          port1.postMessage({ id: data.id, result }, result.flatMap(input => 'bytes' in input && input.bytes ? [input.bytes] : []));
+          port1.postMessage(
+            { id: data.id, result },
+            result.flatMap((input) => ('bytes' in input && input.bytes ? [input.bytes] : [])),
+          );
         } else if (data.method === 'assets.publishGroup') {
           current('assets.create');
           const result = await publishCreativeGroup(actions, nodeId, data.payload, () => current('assets.create'));
@@ -130,41 +174,110 @@ export function CreativeToolbar({ nodeId, scope, path, actions, showLabels, menu
           port1.postMessage({ id: data.id, result });
         } else if (data.method === 'ui.close') setActive('');
         else throw new Error('Unsupported toolbar operation');
-      } catch (error) { port1.postMessage({ id: data?.id, ...creativeError(error) }); }
+      } catch (error) {
+        port1.postMessage({ id: data?.id, ...creativeError(error) });
+      }
     };
     const style = getComputedStyle(frame);
-    frame.contentWindow.postMessage({ type: 'shotloom:connect', api: plugin.manifest.api ?? 1,
-      capabilities: creativeSessionCapabilities(plugin.manifest, 'panel', {
-        section: Boolean(actions.beginCreativeSection), nativeExport: desktopApi.platform !== 'browser', selection: scope === 'canvas',
-      }), theme: {
-      surface: style.getPropertyValue('--surface'), text: style.color, font: style.fontFamily,
-      line: style.getPropertyValue('--line-solid'), radius: style.getPropertyValue('--canvas-node-radius'),
-    } }, `shotloom-plugin://${plugin.digest}`, [port2]);
+    frame.contentWindow.postMessage(
+      {
+        type: 'shotloom:connect',
+        api: plugin.manifest.api ?? 1,
+        capabilities: creativeSessionCapabilities(plugin.manifest, 'panel', {
+          section: Boolean(actions.beginCreativeSection),
+          nativeExport: desktopApi.platform !== 'browser',
+          selection: scope === 'canvas',
+        }),
+        theme: {
+          surface: style.getPropertyValue('--surface'),
+          text: style.color,
+          font: style.fontFamily,
+          line: style.getPropertyValue('--line-solid'),
+          radius: style.getPropertyValue('--canvas-node-radius'),
+        },
+      },
+      `shotloom-plugin://${plugin.digest}`,
+      [port2],
+    );
   }
 
   const side = panel?.surface === 'left' || panel?.surface === 'right' ? panel.surface : undefined;
   const fullscreen = panel?.surface === 'workspace';
-  const modalWidth = fullscreen ? '100%' : typeof panel?.width === 'number' ? Math.min(Math.max(panel.width, 480), 1200) : 680;
+  const modalWidth = fullscreen
+    ? '100%'
+    : typeof panel?.width === 'number'
+      ? Math.min(Math.max(panel.width, 480), 1200)
+      : 680;
   const modalHeight = typeof panel?.height === 'number' ? Math.min(Math.max(panel.height, 360), 900) : undefined;
-  const frameHeight = side ? '100%' : fullscreen ? 'calc(100dvh - 86px)'
-    : modalHeight ? `min(${modalHeight}px, calc(100dvh - 200px))` : 'min(60vh, 480px)';
-  const content = panel && <iframe key={panel.key} title={panel.title} sandbox="allow-scripts allow-same-origin"
-    className="nodrag nowheel" style={{ display: 'block', border: 0, width: '100%', height: frameHeight }}
-    src={`shotloom-plugin://${panel.plugin.digest}/${panel.entry}`} onLoad={event => connect(event.currentTarget)} />;
-  return <>
-    {renderButtons && !menuKey && tools.map(tool => <button key={tool.key} type="button" title={tool.shortcut ? `${tool.title} · ${tool.shortcut}` : tool.title} aria-label={tool.title}
-      onPointerDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); setActive(tool.key); }}>
-      {tool.icon ? <img alt="" width={16} height={16} src={`shotloom-plugin://${tool.plugin.digest}/${tool.icon}`} />
-        : <IconSymbol name="blocks" />}
-      {showLabels && <span>{tool.title}</span>}
-    </button>)}
-    {panel && (side
-      ? <Drawer open placement={side} title={panel.title} getContainer={surface || false}
-          onClose={() => setActive('')}>{content}</Drawer>
-      : <Modal open centered={!fullscreen} footer={null} width={modalWidth}
-          style={fullscreen ? { top: 0, margin: 0, maxWidth: '100%', paddingBottom: 0 } : {}}
-          title={panel.title} getContainer={surface || false} onCancel={() => setActive('')}>{content}</Modal>)}
-  </>;
+  const frameHeight = side
+    ? '100%'
+    : fullscreen
+      ? 'calc(100dvh - 86px)'
+      : modalHeight
+        ? `min(${modalHeight}px, calc(100dvh - 200px))`
+        : 'min(60vh, 480px)';
+  const content = panel && (
+    <iframe
+      key={panel.key}
+      title={panel.title}
+      sandbox="allow-scripts allow-same-origin"
+      className="nodrag nowheel"
+      style={{ display: 'block', border: 0, width: '100%', height: frameHeight }}
+      src={`shotloom-plugin://${panel.plugin.digest}/${panel.entry}`}
+      onLoad={(event) => connect(event.currentTarget)}
+    />
+  );
+  return (
+    <>
+      {renderButtons &&
+        !menuKey &&
+        tools.map((tool) => (
+          <button
+            key={tool.key}
+            type="button"
+            title={tool.shortcut ? `${tool.title} · ${tool.shortcut}` : tool.title}
+            aria-label={tool.title}
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation();
+              setActive(tool.key);
+            }}
+          >
+            {tool.icon ? (
+              <img alt="" width={16} height={16} src={`shotloom-plugin://${tool.plugin.digest}/${tool.icon}`} />
+            ) : (
+              <IconSymbol name="blocks" />
+            )}
+            {showLabels && <span>{tool.title}</span>}
+          </button>
+        ))}
+      {panel &&
+        (side ? (
+          <Drawer
+            open
+            placement={side}
+            title={panel.title}
+            getContainer={surface || false}
+            onClose={() => setActive('')}
+          >
+            {content}
+          </Drawer>
+        ) : (
+          <Modal
+            open
+            centered={!fullscreen}
+            footer={null}
+            width={modalWidth}
+            style={fullscreen ? { top: 0, margin: 0, maxWidth: '100%', paddingBottom: 0 } : {}}
+            title={panel.title}
+            getContainer={surface || false}
+            onCancel={() => setActive('')}
+          >
+            {content}
+          </Modal>
+        ))}
+    </>
+  );
 }
 import { creativeError, creativeSessionCapabilities } from '../../../../shared/creativeCapabilities';
 import { creativeSelection, readCreativeInputs } from './creativeInputs';

@@ -63,8 +63,7 @@ const PREVIS_WORLD_CONTRACT = ['shotloom:previs-'];
 function isTransportBoundary(source, targetPath) {
   if (!TRANSPORT_ALLOWED_FROM.has(source)) return false;
   const relative = path.relative(root, targetPath).replace(/\\/g, '/');
-  return relative.startsWith('services/')
-    && TRANSPORT_BOUNDARY.has(path.basename(relative).replace(/\.[a-z]+$/, ''));
+  return relative.startsWith('services/') && TRANSPORT_BOUNDARY.has(path.basename(relative).replace(/\.[a-z]+$/, ''));
 }
 
 function sources(directory) {
@@ -84,7 +83,8 @@ function isPrevisSource(file) {
   return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
 }
 
-function layerOf(file) {  const relative = path.relative(root, file);
+function layerOf(file) {
+  const relative = path.relative(root, file);
   if (isPrevisSource(file)) return 'vendor';
   // 相对路径可以指向 node_modules 里的外部包（如 react-screenshots 的源码导入），
   // 那些文件不属于本项目的分层体系。
@@ -96,8 +96,18 @@ function specifierFile(from, specifier) {
   const base = specifier.startsWith('@/')
     ? path.join(isPrevisSource(from) ? previsVendorRoot : root, specifier.slice(2))
     : path.resolve(path.dirname(from), specifier);
-  for (const name of ['', '.ts', '.tsx', '.js', '.jsx', '.mjs',
-    `${path.sep}index.ts`, `${path.sep}index.tsx`, `${path.sep}index.js`, `${path.sep}index.mjs`]) {
+  for (const name of [
+    '',
+    '.ts',
+    '.tsx',
+    '.js',
+    '.jsx',
+    '.mjs',
+    `${path.sep}index.ts`,
+    `${path.sep}index.tsx`,
+    `${path.sep}index.js`,
+    `${path.sep}index.mjs`,
+  ]) {
     const candidate = base + name;
     try {
       if (!statSync(candidate).isDirectory()) return candidate;
@@ -112,7 +122,8 @@ function specifierFile(from, specifier) {
 // 多行 `import {\n a,\n b as c\n} from '…'` 同样匹配：`[^}]*` 可以跨行。
 function importedBindings(text) {
   const bindings = [];
-  const clause = /(?:^|\n)\s*import\s+(?!type\s)(?:\s*(?:(\w+)|\*\s+as\s+(\w+)|\{([^}]*)\})?\s*from\s+)?['"]([^'"]+)['"]/g;
+  const clause =
+    /(?:^|\n)\s*import\s+(?!type\s)(?:\s*(?:(\w+)|\*\s+as\s+(\w+)|\{([^}]*)\})?\s*from\s+)?['"]([^'"]+)['"]/g;
   for (const match of text.matchAll(clause)) {
     const [, defaultName, starName, named, specifier] = match;
     const names = [];
@@ -169,9 +180,7 @@ function stronglyConnectedComponents(nodes, edges) {
 
 function importedSpecifiers(text) {
   const specifiers = [];
-  for (const match of text.matchAll(
-    /(?:^|\n)\s*import\s+(?!type\s)(?:[^'"]*?\sfrom\s+)?['"]([^'"]+)['"]/g,
-  )) {
+  for (const match of text.matchAll(/(?:^|\n)\s*import\s+(?!type\s)(?:[^'"]*?\sfrom\s+)?['"]([^'"]+)['"]/g)) {
     specifiers.push({ specifier: match[1], typeOnly: false });
   }
   for (const match of text.matchAll(/\bimport\(\s*['"]([^'"]+)['"]/g)) {
@@ -256,8 +265,10 @@ for (const file of sourceFiles) {
     if (isTransportBoundary(source, target)) continue;
     const layer = layerOf(target);
     if (!layer || layer === source || layer === 'styles') continue;
-    if (relativeToRoot(file).startsWith('app/store/')
-      && relativeToRoot(target).replace(/\.[a-z]+$/, '') === 'store/domainReactivity') {
+    if (
+      relativeToRoot(file).startsWith('app/store/') &&
+      relativeToRoot(target).replace(/\.[a-z]+$/, '') === 'store/domainReactivity'
+    ) {
       violations.push(`${relativeToRoot(file)} → store/domainReactivity（界面 store 用 zustand，不得另起领域引擎）`);
       continue;
     }
@@ -302,7 +313,8 @@ for (const component of stronglyConnectedComponents(sourceFiles, importEdges)) {
   const members = new Set(component);
   for (const file of component) {
     const cyclicNames = new Set(
-      importsByFile.get(file)
+      importsByFile
+        .get(file)
         .filter((entry) => members.has(entry.target))
         .flatMap((entry) => entry.names),
     );
@@ -325,7 +337,9 @@ for (const component of stronglyConnectedComponents(sourceFiles, importEdges)) {
 if (violations.length) {
   console.error('模块分层违规：');
   for (const violation of violations) console.error(`  ${violation}`);
-  console.error(`\n共 ${violations.length} 处。低层模块不得依赖高层模块，Agent 引擎内部实现只能由声明入口暴露给界面；把共享数据移入被依赖层。新增顶层目录必须在 LAYERS 里登记它拥有的职责。互相引用的模块只能在调用时读取对方的绑定：求值顺序取决于入口，浏览器与 SSR 不同，读早了就是白屏。`);
+  console.error(
+    `\n共 ${violations.length} 处。低层模块不得依赖高层模块，Agent 引擎内部实现只能由声明入口暴露给界面；把共享数据移入被依赖层。新增顶层目录必须在 LAYERS 里登记它拥有的职责。互相引用的模块只能在调用时读取对方的绑定：求值顺序取决于入口，浏览器与 SSR 不同，读早了就是白屏。`,
+  );
   process.exit(1);
 }
 console.log(`模块分层检查通过：${sourceFiles.length} 个源文件。`);

@@ -26,10 +26,14 @@ export function filterAssetLibrary(
   assets: AnyRecord[] = [],
   options: { keyword?: string; category?: string; resourceType?: string } = {},
 ): AnyRecord[] {
-  const keyword = String(options.keyword || '').trim().toLowerCase();
+  const keyword = String(options.keyword || '')
+    .trim()
+    .toLowerCase();
   const requestedCategory = String(options.category || '').trim();
   const category = requestedCategory ? findAssetCategory(requestedCategory) : null;
-  const resourceType = String(options.resourceType || '').trim().toLowerCase();
+  const resourceType = String(options.resourceType || '')
+    .trim()
+    .toLowerCase();
   return assets.filter((asset: AnyRecord) => {
     if (!asset.materialId) return false;
     if (category && !categoryMatches(asset.category, category)) return false;
@@ -43,9 +47,10 @@ export function filterAssetLibrary(
 }
 
 function findAssetCategory(categoryId: string) {
-  return assetCategories.find((category) => (
-    category.id === categoryId || category.aliases?.includes(categoryId)
-  )) || defaultAssetCategory;
+  return (
+    assetCategories.find((category) => category.id === categoryId || category.aliases?.includes(categoryId)) ||
+    defaultAssetCategory
+  );
 }
 
 function categoryMatches(assetCategory: string, activeCategory: typeof defaultAssetCategory) {
@@ -53,26 +58,30 @@ function categoryMatches(assetCategory: string, activeCategory: typeof defaultAs
 }
 
 function displayName(file: AnyRecord = {}) {
-  return file.name || file.fileName || t("ui.canvasUploadActions.text.460d54d3");
+  return file.name || file.fileName || t('ui.canvasUploadActions.text.460d54d3');
 }
 
 export function resourceTypeLabel(resourceType: string) {
-  return {
-    image: t("ui.canvasMediaActions.text.be8da62e"),
-    video: t("ui.canvasMediaActions.text.fa4e33b6"),
-    audio: t("ui.canvasAdapter.label.461189f1"),
-    text: t("ui.canvasAdapter.label.f1926e9b"),
-    file: t("ui.MaterialGrid.file.49deaf7d"),
-  }[resourceType as 'image' | 'video' | 'audio' | 'text' | 'file'] || t("ui.MaterialGrid.file.49deaf7d");
+  return (
+    {
+      image: t('ui.canvasMediaActions.text.be8da62e'),
+      video: t('ui.canvasMediaActions.text.fa4e33b6'),
+      audio: t('ui.canvasAdapter.label.461189f1'),
+      text: t('ui.canvasAdapter.label.f1926e9b'),
+      file: t('ui.MaterialGrid.file.49deaf7d'),
+    }[resourceType as 'image' | 'video' | 'audio' | 'text' | 'file'] || t('ui.MaterialGrid.file.49deaf7d')
+  );
 }
 
 export function assetNodeTypeLabel(nodeType: string) {
-  return {
-    imageGeneration: t("ui.CanvasToolbarCustomizeDialog.image.167e8c64"),
-    videoGeneration: t("ui.CanvasToolbarCustomizeDialog.video.1a4fa42b"),
-    audioGeneration: t("ui.assetStore.text.c8424a99"),
-    textGeneration: t("ui.CanvasNodeToolbar.text.d80ef14f"),
-  }[nodeType as 'imageGeneration' | 'videoGeneration' | 'audioGeneration' | 'textGeneration'] || '';
+  return (
+    {
+      imageGeneration: t('ui.CanvasToolbarCustomizeDialog.image.167e8c64'),
+      videoGeneration: t('ui.CanvasToolbarCustomizeDialog.video.1a4fa42b'),
+      audioGeneration: t('ui.assetStore.text.c8424a99'),
+      textGeneration: t('ui.CanvasNodeToolbar.text.d80ef14f'),
+    }[nodeType as 'imageGeneration' | 'videoGeneration' | 'audioGeneration' | 'textGeneration'] || ''
+  );
 }
 
 export function inferFileResourceType(file: AnyRecord = {}): string {
@@ -81,13 +90,15 @@ export function inferFileResourceType(file: AnyRecord = {}): string {
 
 function nodeTypeForMaterial(material: AnyRecord = {}) {
   const resourceType = material.resourceType || inferFileResourceType(material);
-  return {
-    image: 'imageGeneration',
-    video: 'videoGeneration',
-    audio: 'audioGeneration',
-    text: 'textGeneration',
-    file: 'textGeneration',
-  }[resourceType as 'image' | 'video' | 'audio' | 'text' | 'file'] || 'textGeneration';
+  return (
+    {
+      image: 'imageGeneration',
+      video: 'videoGeneration',
+      audio: 'audioGeneration',
+      text: 'textGeneration',
+      file: 'textGeneration',
+    }[resourceType as 'image' | 'video' | 'audio' | 'text' | 'file'] || 'textGeneration'
+  );
 }
 
 /**
@@ -98,16 +109,18 @@ function nodeTypeForMaterial(material: AnyRecord = {}) {
  */
 export function applyMaterialToCanvas(material: AnyRecord = {}, position?: { x: number; y: number }): AnyRecord | null {
   if (!material || (!material.id && !material.assetId)) {
-    showToast(t("ui.assetStore.text.f0393f83"));
+    showToast(t('ui.assetStore.text.f0393f83'));
     return null;
   }
   const resourceType = material.resourceType || inferFileResourceType(material);
-  const nodeType = material.nodeType && ['imageGeneration', 'videoGeneration', 'audioGeneration', 'textGeneration'].includes(material.nodeType)
-    ? material.nodeType
-    : nodeTypeForMaterial({ ...material, resourceType });
-  const title = material.name || material.fileName || t("ui.assetStore.text.e2710fc2");
+  const nodeType =
+    material.nodeType &&
+    ['imageGeneration', 'videoGeneration', 'audioGeneration', 'textGeneration'].includes(material.nodeType)
+      ? material.nodeType
+      : nodeTypeForMaterial({ ...material, resourceType });
+  const title = material.name || material.fileName || t('ui.assetStore.text.e2710fc2');
   const filePath = material.path || material.filePath || '';
-  recordCanvasHistory(t("ui.assetStore.text.6c80c55a"));
+  recordCanvasHistory(t('ui.assetStore.text.6c80c55a'));
   const node: AnyRecord = addNode(nodeType);
   node.title = title;
   if (position) {
@@ -139,7 +152,7 @@ export function applyMaterialToCanvas(material: AnyRecord = {}, position?: { x: 
   node.updatedAt = new Date().toISOString();
   store.route = 'creation';
   touchProject();
-  showToast(t("ui.assetStore.text.441ff22c"));
+  showToast(t('ui.assetStore.text.441ff22c'));
   return node;
 }
 
@@ -147,7 +160,10 @@ export function applyMaterialToCanvas(material: AnyRecord = {}, position?: { x: 
  * 记录一个真实素材文件。
  * 默认只进入“素材文件”；只有显式传入 createAsset: true 或点击“加入素材库”时，才创建素材库设定条目。
  */
-export function registerImportedMaterial(file: AnyRecord = {}, options: AnyRecord = {}): {
+export function registerImportedMaterial(
+  file: AnyRecord = {},
+  options: AnyRecord = {},
+): {
   material: AnyRecord;
   asset: AnyRecord | null;
   reused?: boolean;
@@ -163,8 +179,10 @@ export function registerImportedMaterial(file: AnyRecord = {}, options: AnyRecor
     }
   }
   const material: AnyRecord = {
-    projectAssetOwnerId: store.projectDir && isPathInsideAssetRoot(file.path || file.filePath, projectAssetRoot({}, store.projectDir))
-      ? store.project.id : undefined,
+    projectAssetOwnerId:
+      store.projectDir && isPathInsideAssetRoot(file.path || file.filePath, projectAssetRoot({}, store.projectDir))
+        ? store.project.id
+        : undefined,
     id: options.materialId || uid(),
     path: file.path || file.filePath || '',
     name: displayName(file),
@@ -189,9 +207,9 @@ export function registerImportedMaterial(file: AnyRecord = {}, options: AnyRecor
       code: assetNodeTypeLabel(nodeType) || resourceTypeLabel(resourceType),
       phone: '',
       category: options.category || defaultAssetCategoryForMaterial(material),
-      note: t("ui.assetStore.text.fd2b1a04", { value0: String(resourceTypeLabel(resourceType)) }),
+      note: t('ui.assetStore.text.fd2b1a04', { value0: String(resourceTypeLabel(resourceType)) }),
       tags: [
-        options.assetTag || t("ui.assetStore.text.a44f2749"),
+        options.assetTag || t('ui.assetStore.text.a44f2749'),
         resourceTypeLabel(resourceType),
         assetNodeTypeLabel(nodeType),
       ].filter(Boolean),
@@ -236,7 +254,7 @@ export async function copyFileIntoProjectAssets(file: AnyRecord = {}): Promise<A
   const root = projectAssetRoot(store.project, store.projectDir);
   const existing = findMaterialByChecksum(source.checksum);
   if (existing && root && isPathInsideAssetRoot(existing.path || existing.filePath, root)) {
-    showToast(t("ui.assetStore.text.c48cf444"));
+    showToast(t('ui.assetStore.text.c48cf444'));
     return {
       ...source,
       path: existing.path,
@@ -257,7 +275,7 @@ export async function copyFileIntoProjectAssets(file: AnyRecord = {}): Promise<A
   if (!sourcePath) return file;
   if (isProjectAssetPath(sourcePath)) return source;
   try {
-    if (!root) throw new Error(t("errors.c2fc00e90d"));
+    if (!root) throw new Error(t('errors.c2fc00e90d'));
     const copied = await desktopApi.file.copyToDirectory?.(sourcePath, root, displayName(source));
     if (!copied?.filePath && !copied?.path) return file;
     return {
@@ -274,7 +292,10 @@ export async function copyFileIntoProjectAssets(file: AnyRecord = {}): Promise<A
       originalPath: sourcePath,
     };
   } catch (error) {
-    showErrorMessage((error as AnyRecord)?.message || t("ui.assetStore.text.1e48bfef"), t("ui.assetStore.text.1e48bfef"));
+    showErrorMessage(
+      (error as AnyRecord)?.message || t('ui.assetStore.text.1e48bfef'),
+      t('ui.assetStore.text.1e48bfef'),
+    );
     return file;
   }
 }
@@ -283,7 +304,7 @@ export async function ensureMaterialStoredInProjectAssets(material: AnyRecord = 
   const archived = await copyFileIntoProjectAssets(material);
   const nextPath = archived.path || archived.filePath || '';
   if (!nextPath || !isProjectAssetPath(nextPath)) {
-    throw new Error(t("errors.6a02cb5c9d"));
+    throw new Error(t('errors.6a02cb5c9d'));
   }
   if (!material.id) return archived;
   const projectMaterial = (store.project.materials as AnyRecord[]).find((item: AnyRecord) => item.id === material.id);
@@ -366,18 +387,21 @@ export async function migrateProjectMaterialsIntoAssets() {
   }
   if (migratedCount > 0) {
     touchProject();
-    showToast(t("ui.assetStore.text.49a5a02d", { value0: String(migratedCount) }));
+    showToast(t('ui.assetStore.text.49a5a02d', { value0: String(migratedCount) }));
   }
   return migratedCount;
 }
 
 function sourceTypeLabel(sourceType: string) {
-  return {
-    'canvas-upload': t("ui.canvasUploadActions.assetTag.9f3c15a3"),
-    'material-import': t("ui.assetStore.text.4a1718f8"),
-    generation: t("ui.ResourcePreview.text.99045f8e"),
-    'resource-replace': t("ui.canvasAdapter.text.43ccbabf"),
-  }[sourceType as 'canvas-upload' | 'material-import' | 'generation' | 'resource-replace'] || t("ui.AssetsView.text.bab3c9ce");
+  return (
+    {
+      'canvas-upload': t('ui.canvasUploadActions.assetTag.9f3c15a3'),
+      'material-import': t('ui.assetStore.text.4a1718f8'),
+      generation: t('ui.ResourcePreview.text.99045f8e'),
+      'resource-replace': t('ui.canvasAdapter.text.43ccbabf'),
+    }[sourceType as 'canvas-upload' | 'material-import' | 'generation' | 'resource-replace'] ||
+    t('ui.AssetsView.text.bab3c9ce')
+  );
 }
 
 function defaultAssetCategoryForMaterial(material: AnyRecord = {}) {
@@ -393,7 +417,7 @@ export function addMaterialToAssetLibrary(material: AnyRecord = {}, options: Any
   if (!material.id) return null;
   const exists = (store.project.assets as AnyRecord[]).some((asset: AnyRecord) => asset.materialId === material.id);
   if (exists) {
-    if (options.notify !== false) showToast(t("ui.assetStore.text.38ba6b6a"));
+    if (options.notify !== false) showToast(t('ui.assetStore.text.38ba6b6a'));
     return null;
   }
 
@@ -402,16 +426,14 @@ export function addMaterialToAssetLibrary(material: AnyRecord = {}, options: Any
   const category = options.category || defaultAssetCategoryForMaterial(material);
   const asset: AnyRecord = {
     id: uid(),
-    name: material.name || t("ui.canvasMediaSelection.text.b61b7f74"),
+    name: material.name || t('ui.canvasMediaSelection.text.b61b7f74'),
     code: assetNodeTypeLabel(material.nodeType) || resourceTypeLabel(resourceType),
     phone: '',
     category,
-    note: t("ui.assetStore.text.fd2b1a04", { value0: String(resourceTypeLabel(resourceType)) }),
-    tags: [
-      sourceTypeLabel(sourceType),
-      resourceTypeLabel(resourceType),
-      assetNodeTypeLabel(material.nodeType),
-    ].filter(Boolean),
+    note: t('ui.assetStore.text.fd2b1a04', { value0: String(resourceTypeLabel(resourceType)) }),
+    tags: [sourceTypeLabel(sourceType), resourceTypeLabel(resourceType), assetNodeTypeLabel(material.nodeType)].filter(
+      Boolean,
+    ),
     materialId: material.id,
     resourceType,
     sourceType,
@@ -422,7 +444,7 @@ export function addMaterialToAssetLibrary(material: AnyRecord = {}, options: Any
   store.project.assets.unshift(asset);
   store.assetCategory = category;
   touchProject();
-  if (options.notify !== false) showToast(t("ui.assetStore.text.9dfa1df5"));
+  if (options.notify !== false) showToast(t('ui.assetStore.text.9dfa1df5'));
   return asset;
 }
 
@@ -437,48 +459,52 @@ export function deleteAssetFromLibrary(assetId: string) {
     ];
   }
   touchProject();
-  showToast(t("ui.assetStore.text.3b000883"));
+  showToast(t('ui.assetStore.text.3b000883'));
   return true;
 }
 
 export async function deleteMaterialFile(materialId: string): Promise<{ ok: boolean; error?: string }> {
   const project = store.project;
   const directory = store.projectDir;
-  if (!materialId) return { ok: false, error: t("ui.assetStore.text.195204c2") };
+  if (!materialId) return { ok: false, error: t('ui.assetStore.text.195204c2') };
   const material = (store.project.materials as AnyRecord[]).find((item: AnyRecord) => item.id === materialId);
-  if (!material) return { ok: false, error: t("ui.assetStore.text.195204c2") };
-  const usedByNode = (store.project.nodes as AnyRecord[]).some((node: AnyRecord) => (
-    node.materialId === materialId || node.uploadedFile?.materialId === materialId
-  ));
-  const usedByTask = (store.project.tasks as AnyRecord[]).some((task: AnyRecord) => (
-    (task.result?.archivedFiles || []) as AnyRecord[]
-  ).some((file: AnyRecord) => file.id === materialId));
+  if (!material) return { ok: false, error: t('ui.assetStore.text.195204c2') };
+  const usedByNode = (store.project.nodes as AnyRecord[]).some(
+    (node: AnyRecord) => node.materialId === materialId || node.uploadedFile?.materialId === materialId,
+  );
+  const usedByTask = (store.project.tasks as AnyRecord[]).some((task: AnyRecord) =>
+    ((task.result?.archivedFiles || []) as AnyRecord[]).some((file: AnyRecord) => file.id === materialId),
+  );
   if (usedByNode || usedByTask || projectUsesMaterial(store.project, material)) {
-    return { ok: false, error: t("ui.assetStore.text.4a8fff22") };
+    return { ok: false, error: t('ui.assetStore.text.4a8fff22') };
   }
   // 历史版本只是引用素材，但恢复旧版本时需要文件还在；删除前必须先拦住。
   try {
     if (store.projectDir) {
       if (await materialReferencedByEditors(store.projectDir, material)) {
-        return { ok: false, error: t("ui.assetStore.text.4a8fff22") };
+        return { ok: false, error: t('ui.assetStore.text.4a8fff22') };
       }
     }
     if (await materialReferencedBySnapshots(store.projectDir, materialId, material)) {
-      return { ok: false, error: t("ui.assetStore.text.snapshotReference") };
+      return { ok: false, error: t('ui.assetStore.text.snapshotReference') };
     }
   } catch {
-    return { ok: false, error: t("ui.assetStore.text.snapshotReference") };
+    return { ok: false, error: t('ui.assetStore.text.snapshotReference') };
   }
   if (store.project !== project || store.projectDir !== directory || projectUsesMaterial(project, material)) {
-    return { ok: false, error: t("ui.assetStore.text.4a8fff22") };
+    return { ok: false, error: t('ui.assetStore.text.4a8fff22') };
   }
   const before = store.project.materials.length;
-  store.project.materials = (store.project.materials as AnyRecord[]).filter((material: AnyRecord) => material.id !== materialId);
-  if (store.project.materials.length === before) return { ok: false, error: t("ui.assetStore.text.195204c2") };
+  store.project.materials = (store.project.materials as AnyRecord[]).filter(
+    (material: AnyRecord) => material.id !== materialId,
+  );
+  if (store.project.materials.length === before) return { ok: false, error: t('ui.assetStore.text.195204c2') };
   const removedAssetIds = (store.project.assets as AnyRecord[])
     .filter((asset: AnyRecord) => asset.materialId === materialId)
     .map((asset: AnyRecord) => asset.id);
-  store.project.assets = (store.project.assets as AnyRecord[]).filter((asset: AnyRecord) => asset.materialId !== materialId);
+  store.project.assets = (store.project.assets as AnyRecord[]).filter(
+    (asset: AnyRecord) => asset.materialId !== materialId,
+  );
   if ((store.project.library?.enabled || store.project.series?.enabled) && removedAssetIds.length) {
     store.project.sharedLibraryDeletedAssetIds = [
       ...new Set([...((store.project.sharedLibraryDeletedAssetIds || []) as string[]), ...removedAssetIds]),
@@ -486,13 +512,22 @@ export async function deleteMaterialFile(materialId: string): Promise<{ ok: bool
   }
   await releaseLocalAssetReference(materialId);
   const localProjectRoot = store.projectDir ? projectAssetRoot({}, store.projectDir) : '';
-  const samePathStillUsed = (store.project.materials as AnyRecord[]).some((item: AnyRecord) => item.path && item.path === material.path);
-  if (!samePathStillUsed && material.storageScope !== 'library'
-    && isPathInsideAssetRoot(material.path, localProjectRoot)) {
-    try { await desktopApi.file.trash?.(material.path, directory || undefined); } catch { /* metadata deletion remains valid */ }
+  const samePathStillUsed = (store.project.materials as AnyRecord[]).some(
+    (item: AnyRecord) => item.path && item.path === material.path,
+  );
+  if (
+    !samePathStillUsed &&
+    material.storageScope !== 'library' &&
+    isPathInsideAssetRoot(material.path, localProjectRoot)
+  ) {
+    try {
+      await desktopApi.file.trash?.(material.path, directory || undefined);
+    } catch {
+      /* metadata deletion remains valid */
+    }
   }
   touchProject();
-  showToast(t("ui.assetStore.text.031757d5"));
+  showToast(t('ui.assetStore.text.031757d5'));
   return { ok: true };
 }
 
@@ -517,7 +552,7 @@ export function renameMaterialFile(materialId: string, name: string) {
   });
 
   touchProject();
-  showToast(t("ui.projectLibraryAdapter.text.dc9fe43f"));
+  showToast(t('ui.projectLibraryAdapter.text.dc9fe43f'));
   return true;
 }
 
@@ -529,7 +564,7 @@ export function renameAssetInLibrary(assetId: string, name: string) {
   asset.name = nextName;
   asset.updatedAt = new Date().toISOString();
   touchProject();
-  showToast(t("ui.projectLibraryAdapter.text.dc9fe43f"));
+  showToast(t('ui.projectLibraryAdapter.text.dc9fe43f'));
   return true;
 }
 
@@ -545,21 +580,23 @@ export async function importAssetFiles() {
     const projectFile = await copyFileIntoProjectAssets(file);
     registerImportedMaterial(projectFile, {
       sourceType: 'material-import',
-      assetTag: t("ui.assetStore.text.4a1718f8"),
+      assetTag: t('ui.assetStore.text.4a1718f8'),
       createAsset: false,
     });
   }
   touchProject();
-  showToast(t("ui.assetStore.text.7750776a", { value0: String(files.length) }));
+  showToast(t('ui.assetStore.text.7750776a', { value0: String(files.length) }));
 }
 
 export async function exportResourcePackage(scope = 'materials') {
   const libraryOnly = scope === 'library';
   const assets = ((store.project.assets || []) as AnyRecord[]).filter((asset: AnyRecord) => asset.materialId);
   const materialIds = new Set<string>(assets.map((asset: AnyRecord) => asset.materialId));
-  const materials = ((store.project.materials || []) as AnyRecord[]).filter((material: AnyRecord) => !libraryOnly || materialIds.has(material.id));
+  const materials = ((store.project.materials || []) as AnyRecord[]).filter(
+    (material: AnyRecord) => !libraryOnly || materialIds.has(material.id),
+  );
   if (!materials.length) {
-    showToast(libraryOnly ? t("ui.assetStore.text.18968489") : t("ui.assetStore.text.924e010b"));
+    showToast(libraryOnly ? t('ui.assetStore.text.18968489') : t('ui.assetStore.text.924e010b'));
     return null;
   }
   try {
@@ -569,12 +606,18 @@ export async function exportResourcePackage(scope = 'materials') {
       materials: JSON.parse(JSON.stringify(materials)),
       assets: JSON.parse(JSON.stringify(assets)),
     });
-    if (result?.ok) showToast(result.direct
-      ? t("ui.assetStore.text.166334a4", { value0: String(result.count), value1: String(result.filePath) })
-      : t("ui.assetStore.text.374c0289", { value0: String(result.count) }));
+    if (result?.ok)
+      showToast(
+        result.direct
+          ? t('ui.assetStore.text.166334a4', { value0: String(result.count), value1: String(result.filePath) })
+          : t('ui.assetStore.text.374c0289', { value0: String(result.count) }),
+      );
     return result;
   } catch (error) {
-    showErrorMessage((error as AnyRecord)?.message || t("ui.assetStore.text.fe5d7354"), t("ui.assetStore.text.fe5d7354"));
+    showErrorMessage(
+      (error as AnyRecord)?.message || t('ui.assetStore.text.fe5d7354'),
+      t('ui.assetStore.text.fe5d7354'),
+    );
     return null;
   }
 }
@@ -583,9 +626,11 @@ export async function importResourcePackage() {
   try {
     const result = await desktopApi.file.importResourcePackage?.();
     if (!result) return null;
-    const existingByChecksum = new Map<string, AnyRecord>(((store.project.materials || []) as AnyRecord[])
-      .filter((item: AnyRecord) => item.checksum)
-      .map((item: AnyRecord) => [item.checksum, item]));
+    const existingByChecksum = new Map<string, AnyRecord>(
+      ((store.project.materials || []) as AnyRecord[])
+        .filter((item: AnyRecord) => item.checksum)
+        .map((item: AnyRecord) => [item.checksum, item]),
+    );
     const idMap = new Map<string, string>();
     let addedMaterials = 0;
     for (const imported of (result.materials || []) as AnyRecord[]) {
@@ -593,18 +638,29 @@ export async function importResourcePackage() {
       if (existing) {
         idMap.set(imported.id, existing.id);
         if (imported.path && imported.path !== existing.path) {
-          try { await desktopApi.file.trash?.(imported.path); } catch { /* keep imported file if cleanup fails */ }
+          try {
+            await desktopApi.file.trash?.(imported.path);
+          } catch {
+            /* keep imported file if cleanup fails */
+          }
         }
         continue;
       }
       const oldId = imported.id;
-      const material: AnyRecord = { ...imported, id: uid(), source: 'resource-package', sourceType: 'resource-package' };
+      const material: AnyRecord = {
+        ...imported,
+        id: uid(),
+        source: 'resource-package',
+        sourceType: 'resource-package',
+      };
       idMap.set(oldId, material.id);
       store.project.materials.unshift(material);
       if (material.checksum) existingByChecksum.set(material.checksum, material);
       addedMaterials += 1;
     }
-    const existingAssetMaterialIds = new Set<string>(((store.project.assets || []) as AnyRecord[]).map((asset: AnyRecord) => asset.materialId));
+    const existingAssetMaterialIds = new Set<string>(
+      ((store.project.assets || []) as AnyRecord[]).map((asset: AnyRecord) => asset.materialId),
+    );
     let addedAssets = 0;
     for (const imported of (result.assets || []) as AnyRecord[]) {
       const materialId = idMap.get(imported.materialId);
@@ -614,12 +670,17 @@ export async function importResourcePackage() {
       addedAssets += 1;
     }
     if (addedMaterials || addedAssets) touchProject();
-    showToast(addedAssets
-      ? t('asset.import.filesAndEntries', { files: addedMaterials, entries: addedAssets })
-      : t('asset.import.files', { files: addedMaterials }));
+    showToast(
+      addedAssets
+        ? t('asset.import.filesAndEntries', { files: addedMaterials, entries: addedAssets })
+        : t('asset.import.files', { files: addedMaterials }),
+    );
     return { addedMaterials, addedAssets };
   } catch (error) {
-    showErrorMessage((error as AnyRecord)?.message || t("ui.assetStore.text.0425004b"), t("ui.assetStore.text.0425004b"));
+    showErrorMessage(
+      (error as AnyRecord)?.message || t('ui.assetStore.text.0425004b'),
+      t('ui.assetStore.text.0425004b'),
+    );
     return null;
   }
 }

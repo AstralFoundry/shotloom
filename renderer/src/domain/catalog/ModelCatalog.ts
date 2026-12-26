@@ -7,7 +7,12 @@ import { isRecord } from '../../utils/typeGuards';
  * 不依赖 Vue、Vue Flow 或任何 Store。
  */
 
-import { registeredModels, registeredProviders, providerPluginRevision, type PluginReference } from '../provider/plugins/ProviderPlugins';
+import {
+  registeredModels,
+  registeredProviders,
+  providerPluginRevision,
+  type PluginReference,
+} from '../provider/plugins/ProviderPlugins';
 import { systemVoiceOptionLabels } from '../../config/systemVoices';
 import { defaultGenerationModel } from '@/config/defaultGenerationModels';
 import {
@@ -48,24 +53,44 @@ export interface CatalogParam {
   conflictsWith?: string[] | undefined;
   visibleWhen?: Record<string, unknown> | undefined;
   valueDefaults?: Record<string, Record<string, unknown>>;
-  presentation?: string | {
-    control: 'segmented' | 'select' | 'ratio' | 'resolution' | 'slider' | 'number' | 'toggle' | 'text' | 'voice' | 'hidden';
-    group?: string;
-    summary?: boolean;
-    unit?: string;
-    limitNoteKey?: string;
-    min?: number;
-    max?: number;
-    step?: number;
-    /** 倍率型滑杆（音量 0.1–10、语速 0.5–2）用对数轨道，否则默认值会贴着轨道左端。 */
-    scale?: 'linear' | 'log';
-  } | undefined;
+  presentation?:
+    | string
+    | {
+        control:
+          | 'segmented'
+          | 'select'
+          | 'ratio'
+          | 'resolution'
+          | 'slider'
+          | 'number'
+          | 'toggle'
+          | 'text'
+          | 'voice'
+          | 'hidden';
+        group?: string;
+        summary?: boolean;
+        unit?: string;
+        limitNoteKey?: string;
+        min?: number;
+        max?: number;
+        step?: number;
+        /** 倍率型滑杆（音量 0.1–10、语速 0.5–2）用对数轨道，否则默认值会贴着轨道左端。 */
+        scale?: 'linear' | 'log';
+      }
+    | undefined;
   optionLabelKeys?: Record<string, string>;
   optionLabels?: Record<string, string> | undefined;
 }
 
 export interface CatalogInputConstraints {
-  images?: { min: number; max: number; roles?: string[]; formats?: string[]; maskRequired?: boolean; valueFormat?: string };
+  images?: {
+    min: number;
+    max: number;
+    roles?: string[];
+    formats?: string[];
+    maskRequired?: boolean;
+    valueFormat?: string;
+  };
   videos?: { min: number; max: number; roles?: string[]; formats?: string[]; maxBytes?: number };
   audios?: {
     min: number;
@@ -195,24 +220,18 @@ export interface CatalogModel {
   modes: CatalogMode[];
 }
 
-const CATALOG_MODEL_TYPES = new Set([
-  'textGeneration',
-  'imageGeneration',
-  'videoGeneration',
-  'audioGeneration',
-]);
+const CATALOG_MODEL_TYPES = new Set(['textGeneration', 'imageGeneration', 'videoGeneration', 'audioGeneration']);
 const CATALOG_INPUT_MODES = new Set(Object.keys(GENERATION_INPUT_MODE_LABELS));
-const CATALOG_INPUT_SLOTS = new Set([
-  'reference',
-  'firstFrame',
-  'lastFrame',
-  'inputVideo',
-  'referenceAudio',
-]);
+const CATALOG_INPUT_SLOTS = new Set(['reference', 'firstFrame', 'lastFrame', 'inputVideo', 'referenceAudio']);
 const GENERATION_ENDPOINT_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const ENDPOINT_SCOPES = new Set(['origin', 'root', 'v1']);
 const TASK_ENDPOINT_METHODS = new Set(['GET', 'POST']);
-const AGENT_TRANSPORTS = new Set(['provider-default', 'openai-chat-completions', 'openai-responses', 'anthropic-messages']);
+const AGENT_TRANSPORTS = new Set([
+  'provider-default',
+  'openai-chat-completions',
+  'openai-responses',
+  'anthropic-messages',
+]);
 
 function isVoiceParam(param: { presentation?: CatalogParam['presentation'] }): boolean {
   const presentation = param.presentation;
@@ -223,8 +242,9 @@ function isJsonValue(value: unknown): boolean {
   if (value === null || typeof value === 'string' || typeof value === 'boolean') return true;
   if (typeof value === 'number') return Number.isFinite(value);
   if (Array.isArray(value)) return value.every(isJsonValue);
-  return Boolean(value) && typeof value === 'object' &&
-    Object.values(value as Record<string, unknown>).every(isJsonValue);
+  return (
+    Boolean(value) && typeof value === 'object' && Object.values(value as Record<string, unknown>).every(isJsonValue)
+  );
 }
 
 /**
@@ -240,12 +260,15 @@ export function catalogModelValidationErrors(
   const modelId = String(value.id || '').trim() || t('catalog.validation.unknownModel');
   const errors: string[] = [];
   if (typeof value.id !== 'string' || !value.id.trim()) errors.push(t('catalog.validation.idRequired'));
-  if (typeof value.name !== 'string' || !value.name.trim()) errors.push(t('catalog.validation.nameRequired', { value0: modelId }));
-  if (requireProvider && (typeof value.provider !== 'string' || !value.provider.trim())) errors.push(t('catalog.validation.providerRequired', { value0: modelId }));
+  if (typeof value.name !== 'string' || !value.name.trim())
+    errors.push(t('catalog.validation.nameRequired', { value0: modelId }));
+  if (requireProvider && (typeof value.provider !== 'string' || !value.provider.trim()))
+    errors.push(t('catalog.validation.providerRequired', { value0: modelId }));
   if (value.upstreamModel !== undefined && (typeof value.upstreamModel !== 'string' || !value.upstreamModel.trim())) {
     errors.push(t('catalog.validation.upstreamModel', { value0: modelId }));
   }
-  if (!CATALOG_MODEL_TYPES.has(String(value.type || ''))) errors.push(t('catalog.validation.type', { value0: modelId }));
+  if (!CATALOG_MODEL_TYPES.has(String(value.type || '')))
+    errors.push(t('catalog.validation.type', { value0: modelId }));
   if (!Array.isArray(value.modes) || !value.modes.length) {
     errors.push(t('catalog.validation.modesRequired', { value0: modelId }));
     return errors;
@@ -256,7 +279,8 @@ export function catalogModelValidationErrors(
     const modeId = typeof mode?.id === 'string' ? mode.id.trim() : '';
     const location = `${modelId}/${modeId || t('catalog.validation.unknownMode')}`;
     if (!modeId) errors.push(t('catalog.validation.modeIdRequired', { value0: location }));
-    else if (modeIds.has(modeId)) errors.push(t('catalog.validation.duplicateMode', { value0: modelId, value1: modeId }));
+    else if (modeIds.has(modeId))
+      errors.push(t('catalog.validation.duplicateMode', { value0: modelId, value1: modeId }));
     else modeIds.add(modeId);
 
     const method = typeof mode?.endpoint?.method === 'string' ? mode.endpoint.method.toUpperCase() : '';
@@ -265,8 +289,10 @@ export function catalogModelValidationErrors(
     if (!GENERATION_ENDPOINT_METHODS.has(method)) {
       errors.push(t('catalog.validation.generationMethod', { value0: location }));
     }
-    if (!path.startsWith('/') || path.startsWith('//')) errors.push(t('catalog.validation.endpointPath', { value0: location }));
-    if (!ENDPOINT_SCOPES.has(String(scope || ''))) errors.push(t('catalog.validation.endpointScope', { value0: location }));
+    if (!path.startsWith('/') || path.startsWith('//'))
+      errors.push(t('catalog.validation.endpointPath', { value0: location }));
+    if (!ENDPOINT_SCOPES.has(String(scope || '')))
+      errors.push(t('catalog.validation.endpointScope', { value0: location }));
     if (!isRecord(mode?.requestTemplate)) {
       errors.push(t('catalog.validation.requestTemplate', { value0: location }));
     }
@@ -283,7 +309,12 @@ export function catalogModelValidationErrors(
         const agentPath = String(mode.agent.endpoint?.path || path);
         const agentMethod = String(mode.agent.endpoint?.method || method).toUpperCase();
         const agentScope = String(mode.agent.endpoint?.scope || scope || '');
-        if (agentMethod !== 'POST' || !agentPath.startsWith('/') || agentPath.startsWith('//') || !ENDPOINT_SCOPES.has(agentScope)) {
+        if (
+          agentMethod !== 'POST' ||
+          !agentPath.startsWith('/') ||
+          agentPath.startsWith('//') ||
+          !ENDPOINT_SCOPES.has(agentScope)
+        ) {
           errors.push(t('catalog.validation.agentEndpoint', { value0: location }));
         }
         if (mode.agent.transport === 'openai-chat-completions' && !agentPath.endsWith('/chat/completions')) {
@@ -296,24 +327,41 @@ export function catalogModelValidationErrors(
           errors.push(t('catalog.validation.messagesEndpoint', { value0: location }));
         }
         const requestOptions = mode.agent.requestOptions;
-        if (requestOptions !== undefined && (!isRecord(requestOptions) ||
-          !isJsonValue(requestOptions))) {
+        if (requestOptions !== undefined && (!isRecord(requestOptions) || !isJsonValue(requestOptions))) {
           errors.push(t('catalog.validation.agentOptions', { value0: location }));
         }
         const compat = mode.agent.compat;
-        if (compat !== undefined && (!isRecord(compat) || Object.entries(compat).some(([key, value]) =>
-          key === 'maxTokensField' ? value !== 'max_tokens' && value !== 'max_completion_tokens'
-            : !['supportsLongCacheRetention', 'supportsCacheControlOnTools', 'supportsStore', 'supportsDeveloperRole', 'supportsReasoningEffort'].includes(key) || typeof value !== 'boolean'))) {
+        if (
+          compat !== undefined &&
+          (!isRecord(compat) ||
+            Object.entries(compat).some(([key, value]) =>
+              key === 'maxTokensField'
+                ? value !== 'max_tokens' && value !== 'max_completion_tokens'
+                : ![
+                    'supportsLongCacheRetention',
+                    'supportsCacheControlOnTools',
+                    'supportsStore',
+                    'supportsDeveloperRole',
+                    'supportsReasoningEffort',
+                  ].includes(key) || typeof value !== 'boolean',
+            ))
+        ) {
           errors.push(t('catalog.validation.agentCompat', { value0: location }));
         }
       }
     }
-    if (mode?.inputMode && !CATALOG_INPUT_MODES.has(mode.inputMode)) errors.push(t('catalog.validation.inputMode', { value0: location }));
+    if (mode?.inputMode && !CATALOG_INPUT_MODES.has(mode.inputMode))
+      errors.push(t('catalog.validation.inputMode', { value0: location }));
     if (Array.isArray(mode?.params)) {
       for (const param of mode.params) {
         const paramLocation = `${location}/${String(param?.key || t('catalog.validation.unknownParameter'))}`;
-        if (!param?.key || typeof param.key !== 'string') errors.push(t('catalog.validation.parameterKey', { value0: paramLocation }));
-        if ((param?.numeric === true || param?.type === 'number') && !(param.options || []).length && param.presentation) {
+        if (!param?.key || typeof param.key !== 'string')
+          errors.push(t('catalog.validation.parameterKey', { value0: paramLocation }));
+        if (
+          (param?.numeric === true || param?.type === 'number') &&
+          !(param.options || []).length &&
+          param.presentation
+        ) {
           const presentation = typeof param.presentation === 'object' ? param.presentation : null;
           const min = Number(presentation?.min);
           const max = Number(presentation?.max);
@@ -322,7 +370,11 @@ export function catalogModelValidationErrors(
           }
           if (param.default !== undefined) {
             const defaultValue = Number(param.default);
-            if (!Number.isFinite(defaultValue) || (Number.isFinite(min) && defaultValue < min) || (Number.isFinite(max) && defaultValue > max)) {
+            if (
+              !Number.isFinite(defaultValue) ||
+              (Number.isFinite(min) && defaultValue < min) ||
+              (Number.isFinite(max) && defaultValue > max)
+            ) {
               errors.push(t('catalog.validation.numericDefault', { value0: paramLocation }));
             }
           }
@@ -333,7 +385,8 @@ export function catalogModelValidationErrors(
       errors.push(t('catalog.validation.inputSlots', { value0: location }));
     } else {
       for (const slot of mode?.inputSlots || []) {
-        if (!CATALOG_INPUT_SLOTS.has(slot)) errors.push(t('catalog.validation.invalidSlot', { value0: location, value1: slot }));
+        if (!CATALOG_INPUT_SLOTS.has(slot))
+          errors.push(t('catalog.validation.invalidSlot', { value0: location, value1: slot }));
       }
     }
 
@@ -343,18 +396,30 @@ export function catalogModelValidationErrors(
     }
     for (const variant of Array.isArray(mode?.inputVariants) ? mode.inputVariants : []) {
       const inputMode = String(variant?.inputMode || '');
-      if (!CATALOG_INPUT_MODES.has(inputMode)) errors.push(t('catalog.validation.invalidVariant', { value0: location, value1: inputMode || t('catalog.validation.unnamed') }));
-      else if (variantModes.has(inputMode)) errors.push(t('catalog.validation.duplicateVariant', { value0: location, value1: inputMode }));
+      if (!CATALOG_INPUT_MODES.has(inputMode))
+        errors.push(
+          t('catalog.validation.invalidVariant', {
+            value0: location,
+            value1: inputMode || t('catalog.validation.unnamed'),
+          }),
+        );
+      else if (variantModes.has(inputMode))
+        errors.push(t('catalog.validation.duplicateVariant', { value0: location, value1: inputMode }));
       else variantModes.add(inputMode);
       if (!Array.isArray(variant?.inputSlots) || !variant.inputSlots.length) {
         errors.push(t('catalog.validation.variantSlots', { value0: location, value1: inputMode || 'inputVariant' }));
       } else {
         for (const slot of variant.inputSlots) {
-          if (!CATALOG_INPUT_SLOTS.has(slot)) errors.push(t('catalog.validation.variantInvalidSlot', { value0: location, value1: inputMode, value2: slot }));
+          if (!CATALOG_INPUT_SLOTS.has(slot))
+            errors.push(
+              t('catalog.validation.variantInvalidSlot', { value0: location, value1: inputMode, value2: slot }),
+            );
         }
       }
       if (!isRecord(variant?.inputConstraints)) {
-        errors.push(t('catalog.validation.variantConstraints', { value0: location, value1: inputMode || 'inputVariant' }));
+        errors.push(
+          t('catalog.validation.variantConstraints', { value0: location, value1: inputMode || 'inputVariant' }),
+        );
       }
     }
 
@@ -374,14 +439,32 @@ export function catalogModelValidationErrors(
       if (!String(mode.taskIdPath || '').trim()) errors.push(t('catalog.validation.taskIdPath', { value0: location }));
       if (!String(mode.statusPath || '').trim()) errors.push(t('catalog.validation.statusPath', { value0: location }));
     }
-    for (const [key, methods] of [['taskResultEndpoint', TASK_ENDPOINT_METHODS], ['cancelEndpoint', GENERATION_ENDPOINT_METHODS]] as const) {
+    for (const [key, methods] of [
+      ['taskResultEndpoint', TASK_ENDPOINT_METHODS],
+      ['cancelEndpoint', GENERATION_ENDPOINT_METHODS],
+    ] as const) {
       const endpoint = mode?.[key];
-      if (endpoint && (!endpoint.path?.startsWith('/') || endpoint.path.startsWith('//') || !methods.has(endpoint.method) || !ENDPOINT_SCOPES.has(endpoint.scope) || !endpoint.path.includes('{taskId}'))) {
+      if (
+        endpoint &&
+        (!endpoint.path?.startsWith('/') ||
+          endpoint.path.startsWith('//') ||
+          !methods.has(endpoint.method) ||
+          !ENDPOINT_SCOPES.has(endpoint.scope) ||
+          !endpoint.path.includes('{taskId}'))
+      ) {
         errors.push(t('plugins.invalidTaskEndpoint', { endpoint: `${location}.${key}` }));
       }
     }
-    if (mode?.progressScale !== undefined && (!Number.isFinite(mode.progressScale) || mode.progressScale <= 0)) errors.push(t('plugins.invalidProgressScale'));
-    if (!mode?.resultTextPath && !mode?.resultUrlPath && !mode?.resultBase64Path && !mode?.resultHexPath && !mode?.resultBody && !mode?.resultEndpoint) {
+    if (mode?.progressScale !== undefined && (!Number.isFinite(mode.progressScale) || mode.progressScale <= 0))
+      errors.push(t('plugins.invalidProgressScale'));
+    if (
+      !mode?.resultTextPath &&
+      !mode?.resultUrlPath &&
+      !mode?.resultBase64Path &&
+      !mode?.resultHexPath &&
+      !mode?.resultBody &&
+      !mode?.resultEndpoint
+    ) {
       errors.push(t('catalog.validation.resultSource', { value0: location }));
     }
   }
@@ -472,7 +555,7 @@ export interface ModelSchema {
   params: Array<{
     key: string;
     label: string;
-  labelKey?: string;
+    labelKey?: string;
     type: string;
     numeric: boolean;
     default: unknown;
@@ -481,7 +564,7 @@ export interface ModelSchema {
     valueDefaults?: Record<string, Record<string, unknown>>;
     presentation?: CatalogParam['presentation'];
     optionLabelKeys?: Record<string, string>;
-  optionLabels?: Record<string, string>;
+    optionLabels?: Record<string, string>;
   }>;
 }
 
@@ -495,7 +578,12 @@ export interface TypeMeta {
 
 // ── Singleton Catalog ────────────────────────────────────────────────────────
 
-const defaultTextTypeMeta: TypeMeta = { value: 'textGeneration', label: t("ui.taskAdapter.textGeneration.9612898b"), defaultModel: defaultGenerationModel('textGeneration'), icon: 'chat' };
+const defaultTextTypeMeta: TypeMeta = {
+  value: 'textGeneration',
+  label: t('ui.taskAdapter.textGeneration.9612898b'),
+  defaultModel: defaultGenerationModel('textGeneration'),
+  icon: 'chat',
+};
 
 // capabilityFromMode / defaultCap 的推断形状是运行时契约的组成部分（contractFor 直接展开它），
 // 因此把它固化成显式契约；字段缺失时消费方会退回 defaultCap 的取值。
@@ -561,14 +649,31 @@ export interface ModelInputCapability {
 
 const defaultCap: ModelInputCapability = {
   inputConstraints: {} as CatalogInputConstraints,
-  supportsInputImages: false, minInputImages: 0, maxInputImages: 0, inputImageRoles: [], imageRole: 'none',
+  supportsInputImages: false,
+  minInputImages: 0,
+  maxInputImages: 0,
+  inputImageRoles: [],
+  imageRole: 'none',
   supportsReferenceImages: false,
-  referenceImageFormat: 'string', imageValueFormat: 'data-url-or-url',
-  supportsMaskEditing: false, supportsImageStreaming: false, maskFormat: 'alpha',
-  supportsInputVideo: false, minInputVideos: 0, maxInputVideos: 0, inputVideoRoles: [],
-  supportsInputAudio: false, minInputAudios: 0, maxInputAudios: 0, inputAudioRoles: [],
-  endpointPath: '', endpointScope: 'v1', taskEndpointPath: '', taskEndpointScope: 'v1',
-  allowedDurations: [], defaultDuration: null,
+  referenceImageFormat: 'string',
+  imageValueFormat: 'data-url-or-url',
+  supportsMaskEditing: false,
+  supportsImageStreaming: false,
+  maskFormat: 'alpha',
+  supportsInputVideo: false,
+  minInputVideos: 0,
+  maxInputVideos: 0,
+  inputVideoRoles: [],
+  supportsInputAudio: false,
+  minInputAudios: 0,
+  maxInputAudios: 0,
+  inputAudioRoles: [],
+  endpointPath: '',
+  endpointScope: 'v1',
+  taskEndpointPath: '',
+  taskEndpointScope: 'v1',
+  allowedDurations: [],
+  defaultDuration: null,
   supportedTextSubtasks: ['text-generation'],
 };
 
@@ -578,7 +683,7 @@ class ModelCatalog {
   private registryRevision = -1;
   private refresh() {
     if (this.registryRevision === providerPluginRevision()) return;
-    const models = registeredModels().filter(model => model.enabled !== false);
+    const models = registeredModels().filter((model) => model.enabled !== false);
     const seen = new Set<string>();
     for (const model of models) {
       const errors = catalogModelValidationErrors(model, { requireProvider: true });
@@ -587,12 +692,20 @@ class ModelCatalog {
       seen.add(model.id);
     }
     this.currentModels = models;
-    this.currentMap = new Map(models.map(model => [model.id, model]));
+    this.currentMap = new Map(models.map((model) => [model.id, model]));
     this.registryRevision = providerPluginRevision();
   }
-  get models(): CatalogModel[] { this.refresh(); return this.currentModels; }
-  private get modelMap(): Map<string, CatalogModel> { this.refresh(); return this.currentMap; }
-  constructor() { this.refresh(); }
+  get models(): CatalogModel[] {
+    this.refresh();
+    return this.currentModels;
+  }
+  private get modelMap(): Map<string, CatalogModel> {
+    this.refresh();
+    return this.currentMap;
+  }
+  constructor() {
+    this.refresh();
+  }
 
   getModels(providerId = ''): CatalogModel[] {
     return this.models.filter((model) => !providerId || model.provider === providerId);
@@ -613,7 +726,7 @@ class ModelCatalog {
 
   getModelModes(modelId: string): CatalogMode[] {
     const model = this.modelMap.get(modelId);
-    return model ? model.modes.map(mode => ({ ...mode, label: catalogLabel(mode.label, mode.labelKey) })) : [];
+    return model ? model.modes.map((mode) => ({ ...mode, label: catalogLabel(mode.label, mode.labelKey) })) : [];
   }
 
   getGenerationInputModes(modelId: string): GenerationInputModeDescriptor[] {
@@ -640,7 +753,9 @@ class ModelCatalog {
   resolveModeIdForInputMode(modelId: string, inputMode?: string): string {
     if (!inputMode) return '';
     const model = this.modelMap.get(modelId);
-    return model ? this.expandedModes(model).find((mode) => this.semanticInputMode(mode, model.type) === inputMode)?.id || '' : '';
+    return model
+      ? this.expandedModes(model).find((mode) => this.semanticInputMode(mode, model.type) === inputMode)?.id || ''
+      : '';
   }
 
   private expandedModes(model: CatalogModel): CatalogMode[] {
@@ -682,12 +797,14 @@ class ModelCatalog {
 
   getModelInfo(modelId: string): { name: string; provider: string; type: string; upstreamModel: string } | null {
     const model = this.modelMap.get(modelId);
-    return model ? {
-      name: model.name,
-      provider: model.provider,
-      type: model.type,
-      upstreamModel: model.upstreamModel || model.id,
-    } : null;
+    return model
+      ? {
+          name: model.name,
+          provider: model.provider,
+          type: model.type,
+          upstreamModel: model.upstreamModel || model.id,
+        }
+      : null;
   }
 
   isModelForType(nodeType: string, modelId: string): boolean {
@@ -704,18 +821,14 @@ class ModelCatalog {
   resolveModeConfig(modelId: string, inputRoles: string[] = [], requestedMode?: string): CatalogMode | null {
     const model = this.modelMap.get(modelId);
     if (!model) return null;
-    const requested = requestedMode
-      ? this.expandedModes(model).find((mode) => mode.id === requestedMode)
-      : null;
+    const requested = requestedMode ? this.expandedModes(model).find((mode) => mode.id === requestedMode) : null;
     if (requestedMode) return requested && this.modeSupportsRoles(requested, inputRoles) ? requested : null;
     return this.expandedModes(model).find((mode) => this.modeSupportsRoles(mode, inputRoles)) || null;
   }
 
   private modeSupportsRoles(mode: CatalogMode, inputRoles: string[] = []): boolean {
     const roles = inputRoles.filter((r) => !['', 'auto', 'textContext'].includes(r));
-    const imageRoles = roles.filter((r) =>
-      ['image', 'referenceImage'].includes(r),
-    );
+    const imageRoles = roles.filter((r) => ['image', 'referenceImage'].includes(r));
     const videoRoles = roles.filter((r) => r === 'inputVideo');
     const audioRoles = roles.filter((r) => r === 'referenceAudio');
     const img = (mode.inputConstraints?.images || {}) as { min?: number; max?: number; roles?: string[] };
@@ -724,9 +837,7 @@ class ModelCatalog {
     const allowedImg = new Set(img.roles || []);
     const allowedVid = new Set(vid.roles || []);
     const allowedAud = new Set(aud.roles || []);
-    const supportsImageRole = (role: string) => role === 'image'
-      ? (img.max || 0) > 0
-      : allowedImg.has(role);
+    const supportsImageRole = (role: string) => (role === 'image' ? (img.max || 0) > 0 : allowedImg.has(role));
     // Mode selection answers "which protocol can consume this input kind?".
     // Cardinality is checked later by generationUpstreamReadiness so an excess
     // input produces a useful limit error instead of the misleading "no mode".
@@ -769,19 +880,30 @@ class ModelCatalog {
     const upstream = model.upstreamModel || model.id;
     const segments = upstream.split('/');
     const bindEndpoint = <T extends CatalogEndpoint>(endpoint: T): T => {
-      if (endpoint.path.includes('{modelPath}') || endpoint.path.includes('{modelOwner}') || endpoint.path.includes('{modelName}')) {
-        if (segments.some(segment => !segment || segment === '.' || segment === '..') || ((endpoint.path.includes('{modelOwner}') || endpoint.path.includes('{modelName}')) && segments.length < 2)) {
+      if (
+        endpoint.path.includes('{modelPath}') ||
+        endpoint.path.includes('{modelOwner}') ||
+        endpoint.path.includes('{modelName}')
+      ) {
+        if (
+          segments.some((segment) => !segment || segment === '.' || segment === '..') ||
+          ((endpoint.path.includes('{modelOwner}') || endpoint.path.includes('{modelName}')) && segments.length < 2)
+        ) {
           throw new Error(t('plugins.invalidModelPath', { model: upstream }));
         }
       }
-      return { ...endpoint, path: endpoint.path.replaceAll('{model}', encodeURIComponent(upstream))
-        .replaceAll('{modelPath}', segments.map(encodeURIComponent).join('/'))
-        .replaceAll('{modelOwner}', encodeURIComponent(segments[0] || ''))
-        .replaceAll('{modelName}', encodeURIComponent(segments[1] || '')) };
+      return {
+        ...endpoint,
+        path: endpoint.path
+          .replaceAll('{model}', encodeURIComponent(upstream))
+          .replaceAll('{modelPath}', segments.map(encodeURIComponent).join('/'))
+          .replaceAll('{modelOwner}', encodeURIComponent(segments[0] || ''))
+          .replaceAll('{modelName}', encodeURIComponent(segments[1] || '')),
+      };
     };
     return {
       catalogVersion: 2,
-      pluginRef: model.pluginRef || registeredProviders().find(provider => provider.id === model.provider)?.plugin,
+      pluginRef: model.pluginRef || registeredProviders().find((provider) => provider.id === model.provider)?.plugin,
       nodeType: model.type,
       modelId: model.id,
       upstreamModel: model.upstreamModel || model.id,
@@ -789,7 +911,9 @@ class ModelCatalog {
       inputMode: this.semanticInputMode(mode, model.type),
       inputSlots: mode.inputSlots
         ? [...mode.inputSlots]
-        : (this.semanticInputMode(mode, model.type) ? slotsForInputMode(this.semanticInputMode(mode, model.type)!) : []),
+        : this.semanticInputMode(mode, model.type)
+          ? slotsForInputMode(this.semanticInputMode(mode, model.type)!)
+          : [],
       provider: model.provider,
       endpoint: bindEndpoint(mode.endpoint),
       taskEndpoint: mode.taskEndpoint ? bindEndpoint(mode.taskEndpoint) : null,
@@ -842,8 +966,10 @@ class ModelCatalog {
       requestValueMaps: mode.requestValueMaps ? structuredClone(mode.requestValueMaps) : undefined,
       requestTemplate: mode.requestTemplate === undefined ? undefined : structuredClone(mode.requestTemplate),
       taskIdPath: mode.taskIdPath,
-      taskRequestTemplate: mode.taskRequestTemplate === undefined ? undefined : structuredClone(mode.taskRequestTemplate),
-      cancelRequestTemplate: mode.cancelRequestTemplate === undefined ? undefined : structuredClone(mode.cancelRequestTemplate),
+      taskRequestTemplate:
+        mode.taskRequestTemplate === undefined ? undefined : structuredClone(mode.taskRequestTemplate),
+      cancelRequestTemplate:
+        mode.cancelRequestTemplate === undefined ? undefined : structuredClone(mode.cancelRequestTemplate),
       pendingWhenStatusMissing: mode.pendingWhenStatusMissing,
       progressScale: mode.progressScale,
       statusPath: mode.statusPath,
@@ -884,24 +1010,35 @@ class ModelCatalog {
     const models = this.getModelIdsByType(type);
     if (modeConfig && modeConfig.params?.length) {
       return {
-        models: models.length ? models : [modelId].filter(Boolean) as string[],
+        models: models.length ? models : ([modelId].filter(Boolean) as string[]),
         params: modeConfig.params.map((p) => ({
           key: p.key,
           label: catalogLabel(p.label || p.key, p.labelKey),
           type: p.type || 'select',
           numeric: Boolean(p.numeric),
           default: p.default,
-          options: (p.options || []).map((o) => (o && typeof o === 'object' ? (o as Record<string, unknown>).value : o)),
+          options: (p.options || []).map((o) =>
+            o && typeof o === 'object' ? (o as Record<string, unknown>).value : o,
+          ),
           ...(p.visibleWhen ? { visibleWhen: { ...p.visibleWhen } } : {}),
           ...(p.valueDefaults ? { valueDefaults: structuredClone(p.valueDefaults) } : {}),
           ...(p.presentation ? { presentation: p.presentation } : {}),
           // 音色参数只声明 control=voice，具体清单属于系统音色库，不在每个厂商模式里重复一遍。
           ...(isVoiceParam(p) && !p.optionLabels ? { optionLabels: systemVoiceOptionLabels } : {}),
-          ...(p.optionLabels ? { optionLabels: Object.fromEntries(Object.entries(p.optionLabels).map(([value, label]) => [value, catalogLabel(String(label), p.optionLabelKeys?.[value])])) } : {}),
+          ...(p.optionLabels
+            ? {
+                optionLabels: Object.fromEntries(
+                  Object.entries(p.optionLabels).map(([value, label]) => [
+                    value,
+                    catalogLabel(String(label), p.optionLabelKeys?.[value]),
+                  ]),
+                ),
+              }
+            : {}),
         })),
       };
     }
-    return { models: models.length ? models : [modelId].filter(Boolean) as string[], params: [] };
+    return { models: models.length ? models : ([modelId].filter(Boolean) as string[]), params: [] };
   }
 
   /**
@@ -909,8 +1046,7 @@ class ModelCatalog {
    * 没有声明档位、或只声明了一档（没有可选余地）就没有这个开关，代码不去猜厂商支持哪些级别。
    */
   getModelReasoningEffortParam(modelId: string): ModelSchema['params'][number] | null {
-    const param = this.getModelSchema('textGeneration', modelId).params
-      .find((item) => item.key === 'reasoningEffort');
+    const param = this.getModelSchema('textGeneration', modelId).params.find((item) => item.key === 'reasoningEffort');
     return param && param.options.length > 1 ? param : null;
   }
 
@@ -930,8 +1066,8 @@ class ModelCatalog {
 
   defaultConfigForType(type: string, modelId?: string): Record<string, unknown> {
     return Object.fromEntries(
-      this.getModelSchema(type, modelId).params
-        .filter((p) => p.key !== 'prompt' && p.key !== 'model')
+      this.getModelSchema(type, modelId)
+        .params.filter((p) => p.key !== 'prompt' && p.key !== 'model')
         .map((p) => [p.key, p.default]),
     );
   }
@@ -941,7 +1077,9 @@ class ModelCatalog {
     return types.map((type) => {
       const typeModels = this.models
         .filter((m) => m.type === type)
-        .filter((m) => type !== 'textGeneration' || this.getModeConfig(m.id, m.defaultMode)?.agent?.supportsTools === true)
+        .filter(
+          (m) => type !== 'textGeneration' || this.getModeConfig(m.id, m.defaultMode)?.agent?.supportsTools === true,
+        )
         .sort((a, b) => (a.sortOrder || 99) - (b.sortOrder || 99));
       return {
         type,
@@ -962,9 +1100,24 @@ class ModelCatalog {
   // ── Type meta ──────────────────────────────────────────────────────────────
 
   static readonly GENERATION_TYPES: TypeMeta[] = [
-    { value: 'imageGeneration', label: t("ui.taskAdapter.imageGeneration.1f6a9dab"), defaultModel: defaultGenerationModel('imageGeneration'), icon: 'image' },
-    { value: 'videoGeneration', label: t("ui.taskAdapter.videoGeneration.19978a8d"), defaultModel: defaultGenerationModel('videoGeneration'), icon: 'play' },
-    { value: 'audioGeneration', label: t("ui.taskAdapter.audioGeneration.d371481a"), defaultModel: '', icon: 'waveform' },
+    {
+      value: 'imageGeneration',
+      label: t('ui.taskAdapter.imageGeneration.1f6a9dab'),
+      defaultModel: defaultGenerationModel('imageGeneration'),
+      icon: 'image',
+    },
+    {
+      value: 'videoGeneration',
+      label: t('ui.taskAdapter.videoGeneration.19978a8d'),
+      defaultModel: defaultGenerationModel('videoGeneration'),
+      icon: 'play',
+    },
+    {
+      value: 'audioGeneration',
+      label: t('ui.taskAdapter.audioGeneration.d371481a'),
+      defaultModel: '',
+      icon: 'waveform',
+    },
     defaultTextTypeMeta,
   ];
 
@@ -1005,16 +1158,25 @@ export const getModelIdsByType = (nodeType: string) => modelCatalog.getModelIdsB
 export const getModelInfo = (modelId: string) => modelCatalog.getModelInfo(modelId);
 export const getModelReasoningEffortParam = (modelId: string) => modelCatalog.getModelReasoningEffortParam(modelId);
 export const getAgentReasoningDefault = (modelId: string) => modelCatalog.getAgentReasoningDefault(modelId);
-export const isModelForType = (nodeType: string | undefined, modelId: string) => modelCatalog.isModelForType(String(nodeType || ''), modelId);
+export const isModelForType = (nodeType: string | undefined, modelId: string) =>
+  modelCatalog.isModelForType(String(nodeType || ''), modelId);
 export const getAllModelNames = () => modelCatalog.getAllModelNames();
 export const resolveModelModeConfig = (modelId: string, inputRoles?: string[], requestedMode?: string) =>
   modelCatalog.resolveModeConfig(modelId, inputRoles, requestedMode);
-export const resolveModelRuntimeContract = (type: string | undefined, modelId: string, inputRoles?: string[], requestedMode?: string) =>
-  modelCatalog.resolveRuntimeContract(String(type || ''), modelId, inputRoles, requestedMode);
+export const resolveModelRuntimeContract = (
+  type: string | undefined,
+  modelId: string,
+  inputRoles?: string[],
+  requestedMode?: string,
+) => modelCatalog.resolveRuntimeContract(String(type || ''), modelId, inputRoles, requestedMode);
 export const buildRuntimeContractForModel = (model: CatalogModel, modeId?: string) =>
   modelCatalog.buildRuntimeContract(model, modeId);
-export const getModelInputCapabilityForRoles = (_type: string | undefined, modelId: string, inputRoles?: string[], requestedMode?: string) =>
-  modelCatalog.getInputCapabilityForRoles(modelId, inputRoles, requestedMode);
+export const getModelInputCapabilityForRoles = (
+  _type: string | undefined,
+  modelId: string,
+  inputRoles?: string[],
+  requestedMode?: string,
+) => modelCatalog.getInputCapabilityForRoles(modelId, inputRoles, requestedMode);
 export const getModelSchema = (type: string | undefined, modelId?: string, modeId?: string) =>
   modelCatalog.getModelSchema(String(type || ''), modelId, modeId);
 export const defaultConfigForType = (type: string, modelId?: string) =>

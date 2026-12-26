@@ -31,7 +31,9 @@ export function modelVisibleAgentActionTypes(): string[] {
     .map(([type]) => type);
 }
 
-export function validateAgentActionContract(action: Partial<AgentAction> | null | undefined): AgentActionContractValidation {
+export function validateAgentActionContract(
+  action: Partial<AgentAction> | null | undefined,
+): AgentActionContractValidation {
   const actionType = typeof action?.type === 'string' ? action.type : '';
   const spec = agentActionSpec(actionType);
   if (!spec) return { valid: false, error: t('agent.validation.unknown', { value0: action?.type || '' }) };

@@ -1,12 +1,12 @@
 import { t } from '../i18n/index.ts';
 import { inferMediaType } from '../utils/mediaType.ts';
-import { createNodeMediaCatalog, selectedNodeMedia } from "../utils/nodeMedia.ts";
-import { convertFileSrc } from "@/desktop/core.ts";
-import { store } from "../store/projectStore.ts";
-import { desktopApi } from "./desktopApi.ts";
-import { agentNodeAliasMaps } from "./agentCanvasSnapshot.ts";
-import { probeEditorMedia } from "../utils/editorMediaImport.ts";
-import type { VideoEditorAsset, VideoEditorAssetType } from "../app/editor/videoEditorTypes.ts";
+import { createNodeMediaCatalog, selectedNodeMedia } from '../utils/nodeMedia.ts';
+import { convertFileSrc } from '@/desktop/core.ts';
+import { store } from '../store/projectStore.ts';
+import { desktopApi } from './desktopApi.ts';
+import { agentNodeAliasMaps } from './agentCanvasSnapshot.ts';
+import { probeEditorMedia } from '../utils/editorMediaImport.ts';
+import type { VideoEditorAsset, VideoEditorAssetType } from '../app/editor/videoEditorTypes.ts';
 
 /**
  * 剪辑台可导入媒体的唯一清单来源。
@@ -30,7 +30,7 @@ export type EditorMediaCandidate = {
   durationSec: number;
   width: number;
   height: number;
-  origin: "canvas" | "material";
+  origin: 'canvas' | 'material';
   nodeId: string;
   alias: string;
   nodeType: string;
@@ -59,8 +59,8 @@ export function canvasNodeOutput(node: Record<string, any>) {
  * 剪辑台据此分辨"旧素材"和"新素材"，选择器据此判断是否已经添加过。
  */
 export function editorCanvasAssetKey(nodeId: string, output: Record<string, any>): string {
-  const sourceFile = String(output?.filePath || output?.path || "");
-  const remoteUrl = String(output?.url || output?.remoteUrl || output?.previewUrl || "");
+  const sourceFile = String(output?.filePath || output?.path || '');
+  const remoteUrl = String(output?.url || output?.remoteUrl || output?.previewUrl || '');
   return `canvas:${nodeId}:${String(output?.id || sourceFile || remoteUrl)}`;
 }
 
@@ -78,18 +78,21 @@ function toCandidate(
   height: number;
   directorContext?: Record<string, unknown>;
 } | null {
-  const sourceFile = String(source?.filePath || source?.path || "");
-  const remoteUrl = String(source?.url || source?.remoteUrl || source?.previewUrl || "");
+  const sourceFile = String(source?.filePath || source?.path || '');
+  const remoteUrl = String(source?.url || source?.remoteUrl || source?.previewUrl || '');
   if (!sourceFile && !remoteUrl) return null;
   const metadata = source?.metadata || {};
-  const type = inferMediaType({ resourceType: String(source?.resourceType || source?.mimeType || source?.type || ""), filePath: sourceFile || remoteUrl });
-  if (type !== "image" && type !== "video" && type !== "audio") return null;
+  const type = inferMediaType({
+    resourceType: String(source?.resourceType || source?.mimeType || source?.type || ''),
+    filePath: sourceFile || remoteUrl,
+  });
+  if (type !== 'image' && type !== 'video' && type !== 'audio') return null;
   const previewUrl = localMediaUrl(sourceFile, remoteUrl);
   // 可播放地址只服务缩略图与就地预览：没有它素材依然可以按本地文件导入，
   // 不能因为当前环境没有资源协议就把来源从清单里抹掉。
   return {
     ...(source.directorContext ? { directorContext: source.directorContext } : {}),
-    name: String(source?.title || source?.name || fallbackName || t("ui.canvasAdapter.text.75e00c77")),
+    name: String(source?.title || source?.name || fallbackName || t('ui.canvasAdapter.text.75e00c77')),
     type,
     sourceFile,
     remoteUrl,
@@ -107,11 +110,11 @@ function toCandidate(
 function materialTagIndex(): Map<string, string[]> {
   const index = new Map<string, string[]>();
   for (const asset of (store.project.assets || []) as Record<string, any>[]) {
-    const materialId = String(asset?.materialId || "");
+    const materialId = String(asset?.materialId || '');
     if (!materialId) continue;
     const labels = [
       ...(Array.isArray(asset?.tags) ? asset.tags.map(String) : []),
-      String(asset?.category || ""),
+      String(asset?.category || ''),
     ].filter(Boolean);
     if (!labels.length) continue;
     index.set(materialId, [...new Set([...(index.get(materialId) || []), ...labels])]);
@@ -121,14 +124,14 @@ function materialTagIndex(): Map<string, string[]> {
 
 /** 产物指向哪个素材库条目：节点自己的 materialId，或合成的素材产物 id `material:<id>`。 */
 function outputMaterialId(node: Record<string, any>, output: Record<string, any>): string {
-  const direct = String(node?.materialId || output?.materialId || "");
+  const direct = String(node?.materialId || output?.materialId || '');
   if (direct) return direct;
-  const id = String(output?.id || "");
-  return id.startsWith("material:") ? id.slice("material:".length) : "";
+  const id = String(output?.id || '');
+  return id.startsWith('material:') ? id.slice('material:'.length) : '';
 }
 
 function fileIdentity(sourceFile: string, remoteUrl: string) {
-  return String(sourceFile || remoteUrl || "");
+  return String(sourceFile || remoteUrl || '');
 }
 
 export function listEditorMediaCandidates(): EditorMediaCandidate[] {
@@ -141,7 +144,7 @@ export function listEditorMediaCandidates(): EditorMediaCandidate[] {
     if (node.archived) continue;
     const output = media.selected(node);
     if (!output) continue;
-    const detail = toCandidate(output, node.title || t("media.canvasOutput"));
+    const detail = toCandidate(output, node.title || t('media.canvasOutput'));
     if (!detail) continue;
     const identity = fileIdentity(detail.sourceFile, detail.remoteUrl);
     if (identity) canvasFiles.add(identity);
@@ -150,15 +153,15 @@ export function listEditorMediaCandidates(): EditorMediaCandidate[] {
       key: editorCanvasAssetKey(String(node.id), output),
       ...detail,
       hasLocalFile: Boolean(detail.sourceFile),
-      origin: "canvas",
+      origin: 'canvas',
       nodeId: String(node.id),
-      alias: String(aliasById[node.id] || ""),
-      nodeType: String(node.type || ""),
+      alias: String(aliasById[node.id] || ''),
+      nodeType: String(node.type || ''),
       tags: [...(tagsByMaterial.get(materialId) || [])],
     });
   }
   for (const material of (store.project.materials || []) as Record<string, any>[]) {
-    const detail = toCandidate(material, t("ui.AssetPickerDialog.label.5be49fff"));
+    const detail = toCandidate(material, t('ui.AssetPickerDialog.label.5be49fff'));
     if (!detail) continue;
     const identity = fileIdentity(detail.sourceFile, detail.remoteUrl);
     // 节点产物已经覆盖了同一份文件时只留画布条目，否则选择器会出现两个同名磁贴。
@@ -167,14 +170,14 @@ export function listEditorMediaCandidates(): EditorMediaCandidate[] {
       key: `material:${material.id}`,
       ...detail,
       hasLocalFile: Boolean(detail.sourceFile),
-      origin: "material",
-      nodeId: String(material.nodeId || ""),
-      alias: "",
-      nodeType: "",
+      origin: 'material',
+      nodeId: String(material.nodeId || ''),
+      alias: '',
+      nodeType: '',
       tags: [
         ...new Set([
           ...(Array.isArray(material.tags) ? material.tags.map(String) : []),
-          ...(tagsByMaterial.get(String(material.id || "")) || []),
+          ...(tagsByMaterial.get(String(material.id || '')) || []),
         ]),
       ],
     });
@@ -191,18 +194,18 @@ export function findEditorMediaCandidate(key: string): EditorMediaCandidate | nu
 /** 节点当前的产物候选；节点还没有可剪产物时返回 null，由调用方决定提示。 */
 export function editorCanvasCandidate(nodeId: string): EditorMediaCandidate | null {
   if (!nodeId) return null;
-  return listEditorMediaCandidates().find(
-    (candidate) => candidate.origin === "canvas" && candidate.nodeId === String(nodeId),
-  ) || null;
+  return (
+    listEditorMediaCandidates().find(
+      (candidate) => candidate.origin === 'canvas' && candidate.nodeId === String(nodeId),
+    ) || null
+  );
 }
 
 /**
  * 只有清单里真实存在的来源才会被解析成资产：选择器和模型都无法凭空指定文件路径。
  * 探测失败时，图片可以没有时长继续入库，音视频必须失败关闭。
  */
-export async function resolveEditorMediaAsset(
-  candidate: EditorMediaCandidate,
-): Promise<VideoEditorAsset> {
+export async function resolveEditorMediaAsset(candidate: EditorMediaCandidate): Promise<VideoEditorAsset> {
   let facts = {
     duration: candidate.durationSec,
     width: candidate.width,
@@ -217,8 +220,8 @@ export async function resolveEditorMediaAsset(
       probeNative: desktopApi.file.probeMedia,
     });
   } catch {
-    if (candidate.type !== "image" && !facts.duration) {
-      throw new Error(t("errors.c7dba12ee4", { value0: candidate.name }));
+    if (candidate.type !== 'image' && !facts.duration) {
+      throw new Error(t('errors.c7dba12ee4', { value0: candidate.name }));
     }
   }
   return {
@@ -250,8 +253,9 @@ export function findEditorMediaSource(assetId: string): { sourceFile: string; so
     ? assetId.slice('material:'.length)
     : /:material:[\w-]+$/.exec(assetId)?.[0]?.slice(':material:'.length) || '';
   if (!materialId) return null;
-  const material = ((store.project.materials || []) as Record<string, any>[])
-    .find((item) => String(item.id) === materialId);
+  const material = ((store.project.materials || []) as Record<string, any>[]).find(
+    (item) => String(item.id) === materialId,
+  );
   if (!material) return null;
   const sourceFile = String(material.path || material.filePath || '');
   const remoteUrl = String(material.remoteUrl || material.previewUrl || '');
@@ -264,14 +268,12 @@ export function findEditorMediaSource(assetId: string): { sourceFile: string; so
  * 但本地上传的文件由宿主生成 id，只能按真实文件路径认出「已添加」，
  * 否则同一个文件会在选择器里出现两次可选项。
  */
-export function editorMediaUsage(
-  project: Record<string, any> | null | undefined,
-) {
+export function editorMediaUsage(project: Record<string, any> | null | undefined) {
   const ids = new Set<string>();
   const files = new Set<string>();
   for (const asset of (project?.assets || []) as Record<string, any>[]) {
     if (asset?.id) ids.add(String(asset.id));
-    const sourceFile = String(asset?.sourceFile || "");
+    const sourceFile = String(asset?.sourceFile || '');
     if (sourceFile) files.add(sourceFile);
   }
   return {
@@ -283,7 +285,7 @@ export function editorMediaUsage(
       const used = new Set<string>();
       for (const track of (project?.tracks || []) as Record<string, any>[]) {
         for (const clip of (track?.clips || []) as Record<string, any>[]) {
-          const assetId = String(clip?.assetId || "");
+          const assetId = String(clip?.assetId || '');
           if (assetId) used.add(assetId);
         }
       }

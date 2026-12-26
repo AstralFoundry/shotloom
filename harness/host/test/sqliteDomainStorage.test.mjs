@@ -29,26 +29,38 @@ test('official workspace/settings storage persists records and globals through S
     await assert.rejects(backend.kv.open(descriptor), /already open/);
     await assert.rejects(unit.putRecord('undeclared', 'bad', {}), /Unknown table/);
     await ctx.fiber.dispose();
-    await assert.rejects(unit.loadAll(), error => error.code === 'closed');
+    await assert.rejects(unit.loadAll(), (error) => error.code === 'closed');
 
     backend = await start();
-    await assert.rejects(backend.kv.open({ ...descriptor, version: 2 }), error => error.code === 'version-mismatch');
-    await assert.rejects(backend.kv.open({ ...descriptor, tables: ['different'] }), error => error.code === 'malformed-medium');
+    await assert.rejects(backend.kv.open({ ...descriptor, version: 2 }), (error) => error.code === 'version-mismatch');
+    await assert.rejects(
+      backend.kv.open({ ...descriptor, tables: ['different'] }),
+      (error) => error.code === 'malformed-medium',
+    );
     unit = await backend.kv.open(descriptor);
     const snapshot = await unit.loadAll();
     assert.deepEqual({ ...snapshot.tables.projects }, { one: { name: 'updated' } });
     assert.deepEqual(snapshot.global, { currentProject: 'one' });
     await unit.close();
-    await assert.rejects(unit.deleteRecord('projects', 'one'), error => error.code === 'closed');
-    const perRecord = await backend.kv.open({ name: 'records', version: 1, tables: ['items'], hasGlobal: false, layout: 'per-record' });
-    await assert.rejects(perRecord.putRecord('items', '../unsafe', {}), error => error.code === 'malformed-medium');
-    await assert.rejects(perRecord.setGlobal({}), error => error.code === 'malformed-medium');
+    await assert.rejects(unit.deleteRecord('projects', 'one'), (error) => error.code === 'closed');
+    const perRecord = await backend.kv.open({
+      name: 'records',
+      version: 1,
+      tables: ['items'],
+      hasGlobal: false,
+      layout: 'per-record',
+    });
+    await assert.rejects(perRecord.putRecord('items', '../unsafe', {}), (error) => error.code === 'malformed-medium');
+    await assert.rejects(perRecord.setGlobal({}), (error) => error.code === 'malformed-medium');
     await perRecord.putRecord('items', 'valid-key', { ok: true });
     await Promise.all([backend.close(), backend.close()]);
-    await assert.rejects(perRecord.loadAll(), error => error.code === 'closed');
-    await assert.rejects(backend.kv.open(descriptor), error => error.code === 'closed');
+    await assert.rejects(perRecord.loadAll(), (error) => error.code === 'closed');
+    await assert.rejects(backend.kv.open(descriptor), (error) => error.code === 'closed');
     await ctx.fiber.dispose();
-    assert.deepEqual((await readdir(root)).filter(name => /\.jsonl?$/.test(name)), []);
+    assert.deepEqual(
+      (await readdir(root)).filter((name) => /\.jsonl?$/.test(name)),
+      [],
+    );
   } finally {
     await ctx?.fiber.dispose();
     await rm(root, { recursive: true, force: true });

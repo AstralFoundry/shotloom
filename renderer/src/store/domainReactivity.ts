@@ -52,7 +52,11 @@ export function reactive<T>(value: T): T {
 }
 
 export function computed<T>(getter: () => T): { readonly value: T } {
-  return Object.freeze({ get value() { return getter(); } });
+  return Object.freeze({
+    get value() {
+      return getter();
+    },
+  });
 }
 
 export function toRaw<T>(value: T): T {

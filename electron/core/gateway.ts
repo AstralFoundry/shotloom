@@ -224,26 +224,36 @@ function throwIfCancelled(state: CancelState): void {
 }
 
 function cancelledError(kind: 'request' | 'download'): Error {
-  return new Error(kind === 'download'
-    ? localizedError('native.error.153550501e', {}, '生成结果下载已取消')
-    : localizedError('native.error.f25ccd81d4', {}, '模型请求已取消'));
+  return new Error(
+    kind === 'download'
+      ? localizedError('native.error.153550501e', {}, '生成结果下载已取消')
+      : localizedError('native.error.f25ccd81d4', {}, '模型请求已取消'),
+  );
 }
 
 // ── 厂商凭据 / URL ──────────────────────────────────────────────────────────
 
-interface ProviderCredentials { baseUrl: string; apiKey: string }
+interface ProviderCredentials {
+  baseUrl: string;
+  apiKey: string;
+}
 
 /** 与 Rust 相同：baseUrl 只认设置里的值，缺失时报本地化错误；apiKey 可为空。 */
 async function providerCredentials(providerId: string, settingsFile: string): Promise<ProviderCredentials> {
   if (!providerId) return { baseUrl: '', apiKey: '' };
   const settings = withDatabase(settingsFile, (db) => loadSettings(db, {}));
   const configs = isRecord(settings) ? settings.providerConfigs : undefined;
-  const config = isRecord(configs) && isRecord(configs[providerId])
-    ? configs[providerId] as Record<string, unknown>
-    : {};
+  const config =
+    isRecord(configs) && isRecord(configs[providerId]) ? (configs[providerId] as Record<string, unknown>) : {};
   const candidate = typeof config.baseUrl === 'string' ? config.baseUrl.trim() : '';
   if (!candidate) {
-    throw new Error(localizedError('native.error.b9a51012cb', { provider: providerId }, `请先在设置中配置 ${providerId} API 地址和 Key`));
+    throw new Error(
+      localizedError(
+        'native.error.b9a51012cb',
+        { provider: providerId },
+        `请先在设置中配置 ${providerId} API 地址和 Key`,
+      ),
+    );
   }
   const apiKey = typeof config.apiKey === 'string' ? config.apiKey.trim() : '';
   return { baseUrl: candidate.replace(/\/+$/, ''), apiKey };
@@ -274,9 +284,8 @@ function ipv4IsPublic(octets: number[]): boolean {
   const isLinkLocal = a === 169 && b === 254;
   const isUnspecified = a === 0 && b === 0 && c === 0 && d === 0;
   const isBroadcast = a === 255 && b === 255 && c === 255 && d === 255;
-  const isDocumentation = (a === 192 && b === 0 && c === 2)
-    || (a === 198 && b === 51 && c === 100)
-    || (a === 203 && b === 0 && c === 113);
+  const isDocumentation =
+    (a === 192 && b === 0 && c === 2) || (a === 198 && b === 51 && c === 100) || (a === 203 && b === 0 && c === 113);
   const isMulticast = a >= 224 && a <= 239;
   return !(isPrivate || isLoopback || isLinkLocal || isUnspecified || isBroadcast || isDocumentation || isMulticast);
 }
@@ -287,8 +296,16 @@ function parseIpv6(value: string): number[] | null {
   const lastDot = host.lastIndexOf('.');
   if (lastDot >= 0) {
     const lastColon = host.lastIndexOf(':');
-    const octets = host.slice(lastColon + 1).split('.').map(Number);
-    if (lastColon < 0 || octets.length !== 4 || octets.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return null;
+    const octets = host
+      .slice(lastColon + 1)
+      .split('.')
+      .map(Number);
+    if (
+      lastColon < 0 ||
+      octets.length !== 4 ||
+      octets.some((part) => !Number.isInteger(part) || part < 0 || part > 255)
+    )
+      return null;
     const high = ((octets[0] << 8) | octets[1]).toString(16);
     const low = ((octets[2] << 8) | octets[3]).toString(16);
     host = `${host.slice(0, lastColon + 1)}${high}:${low}`;
@@ -328,7 +345,13 @@ function ipv6IsPublic(segments: number[]): boolean {
 
 /** 公网主机判定；回环、内网、链路本地与 metadata 域名都不算厂商之外的可访问地址。 */
 function isPublicHost(host: string): boolean {
-  if (!host || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) {
+  if (
+    !host ||
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal')
+  ) {
     return false;
   }
   let bare = host;
@@ -365,7 +388,9 @@ export function guardOutboundUrl(url: URL, baseUrl: string): boolean {
   const host = url.hostname.toLowerCase();
   const provider = hostBelongsToBase(host, hostOfBase(baseUrl));
   if (!provider && !isPublicHost(host)) {
-    throw new Error(localizedError('native.error.149d3b51a9', { host }, `模型请求目标 ${host} 不是厂商配置的公网地址，已被网关拒绝`));
+    throw new Error(
+      localizedError('native.error.149d3b51a9', { host }, `模型请求目标 ${host} 不是厂商配置的公网地址，已被网关拒绝`),
+    );
   }
   return provider;
 }
@@ -373,8 +398,13 @@ export function guardOutboundUrl(url: URL, baseUrl: string): boolean {
 // ── 请求头 / 鉴权 ───────────────────────────────────────────────────────────
 
 const BLOCKED_HEADERS = new Set([
-  'authorization', 'proxy-authorization', 'host', 'origin', 'cookie',
-  'content-length', 'connection',
+  'authorization',
+  'proxy-authorization',
+  'host',
+  'origin',
+  'cookie',
+  'content-length',
+  'connection',
 ]);
 
 /** RFC 7230 token：HeaderName 与 Method 都用它收口。 */
@@ -441,7 +471,9 @@ function decodeDataUrlBase64(encoded: string): Buffer {
   // 与 Rust base64 STANDARD 一样只接受规范 base64，不做空白/URL-safe 容错。
   if (!/^[A-Za-z0-9+/]*={0,2}$/.test(encoded) || encoded.length % 4 !== 0) {
     const message = 'Invalid base64 data';
-    throw new Error(localizedError('native.error.67c6e0e72b', { error: message }, `无法解析模型输入 Data URL: ${message}`));
+    throw new Error(
+      localizedError('native.error.67c6e0e72b', { error: message }, `无法解析模型输入 Data URL: ${message}`),
+    );
   }
   return Buffer.from(encoded, 'base64');
 }
@@ -459,8 +491,13 @@ async function resourceBytes(
     try {
       return await readFile(resolved);
     } catch (error) {
-      throw new Error(localizedError('native.error.6fd93f3505',
-        { path: filePath, error: errorMessage(error) }, `无法读取模型输入文件 ${filePath}: ${errorMessage(error)}`));
+      throw new Error(
+        localizedError(
+          'native.error.6fd93f3505',
+          { path: filePath, error: errorMessage(error) },
+          `无法读取模型输入文件 ${filePath}: ${errorMessage(error)}`,
+        ),
+      );
     }
   }
   const url = resource.url ?? '';
@@ -473,19 +510,39 @@ async function resourceBytes(
     try {
       parsed = new URL(url);
     } catch (error) {
-      throw new Error(localizedError('native.error.665564b3f1', { error: errorMessage(error) }, `模型输入 URL 无效：${errorMessage(error)}`));
+      throw new Error(
+        localizedError(
+          'native.error.665564b3f1',
+          { error: errorMessage(error) },
+          `模型输入 URL 无效：${errorMessage(error)}`,
+        ),
+      );
     }
     guardOutboundUrl(parsed, baseUrl);
     let opened: OpenResponse;
     try {
-      opened = await openResponse({ baseUrl, method: 'GET', url: parsed.toString(), headers: new Headers(), body: undefined }, timeoutMs);
+      opened = await openResponse(
+        { baseUrl, method: 'GET', url: parsed.toString(), headers: new Headers(), body: undefined },
+        timeoutMs,
+      );
     } catch (error) {
-      throw new Error(localizedError('native.error.ffe3bd1546', { error: errorMessage(error) }, `无法下载模型输入：${errorMessage(error)}`));
+      throw new Error(
+        localizedError(
+          'native.error.ffe3bd1546',
+          { error: errorMessage(error) },
+          `无法下载模型输入：${errorMessage(error)}`,
+        ),
+      );
     }
     try {
       if (opened.status < 200 || opened.status >= 300) {
-        throw new Error(localizedError('native.error.db3a1e507b',
-          { status: String(opened.status) }, `无法下载模型输入（HTTP ${opened.status}）`));
+        throw new Error(
+          localizedError(
+            'native.error.db3a1e507b',
+            { status: String(opened.status) },
+            `无法下载模型输入（HTTP ${opened.status}）`,
+          ),
+        );
       }
       try {
         return await opened.readAll();
@@ -569,7 +626,11 @@ async function openResponse(outgoing: OutgoingRequest, timeoutMs: number, cancel
       if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('Redirect target must use HTTP(S)');
       guardOutboundUrl(url, outgoing.baseUrl);
       response = await fetchThroughSystemProxy(url.toString(), {
-        method, headers, body, redirect: 'manual', signal: controller.signal,
+        method,
+        headers,
+        body,
+        redirect: 'manual',
+        signal: controller.signal,
       });
       if (![301, 302, 303, 307, 308].includes(response.status) || !response.headers.has('location')) break;
       // Cancel the intermediate response before validating or following the next hop.
@@ -577,10 +638,12 @@ async function openResponse(outgoing: OutgoingRequest, timeoutMs: number, cancel
       if (redirects >= 10) throw new Error('Too many gateway redirects');
       const next = new URL(response.headers.get('location')!, url);
       if (url.protocol === 'https:' && next.protocol !== 'https:') throw new Error('Insecure gateway redirect');
-      const dropsBody = (response.status === 303 && method.toUpperCase() !== 'HEAD')
-        || ([301, 302].includes(response.status) && method.toUpperCase() === 'POST');
+      const dropsBody =
+        (response.status === 303 && method.toUpperCase() !== 'HEAD') ||
+        ([301, 302].includes(response.status) && method.toUpperCase() === 'POST');
       if (dropsBody) {
-        method = 'GET'; body = undefined;
+        method = 'GET';
+        body = undefined;
         headers.delete('content-type');
       }
       if (next.origin !== url.origin) {
@@ -588,7 +651,8 @@ async function openResponse(outgoing: OutgoingRequest, timeoutMs: number, cancel
         for (const name of ['authorization', 'proxy-authorization', 'cookie', outgoing.credentialHeader]) {
           if (name) headers.delete(name);
         }
-        if (outgoing.bodyHasCredentials && body != null) throw new Error('Cannot redirect credential-bearing request body to another origin');
+        if (outgoing.bodyHasCredentials && body != null)
+          throw new Error('Cannot redirect credential-bearing request body to another origin');
       }
       url = next;
     }
@@ -622,7 +686,9 @@ async function openResponse(outgoing: OutgoingRequest, timeoutMs: number, cancel
       consumed = true;
       return buffer;
     },
-    markConsumed: () => { consumed = true; },
+    markConsumed: () => {
+      consumed = true;
+    },
     failure: () => abortFailure,
     dispose,
   };
@@ -652,7 +718,9 @@ async function buildRequest(input: GenerationRequestInput, environment: GatewayE
   const { baseUrl, apiKey } = await providerCredentials(input.providerId, environment.settingsFile);
   const url = requestUrl(baseUrl, input.path, input.scope);
   if (!TOKEN.test(input.method)) {
-    throw new Error(localizedError('native.error.c38b49368d', { method: input.method }, `非法模型请求方法：${input.method}`));
+    throw new Error(
+      localizedError('native.error.c38b49368d', { method: input.method }, `非法模型请求方法：${input.method}`),
+    );
   }
   const headers = safeHeaders(input.headers);
   applyAuth(headers, input.auth, apiKey);
@@ -665,8 +733,15 @@ async function buildRequest(input: GenerationRequestInput, environment: GatewayE
     body = Buffer.from(JSON.stringify(bodyWithAuth(input.body, input.auth, apiKey)), 'utf8');
     headers.set('content-type', 'application/json');
   }
-  return { baseUrl, credentialHeader: input.auth?.type === 'header' ? input.auth.name : 'authorization',
-    bodyHasCredentials: input.auth?.type === 'body' && Boolean(apiKey), method: input.method, url, headers, body };
+  return {
+    baseUrl,
+    credentialHeader: input.auth?.type === 'header' ? input.auth.name : 'authorization',
+    bodyHasCredentials: input.auth?.type === 'body' && Boolean(apiKey),
+    method: input.method,
+    url,
+    headers,
+    body,
+  };
 }
 
 // ── 命令实现 ────────────────────────────────────────────────────────────────
@@ -823,7 +898,18 @@ export async function runGenerationDownload(
   try {
     let opened: OpenResponse;
     try {
-      opened = await openResponse({ baseUrl, credentialHeader: input.auth?.type === 'header' ? input.auth.name : 'authorization', method, url: url.toString(), headers, body: undefined }, input.timeoutMs, cancel);
+      opened = await openResponse(
+        {
+          baseUrl,
+          credentialHeader: input.auth?.type === 'header' ? input.auth.name : 'authorization',
+          method,
+          url: url.toString(),
+          headers,
+          body: undefined,
+        },
+        input.timeoutMs,
+        cancel,
+      );
     } catch (error) {
       if (cancel.cancelled) throw cancelledError('download');
       throw networkFailure('native.error.56e76e0148', '生成结果下载失败', error);
@@ -831,8 +917,9 @@ export async function runGenerationDownload(
     try {
       const status = opened.status;
       if (status < 200 || status >= 300) {
-        throw new Error(localizedError('native.error.09e95a731f',
-          { status: String(status) }, `生成结果下载失败（HTTP ${status}）`));
+        throw new Error(
+          localizedError('native.error.09e95a731f', { status: String(status) }, `生成结果下载失败（HTTP ${status}）`),
+        );
       }
       let bytes: Buffer;
       try {

@@ -14,8 +14,14 @@ async function fixture(t) {
     await writeFile(join(dir, 'package.json'), JSON.stringify(value));
   };
   await manifest('.', { name: 'openreel', private: true });
-  await manifest('packages/core', { name: '@openreel/core', dependencies: { '@paper-design/shaders': '0.0.76', 'polygon-clipping': '0.15.7' } });
-  await manifest('packages/agent', { name: '@openreel/agent', dependencies: { '@openreel/creation-schema': 'workspace:*' } });
+  await manifest('packages/core', {
+    name: '@openreel/core',
+    dependencies: { '@paper-design/shaders': '0.0.76', 'polygon-clipping': '0.15.7' },
+  });
+  await manifest('packages/agent', {
+    name: '@openreel/agent',
+    dependencies: { '@openreel/creation-schema': 'workspace:*' },
+  });
   await manifest('packages/creation-schema', { name: '@openreel/creation-schema' });
   await writeFile(join(directory, 'pnpm-lock.yaml'), 'lockfileVersion: 9');
   await writeFile(join(directory, 'pnpm-workspace.yaml'), 'packages: [packages/*]');
@@ -29,10 +35,16 @@ async function fixture(t) {
     await mkdir(join(link, '..'), { recursive: true });
     await lstat(link).catch(() => symlink(join(directory, 'packages/creation-schema'), link, 'dir'));
   };
-  return { directory, install, manifest, count: () => installs, stamp: join(directory, 'node_modules/.shotloom-dependencies') };
+  return {
+    directory,
+    install,
+    manifest,
+    count: () => installs,
+    stamp: join(directory, 'node_modules/.shotloom-dependencies'),
+  };
 }
 
-test('a matching stamp skips installation only while package dependency links exist', async t => {
+test('a matching stamp skips installation only while package dependency links exist', async (t) => {
   const f = await fixture(t);
   await ensureOpenReelDependencies(f);
   assert.equal(f.count(), 1);
@@ -46,7 +58,7 @@ test('a matching stamp skips installation only while package dependency links ex
   assert.equal(f.count(), 3, 'repair missing third-party packages');
 });
 
-test('repair detaches a shared root dependency symlink without modifying its target', async t => {
+test('repair detaches a shared root dependency symlink without modifying its target', async (t) => {
   const f = await fixture(t);
   await ensureOpenReelDependencies(f);
   const shared = join(f.directory, 'shared-modules');
@@ -61,14 +73,20 @@ test('repair detaches a shared root dependency symlink without modifying its tar
   assert.equal(await readFile(join(shared, '.shotloom-dependencies'), 'utf8'), previousStamp);
 });
 
-test('workspace manifest changes invalidate the stamp and incomplete installs never publish it', async t => {
+test('workspace manifest changes invalidate the stamp and incomplete installs never publish it', async (t) => {
   const f = await fixture(t);
   await ensureOpenReelDependencies(f);
-  await f.manifest('packages/core', { name: '@openreel/core', dependencies: { '@paper-design/shaders': '0.0.77', 'polygon-clipping': '0.15.7' } });
+  await f.manifest('packages/core', {
+    name: '@openreel/core',
+    dependencies: { '@paper-design/shaders': '0.0.77', 'polygon-clipping': '0.15.7' },
+  });
   await ensureOpenReelDependencies(f);
   assert.equal(f.count(), 2);
   await rm(f.stamp);
   await rm(join(f.directory, 'packages/agent/node_modules/@openreel/creation-schema'));
-  await assert.rejects(ensureOpenReelDependencies({ directory: f.directory, install: async () => {} }), /still missing after install.*creation-schema/);
+  await assert.rejects(
+    ensureOpenReelDependencies({ directory: f.directory, install: async () => {} }),
+    /still missing after install.*creation-schema/,
+  );
   await assert.rejects(readFile(f.stamp), { code: 'ENOENT' });
 });

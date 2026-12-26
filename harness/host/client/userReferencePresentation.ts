@@ -13,7 +13,9 @@ export function presentUserReferences(source: string) {
         const display = label.replaceAll('"', '’');
         canvasReferences.push({ id, label });
         return `@"${display}"`;
-      } catch { return original; }
+      } catch {
+        return original;
+      }
     },
   );
   return { text, canvasReferences };

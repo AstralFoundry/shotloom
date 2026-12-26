@@ -1,6 +1,17 @@
 import { t } from '@/i18n';
-import { CANVAS_AGENT_ID, EDITOR_AGENT_ID, TEXT_AGENT_ID, DIRECTOR_AGENT_ID, type AgentId } from '../agent/agents/definitions';
-const SCOPE_AGENT_IDS = { canvas: CANVAS_AGENT_ID, editor: EDITOR_AGENT_ID, text: TEXT_AGENT_ID, director: DIRECTOR_AGENT_ID };
+import {
+  CANVAS_AGENT_ID,
+  EDITOR_AGENT_ID,
+  TEXT_AGENT_ID,
+  DIRECTOR_AGENT_ID,
+  type AgentId,
+} from '../agent/agents/definitions';
+const SCOPE_AGENT_IDS = {
+  canvas: CANVAS_AGENT_ID,
+  editor: EDITOR_AGENT_ID,
+  text: TEXT_AGENT_ID,
+  director: DIRECTOR_AGENT_ID,
+};
 export type ConversationScope = keyof typeof SCOPE_AGENT_IDS;
 const nodeFields = { editor: 'editorNodeId', text: 'textNodeId', director: 'directorNodeId' } as const;
 export function harnessSessionScope(agentId: AgentId): ConversationScope {
@@ -14,28 +25,48 @@ export function harnessSessionOptions(scope: ConversationScope, nodeId?: string)
 }
 /** Product association metadata only. SQLite session persistence owns conversation content. */
 export interface HarnessSession {
-  id?: string; title?: string; agentId?: string; editorNodeId?: string; textNodeId?: string; directorNodeId?: string;
-  harnessSessionId?: string; updatedAt?: string; [key: string]: unknown;
+  id?: string;
+  title?: string;
+  agentId?: string;
+  editorNodeId?: string;
+  textNodeId?: string;
+  directorNodeId?: string;
+  harnessSessionId?: string;
+  updatedAt?: string;
+  [key: string]: unknown;
 }
 export interface HarnessProject {
-  id?: string; harnessSessions?: HarnessSession[]; trashedHarnessSessions?: HarnessSession[]; activeHarnessSessionId?: string | undefined;
+  id?: string;
+  harnessSessions?: HarnessSession[];
+  trashedHarnessSessions?: HarnessSession[];
+  activeHarnessSessionId?: string | undefined;
   pendingDirectorSessionDeletes?: Array<{ nodeId: string; conversationId: string }>;
   [key: string]: unknown;
 }
-export interface CreateConversationOptions { title?: string; agentId?: string; editorNodeId?: string; textNodeId?: string; directorNodeId?: string }
-function uid() { return crypto.randomUUID(); }
+export interface CreateConversationOptions {
+  title?: string;
+  agentId?: string;
+  editorNodeId?: string;
+  textNodeId?: string;
+  directorNodeId?: string;
+}
+function uid() {
+  return crypto.randomUUID();
+}
 export function ensureHarnessSessions(project: HarnessProject | null | undefined): HarnessSession[] {
   if (!project || typeof project !== 'object') return [];
   const original = Array.isArray(project.harnessSessions) ? project.harnessSessions : [];
   let conversations = original.filter((item) => item && typeof item === 'object');
   if (!conversations.length) {
     const now = new Date().toISOString();
-    conversations = [{
-      id: uid(),
-      title: t("ui.HarnessSessionToolbar.text.1b7abf96"),
-      createdAt: now,
-      updatedAt: now,
-    }];
+    conversations = [
+      {
+        id: uid(),
+        title: t('ui.HarnessSessionToolbar.text.1b7abf96'),
+        createdAt: now,
+        updatedAt: now,
+      },
+    ];
     project.harnessSessions = conversations;
   } else if (conversations.length !== original.length) {
     project.harnessSessions = conversations;
@@ -45,14 +76,17 @@ export function ensureHarnessSessions(project: HarnessProject | null | undefined
     else if (typeof conversation.id !== 'string') conversation.id = String(conversation.id);
     // agentId 决定这个会话能使用哪个 Agent 的工具与 Skill 集合，必须显式存在于记录上。
     if (!conversation.agentId) {
-      conversation.agentId = conversation.directorNodeId ? SCOPE_AGENT_IDS.director : conversation.textNodeId
-        ? SCOPE_AGENT_IDS.text
-        : conversation.editorNodeId ? SCOPE_AGENT_IDS.editor : SCOPE_AGENT_IDS.canvas;
+      conversation.agentId = conversation.directorNodeId
+        ? SCOPE_AGENT_IDS.director
+        : conversation.textNodeId
+          ? SCOPE_AGENT_IDS.text
+          : conversation.editorNodeId
+            ? SCOPE_AGENT_IDS.editor
+            : SCOPE_AGENT_IDS.canvas;
     }
-    const title = String(conversation.title || t("ui.HarnessSessionToolbar.text.1b7abf96")).slice(0, 80);
+    const title = String(conversation.title || t('ui.HarnessSessionToolbar.text.1b7abf96')).slice(0, 80);
     if (conversation.title !== title) conversation.title = title;
     delete conversation.mode;
-
   }
   const first = conversations[0];
   if (first && !conversations.some((item) => item.id === project.activeHarnessSessionId)) {
@@ -73,34 +107,43 @@ export function boundHarnessNodeId(session: HarnessSession): string {
 }
 
 export function removeDirectorHarnessSessions(project: HarnessProject, nodeId: string) {
-  const matches = (session: HarnessSession) => session.agentId === DIRECTOR_AGENT_ID && session.directorNodeId === nodeId;
+  const matches = (session: HarnessSession) =>
+    session.agentId === DIRECTOR_AGENT_ID && session.directorNodeId === nodeId;
   const removed = [...(project.harnessSessions || []), ...(project.trashedHarnessSessions || [])].filter(matches);
   if (!removed.length) return;
-  project.harnessSessions = (project.harnessSessions || []).filter(session => !matches(session));
-  project.trashedHarnessSessions = (project.trashedHarnessSessions || []).filter(session => !matches(session));
-  if (removed.some(session => session.id === project.activeHarnessSessionId)) project.activeHarnessSessionId = project.harnessSessions[0]?.id;
+  project.harnessSessions = (project.harnessSessions || []).filter((session) => !matches(session));
+  project.trashedHarnessSessions = (project.trashedHarnessSessions || []).filter((session) => !matches(session));
+  if (removed.some((session) => session.id === project.activeHarnessSessionId))
+    project.activeHarnessSessionId = project.harnessSessions[0]?.id;
   const pending = project.pendingDirectorSessionDeletes || [];
-  project.pendingDirectorSessionDeletes = [...pending, ...removed.flatMap(session =>
-    session.id && !pending.some(item => item.conversationId === session.id) ? [{ nodeId, conversationId: session.id }] : [])];
+  project.pendingDirectorSessionDeletes = [
+    ...pending,
+    ...removed.flatMap((session) =>
+      session.id && !pending.some((item) => item.conversationId === session.id)
+        ? [{ nodeId, conversationId: session.id }]
+        : [],
+    ),
+  ];
 }
 
 /** Move node-owned conversations out of the active index while retaining their Host history for undo. */
 export function trashBoundHarnessSessions(project: HarnessProject, nodeId: string): void {
   const active = ensureHarnessSessions(project);
-  const removed = active.filter(session => boundHarnessNodeId(session) === nodeId);
+  const removed = active.filter((session) => boundHarnessNodeId(session) === nodeId);
   if (!removed.length) return;
-  project.harnessSessions = active.filter(session => boundHarnessNodeId(session) !== nodeId);
+  project.harnessSessions = active.filter((session) => boundHarnessNodeId(session) !== nodeId);
   project.trashedHarnessSessions = [...(project.trashedHarnessSessions || []), ...removed];
-  if (removed.some(session => session.id === project.activeHarnessSessionId)) {
+  if (removed.some((session) => session.id === project.activeHarnessSessionId)) {
     project.activeHarnessSessionId = project.harnessSessions[0]?.id;
   }
 }
 
 /** Canvas undo/redo restores or trashes only conversations whose node presence changed. */
 export function reconcileBoundHarnessSessions(project: HarnessProject & { nodes?: Array<{ id: string }> }): void {
-  const nodeIds = new Set((project.nodes || []).map(node => node.id));
+  const nodeIds = new Set((project.nodes || []).map((node) => node.id));
   for (const session of [...(project.harnessSessions || []), ...(project.trashedHarnessSessions || [])]) {
-    if (session.directorNodeId && !nodeIds.has(session.directorNodeId)) removeDirectorHarnessSessions(project, session.directorNodeId);
+    if (session.directorNodeId && !nodeIds.has(session.directorNodeId))
+      removeDirectorHarnessSessions(project, session.directorNodeId);
   }
   const active = ensureHarnessSessions(project);
   const trashed = project.trashedHarnessSessions || [];
@@ -108,12 +151,12 @@ export function reconcileBoundHarnessSessions(project: HarnessProject & { nodes?
     const id = boundHarnessNodeId(session);
     return id && id !== 'workspace-video-editor' && !nodeIds.has(id);
   };
-  const restored = trashed.filter(session => !isMissing(session));
+  const restored = trashed.filter((session) => !isMissing(session));
   const removed = active.filter(isMissing);
   if (!restored.length && !removed.length) return;
-  project.harnessSessions = [...active.filter(session => !isMissing(session)), ...restored];
+  project.harnessSessions = [...active.filter((session) => !isMissing(session)), ...restored];
   project.trashedHarnessSessions = [...trashed.filter(isMissing), ...removed];
-  if (removed.some(session => session.id === project.activeHarnessSessionId)) {
+  if (removed.some((session) => session.id === project.activeHarnessSessionId)) {
     project.activeHarnessSessionId = project.harnessSessions[0]?.id;
   }
 }
@@ -128,13 +171,14 @@ export function scopedHarnessSessions(
 ): HarnessSession[] {
   const conversations = scope !== 'canvas' && !project.harnessSessions?.length ? [] : ensureHarnessSessions(project);
   const nodeId = String(boundNodeId || '');
-  if (scope !== 'canvas') return nodeId ? conversations.filter(item =>
-    item.agentId === SCOPE_AGENT_IDS[scope] && item[nodeFields[scope]] === nodeId) : [];
+  if (scope !== 'canvas')
+    return nodeId
+      ? conversations.filter((item) => item.agentId === SCOPE_AGENT_IDS[scope] && item[nodeFields[scope]] === nodeId)
+      : [];
   return conversations
-    .filter(item => item.agentId === SCOPE_AGENT_IDS.canvas && !boundHarnessNodeId(item))
+    .filter((item) => item.agentId === SCOPE_AGENT_IDS.canvas && !boundHarnessNodeId(item))
     .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
 }
-
 
 // 画布作用域的活动会话。画布面板必须始终落在画布会话上：即使项目级指针指向剪辑会话，
 // 也不能让画布面板读写剪辑会话。
@@ -156,7 +200,9 @@ export function editorHarnessSession(project: HarnessProject, editorNodeId: stri
   if (!nodeId) return first || getActiveHarnessSession(project) || createHarnessSession(project);
   if (first) return first;
   return createHarnessSession(project, {
-    title: t("ui.harnessSessionStore.title.b180b335"), agentId: SCOPE_AGENT_IDS.editor, editorNodeId: nodeId,
+    title: t('ui.harnessSessionStore.title.b180b335'),
+    agentId: SCOPE_AGENT_IDS.editor,
+    editorNodeId: nodeId,
   });
 }
 
@@ -169,25 +215,33 @@ export function textHarnessSession(project: HarnessProject, textNodeId: string):
   if (!nodeId) return first || getActiveHarnessSession(project) || createHarnessSession(project);
   if (first) return first;
   return createHarnessSession(project, {
-    title: t("ui.harnessSessionStore.title.5f3a1ff2"), agentId: SCOPE_AGENT_IDS.text, textNodeId: nodeId,
+    title: t('ui.harnessSessionStore.title.5f3a1ff2'),
+    agentId: SCOPE_AGENT_IDS.text,
+    textNodeId: nodeId,
   });
 }
 
 export function directorHarnessSession(project: HarnessProject, nodeId: string): HarnessSession {
   if (!nodeId) throw new Error('A world engine session requires a node');
-  return scopedHarnessSessions(project, 'director', nodeId)[0] ?? createHarnessSession(project, {
-    ...harnessSessionOptions('director', nodeId), title: t('agent.role.director'),
-  });
+  return (
+    scopedHarnessSessions(project, 'director', nodeId)[0] ??
+    createHarnessSession(project, {
+      ...harnessSessionOptions('director', nodeId),
+      title: t('agent.role.director'),
+    })
+  );
 }
 
 export function createHarnessSession(project: HarnessProject, options: CreateConversationOptions = {}): HarnessSession {
   // Creating the first scoped conversation must not also bootstrap an unrelated canvas conversation.
-  const canonical = Array.isArray(project.harnessSessions) && project.harnessSessions.length
-    ? ensureHarnessSessions(project) : (project.harnessSessions = []);
+  const canonical =
+    Array.isArray(project.harnessSessions) && project.harnessSessions.length
+      ? ensureHarnessSessions(project)
+      : (project.harnessSessions = []);
   const now = new Date().toISOString();
   const conversation: HarnessSession = {
     id: uid(),
-    title: String(options.title || t("ui.HarnessSessionToolbar.text.1b7abf96")).slice(0, 80),
+    title: String(options.title || t('ui.HarnessSessionToolbar.text.1b7abf96')).slice(0, 80),
     agentId: String(options.agentId || SCOPE_AGENT_IDS.canvas),
     // 工作区会话在建立时就绑定所属节点，避免先落成画布会话再改作用域。
     ...(options.editorNodeId ? { editorNodeId: String(options.editorNodeId) } : {}),
@@ -204,9 +258,9 @@ export function createHarnessSession(project: HarnessProject, options: CreateCon
 /** Remove one explicit conversation; node undo only restores node-owned trash, never a manually deleted chat. */
 export function deleteHarnessSession(project: HarnessProject, id: string): HarnessSession | null {
   const sessions = ensureHarnessSessions(project);
-  const deleted = sessions.find(session => session.id === id);
+  const deleted = sessions.find((session) => session.id === id);
   if (!deleted) return null;
-  project.harnessSessions = sessions.filter(session => session.id !== id);
+  project.harnessSessions = sessions.filter((session) => session.id !== id);
   if (project.activeHarnessSessionId === id) project.activeHarnessSessionId = project.harnessSessions[0]?.id;
   return deleted;
 }

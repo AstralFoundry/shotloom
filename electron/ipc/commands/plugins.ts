@@ -3,10 +3,19 @@ import { join } from 'node:path';
 import { defineCommand, emitEvent } from '../registry';
 import { APP_DATABASE, appDataDir, appDataFile } from '../../core/paths';
 import {
-  callProviderPlugin, cancelPluginCall, configureProviderPlugins, fetchProviderPluginIndex,
-  inspectProviderPackage, installProviderPackage, listProviderPlugins, mutateProviderPlugin,
-  parsePluginCallArguments, readProviderPluginDocumentation, searchProviderPlugins,
-  type JsonObject, type PluginEnvironment,
+  callProviderPlugin,
+  cancelPluginCall,
+  configureProviderPlugins,
+  fetchProviderPluginIndex,
+  inspectProviderPackage,
+  installProviderPackage,
+  listProviderPlugins,
+  mutateProviderPlugin,
+  parsePluginCallArguments,
+  readProviderPluginDocumentation,
+  searchProviderPlugins,
+  type JsonObject,
+  type PluginEnvironment,
 } from '../../core/plugins';
 
 /**

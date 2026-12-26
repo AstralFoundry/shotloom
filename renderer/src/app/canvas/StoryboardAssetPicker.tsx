@@ -1,6 +1,11 @@
 import { useSyncExternalStore, useState } from 'react';
 import { Button, Input, Modal, Select, Tooltip } from 'antd';
-import { STORYBOARD_ASSET_ROLES, type StoryboardAssetBinding, type StoryboardAssetRole, type StoryboardShot } from '@/domain/graph/StoryboardScript';
+import {
+  STORYBOARD_ASSET_ROLES,
+  type StoryboardAssetBinding,
+  type StoryboardAssetRole,
+  type StoryboardShot,
+} from '@/domain/graph/StoryboardScript';
 import { t } from '@/i18n';
 import {
   importStoryboardProjectAsset,
@@ -27,10 +32,18 @@ function roleLabel(role: StoryboardAssetRole) {
   return t(`canvas.storyboard.assetRole.${role}`);
 }
 
-export function StoryboardAssetThumb({ nodeId, media }: { nodeId: string; media?: 'image' | 'video' | 'audio' | undefined }) {
-  return media === 'audio' || !media
-    ? <IconSymbol name={media === 'audio' ? 'music' : 'image'} />
-    : <NodeThumb nodeId={nodeId} className="storyboard-asset-thumb" mediaKind={media} />;
+export function StoryboardAssetThumb({
+  nodeId,
+  media,
+}: {
+  nodeId: string;
+  media?: 'image' | 'video' | 'audio' | undefined;
+}) {
+  return media === 'audio' || !media ? (
+    <IconSymbol name={media === 'audio' ? 'music' : 'image'} />
+  ) : (
+    <NodeThumb nodeId={nodeId} className="storyboard-asset-thumb" mediaKind={media} />
+  );
 }
 
 export function StoryboardAssetPreview({ node, onClose }: { node: AssetNode; onClose: () => void }) {
@@ -43,7 +56,13 @@ export function StoryboardAssetPreview({ node, onClose }: { node: AssetNode; onC
     fallbackUrl: String(media?.url || media?.previewUrl || ''),
   });
   return (
-    <Modal open centered title={String(node.title || t('canvas.storyboard.referenceFallback'))} onCancel={onClose} footer={null}>
+    <Modal
+      open
+      centered
+      title={String(node.title || t('canvas.storyboard.referenceFallback'))}
+      onCancel={onClose}
+      footer={null}
+    >
       <div className="storyboard-asset-preview" onClick={(event) => event.stopPropagation()}>
         {url && type === 'image' ? <img src={url} alt={String(node.title || '')} /> : null}
         {url && type === 'video' ? <video src={url} controls onError={retryBuffered} /> : null}
@@ -64,11 +83,16 @@ export function StoryboardAssetChips({ nodeId, shot }: { nodeId: string; shot: S
         const title = node?.title || t('canvas.storyboard.missingAsset');
         return (
           <Tooltip key={binding.nodeId} title={`${title} · ${roleLabel(binding.role)}`}>
-            <button type="button" className="storyboard-asset-chip nodrag" disabled={!node || !storyboardAssetMedia(node)}
-              aria-label={t('canvas.storyboard.previewAsset', { title })} onClick={(event) => {
+            <button
+              type="button"
+              className="storyboard-asset-chip nodrag"
+              disabled={!node || !storyboardAssetMedia(node)}
+              aria-label={t('canvas.storyboard.previewAsset', { title })}
+              onClick={(event) => {
                 event.stopPropagation();
                 setPreviewId(binding.nodeId);
-              }}>
+              }}
+            >
               <StoryboardAssetThumb nodeId={binding.nodeId} media={node && storyboardAssetMedia(node)} />
               <small>{roleLabel(binding.role).slice(0, 1)}</small>
             </button>
@@ -81,7 +105,15 @@ export function StoryboardAssetChips({ nodeId, shot }: { nodeId: string; shot: S
   );
 }
 
-export function StoryboardAssetPicker({ nodeId, shot, onClose }: { nodeId: string; shot: StoryboardShot; onClose: () => void }) {
+export function StoryboardAssetPicker({
+  nodeId,
+  shot,
+  onClose,
+}: {
+  nodeId: string;
+  shot: StoryboardShot;
+  onClose: () => void;
+}) {
   useSyncExternalStore(subscribeDomain, getDomainRevision);
   const [draft, setDraft] = useState(() => storyboardShotAssetBindings(nodeId, shot));
   const [query, setQuery] = useState('');
@@ -91,18 +123,26 @@ export function StoryboardAssetPicker({ nodeId, shot, onClose }: { nodeId: strin
   const bindings = new Map(draft.map((item) => [item.nodeId, item]));
   const roles = STORYBOARD_ASSET_ROLES.map((value) => ({ value, label: roleLabel(value) }));
   const keyword = query.trim().toLocaleLowerCase();
-  const matches = (text: string, type: StoryboardAssetRole) => (role === 'all' || role === type) && text.toLocaleLowerCase().includes(keyword);
-  const candidates = storyboardAssetCandidates(new Set(bindings.keys())).filter(({ node, role: defaultRole }) => (
-    matches([node.title, ...(Array.isArray(node.assetTags) ? node.assetTags : [])].filter(Boolean).join(' '), bindings.get(node.id)?.role ?? defaultRole)
-  ));
-  const projectAssets = library ? storyboardProjectAssets().filter(({ asset, role: type }) => (
-    matches([asset.name, ...(Array.isArray(asset.tags) ? asset.tags : [])].filter(Boolean).join(' '), type)
-  )) : [];
+  const matches = (text: string, type: StoryboardAssetRole) =>
+    (role === 'all' || role === type) && text.toLocaleLowerCase().includes(keyword);
+  const candidates = storyboardAssetCandidates(new Set(bindings.keys())).filter(({ node, role: defaultRole }) =>
+    matches(
+      [node.title, ...(Array.isArray(node.assetTags) ? node.assetTags : [])].filter(Boolean).join(' '),
+      bindings.get(node.id)?.role ?? defaultRole,
+    ),
+  );
+  const projectAssets = library
+    ? storyboardProjectAssets().filter(({ asset, role: type }) =>
+        matches([asset.name, ...(Array.isArray(asset.tags) ? asset.tags : [])].filter(Boolean).join(' '), type),
+      )
+    : [];
 
   function toggle(binding: StoryboardAssetBinding) {
-    setDraft((current) => current.some((item) => item.nodeId === binding.nodeId)
-      ? current.filter((item) => item.nodeId !== binding.nodeId)
-      : [...current, binding]);
+    setDraft((current) =>
+      current.some((item) => item.nodeId === binding.nodeId)
+        ? current.filter((item) => item.nodeId !== binding.nodeId)
+        : [...current, binding],
+    );
   }
 
   return (
@@ -115,46 +155,90 @@ export function StoryboardAssetPicker({ nodeId, shot, onClose }: { nodeId: strin
       cancelText={t('canvas.storyboard.cancel')}
       onCancel={onClose}
       onOk={() => {
-        if (!setStoryboardShotAssetBindings(nodeId, shot.id, draft)) { setError(t('canvas.storyboard.missingAsset')); return; }
+        if (!setStoryboardShotAssetBindings(nodeId, shot.id, draft)) {
+          setError(t('canvas.storyboard.missingAsset'));
+          return;
+        }
         onClose();
       }}
     >
       <div className="storyboard-asset-picker nodrag nowheel" onClick={(event) => event.stopPropagation()}>
         <p>{t('canvas.storyboard.assetRoleHint')}</p>
         <div className="storyboard-asset-toolbar">
-          <Input allowClear value={query} placeholder={t('canvas.storyboard.searchAssets')} onChange={(event) => setQuery(event.target.value)} />
-          <Select aria-label={t('canvas.storyboard.filterAssets')} value={role} onChange={setRole}
-            options={[{ value: 'all', label: t('canvas.storyboard.allAssets') }, ...roles]} />
-          <Button onClick={() => { setLibrary(!library); setError(''); }}>{t(library ? 'canvas.storyboard.canvasAssets' : 'canvas.storyboard.projectAssets')}</Button>
+          <Input
+            allowClear
+            value={query}
+            placeholder={t('canvas.storyboard.searchAssets')}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <Select
+            aria-label={t('canvas.storyboard.filterAssets')}
+            value={role}
+            onChange={setRole}
+            options={[{ value: 'all', label: t('canvas.storyboard.allAssets') }, ...roles]}
+          />
+          <Button
+            onClick={() => {
+              setLibrary(!library);
+              setError('');
+            }}
+          >
+            {t(library ? 'canvas.storyboard.canvasAssets' : 'canvas.storyboard.projectAssets')}
+          </Button>
         </div>
         <div className="storyboard-asset-grid">
-          {library ? projectAssets.map(({ asset, media, role: assetRole }) => (
-            <button className="storyboard-asset-card" type="button" key={asset.id} onClick={() => {
-              const binding = importStoryboardProjectAsset(String(asset.id));
-              if (!binding) { setError(t('canvas.storyboard.missingAsset')); return; }
-              setDraft((current) => current.some((item) => item.nodeId === binding.nodeId) ? current : [...current, binding]);
-              setLibrary(false);
-              setError('');
-            }}>
-              <IconSymbol name={media === 'audio' ? 'music' : media === 'video' ? 'film' : 'image'} />
-              <span>{String(asset.name || t('canvas.storyboard.referenceFallback'))}</span>
-              <small>{roleLabel(assetRole)}</small>
-            </button>
-          )) : candidates.map(({ node, media, role: defaultRole }) => (
-            <button className="storyboard-asset-card" type="button" key={node.id} aria-pressed={bindings.has(node.id)}
-              onClick={() => toggle({ nodeId: String(node.id), role: defaultRole })}>
-              <StoryboardAssetThumb nodeId={String(node.id)} media={media} />
-              <span>{String(node.title || t('canvas.storyboard.referenceFallback'))}</span>
-              <small>{roleLabel(bindings.get(node.id)?.role ?? defaultRole)}</small>
-            </button>
-          ))}
-          {!(library ? projectAssets.length : candidates.length) ? <div className="storyboard-asset-empty">{t('canvas.storyboard.noMatchingAssets')}</div> : null}
+          {library
+            ? projectAssets.map(({ asset, media, role: assetRole }) => (
+                <button
+                  className="storyboard-asset-card"
+                  type="button"
+                  key={asset.id}
+                  onClick={() => {
+                    const binding = importStoryboardProjectAsset(String(asset.id));
+                    if (!binding) {
+                      setError(t('canvas.storyboard.missingAsset'));
+                      return;
+                    }
+                    setDraft((current) =>
+                      current.some((item) => item.nodeId === binding.nodeId) ? current : [...current, binding],
+                    );
+                    setLibrary(false);
+                    setError('');
+                  }}
+                >
+                  <IconSymbol name={media === 'audio' ? 'music' : media === 'video' ? 'film' : 'image'} />
+                  <span>{String(asset.name || t('canvas.storyboard.referenceFallback'))}</span>
+                  <small>{roleLabel(assetRole)}</small>
+                </button>
+              ))
+            : candidates.map(({ node, media, role: defaultRole }) => (
+                <button
+                  className="storyboard-asset-card"
+                  type="button"
+                  key={node.id}
+                  aria-pressed={bindings.has(node.id)}
+                  onClick={() => toggle({ nodeId: String(node.id), role: defaultRole })}
+                >
+                  <StoryboardAssetThumb nodeId={String(node.id)} media={media} />
+                  <span>{String(node.title || t('canvas.storyboard.referenceFallback'))}</span>
+                  <small>{roleLabel(bindings.get(node.id)?.role ?? defaultRole)}</small>
+                </button>
+              ))}
+          {!(library ? projectAssets.length : candidates.length) ? (
+            <div className="storyboard-asset-empty">{t('canvas.storyboard.noMatchingAssets')}</div>
+          ) : null}
         </div>
-        {error ? <p role="alert" className="storyboard-batch-error">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="storyboard-batch-error">
+            {error}
+          </p>
+        ) : null}
         <div className="storyboard-asset-selected">
           <header>
             <span>{t('canvas.storyboard.selectedAssets', { count: draft.length })}</span>
-            <Button size="small" type="text" disabled={!draft.length} onClick={() => setDraft([])}>{t('canvas.storyboard.clearSelection')}</Button>
+            <Button size="small" type="text" disabled={!draft.length} onClick={() => setDraft([])}>
+              {t('canvas.storyboard.clearSelection')}
+            </Button>
           </header>
           <div className="storyboard-asset-bindings">
             {draft.map((item) => {
@@ -162,9 +246,27 @@ export function StoryboardAssetPicker({ nodeId, shot, onClose }: { nodeId: strin
               return (
                 <div className="storyboard-asset-binding" key={item.nodeId}>
                   <span title={title}>{title}</span>
-                  <Select size="small" aria-label={t('canvas.storyboard.assetUsage', { title })} value={item.role} options={roles}
-                    onChange={(value) => setDraft((current) => current.map((binding) => binding.nodeId === item.nodeId ? { ...binding, role: value } : binding))} />
-                  <Button size="small" type="text" aria-label={t('canvas.storyboard.removeAsset', { title })} onClick={() => toggle(item)}><IconSymbol name="x" /></Button>
+                  <Select
+                    size="small"
+                    aria-label={t('canvas.storyboard.assetUsage', { title })}
+                    value={item.role}
+                    options={roles}
+                    onChange={(value) =>
+                      setDraft((current) =>
+                        current.map((binding) =>
+                          binding.nodeId === item.nodeId ? { ...binding, role: value } : binding,
+                        ),
+                      )
+                    }
+                  />
+                  <Button
+                    size="small"
+                    type="text"
+                    aria-label={t('canvas.storyboard.removeAsset', { title })}
+                    onClick={() => toggle(item)}
+                  >
+                    <IconSymbol name="x" />
+                  </Button>
                 </div>
               );
             })}

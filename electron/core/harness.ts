@@ -25,10 +25,22 @@ export interface HarnessRuntimeStatus {
   error: string | null;
 }
 
-interface HarnessRuntimeOptions { sourceRoot?: string; dataRoot?: string }
+interface HarnessRuntimeOptions {
+  sourceRoot?: string;
+  dataRoot?: string;
+}
 
-interface ReplyRequest { kind: 'request'; resolve: (value: unknown) => void; reject: (error: string) => void; timer: NodeJS.Timeout }
-interface ReplyStream { kind: 'stream'; channelId: string; operation: 'fetch' | 'stream' }
+interface ReplyRequest {
+  kind: 'request';
+  resolve: (value: unknown) => void;
+  reject: (error: string) => void;
+  timer: NodeJS.Timeout;
+}
+interface ReplyStream {
+  kind: 'stream';
+  channelId: string;
+  operation: 'fetch' | 'stream';
+}
 type Reply = ReplyRequest | ReplyStream;
 
 let child: ChildProcessWithoutNullStreams | null = null;
@@ -130,7 +142,9 @@ export function harnessStatus(): HarnessRuntimeStatus {
 
 async function startBridge(): Promise<void> {
   if (bridge.server) return;
-  const server = createServer((request, response) => { void handleBridgeRequest(request, response); });
+  const server = createServer((request, response) => {
+    void handleBridgeRequest(request, response);
+  });
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
     server.listen(0, '127.0.0.1', () => resolve());
@@ -160,11 +174,17 @@ async function readJsonBody(request: import('node:http').IncomingMessage): Promi
   return JSON.parse(Buffer.concat(chunks).toString('utf8')) as Json;
 }
 
-async function handleBridgeRequest(request: import('node:http').IncomingMessage, response: import('node:http').ServerResponse): Promise<void> {
+async function handleBridgeRequest(
+  request: import('node:http').IncomingMessage,
+  response: import('node:http').ServerResponse,
+): Promise<void> {
   try {
     const payload = await readJsonBody(request);
     if (payload.token !== bridge.token) throw new Error('invalid bridge token');
-    if (payload.op === 'health') { jsonResponse(response, 200, { success: true }); return; }
+    if (payload.op === 'health') {
+      jsonResponse(response, 200, { success: true });
+      return;
+    }
     if (payload.op !== 'tool') throw new Error('unsupported bridge operation');
     const binding = payload.binding as Json | undefined;
     if (!binding || typeof binding !== 'object') throw new Error('missing trusted session binding');
@@ -172,8 +192,11 @@ async function handleBridgeRequest(request: import('node:http').IncomingMessage,
     const registered = bridge.bindings.get(sessionId);
     // Bindings are flat identity records. Tauri persisted sorted keys, whereas
     // Electron preserves insertion order; property order is not session identity.
-    if (!registered || Object.keys(registered).length !== Object.keys(binding).length
-      || Object.keys(registered).some(key => registered[key] !== binding[key])) {
+    if (
+      !registered ||
+      Object.keys(registered).length !== Object.keys(binding).length ||
+      Object.keys(registered).some((key) => registered[key] !== binding[key])
+    ) {
       throw new Error('unregistered or mismatched session binding');
     }
     const requestId = typeof payload.requestId === 'string' ? payload.requestId : '';
@@ -215,9 +238,14 @@ function rejectReplies(message: string, graceful = false): void {
       reply.reject(message);
     } else {
       const contents = mainWindowWebContents();
-      if (contents) emitEventChannel(contents, reply.channelId, graceful && reply.operation === 'stream'
-        ? { requestId, kind: 'end' }
-        : { requestId, kind: 'error', error: message });
+      if (contents)
+        emitEventChannel(
+          contents,
+          reply.channelId,
+          graceful && reply.operation === 'stream'
+            ? { requestId, kind: 'end' }
+            : { requestId, kind: 'error', error: message },
+        );
     }
   }
   replies.clear();
@@ -237,7 +265,11 @@ function stopChild(): void {
   rejectReplies('Agent Host stopped', true);
   clearBridgeCalls('Agent Host stopped');
   if (!process_) return;
-  try { process_.stdin.write('shutdown\n'); } catch { /* Already closed. */ }
+  try {
+    process_.stdin.write('shutdown\n');
+  } catch {
+    /* Already closed. */
+  }
   const deadline = Date.now() + 3000;
   const timer = setInterval(() => {
     if (process_.exitCode !== null || Date.now() > deadline) {
@@ -263,13 +295,20 @@ async function doStart(options: HarnessRuntimeOptions): Promise<HarnessRuntimeSt
   if (runtimeStatus().running) return runtimeStatus();
   const root = hostRoot(options);
   if (!existsSync(join(root, 'dist', 'main.js'))) {
-    throw new Error(localizedError('native.harness.missingBuild', { path: root }, `Shotloom Agent Host 产物不存在，请运行 npm run prepare:harness：${root}`));
+    throw new Error(
+      localizedError(
+        'native.harness.missingBuild',
+        { path: root },
+        `Shotloom Agent Host 产物不存在，请运行 npm run prepare:harness：${root}`,
+      ),
+    );
   }
   const dataRoot = options.dataRoot ? options.dataRoot : join(appDataDir(), 'deepseek-harness');
   mkdirSync(dataRoot, { recursive: true });
   await startBridge();
   bridge.token = randomUUID();
-  if (!bridge.port || !bridge.token) throw new Error(localizedError('native.harness.bridgeNotReady', {}, '工具桥接尚未就绪'));
+  if (!bridge.port || !bridge.token)
+    throw new Error(localizedError('native.harness.bridgeNotReady', {}, '工具桥接尚未就绪'));
   const executable = join(root, process.platform === 'win32' ? 'node.exe' : 'node');
   const process_ = spawn(executable, [join(root, 'dist', 'main.js')], {
     cwd: root,
@@ -339,26 +378,41 @@ export async function restartHarnessRuntime(options: HarnessRuntimeOptions = {})
 }
 
 export async function bindHarnessSession(config: Json): Promise<Json> {
-  const result = await nativeRequest('bind', config) as Json;
-  if (!result || typeof result !== 'object') throw new Error(localizedError('native.harness.missingSession', {}, 'Agent Host 未返回会话 ID'));
+  const result = (await nativeRequest('bind', config)) as Json;
+  if (!result || typeof result !== 'object')
+    throw new Error(localizedError('native.harness.missingSession', {}, 'Agent Host 未返回会话 ID'));
   const sessionId = typeof result.sessionId === 'string' ? result.sessionId : '';
   if (!sessionId) throw new Error(localizedError('native.harness.missingSession', {}, 'Agent Host 未返回会话 ID'));
   const binding = config.binding;
-  if (!binding || typeof binding !== 'object') throw new Error(localizedError('native.harness.missingBinding', {}, '缺少会话绑定信息'));
+  if (!binding || typeof binding !== 'object')
+    throw new Error(localizedError('native.harness.missingBinding', {}, '缺少会话绑定信息'));
   bridge.bindings.set(sessionId, { ...(binding as Json), sessionId });
   return result;
 }
 
-export async function deleteDirectorHarnessSessions(projectKey: string, nodeId: string, conversationIds: string[]): Promise<unknown> {
+export async function deleteDirectorHarnessSessions(
+  projectKey: string,
+  nodeId: string,
+  conversationIds: string[],
+): Promise<unknown> {
   const result = await nativeRequest('delete-director-sessions', { projectKey, nodeId, conversationIds });
   for (const [id, binding] of bridge.bindings) {
-    if (binding.agentId === 'director-primary' && binding.projectKey === projectKey && binding.nodeId === nodeId
-        && conversationIds.includes(String(binding.conversationId))) bridge.bindings.delete(id);
+    if (
+      binding.agentId === 'director-primary' &&
+      binding.projectKey === projectKey &&
+      binding.nodeId === nodeId &&
+      conversationIds.includes(String(binding.conversationId))
+    )
+      bridge.bindings.delete(id);
   }
   return result;
 }
 
-export function setHarnessSessionsArchived(projectKey: string, sessionIds: string[] | null, archived: boolean): Promise<unknown> {
+export function setHarnessSessionsArchived(
+  projectKey: string,
+  sessionIds: string[] | null,
+  archived: boolean,
+): Promise<unknown> {
   return nativeRequest('set-sessions-archived', { projectKey, sessionIds, archived });
 }
 

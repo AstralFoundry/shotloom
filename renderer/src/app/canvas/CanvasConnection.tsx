@@ -5,8 +5,8 @@ import { canvasConnectionPath } from './canvasConnectionPath';
 function BatchCellConnection(props: EdgeProps) {
   const { target, targetX, targetY } = props;
   const { getState } = useStoreApi();
-  const height = useStore(state => state.nodeLookup.get(target)?.measured.height);
-  const width = useStore(state => state.nodeLookup.get(target)?.measured.width);
+  const height = useStore((state) => state.nodeLookup.get(target)?.measured.height);
+  const width = useStore((state) => state.nodeLookup.get(target)?.measured.width);
   const [endpoint, setEndpoint] = useState<{ x: number; y: number } | null>(null);
 
   useLayoutEffect(() => {
@@ -32,11 +32,25 @@ function BatchCellConnection(props: EdgeProps) {
     setEndpoint(x !== targetX || y !== targetY ? { x, y } : null);
   }, [getState, target, targetX, targetY, width, height]);
 
-  return <ConnectionStroke {...props} targetX={endpoint?.x ?? targetX} targetY={endpoint?.y ?? targetY} interactionWidth={8} />;
+  return (
+    <ConnectionStroke
+      {...props}
+      targetX={endpoint?.x ?? targetX}
+      targetY={endpoint?.y ?? targetY}
+      interactionWidth={8}
+    />
+  );
 }
 
 function ConnectionStroke({
-  id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, interactionWidth = 16,
+  id,
+  sourceX,
+  sourceY,
+  targetX,
+  targetY,
+  sourcePosition,
+  targetPosition,
+  interactionWidth = 16,
 }: EdgeProps & { interactionWidth?: number }) {
   const path = canvasConnectionPath(sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition);
   return (
@@ -59,10 +73,17 @@ const CanvasConnection = memo(function CanvasConnection(props: EdgeProps) {
 export const canvasEdgeTypes = { connection: CanvasConnection };
 
 export function CanvasConnectionDraft({
-  fromX, fromY, toX, toY, fromPosition, toPosition,
+  fromX,
+  fromY,
+  toX,
+  toY,
+  fromPosition,
+  toPosition,
 }: ConnectionLineComponentProps) {
-  return <path
-    className="react-flow__connection-path"
-    d={canvasConnectionPath(fromX, fromY, toX, toY, fromPosition, toPosition)}
-  />;
+  return (
+    <path
+      className="react-flow__connection-path"
+      d={canvasConnectionPath(fromX, fromY, toX, toY, fromPosition, toPosition)}
+    />
+  );
 }

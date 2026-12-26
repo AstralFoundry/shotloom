@@ -14,7 +14,10 @@ import { insertCollectionRecord, metadataValue, setMetadataValue, transaction, w
 
 export const SNAPSHOT_LIMIT = 20;
 
-interface CollectionSpec { table: CollectionName; key: string; }
+interface CollectionSpec {
+  table: CollectionName;
+  key: string;
+}
 
 const text = (value: unknown) => (typeof value === 'string' ? value : '');
 
@@ -31,8 +34,10 @@ const COLLECTIONS: CollectionSpec[] = [
 ];
 
 const PROJECT_ONLY_KEYS = new Set([
-  ...COLLECTIONS.map(spec => spec.key),
-  'canvasHistory', 'canvasRedoStack', 'storageRevision',
+  ...COLLECTIONS.map((spec) => spec.key),
+  'canvasHistory',
+  'canvasRedoStack',
+  'storageRevision',
 ]);
 
 type ProjectRecord = Record<string, unknown>;
@@ -57,13 +62,22 @@ export function loadProject(db: DatabaseSync): ProjectRecord | null {
 }
 
 function loadCollection(db: DatabaseSync, table: CollectionName): unknown[] {
-  return (orm(db).select().from(models.collectionTables[table]).orderBy(asc(models.collectionTables[table].position)).all())
-    .map(row => parse(row.payload));
+  return orm(db)
+    .select()
+    .from(models.collectionTables[table])
+    .orderBy(asc(models.collectionTables[table].position))
+    .all()
+    .map((row) => parse(row.payload));
 }
 
 function loadHistory(db: DatabaseSync, stack: string): unknown[] {
-  return (orm(db).select().from(models.canvas_history).where(eq(models.canvas_history.stack, stack)).orderBy(asc(models.canvas_history.position)).all())
-    .map(row => parse(row.payload));
+  return orm(db)
+    .select()
+    .from(models.canvas_history)
+    .where(eq(models.canvas_history.stack, stack))
+    .orderBy(asc(models.canvas_history.position))
+    .all()
+    .map((row) => parse(row.payload));
 }
 
 export function saveProject(db: DatabaseSync, value: ProjectRecord): ProjectRecord {
@@ -85,8 +99,11 @@ export function saveProject(db: DatabaseSync, value: ProjectRecord): ProjectReco
     revision: revision + 1,
     payload: JSON.stringify(metadata),
   };
-  orm(db).insert(models.projects).values({ id: 1, ...record })
-    .onConflictDoUpdate({ target: models.projects.id, set: record }).run();
+  orm(db)
+    .insert(models.projects)
+    .values({ id: 1, ...record })
+    .onConflictDoUpdate({ target: models.projects.id, set: record })
+    .run();
   return { ...value, storageRevision: revision + 1 };
 }
 
@@ -95,14 +112,20 @@ function saveCollection(db: DatabaseSync, spec: CollectionSpec, rawRows: unknown
   const seen = new Set<string>();
   for (const payload of rows) {
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-      throw new Error(localizedError('native.storage.67d9a58c03', { collection: spec.key }, `${spec.key}记录缺少稳定 id`));
+      throw new Error(
+        localizedError('native.storage.67d9a58c03', { collection: spec.key }, `${spec.key}记录缺少稳定 id`),
+      );
     }
     const id = (payload as ProjectRecord).id;
     if (typeof id !== 'string' || !id) {
-      throw new Error(localizedError('native.storage.67d9a58c03', { collection: spec.key }, `${spec.key}记录缺少稳定 id`));
+      throw new Error(
+        localizedError('native.storage.67d9a58c03', { collection: spec.key }, `${spec.key}记录缺少稳定 id`),
+      );
     }
     if (seen.has(id)) {
-      throw new Error(localizedError('native.storage.247978142c', { collection: spec.key, id }, `${spec.key}存在重复 id：${id}`));
+      throw new Error(
+        localizedError('native.storage.247978142c', { collection: spec.key, id }, `${spec.key}存在重复 id：${id}`),
+      );
     }
     seen.add(id);
   }
@@ -117,7 +140,10 @@ function saveHistory(db: DatabaseSync, stack: string, rawEntries: unknown): void
   orm(db).delete(models.canvas_history).where(eq(models.canvas_history.stack, stack)).run();
   const entries = Array.isArray(rawEntries) ? rawEntries : [];
   entries.forEach((payload, position) => {
-    orm(db).insert(models.canvas_history).values({ stack, position, payload: JSON.stringify(payload) }).run();
+    orm(db)
+      .insert(models.canvas_history)
+      .values({ stack, position, payload: JSON.stringify(payload) })
+      .run();
   });
 }
 
@@ -125,8 +151,12 @@ function saveHistory(db: DatabaseSync, stack: string, rawEntries: unknown): void
 
 export function listProjectSnapshots(path: string): unknown[] {
   return withDatabase(path, (db) => {
-    const rows = orm(db).select().from(models.project_snapshots).orderBy(desc(models.project_snapshots.created_at)).all();
-    return rows.map(row => ({
+    const rows = orm(db)
+      .select()
+      .from(models.project_snapshots)
+      .orderBy(desc(models.project_snapshots.created_at))
+      .all();
+    return rows.map((row) => ({
       id: String(row.id),
       createdAt: String(row.created_at),
       reason: String(row.reason),
@@ -139,20 +169,34 @@ export function listProjectSnapshots(path: string): unknown[] {
 }
 
 export function createProjectSnapshot(path: string, record: Record<string, unknown>): { saved: true } {
-  return withDatabase(path, (db) => transaction(db, () => {
-    const id = typeof record.id === 'string' && record.id ? record.id : '';
-    if (!id) throw new Error('snapshot record is missing id');
-    orm(db).insert(models.project_snapshots).values({
-      id, created_at: text(record.createdAt), reason: text(record.reason) || 'auto',
-      content_hash: text(record.contentHash), payload_bytes: typeof record.payloadBytes === 'number' ? record.payloadBytes : 0,
-      media_refs: JSON.stringify(Array.isArray(record.mediaRefs) ? record.mediaRefs : []), degraded: record.degraded === true ? 1 : 0,
-      payload: record.payload === undefined || record.payload === null ? null : JSON.stringify(record.payload),
-    }).run();
-    const stale = orm(db).select({ id: models.project_snapshots.id }).from(models.project_snapshots)
-      .orderBy(desc(models.project_snapshots.created_at)).all().slice(SNAPSHOT_LIMIT);
-    for (const row of stale) orm(db).delete(models.project_snapshots).where(eq(models.project_snapshots.id, row.id)).run();
-    return { saved: true } as const;
-  }));
+  return withDatabase(path, (db) =>
+    transaction(db, () => {
+      const id = typeof record.id === 'string' && record.id ? record.id : '';
+      if (!id) throw new Error('snapshot record is missing id');
+      orm(db)
+        .insert(models.project_snapshots)
+        .values({
+          id,
+          created_at: text(record.createdAt),
+          reason: text(record.reason) || 'auto',
+          content_hash: text(record.contentHash),
+          payload_bytes: typeof record.payloadBytes === 'number' ? record.payloadBytes : 0,
+          media_refs: JSON.stringify(Array.isArray(record.mediaRefs) ? record.mediaRefs : []),
+          degraded: record.degraded === true ? 1 : 0,
+          payload: record.payload === undefined || record.payload === null ? null : JSON.stringify(record.payload),
+        })
+        .run();
+      const stale = orm(db)
+        .select({ id: models.project_snapshots.id })
+        .from(models.project_snapshots)
+        .orderBy(desc(models.project_snapshots.created_at))
+        .all()
+        .slice(SNAPSHOT_LIMIT);
+      for (const row of stale)
+        orm(db).delete(models.project_snapshots).where(eq(models.project_snapshots.id, row.id)).run();
+      return { saved: true } as const;
+    }),
+  );
 }
 
 export function readProjectSnapshot(path: string, id: string): unknown {
@@ -166,10 +210,12 @@ export function readProjectSnapshot(path: string, id: string): unknown {
 
 /** Include editor undo/history records, which live outside the project JSON. */
 export function editorMediaState(path: string): unknown[] {
-  return withDatabase(path, db => [
-    ...orm(db).select({ payload: models.editor_snapshots.payload }).from(models.editor_snapshots).all(),
-    ...orm(db).select({ payload: models.editor_records.payload }).from(models.editor_records).all(),
-  ].map(row => JSON.parse(row.payload)));
+  return withDatabase(path, (db) =>
+    [
+      ...orm(db).select({ payload: models.editor_snapshots.payload }).from(models.editor_snapshots).all(),
+      ...orm(db).select({ payload: models.editor_records.payload }).from(models.editor_records).all(),
+    ].map((row) => JSON.parse(row.payload)),
+  );
 }
 
 export function editorSnapshot(path: string, nodeId: string): unknown {
@@ -180,32 +226,60 @@ export function editorSnapshot(path: string, nodeId: string): unknown {
 }
 
 export function saveEditorSnapshot(path: string, nodeId: string, payload: unknown): unknown {
-  return withDatabase(path, (db) => transaction(db, () => {
-    const existing = orm(db).select().from(models.editor_snapshots).where(eq(models.editor_snapshots.node_id, nodeId)).get();
-    const value = { node_id: nodeId, revision: existing ? existing.revision + 1 : 1, payload: JSON.stringify(payload) };
-    orm(db).insert(models.editor_snapshots).values(value)
-      .onConflictDoUpdate({ target: models.editor_snapshots.node_id, set: value }).run();
-    return payload;
-  }));
+  return withDatabase(path, (db) =>
+    transaction(db, () => {
+      const existing = orm(db)
+        .select()
+        .from(models.editor_snapshots)
+        .where(eq(models.editor_snapshots.node_id, nodeId))
+        .get();
+      const value = {
+        node_id: nodeId,
+        revision: existing ? existing.revision + 1 : 1,
+        payload: JSON.stringify(payload),
+      };
+      orm(db)
+        .insert(models.editor_snapshots)
+        .values(value)
+        .onConflictDoUpdate({ target: models.editor_snapshots.node_id, set: value })
+        .run();
+      return payload;
+    }),
+  );
 }
 
 export function editorRecord(path: string, nodeId: string, key: string): unknown {
   return withDatabase(path, (db) => {
-    const row = orm(db).select().from(models.editor_records).where(and(eq(models.editor_records.node_id, nodeId), eq(models.editor_records.key, key))).get();
+    const row = orm(db)
+      .select()
+      .from(models.editor_records)
+      .where(and(eq(models.editor_records.node_id, nodeId), eq(models.editor_records.key, key)))
+      .get();
     return row ? parse(row.payload) : null;
   });
 }
 
 export function setEditorRecord(path: string, nodeId: string, key: string, payload: unknown): void {
-  withDatabase(path, (db) => transaction(db, () => {
-    if (payload === undefined || payload === null) {
-      orm(db).delete(models.editor_records).where(and(eq(models.editor_records.node_id, nodeId), eq(models.editor_records.key, key))).run();
-      return;
-    }
-    const value = { node_id: nodeId, key, payload: JSON.stringify(payload) };
-    orm(db).insert(models.editor_records).values(value)
-      .onConflictDoUpdate({ target: [models.editor_records.node_id, models.editor_records.key], set: { payload: value.payload } }).run();
-  }));
+  withDatabase(path, (db) =>
+    transaction(db, () => {
+      if (payload === undefined || payload === null) {
+        orm(db)
+          .delete(models.editor_records)
+          .where(and(eq(models.editor_records.node_id, nodeId), eq(models.editor_records.key, key)))
+          .run();
+        return;
+      }
+      const value = { node_id: nodeId, key, payload: JSON.stringify(payload) };
+      orm(db)
+        .insert(models.editor_records)
+        .values(value)
+        .onConflictDoUpdate({
+          target: [models.editor_records.node_id, models.editor_records.key],
+          set: { payload: value.payload },
+        })
+        .run();
+    }),
+  );
 }
 
 export { metadataValue, setMetadataValue };

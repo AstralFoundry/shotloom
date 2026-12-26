@@ -60,40 +60,86 @@ function availableRecipes(): StoredRecipe[] {
 
 export function registerCatalogTools(): void {
   registerAgentTool({
-    id: 'inspect_skills', title: t('tool.title.inspect_skills'), icon: 'list', effect: 'read',
-    description: '读取 Shotloom 技能库与角色分配；传 skillId 读取完整正文和 updatedAt。技能实际加载仍使用官方 skill 工具。',
+    id: 'inspect_skills',
+    title: t('tool.title.inspect_skills'),
+    icon: 'list',
+    effect: 'read',
+    description:
+      '读取 Shotloom 技能库与角色分配；传 skillId 读取完整正文和 updatedAt。技能实际加载仍使用官方 skill 工具。',
     inputSchema: { type: 'object', properties: { skillId: { type: 'string' } }, additionalProperties: false },
-    execute: (input) => ({ skills: skillsStore.skills.filter(skill => !input.skillId || skill.id === input.skillId).map(skill => ({
-      id: skill.id, name: skill.name, description: skill.description, category: skill.category,
-      agentIds: skill.agentIds || [], enabled: skill.enabled, builtIn: skill.builtIn === true,
-      updatedAt: skill.updatedAt, ...(input.skillId ? { instructions: skill.instructions } : {}),
-    })) }),
+    execute: (input) => ({
+      skills: skillsStore.skills
+        .filter((skill) => !input.skillId || skill.id === input.skillId)
+        .map((skill) => ({
+          id: skill.id,
+          name: skill.name,
+          description: skill.description,
+          category: skill.category,
+          agentIds: skill.agentIds || [],
+          enabled: skill.enabled,
+          builtIn: skill.builtIn === true,
+          updatedAt: skill.updatedAt,
+          ...(input.skillId ? { instructions: skill.instructions } : {}),
+        })),
+    }),
   });
   registerAgentTool({
-    id: 'save_skill', title: t('tool.title.save_skill'), icon: 'file', effect: 'agent_state_write', activity: 'skill', approvalRequired: true,
-    description: '审批后创建或更新 Shotloom 全局用户技能，供指定角色自动发现。新建 expectedUpdatedAt 留空；更新必须使用读取到的时间戳。内置技能不可覆盖，请另存新 ID。不授予任何工具或执行权限。',
+    id: 'save_skill',
+    title: t('tool.title.save_skill'),
+    icon: 'file',
+    effect: 'agent_state_write',
+    activity: 'skill',
+    approvalRequired: true,
+    description:
+      '审批后创建或更新 Shotloom 全局用户技能，供指定角色自动发现。新建 expectedUpdatedAt 留空；更新必须使用读取到的时间戳。内置技能不可覆盖，请另存新 ID。不授予任何工具或执行权限。',
     inputSchema: {
-      type: 'object', required: ['id', 'name', 'description', 'instructions', 'agentIds'],
+      type: 'object',
+      required: ['id', 'name', 'description', 'instructions', 'agentIds'],
       properties: {
-        id: { type: 'string' }, name: { type: 'string' }, description: { type: 'string' },
-        instructions: { type: 'string' }, category: { type: 'string' }, expectedUpdatedAt: { type: 'string' },
+        id: { type: 'string' },
+        name: { type: 'string' },
+        description: { type: 'string' },
+        instructions: { type: 'string' },
+        category: { type: 'string' },
+        expectedUpdatedAt: { type: 'string' },
         agentIds: { type: 'array', minItems: 1, items: { type: 'string', enum: [...AGENT_IDS] } },
-      }, additionalProperties: false,
+      },
+      additionalProperties: false,
     },
-    summarizeInput: input => String(input.name),
+    summarizeInput: (input) => String(input.name),
     async execute(input) {
       const id = String(input.id).trim();
-      const existing = skillsStore.skills.find(skill => skill.id === id);
-      if (existing?.builtIn) return { success: false, applied: false, code: 'BUILT_IN_SKILL', recovery: '请另存为新的用户技能 ID。' };
-      if ((existing?.updatedAt || '') !== String(input.expectedUpdatedAt || '')) return {
-        success: false, applied: false, code: 'SKILL_VERSION_CONFLICT', recovery: '请重新 inspect_skills 读取当前正文和 updatedAt，再合并修改。',
-      };
-      await upsertSkill({ ...existing, ...input, id, enabled: existing?.enabled !== false, version: (existing?.version || 0) + 1 });
-      const saved = skillsStore.skills.find(skill => skill.id === id);
+      const existing = skillsStore.skills.find((skill) => skill.id === id);
+      if (existing?.builtIn)
+        return { success: false, applied: false, code: 'BUILT_IN_SKILL', recovery: '请另存为新的用户技能 ID。' };
+      if ((existing?.updatedAt || '') !== String(input.expectedUpdatedAt || ''))
+        return {
+          success: false,
+          applied: false,
+          code: 'SKILL_VERSION_CONFLICT',
+          recovery: '请重新 inspect_skills 读取当前正文和 updatedAt，再合并修改。',
+        };
+      await upsertSkill({
+        ...existing,
+        ...input,
+        id,
+        enabled: existing?.enabled !== false,
+        version: (existing?.version || 0) + 1,
+      });
+      const saved = skillsStore.skills.find((skill) => skill.id === id);
       if (!saved) throw new Error(t('tool.feedback.catalog.noSavedSkill'));
-      return { success: true, applied: true, id: saved.id, name: saved.name, updatedAt: saved.updatedAt,
-        agentIds: saved.agentIds, enabled: saved.enabled, scope: 'global',
-        activation: 'pending', note: '技能已持久保存；官方会话目录刷新结果由 Tool Bridge 返回。' };
+      return {
+        success: true,
+        applied: true,
+        id: saved.id,
+        name: saved.name,
+        updatedAt: saved.updatedAt,
+        agentIds: saved.agentIds,
+        enabled: saved.enabled,
+        scope: 'global',
+        activation: 'pending',
+        note: '技能已持久保存；官方会话目录刷新结果由 Tool Bridge 返回。',
+      };
     },
   });
   registerAgentTool({
@@ -118,7 +164,8 @@ export function registerCatalogTools(): void {
     id: 'inspect_model_catalog',
     icon: 'package',
     title: t('tool.title.inspect_model_catalog'),
-    description: '读取当前完整模型能力快照，包括节点类型、输入角色、模式和 config 参数 schema。需要刷新能力信息时可以重复读取。',
+    description:
+      '读取当前完整模型能力快照，包括节点类型、输入角色、模式和 config 参数 schema。需要刷新能力信息时可以重复读取。',
     effect: 'read',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     summarizeInput: () => t('tool.feedback.catalog.snapshot'),
@@ -131,7 +178,8 @@ export function registerCatalogTools(): void {
         nodeContract: {
           prompt: '生成节点顶层字符串字段；唯一提示词真值',
           model: '生成节点顶层字符串字段；唯一模型真值',
-          outputSpec: '跨模型输出意图：图片可用 aspectRatio/generationCount/quality；视频可用 aspectRatio/duration/resolution/generateAudio/quality；音频可用 duration/quality；文本留空',
+          outputSpec:
+            '跨模型输出意图：图片可用 aspectRatio/generationCount/quality；视频可用 aspectRatio/duration/resolution/generateAudio/quality；音频可用 duration/quality；文本留空',
           config: '只包含下列 mode.params 中的模型参数，不包含 prompt/model',
         },
         ...catalog,
@@ -143,7 +191,8 @@ export function registerCatalogTools(): void {
     id: 'list_recipes',
     icon: 'list',
     title: t('tool.title.list_recipes'),
-    description: '按需查找已启用的提示词模板，可按生成类型或操作类型筛选。模板是可选参考，不要求先加载 Skill，也不是创建节点的前置条件。',
+    description:
+      '按需查找已启用的提示词模板，可按生成类型或操作类型筛选。模板是可选参考，不要求先加载 Skill，也不是创建节点的前置条件。',
     effect: 'read',
     inputSchema: {
       type: 'object',
@@ -157,7 +206,9 @@ export function registerCatalogTools(): void {
       return {
         recipes: availableRecipes()
           .filter((recipe) => !input.generationType || recipe.generationType === input.generationType)
-          .filter((recipe) => !input.operationType || (recipe.operationTypes || []).includes(String(input.operationType)))
+          .filter(
+            (recipe) => !input.operationType || (recipe.operationTypes || []).includes(String(input.operationType)),
+          )
           .map((recipe) => ({
             id: recipe.id,
             name: recipe.name,
@@ -173,7 +224,8 @@ export function registerCatalogTools(): void {
     id: 'load_recipe',
     icon: 'file',
     title: t('tool.title.load_recipe'),
-    description: '按需读取一个已启用的提示词模板，结合用户要求调整或组合其方法；可用 usageNote 记录用途。可以直接编写 prompt，无需加载模板。',
+    description:
+      '按需读取一个已启用的提示词模板，结合用户要求调整或组合其方法；可用 usageNote 记录用途。可以直接编写 prompt，无需加载模板。',
     effect: 'agent_state_write',
     activity: 'skill',
     inputSchema: {
@@ -213,7 +265,8 @@ export function registerCatalogTools(): void {
     id: 'inspect_assets',
     icon: 'box',
     title: t('tool.title.inspect_assets'),
-    description: '读取项目素材库里已绑定真实文件的设定条目（角色、场景、道具、风格、分镜），返回可直接用于 place_asset_on_canvas 的 assetId、materialId 与名称。只读，不修改素材库，也不读取文件内容；库里的素材是用户既有资产，规划前应先读取以避免重复生成。',
+    description:
+      '读取项目素材库里已绑定真实文件的设定条目（角色、场景、道具、风格、分镜），返回可直接用于 place_asset_on_canvas 的 assetId、materialId 与名称。只读，不修改素材库，也不读取文件内容；库里的素材是用户既有资产，规划前应先读取以避免重复生成。',
     effect: 'read',
     inputSchema: {
       type: 'object',
@@ -232,18 +285,23 @@ export function registerCatalogTools(): void {
       assertAgentProject(context.projectKey, context.projectInstanceId, context.projectGeneration);
       const project = projectStore.project as Record<string, any>;
       const assets = (Array.isArray(project.assets) ? project.assets : []) as JsonObject[];
-      const materials = new Map((Array.isArray(project.materials) ? project.materials : [])
-        .map((item: any) => [String(item.id), item]));
+      const materials = new Map(
+        (Array.isArray(project.materials) ? project.materials : []).map((item: any) => [String(item.id), item]),
+      );
       const assetRoot = projectAssetRoot(project, projectStore.projectDir);
       const filters = {
         keyword: String(input.keyword || ''),
         category: String(input.category || ''),
         resourceType: String(input.resourceType || ''),
       };
-      const categoryLabel = (categoryId: unknown) => String(
-        assetCategories.find((category) => category.id === categoryId || category.aliases?.includes(String(categoryId)))?.label
-        || categoryId || '',
-      );
+      const categoryLabel = (categoryId: unknown) =>
+        String(
+          assetCategories.find(
+            (category) => category.id === categoryId || category.aliases?.includes(String(categoryId)),
+          )?.label ||
+            categoryId ||
+            '',
+        );
       return {
         libraryTotal: filterAssetLibrary(assets as Record<string, any>[]).length,
         assets: filterAssetLibrary(assets as Record<string, any>[], filters).map((asset: Record<string, any>) => {
@@ -270,7 +328,9 @@ export function registerCatalogTools(): void {
     },
     summarizeResult: (result: any) => {
       const assets = Array.isArray(result?.assets) ? result.assets : [];
-      return { summary: assets.length ? formatToolCount('assets', assets.length) : t('tool.feedback.catalog.noAssets') };
+      return {
+        summary: assets.length ? formatToolCount('assets', assets.length) : t('tool.feedback.catalog.noAssets'),
+      };
     },
   });
 }

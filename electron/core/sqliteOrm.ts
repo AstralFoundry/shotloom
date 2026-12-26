@@ -1,6 +1,14 @@
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { fillPlaceholders, type Query } from 'drizzle-orm';
-import { BaseSQLiteDatabase, SQLiteSyncDialect, SQLiteSession, SQLitePreparedQuery, SQLiteTransaction, type SQLiteExecuteMethod, type SQLiteTransactionConfig } from 'drizzle-orm/sqlite-core';
+import {
+  BaseSQLiteDatabase,
+  SQLiteSyncDialect,
+  SQLiteSession,
+  SQLitePreparedQuery,
+  SQLiteTransaction,
+  type SQLiteExecuteMethod,
+  type SQLiteTransactionConfig,
+} from 'drizzle-orm/sqlite-core';
 import type { SelectedFieldsOrdered } from 'drizzle-orm/sqlite-core/query-builders/select.types';
 import { mapResultRow } from 'drizzle-orm/utils';
 
@@ -12,14 +20,27 @@ export type OrmDatabase = BaseSQLiteDatabase<'sync', RunResult>;
 const databases = new WeakMap<DatabaseSync, OrmDatabase>();
 
 class PreparedQuery extends SQLitePreparedQuery<{
-  type: 'sync'; run: RunResult; all: unknown[]; get: unknown; values: unknown[][]; execute: unknown;
+  type: 'sync';
+  run: RunResult;
+  all: unknown[];
+  get: unknown;
+  values: unknown[][];
+  execute: unknown;
 }> {
-  constructor(private connection: DatabaseSync, query: Query, private fields: SelectedFieldsOrdered | undefined,
-    method: SQLiteExecuteMethod, private mapper?: (rows: unknown[][]) => unknown) {
+  constructor(
+    private connection: DatabaseSync,
+    query: Query,
+    private fields: SelectedFieldsOrdered | undefined,
+    method: SQLiteExecuteMethod,
+    private mapper?: (rows: unknown[][]) => unknown,
+  ) {
     super('sync', method, query);
   }
   private statement(values?: Record<string, unknown>) {
-    return { statement: this.connection.prepare(this.query.sql), params: fillPlaceholders(this.query.params, values ?? {}) as SQLInputValue[] };
+    return {
+      statement: this.connection.prepare(this.query.sql),
+      params: fillPlaceholders(this.query.params, values ?? {}) as SQLInputValue[],
+    };
   }
   run(values?: Record<string, unknown>) {
     const { statement, params } = this.statement(values);
@@ -37,7 +58,7 @@ class PreparedQuery extends SQLitePreparedQuery<{
     }
     const rows = this.values(values);
     if (this.mapper) return this.mapper(rows) as unknown[];
-    return rows.map(row => mapResultRow(this.fields!, row));
+    return rows.map((row) => mapResultRow(this.fields!, row));
   }
   get(values?: Record<string, unknown>): unknown {
     const { statement, params } = this.statement(values);
@@ -50,16 +71,30 @@ class PreparedQuery extends SQLitePreparedQuery<{
 }
 
 class NodeSession extends SQLiteSession<'sync', RunResult, EmptySchema, EmptySchema> {
-  constructor(private connection: DatabaseSync, private dialect: SQLiteSyncDialect) { super(dialect); }
-  prepareQuery(query: Query, fields: SelectedFieldsOrdered | undefined, method: SQLiteExecuteMethod,
-    _arrayMode: boolean, mapper?: (rows: unknown[][]) => unknown) {
+  constructor(
+    private connection: DatabaseSync,
+    private dialect: SQLiteSyncDialect,
+  ) {
+    super(dialect);
+  }
+  prepareQuery(
+    query: Query,
+    fields: SelectedFieldsOrdered | undefined,
+    method: SQLiteExecuteMethod,
+    _arrayMode: boolean,
+    mapper?: (rows: unknown[][]) => unknown,
+  ) {
     return new PreparedQuery(this.connection, query, fields, method, mapper);
   }
-  transaction<T>(work: (tx: NodeTransaction) => T,
-    config?: SQLiteTransactionConfig): T {
+  transaction<T>(work: (tx: NodeTransaction) => T, config?: SQLiteTransactionConfig): T {
     const nested = this.connection.isTransaction;
     // Each session has its own synchronous call stack; a fixed savepoint name is safe with SQLite nesting.
-    const begin = config?.behavior === 'immediate' ? 'BEGIN IMMEDIATE' : config?.behavior === 'exclusive' ? 'BEGIN EXCLUSIVE' : 'BEGIN';
+    const begin =
+      config?.behavior === 'immediate'
+        ? 'BEGIN IMMEDIATE'
+        : config?.behavior === 'exclusive'
+          ? 'BEGIN EXCLUSIVE'
+          : 'BEGIN';
     this.connection.exec(nested ? 'SAVEPOINT orm_transaction' : begin);
     try {
       const result = work(new NodeTransaction(this, this.dialect));
@@ -73,7 +108,12 @@ class NodeSession extends SQLiteSession<'sync', RunResult, EmptySchema, EmptySch
   }
 }
 class NodeTransaction extends SQLiteTransaction<'sync', RunResult, EmptySchema, EmptySchema> {
-  constructor(private nodeSession: NodeSession, dialect: SQLiteSyncDialect) { super('sync', dialect, nodeSession, undefined); }
+  constructor(
+    private nodeSession: NodeSession,
+    dialect: SQLiteSyncDialect,
+  ) {
+    super('sync', dialect, nodeSession, undefined);
+  }
   transaction<T>(work: (tx: NodeTransaction) => T): T {
     return this.nodeSession.transaction(work);
   }

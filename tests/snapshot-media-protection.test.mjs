@@ -86,7 +86,10 @@ test('删除被历史版本引用的素材：拒绝并保留记录', async () =>
 
   assert.equal(result.ok, false);
   assert.match(String(result.error), /历史版本/);
-  assert.equal(store.project.materials.some((material) => material.id === 'm1'), true);
+  assert.equal(
+    store.project.materials.some((material) => material.id === 'm1'),
+    true,
+  );
 });
 
 test('未被历史版本引用的素材仍可删除', async () => {
@@ -103,5 +106,8 @@ test('未被历史版本引用的素材仍可删除', async () => {
   const result = await assetStore.deleteMaterialFile('m2');
 
   assert.equal(result.ok, true);
-  assert.equal(store.project.materials.some((material) => material.id === 'm2'), false);
+  assert.equal(
+    store.project.materials.some((material) => material.id === 'm2'),
+    false,
+  );
 });

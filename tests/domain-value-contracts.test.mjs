@@ -3,8 +3,12 @@ import test from 'node:test';
 import { isRecord } from '../renderer/src/utils/typeGuards.ts';
 import { isGenerationNodeType } from '../renderer/src/domain/graph/NodeType.ts';
 import {
-  isActiveTaskStatus, isFailedTaskStatus, isTerminalTaskStatus,
-  RETRYABLE_TASK_STATUSES, statusLabel, statusTone,
+  isActiveTaskStatus,
+  isFailedTaskStatus,
+  isTerminalTaskStatus,
+  RETRYABLE_TASK_STATUSES,
+  statusLabel,
+  statusTone,
 } from '../renderer/src/domain/tasks/TaskStatus.ts';
 import { assertNativeSnapshot } from '../renderer/src/domain/editor/NativeSnapshot.ts';
 
@@ -36,14 +40,20 @@ test('取消任务可重试但不计为失败，未知供应商状态不当作�
 
 test('快照允许空时间线和厂商扩展，损坏的结构不能持久化', () => {
   const snapshot = {
-    id: 'native', settings: { width: 1920, height: 1080 },
-    timeline: { tracks: [] }, mediaLibrary: { items: [] }, vendorExtension: true,
+    id: 'native',
+    settings: { width: 1920, height: 1080 },
+    timeline: { tracks: [] },
+    mediaLibrary: { items: [] },
+    vendorExtension: true,
   };
   assert.doesNotThrow(() => assertNativeSnapshot(snapshot));
   for (const invalid of [
-    null, [], { ...snapshot, settings: { width: 0, height: 1080 } },
+    null,
+    [],
+    { ...snapshot, settings: { width: 0, height: 1080 } },
     { ...snapshot, timeline: { tracks: [null] } },
     { ...snapshot, timeline: { tracks: [{ id: 'track', clips: {} }] } },
     { ...snapshot, mediaLibrary: { items: {} } },
-  ]) assert.throws(() => assertNativeSnapshot(invalid), /结构无效/);
+  ])
+    assert.throws(() => assertNativeSnapshot(invalid), /结构无效/);
 });

@@ -9,7 +9,7 @@ const cacheHook = readSource('renderer/src/app/canvas/useMediaPreviewCache.ts');
 
 test('素材图片接近可视区域后才读取缓存缩略图', () => {
   assert.match(grid, /sharedPreviewObserver = new IntersectionObserver/);
-  assert.match(grid, /rootMargin: "360px 0px"/);
+  assert.match(grid, /rootMargin:\s+["']360px\s+0px["']/);
   assert.match(grid, /useMediaPreviewCache/);
   assert.match(grid, /maxSize: 640/);
   assert.match(cacheHook, /schedulePreviewLoad/);
@@ -34,7 +34,7 @@ test('素材卡片跳过视口外绘制且每张卡片独立维护预览状态',
 });
 
 test('素材卡片根据真实方向使用统一比例预览且不留下无意义空白', () => {
-  assert.match(grid, /ratio < 0\.62 \? "tall" : ratio < 0\.9 \? "portrait"/);
+  assert.match(grid, /ratio\s+<\s+0\.62\s+\?\s+["']tall["']\s+:\s+ratio\s+<\s+0\.9\s+\?\s+["']portrait["']/);
   assert.match(grid, /updateLayout\(image\.naturalWidth, image\.naturalHeight\)/);
   assert.match(grid, /updateLayout\(video\.videoWidth, video\.videoHeight\)/);
   assert.match(styles, /\.material-node-preview\.layout-portrait \{ aspect-ratio: 3 \/ 4/);

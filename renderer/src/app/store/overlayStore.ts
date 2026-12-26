@@ -1,7 +1,7 @@
 import { t } from '@/i18n';
-import { create } from "zustand";
+import { create } from 'zustand';
 
-export type MediaKind = "image" | "video" | "text";
+export type MediaKind = 'image' | 'video' | 'text';
 interface MediaPayload {
   src: string;
   kind?: MediaKind;
@@ -38,36 +38,36 @@ interface OverlayState {
 export const useOverlayStore = create<OverlayState>((set) => ({
   media: {
     open: false,
-    src: "",
-    kind: "image",
-    title: "",
-    filePath: "",
+    src: '',
+    kind: 'image',
+    title: '',
+    filePath: '',
     onSave: null,
     getTextVersions: null,
     onRenameVersion: null,
     onCopyVersion: null,
     onCaptureFrame: null,
     portalTarget: null,
-    textAgentNodeId: "",
+    textAgentNodeId: '',
   },
   openMedia: (payload) => {
-    const kind = payload.kind === "video" || payload.kind === "text" ? payload.kind : "image";
-    const src = String(payload.src || "");
-    if (kind !== "text" && !src.trim()) return false;
+    const kind = payload.kind === 'video' || payload.kind === 'text' ? payload.kind : 'image';
+    const src = String(payload.src || '');
+    if (kind !== 'text' && !src.trim()) return false;
     set({
       media: {
         open: true,
         src,
         kind,
-        title: String(payload.title || t("ui.overlayStore.text.e28fa8da")),
-        filePath: String(payload.filePath || ""),
+        title: String(payload.title || t('ui.overlayStore.text.e28fa8da')),
+        filePath: String(payload.filePath || ''),
         onSave: payload.onSave || null,
         getTextVersions: payload.getTextVersions || null,
         onRenameVersion: payload.onRenameVersion || null,
         onCopyVersion: payload.onCopyVersion || null,
         onCaptureFrame: payload.onCaptureFrame || null,
         portalTarget: payload.portalTarget || null,
-        textAgentNodeId: String(payload.textAgentNodeId || ""),
+        textAgentNodeId: String(payload.textAgentNodeId || ''),
       },
     });
     return true;
@@ -78,5 +78,4 @@ export const useOverlayStore = create<OverlayState>((set) => ({
     })),
 }));
 
-export const openMediaViewer = (payload: MediaPayload) =>
-  useOverlayStore.getState().openMedia(payload);
+export const openMediaViewer = (payload: MediaPayload) => useOverlayStore.getState().openMedia(payload);

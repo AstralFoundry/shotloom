@@ -7,7 +7,9 @@ let env;
 before(async () => {
   env = await createRendererEnv({ storage: new Map(), withWindow: true });
 });
-after(async () => { await env?.dispose(); });
+after(async () => {
+  await env?.dispose();
+});
 
 // 界面真正挂载的根模块：从这里开始才按产品顺序走完 store、app/store、agent 与 services 的整张模块图。
 // 领域测试各自只加载一两个模块，看不见求值期的全局依赖（例如 `window.localStorage`）

@@ -24,8 +24,10 @@ export function createCanvasWheelPan(options: {
   apply(position: { x: number; y: number }): void;
 }) {
   let frame: number | null = null;
-  let dx = 0, dy = 0;
-  let nextDx = 0, nextDy = 0;
+  let dx = 0,
+    dy = 0;
+  let nextDx = 0,
+    nextDy = 0;
   const applyPending = (flush: boolean) => {
     frame = null;
     const moveX = flush ? dx + nextDx : dx;
@@ -65,8 +67,10 @@ export function createCanvasWheelPan(options: {
     dispose() {
       if (frame !== null) cancelAnimationFrame(frame);
       frame = null;
-      dx = 0; dy = 0;
-      nextDx = 0; nextDy = 0;
+      dx = 0;
+      dy = 0;
+      nextDx = 0;
+      nextDy = 0;
     },
   };
 }

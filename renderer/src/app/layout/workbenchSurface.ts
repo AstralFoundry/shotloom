@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore } from 'react';
 
 /**
  * 剪辑台、文本编辑器和 3D 导演台这类"大工作区"渲染进 shell 内容区里的同一个挂载点，

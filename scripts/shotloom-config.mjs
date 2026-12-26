@@ -11,7 +11,7 @@ export const configPath = join(rootDir, 'shotloom.yml');
 export function readShotloomConfig(path = configPath) {
   const document = parseDocument(readFileSync(path, 'utf8'), { uniqueKeys: true });
   if (document.errors.length) {
-    throw new Error(`${path}: ${document.errors.map(error => error.message).join('; ')}`);
+    throw new Error(`${path}: ${document.errors.map((error) => error.message).join('; ')}`);
   }
   const config = document.toJS();
   if (config?.version !== 1) throw new Error(`${path}: version must be 1`);
@@ -42,20 +42,22 @@ export function readShotloomConfig(path = configPath) {
   }
   const defaults = config?.defaults;
   const modelTypes = { text: 'textGeneration', image: 'imageGeneration', video: 'videoGeneration' };
-  const catalog = defaultPluginConnections().flatMap(connection => connection.models || []);
+  const catalog = defaultPluginConnections().flatMap((connection) => connection.models || []);
   const models = {};
   for (const [kind, type] of Object.entries(modelTypes)) {
     const id = defaults?.models?.[kind];
-    if (!catalog.some(model => model.id === id && model.type === type && model.enabled !== false)) {
+    if (!catalog.some((model) => model.id === id && model.type === type && model.enabled !== false)) {
       throw new Error(`${path}: defaults.models.${kind} must name an enabled ${type} model in the catalog`);
     }
     models[kind] = id;
   }
   for (const field of ['autoSave']) {
-    if (typeof defaults?.project?.[field] !== 'boolean') throw new Error(`${path}: defaults.project.${field} must be a boolean`);
+    if (typeof defaults?.project?.[field] !== 'boolean')
+      throw new Error(`${path}: defaults.project.${field} must be a boolean`);
   }
   for (const field of ['autoEval', 'autoLayout']) {
-    if (typeof defaults?.agent?.[field] !== 'boolean') throw new Error(`${path}: defaults.agent.${field} must be a boolean`);
+    if (typeof defaults?.agent?.[field] !== 'boolean')
+      throw new Error(`${path}: defaults.agent.${field} must be a boolean`);
   }
   const layoutAlgorithm = defaults?.canvas?.layoutAlgorithm;
   if (layoutAlgorithm !== 'grid-aligned' && layoutAlgorithm !== 'elk-layered') {
@@ -66,7 +68,14 @@ export function readShotloomConfig(path = configPath) {
     throw new Error(`${path}: defaults.generation.pollIntervalMs must be an integer of at least 500`);
   }
   const runtimeProtection = {};
-  for (const field of ['healthIntervalMs', 'failureThreshold', 'failureWindowMs', 'circuitCooldownMs', 'stallWarningMs', 'hardCapMs']) {
+  for (const field of [
+    'healthIntervalMs',
+    'failureThreshold',
+    'failureWindowMs',
+    'circuitCooldownMs',
+    'stallWarningMs',
+    'hardCapMs',
+  ]) {
     const value = defaults?.runtimeProtection?.[field];
     if (!Number.isInteger(value) || value < 1) {
       throw new Error(`${path}: defaults.runtimeProtection.${field} must be a positive integer`);
@@ -75,11 +84,15 @@ export function readShotloomConfig(path = configPath) {
   }
   return {
     development: { webHost, webPort, openBrowser, verbose },
-    desktop: { mainWindow: {
-      title: window.title,
-      width: window.width, height: window.height,
-      minWidth: window.minWidth, minHeight: window.minHeight,
-    } },
+    desktop: {
+      mainWindow: {
+        title: window.title,
+        width: window.width,
+        height: window.height,
+        minWidth: window.minWidth,
+        minHeight: window.minHeight,
+      },
+    },
     defaults: {
       models,
       project: { autoSave: defaults.project.autoSave },

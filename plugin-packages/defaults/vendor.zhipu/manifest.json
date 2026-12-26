@@ -51,9 +51,7 @@
           "supportsStructuredOutput": true,
           "maxTokens": 16384
         },
-        "capabilities": [
-          "reasoning"
-        ],
+        "capabilities": ["reasoning"],
         "params": [
           {
             "key": "maxTokens",
@@ -61,11 +59,7 @@
             "type": "select",
             "default": 8192,
             "numeric": true,
-            "options": [
-              4096,
-              8192,
-              16384
-            ],
+            "options": [4096, 8192, 16384],
             "labelKey": "catalog.label.c6f7a87b1e"
           }
         ],
@@ -101,10 +95,7 @@
         },
         "outputConstraints": {
           "maxCount": 1,
-          "formats": [
-            "png",
-            "jpg"
-          ]
+          "formats": ["png", "jpg"]
         },
         "params": [
           {
@@ -119,13 +110,7 @@
             "label": "尺寸",
             "type": "select",
             "default": "1280x1280",
-            "options": [
-              "1280x1280",
-              "1568x1056",
-              "1056x1568",
-              "1728x960",
-              "960x1728"
-            ],
+            "options": ["1280x1280", "1568x1056", "1056x1568", "1728x960", "960x1728"],
             "optionLabels": {
               "1280x1280": "1:1",
               "1568x1056": "约 3:2",
@@ -181,22 +166,16 @@
         "id": "text-or-image-to-video",
         "label": "文生/图生视频",
         "inputMode": "firstFrame",
-        "inputSlots": [
-          "firstFrame"
-        ],
+        "inputSlots": ["firstFrame"],
         "inputConstraints": {
           "images": {
             "min": 0,
             "max": 1,
-            "roles": [
-              "referenceImage"
-            ]
+            "roles": ["referenceImage"]
           }
         },
         "outputConstraints": {
-          "formats": [
-            "mp4"
-          ]
+          "formats": ["mp4"]
         },
         "params": [
           {
@@ -211,10 +190,7 @@
             "label": "输出模式",
             "type": "select",
             "default": "quality",
-            "options": [
-              "quality",
-              "speed"
-            ],
+            "options": ["quality", "speed"],
             "labelKey": "catalog.label.973f0cc4ef"
           }
         ],
@@ -262,9 +238,7 @@
                 "supportsStructuredOutput": true,
                 "maxTokens": 16384
               },
-              "capabilities": [
-                "reasoning"
-              ],
+              "capabilities": ["reasoning"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -272,11 +246,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384
-                  ],
+                  "options": [4096, 8192, 16384],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -295,9 +265,7 @@
                 "supportsStructuredOutput": true,
                 "maxTokens": 16384
               },
-              "capabilities": [
-                "structured-output"
-              ],
+              "capabilities": ["structured-output"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -305,11 +273,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384
-                  ],
+                  "options": [4096, 8192, 16384],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -328,9 +292,7 @@
                 "supportsStructuredOutput": true,
                 "maxTokens": 16384
               },
-              "capabilities": [
-                "structured-output"
-              ],
+              "capabilities": ["structured-output"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -338,11 +300,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384
-                  ],
+                  "options": [4096, 8192, 16384],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -376,9 +334,7 @@
                 "supportsStructuredOutput": true,
                 "maxTokens": 131072
               },
-              "capabilities": [
-                "reasoning"
-              ],
+              "capabilities": ["reasoning"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -386,11 +342,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384
-                  ],
+                  "options": [4096, 8192, 16384],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -409,9 +361,7 @@
                 "supportsStructuredOutput": true,
                 "maxTokens": 131072
               },
-              "capabilities": [
-                "structured-output"
-              ],
+              "capabilities": ["structured-output"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -419,11 +369,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384
-                  ],
+                  "options": [4096, 8192, 16384],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -442,9 +388,7 @@
                 "supportsStructuredOutput": true,
                 "maxTokens": 131072
               },
-              "capabilities": [
-                "structured-output"
-              ],
+              "capabilities": ["structured-output"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -452,11 +396,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384
-                  ],
+                  "options": [4096, 8192, 16384],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -490,9 +430,7 @@
                 "supportsStructuredOutput": true,
                 "maxTokens": 131072
               },
-              "capabilities": [
-                "reasoning"
-              ],
+              "capabilities": ["reasoning"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -500,11 +438,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384
-                  ],
+                  "options": [4096, 8192, 16384],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -523,9 +457,7 @@
                 "supportsStructuredOutput": true,
                 "maxTokens": 131072
               },
-              "capabilities": [
-                "structured-output"
-              ],
+              "capabilities": ["structured-output"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -533,11 +465,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384
-                  ],
+                  "options": [4096, 8192, 16384],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -556,9 +484,7 @@
                 "supportsStructuredOutput": true,
                 "maxTokens": 131072
               },
-              "capabilities": [
-                "structured-output"
-              ],
+              "capabilities": ["structured-output"],
               "params": [
                 {
                   "key": "maxTokens",
@@ -566,11 +492,7 @@
                   "type": "select",
                   "default": 8192,
                   "numeric": true,
-                  "options": [
-                    4096,
-                    8192,
-                    16384
-                  ],
+                  "options": [4096, 8192, 16384],
                   "labelKey": "catalog.label.c6f7a87b1e"
                 }
               ],
@@ -600,10 +522,7 @@
               },
               "outputConstraints": {
                 "maxCount": 1,
-                "formats": [
-                  "png",
-                  "jpg"
-                ]
+                "formats": ["png", "jpg"]
               },
               "params": [
                 {
@@ -618,13 +537,7 @@
                   "label": "尺寸",
                   "type": "select",
                   "default": "1280x1280",
-                  "options": [
-                    "1280x1280",
-                    "1568x1056",
-                    "1056x1568",
-                    "1728x960",
-                    "960x1728"
-                  ],
+                  "options": ["1280x1280", "1568x1056", "1056x1568", "1728x960", "960x1728"],
                   "optionLabels": {
                     "1280x1280": "1:1",
                     "1568x1056": "约 3:2",
@@ -660,22 +573,16 @@
               "id": "text-or-image-to-video",
               "label": "文生/图生视频",
               "inputMode": "firstFrame",
-              "inputSlots": [
-                "firstFrame"
-              ],
+              "inputSlots": ["firstFrame"],
               "inputConstraints": {
                 "images": {
                   "min": 0,
                   "max": 1,
-                  "roles": [
-                    "referenceImage"
-                  ]
+                  "roles": ["referenceImage"]
                 }
               },
               "outputConstraints": {
-                "formats": [
-                  "mp4"
-                ]
+                "formats": ["mp4"]
               },
               "params": [
                 {
@@ -690,10 +597,7 @@
                   "label": "输出模式",
                   "type": "select",
                   "default": "quality",
-                  "options": [
-                    "quality",
-                    "speed"
-                  ],
+                  "options": ["quality", "speed"],
                   "labelKey": "catalog.label.973f0cc4ef"
                 }
               ],

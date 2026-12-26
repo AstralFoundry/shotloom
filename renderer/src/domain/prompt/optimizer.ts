@@ -62,14 +62,24 @@ export function buildOptimizerInstruction(input: OptimizerInstructionInput): { s
     input.generationType ? `目标产物：${input.generationType}` : '',
     references.length ? `已连接参考素材：\n${references.map((item) => `- ${referenceLine(item)}`).join('\n')}` : '',
     `原始提示词：\n${String(input.prompt || '').trim() || '（空）'}`,
-  ].filter(Boolean).join('\n\n');
+  ]
+    .filter(Boolean)
+    .join('\n\n');
   return { system, user };
 }
 
 function toStringList(value: unknown): string[] {
-  if (Array.isArray(value)) return value.map((item) => String(item).trim()).filter(Boolean).slice(0, 8);
+  if (Array.isArray(value))
+    return value
+      .map((item) => String(item).trim())
+      .filter(Boolean)
+      .slice(0, 8);
   if (typeof value === 'string' && value.trim()) {
-    return value.split(/\n|；|;/).map((item) => item.replace(/^[-*•\d.、\s]+/, '').trim()).filter(Boolean).slice(0, 8);
+    return value
+      .split(/\n|；|;/)
+      .map((item) => item.replace(/^[-*•\d.、\s]+/, '').trim())
+      .filter(Boolean)
+      .slice(0, 8);
   }
   return [];
 }

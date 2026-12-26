@@ -31,8 +31,7 @@ test('crash recovery persists heartbeats and relieves sustained memory pressure'
 test('SQLite storage uses ORM and rejects legacy schemas', () => {
   const database = read('electron/core/db.ts');
   const settings = read('electron/ipc/commands/settings.ts');
-  const projects = read('renderer/src/store/projectStore.ts')
-    + read('renderer/src/store/projectNormalization.ts');
+  const projects = read('renderer/src/store/projectStore.ts') + read('renderer/src/store/projectNormalization.ts');
   assert.match(database, /new DatabaseSync\(/);
   assert.match(database, /journal_mode = WAL/);
   assert.match(settings, /SETTINGS_STORAGE_VERSION = 7/);
@@ -42,8 +41,6 @@ test('SQLite storage uses ORM and rejects legacy schemas', () => {
   assert.match(projects, /function assertCurrentProjectSchema/);
   assert.doesNotMatch(projects, /function migrateProject\s*\(/);
 });
-
-
 
 test('agent canvas writes land in one typed action module', () => {
   const executor = read('renderer/src/services/agent/agentCanvasExecutor.ts');
@@ -57,8 +54,8 @@ test('agent canvas writes land in one typed action module', () => {
   assert.doesNotMatch(handlers, /interface ActionHandlerContext \{[^}]*\[key: string]/s);
   // create_gen_node 的 inputLinks 与 connect_nodes 必须共用同一套输入边写入，
   // 否则两个工具入口会持久化出两种边结构。
-  assert.match(handlers, /connectInputEdge\(node\.id/);
-  assert.match(handlers, /connectInputEdge\(targetId/);
+  assert.match(handlers, /connectInputEdge\(\s*node\.id/);
+  assert.match(handlers, /connectInputEdge\(\s*targetId/);
 });
 
 test('plan writes fence stale revisions and session archives stay bounded', () => {

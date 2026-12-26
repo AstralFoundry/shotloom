@@ -63,7 +63,11 @@ export function migrate(db: DatabaseSync): void {
     // 首次建库与旧库补表都走同一份 DDL；已有表不会被改写，列结构升级靠下面的迁移。
     db.exec(TABLE_SCHEMA);
     // v3 之前的快照表没有 media_refs 列：补列必须早于版本短路，已存在时忽略错误。
-    try { db.exec("ALTER TABLE project_snapshots ADD COLUMN media_refs json NOT NULL DEFAULT '[]'"); } catch { /* 列已存在 */ }
+    try {
+      db.exec("ALTER TABLE project_snapshots ADD COLUMN media_refs json NOT NULL DEFAULT '[]'");
+    } catch {
+      /* 列已存在 */
+    }
     const version = metadataValue(db, 'database-version');
     if (version === DATABASE_VERSION) {
       createIndexes(db);
@@ -97,7 +101,16 @@ function createIndexes(db: DatabaseSync): void {
   }
 }
 
-const LEGACY_COLLECTIONS = ['nodes', 'edges', 'tasks', 'assets', 'materials', 'conversations', 'skills', 'recipes'] as const;
+const LEGACY_COLLECTIONS = [
+  'nodes',
+  'edges',
+  'tasks',
+  'assets',
+  'materials',
+  'conversations',
+  'skills',
+  'recipes',
+] as const;
 
 function readLegacyCollections(db: DatabaseSync): Map<string, Row[]> {
   const previous = new Map<string, Row[]>();

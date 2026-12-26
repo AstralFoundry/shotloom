@@ -1,12 +1,12 @@
 import { t } from '@/i18n';
-import type { OpenReelBridgeState, OpenReelImportedAsset } from "@/domain/editor/RuntimeContract";
-import type { VideoEditorAsset } from "../videoEditorTypes";
+import type { OpenReelBridgeState, OpenReelImportedAsset } from '@/domain/editor/RuntimeContract';
+import type { VideoEditorAsset } from '../videoEditorTypes';
 
 type RecordValue = Record<string, any>;
 export type ClipSourceRecord = {
   edge: RecordValue;
   assetId: string;
-  state: "connected" | "disconnected" | "timeline-removed";
+  state: 'connected' | 'disconnected' | 'timeline-removed';
   used: boolean;
   clips?: RecordValue[];
 };
@@ -42,7 +42,8 @@ export class ClipSourceConnections {
   private clips(connectionId: string) {
     const native = this.state?.native as RecordValue | null;
     return (native?.timeline?.tracks || []).flatMap((track: RecordValue) =>
-      (track.clips || []).filter((clip: RecordValue) => clip.sourceConnectionId === connectionId));
+      (track.clips || []).filter((clip: RecordValue) => clip.sourceConnectionId === connectionId),
+    );
   }
 
   private save() {
@@ -69,9 +70,12 @@ export class ClipSourceConnections {
         record.clips = JSON.parse(JSON.stringify(clips));
         record.used = true;
         // Native undo restores the actual clips first, then restores their source edge.
-        if (record.state !== "connected" && this.host.sourceExists(String(record.edge.source))) {
-          if (!edges.some((edge) => edge.id === id)) { edges = [...edges, record.edge]; changed = true; }
-          record.state = "connected";
+        if (record.state !== 'connected' && this.host.sourceExists(String(record.edge.source))) {
+          if (!edges.some((edge) => edge.id === id)) {
+            edges = [...edges, record.edge];
+            changed = true;
+          }
+          record.state = 'connected';
         }
         const edge = edges.find((item) => item.id === id);
         if (edge) {
@@ -82,9 +86,9 @@ export class ClipSourceConnections {
             changed = true;
           }
         }
-      } else if (record.used && record.state === "connected" && edges.some((edge) => edge.id === id)) {
+      } else if (record.used && record.state === 'connected' && edges.some((edge) => edge.id === id)) {
         edges = edges.filter((edge) => edge.id !== id);
-        record.state = "timeline-removed";
+        record.state = 'timeline-removed';
         changed = true;
       }
     }
@@ -115,20 +119,26 @@ export class ClipSourceConnections {
   private async syncOnce() {
     const node = this.host.node();
     if (!node) return;
-    const incoming = this.host.edges().filter((edge) => edge.target === node.id && edge.data?.derivation !== "video-editor-export");
+    const incoming = this.host
+      .edges()
+      .filter((edge) => edge.target === node.id && edge.data?.derivation !== 'video-editor-export');
     const connected = new Set(incoming.map((edge) => edge.id));
     for (const [id, record] of this.records) {
-      if (connected.has(id) || record.state !== "connected") continue;
+      if (connected.has(id) || record.state !== 'connected') continue;
       const clips = this.clips(id);
-      record.state = "disconnected";
+      record.state = 'disconnected';
       if (clips.length) {
         record.clips = JSON.parse(JSON.stringify(clips));
         try {
-          await this.host.actions(clips.map((clip: RecordValue) => ({ type: "clip/remove", params: { clipId: clip.id } })), t("ui.clipSourceConnections.text.e1e61622"));
+          await this.host.actions(
+            clips.map((clip: RecordValue) => ({ type: 'clip/remove', params: { clipId: clip.id } })),
+            t('ui.clipSourceConnections.text.e1e61622'),
+          );
         } catch (error) {
-          record.state = "connected";
+          record.state = 'connected';
           // Failed native transaction keeps both sides intact.
-          if (this.host.node() && this.host.sourceExists(String(record.edge.source))) this.host.setEdges([...this.host.edges(), record.edge]);
+          if (this.host.node() && this.host.sourceExists(String(record.edge.source)))
+            this.host.setEdges([...this.host.edges(), record.edge]);
           throw error;
         }
       }
@@ -139,12 +149,22 @@ export class ClipSourceConnections {
       if (!this.host.node() || this.disposed) return;
       const id = String(edge.id);
       const record = this.records.get(id);
-      if (record?.state === "connected") continue;
+      if (record?.state === 'connected') continue;
       if (record?.clips?.length) {
-        await this.host.actions(record.clips.map((clip) => ({ type: "clip/add", params: {
-          trackId: clip.trackId, mediaId: clip.mediaId, startTime: clip.startTime, clipId: clip.id, sourceClip: clip,
-        } })), t("ui.clipSourceConnections.text.4315eeb0"));
-        record.state = "connected";
+        await this.host.actions(
+          record.clips.map((clip) => ({
+            type: 'clip/add',
+            params: {
+              trackId: clip.trackId,
+              mediaId: clip.mediaId,
+              startTime: clip.startTime,
+              clipId: clip.id,
+              sourceClip: clip,
+            },
+          })),
+          t('ui.clipSourceConnections.text.4315eeb0'),
+        );
+        record.state = 'connected';
         this.save();
         continue;
       }
@@ -152,16 +172,28 @@ export class ClipSourceConnections {
       if (!this.hasEdge(id)) return;
       const imported = await this.host.importAsset(asset);
       if (!this.hasEdge(id)) return;
-      const next: ClipSourceRecord = { edge: JSON.parse(JSON.stringify(edge)), assetId: asset.id, state: "connected", used: false };
+      const next: ClipSourceRecord = {
+        edge: JSON.parse(JSON.stringify(edge)),
+        assetId: asset.id,
+        state: 'connected',
+        used: false,
+      };
       this.records.set(id, next);
       try {
         await this.host.place(imported, id);
         next.used = true;
-      } catch (error) { this.records.delete(id); throw error; }
+      } catch (error) {
+        this.records.delete(id);
+        throw error;
+      }
       if (!this.hasEdge(id)) {
         const clips = this.clips(id);
-        if (clips.length && this.host.node()) await this.host.actions(clips.map((clip: RecordValue) => ({ type: "clip/remove", params: { clipId: clip.id } })), t("ui.clipSourceConnections.text.01b12d9b"));
-        next.state = "disconnected";
+        if (clips.length && this.host.node())
+          await this.host.actions(
+            clips.map((clip: RecordValue) => ({ type: 'clip/remove', params: { clipId: clip.id } })),
+            t('ui.clipSourceConnections.text.01b12d9b'),
+          );
+        next.state = 'disconnected';
       }
       this.save();
     }
@@ -171,5 +203,7 @@ export class ClipSourceConnections {
     return !this.disposed && Boolean(this.host.node()) && this.host.edges().some((edge) => edge.id === id);
   }
 
-  dispose() { this.disposed = true; }
+  dispose() {
+    this.disposed = true;
+  }
 }

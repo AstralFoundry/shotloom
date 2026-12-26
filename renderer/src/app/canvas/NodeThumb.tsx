@@ -5,7 +5,17 @@ import { useMediaPreviewCache } from './useMediaPreviewCache';
 type AnyRecord = Record<string, any>;
 
 /** 画布节点产出的统一缩略图：图片走媒体缓存，视频取首帧由调用方的媒体类型决定。 */
-export function NodeThumb({ nodeId, className = 'node-thumb', empty, mediaKind = 'image' }: { nodeId: string; className?: string; empty?: string; mediaKind?: 'image' | 'video' }) {
+export function NodeThumb({
+  nodeId,
+  className = 'node-thumb',
+  empty,
+  mediaKind = 'image',
+}: {
+  nodeId: string;
+  className?: string;
+  empty?: string;
+  mediaKind?: 'image' | 'video';
+}) {
   const node = (store.project.nodes as AnyRecord[]).find((item) => item.id === nodeId);
   const media = node ? selectedNodeMedia(node, store.project) : null;
   const path = String(media?.filePath || media?.path || '');

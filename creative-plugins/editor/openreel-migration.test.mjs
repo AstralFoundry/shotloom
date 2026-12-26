@@ -51,7 +51,7 @@ test('剪辑台通过插件 iframe 隔离运行时调用，不保留内置运行
   const bridge = read('renderer/src/app/editor/openReel/useOpenReelBridge.ts');
   assert.match(workspace, /<ClipStudioRuntimeHost/);
   assert.doesNotMatch(workspace, /<iframe|iframeRef|frameLoaded/);
-  assert.match(host, /isolatedEditor\(entry/);
+  assert.match(host, /isolatedEditor\(\s*entry/);
   assert.match(host, /registerCreativeSessionFrame/);
   assert.match(host, /runtime\?\.dispose\(\)/);
   assert.doesNotMatch(host, /embedded-runtime|module\.createRuntime/);
@@ -128,12 +128,14 @@ test('打开剪辑助手不能把剪辑台压成紧凑布局：断点归属剪�
 test('剪辑助手列宽可以左右拖动，拖动期间剪辑台不吃指针', () => {
   // 调整侧栏时禁用剪辑内容命中，避免触发媒体或时间线拖拽。
   const workspace = read('renderer/src/app/editor/VideoEditorWorkspace.tsx');
-  const template = JSON.parse(read('creative-plugins/editor/ui/layout.json'))['VideoEditorWorkspace.ov-openreel-agent-divider'];
+  const template = JSON.parse(read('creative-plugins/editor/ui/layout.json'))[
+    'VideoEditorWorkspace.ov-openreel-agent-divider'
+  ];
   assert.equal(template.props.className, 'ov-openreel-agent-divider');
   assert.equal(template.props.role, 'separator');
   assert.equal(template.props['aria-orientation'], 'vertical');
-  assert.match(workspace, /onPointerDown": startAgentResize/);
-  assert.match(workspace, /onKeyDown": resizeAgentWithKeyboard/);
+  assert.match(workspace, /onPointerDown["']:\s*startAgentResize/);
+  assert.match(workspace, /onKeyDown["']:\s*resizeAgentWithKeyboard/);
   assert.match(workspace, /localStorage\.setItem\(AGENT_WIDTH_STORAGE_KEY/);
   assert.match(workspace, /width=\{agentWidth\}/);
 
@@ -153,7 +155,10 @@ test('参考实现没有的控件不得自己加：播放器头部、视频轨�
   const trackHeader = read('creative-plugins/editor/src/apps/web/src/components/editor/timeline/TrackHeader.tsx');
   assert.match(trackHeader, /isAudio && !isVisual[\s\S]{0,300}aria-label=\{track\.solo/, '独奏键必须只属于纯音频轨');
   // 视频轨被独奏后必须还能取消，否则其他轨会停在 effectivelyMuted 暗态。
-  assert.match(trackHeader, /label: editorMessage\("editor\.timeline\.track\.clearSoloMenu"\)[\s\S]{0,160}onClick: \(\) => soloTrack\(track\.id, false\)/);
+  assert.match(
+    trackHeader,
+    /label: editorMessage\("editor\.timeline\.track\.clearSoloMenu"\)[\s\S]{0,160}onClick: \(\) => soloTrack\(track\.id, false\)/,
+  );
 
   // 参考素材行的这一列只有搜索框 + 三档视图，`assets.*` 词典里没有任何排序键。
   const assets = read('creative-plugins/editor/src/apps/web/src/components/editor/AssetsPanel.tsx');

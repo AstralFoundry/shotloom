@@ -10,7 +10,7 @@ const projectMain = readSource('electron/main.ts');
 const zipCore = readSource('electron/core/zip.ts');
 
 test('项目导出连接保存对话框与原生 ZIP 命令', () => {
-  assert.match(electronApi, /case 'project:export-package': return invoke\('project_export_package'/);
+  assert.match(electronApi, /case\s+["']project:export-package["']:\s+return\s+invoke\(["']project_export_package["']/);
   assert.match(electronApi, /return `\$\{base\}\.shotloom-project\.zip`/);
   assert.match(electronApi, /exportPackage: exportProjectPackage/);
   assert.match(electronApi, /importPackage: importProjectPackage/);

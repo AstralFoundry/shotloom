@@ -60,22 +60,35 @@ test('历史画布使用快照素材和坐标，排除归档节点及悬空连�
       { id: 'hidden', type: 'imageGeneration', archived: true },
     ],
     materials: [{ id: 'old', nodeId: 'image', filePath: '/old/image.png', name: 'Historical output' }],
-    edges: [{ id: 'live', source: 'image', target: 'text' }, { id: 'missing', source: 'hidden', target: 'text' }],
+    edges: [
+      { id: 'live', source: 'image', target: 'text' },
+      { id: 'missing', source: 'hidden', target: 'text' },
+    ],
   };
   const original = structuredClone(payload);
   const graph = snapshotCanvasGraph(payload);
-  assert.deepEqual(graph.nodes.map(node => node.id), ['image', 'text']);
+  assert.deepEqual(
+    graph.nodes.map((node) => node.id),
+    ['image', 'text'],
+  );
   assert.deepEqual(graph.nodes[0].position, { x: -120, y: 90 });
   assert.equal(graph.nodes[0].data.imagePath, '/old/image.png');
   assert.equal(graph.nodes[1].data.text, 'Old dialogue');
-  assert.deepEqual(graph.edges.map(edge => edge.id), ['live']);
+  assert.deepEqual(
+    graph.edges.map((edge) => edge.id),
+    ['live'],
+  );
   assert.deepEqual(payload, original);
 });
 
 test('快照预览是纯函数：截断到 50 个节点且不改变源数据', () => {
   const payload = {
     name: '测试',
-    nodes: Array.from({ length: 60 }, (_, index) => ({ id: `n${index}`, title: `节点${index}`, type: 'textGeneration' })),
+    nodes: Array.from({ length: 60 }, (_, index) => ({
+      id: `n${index}`,
+      title: `节点${index}`,
+      type: 'textGeneration',
+    })),
     edges: [{ id: 'e1' }],
   };
   const before = JSON.stringify(payload);

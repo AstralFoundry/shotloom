@@ -13,7 +13,13 @@ export async function stageSdkPlugin(parent, source, sdkPath = 'creative-plugins
   }
 }
 
-export async function stageCreativeAssets(parent, source, ui, withSdk = false, sdkPath = 'creative-plugins/sdk/index.js') {
+export async function stageCreativeAssets(
+  parent,
+  source,
+  ui,
+  withSdk = false,
+  sdkPath = 'creative-plugins/sdk/index.js',
+) {
   await mkdir(parent, { recursive: true });
   const root = await mkdtemp(join(parent, 'creative-assets-'));
   try {

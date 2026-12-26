@@ -7,12 +7,16 @@
  * plugin package, declared as JSON next to the plugin's other entries.
  */
 export const creativeAgentToolTransports = ['page', 'session'] as const;
-export type CreativeAgentToolTransport = typeof creativeAgentToolTransports[number];
+export type CreativeAgentToolTransport = (typeof creativeAgentToolTransports)[number];
 
 export const creativeAgentToolEffects = [
-  'read', 'agent_state_write', 'project_write', 'canvas_write', 'media_generation',
+  'read',
+  'agent_state_write',
+  'project_write',
+  'canvas_write',
+  'media_generation',
 ] as const;
-export type CreativeAgentToolEffect = typeof creativeAgentToolEffects[number];
+export type CreativeAgentToolEffect = (typeof creativeAgentToolEffects)[number];
 
 export type CreativeAgentToolCondition = {
   input: string;
@@ -75,8 +79,11 @@ function optionalString(value: unknown, max = 4096) {
 function isCondition(value: unknown): value is CreativeAgentToolCondition {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const condition = value as Record<string, unknown>;
-  return optionalString(condition.input, 128) && typeof condition.input === 'string'
-    && ['boolean', 'number', 'string'].includes(typeof condition.equals);
+  return (
+    optionalString(condition.input, 128) &&
+    typeof condition.input === 'string' &&
+    ['boolean', 'number', 'string'].includes(typeof condition.equals)
+  );
 }
 
 export function isCreativeAgentToolDescriptor(value: unknown): value is CreativeAgentToolDescriptor {
@@ -97,14 +104,21 @@ export function isCreativeAgentToolDescriptor(value: unknown): value is Creative
   if (tool.unlocksTools !== undefined && typeof tool.unlocksTools !== 'boolean') return false;
   if (tool.requiresDesktopProject !== undefined && typeof tool.requiresDesktopProject !== 'boolean') return false;
   if (tool.stripBinaryPayloads !== undefined && typeof tool.stripBinaryPayloads !== 'boolean') return false;
-  if (tool.timeoutMs !== undefined && (typeof tool.timeoutMs !== 'number' || !Number.isFinite(tool.timeoutMs) || tool.timeoutMs < 0)) return false;
-  if (tool.readOnlyWhen !== undefined && (!isCondition(tool.readOnlyWhen) || tool.effect !== 'project_write')) return false;
-  if (tool.nodeType !== undefined && (typeof tool.nodeType !== 'string' || !nodeTypePattern.test(tool.nodeType))) return false;
+  if (
+    tool.timeoutMs !== undefined &&
+    (typeof tool.timeoutMs !== 'number' || !Number.isFinite(tool.timeoutMs) || tool.timeoutMs < 0)
+  )
+    return false;
+  if (tool.readOnlyWhen !== undefined && (!isCondition(tool.readOnlyWhen) || tool.effect !== 'project_write'))
+    return false;
+  if (tool.nodeType !== undefined && (typeof tool.nodeType !== 'string' || !nodeTypePattern.test(tool.nodeType)))
+    return false;
   if (tool.capabilities !== undefined) {
     if (!Array.isArray(tool.capabilities) || tool.capabilities.length > 16) return false;
     const names = new Set<string>();
     for (const capability of tool.capabilities) {
-      if (typeof capability !== 'string' || !/^[a-z][a-zA-Z0-9_.-]{0,63}$/.test(capability) || names.has(capability)) return false;
+      if (typeof capability !== 'string' || !/^[a-z][a-zA-Z0-9_.-]{0,63}$/.test(capability) || names.has(capability))
+        return false;
       names.add(capability);
     }
   }
@@ -113,8 +127,12 @@ export function isCreativeAgentToolDescriptor(value: unknown): value is Creative
     if (!state || typeof state !== 'object' || Array.isArray(state)) return false;
     const binding = state as Record<string, unknown>;
     if (typeof binding.path !== 'string' || !pathPattern.test(binding.path)) return false;
-    if (!optionalString(binding.historyLabel, 200) || !optionalString(binding.conflictCode, 100)
-      || !optionalString(binding.conflictError, 500)) return false;
+    if (
+      !optionalString(binding.historyLabel, 200) ||
+      !optionalString(binding.conflictCode, 100) ||
+      !optionalString(binding.conflictError, 500)
+    )
+      return false;
     if (tool.transport === 'session') return false;
   }
   return true;

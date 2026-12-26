@@ -10,8 +10,6 @@
   "entries": { "task": "task.html" },
   "contributes": {
     "contextMenu": [{ "target": "image", "title": "调色", "entry": "panel.html" }],
-    "toolbar": [
-      { "target": "image", "title": "调色", "icon": "color.svg", "entry": "panel.html" }
-    ]
+    "toolbar": [{ "target": "image", "title": "调色", "icon": "color.svg", "entry": "panel.html" }]
   }
 }

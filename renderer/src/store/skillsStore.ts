@@ -41,10 +41,12 @@ export async function loadGlobalSkills() {
 }
 
 export async function saveGlobalSkills() {
-  const snapshot = JSON.parse(JSON.stringify({
-    storageVersion: skillsStore.storageVersion,
-    skills: skillsStore.skills,
-  }));
+  const snapshot = JSON.parse(
+    JSON.stringify({
+      storageVersion: skillsStore.storageVersion,
+      skills: skillsStore.skills,
+    }),
+  );
   const storage = await desktopApi.skills.setGlobal({
     storageVersion: snapshot.storageVersion,
     skills: snapshot.skills,
@@ -56,8 +58,8 @@ export async function saveGlobalSkills() {
 export function createSkillDraft(agentIds: string[]) {
   return {
     id: uid(),
-    name: t("ui.skillsStore.text.9deb9f44"),
-    description: t("ui.skillsStore.text.6640c015"),
+    name: t('ui.skillsStore.text.9deb9f44'),
+    description: t('ui.skillsStore.text.6640c015'),
     category: 'general',
     version: 1,
     instructions: '输入这个技能的领域行为、边界和执行说明。',
@@ -86,24 +88,26 @@ export async function upsertSkill(input: AnyRecord) {
     instructions: String(input.instructions || '').trim(),
     ...(Array.isArray(input.contracts) ? { contracts: input.contracts.map(String) as unknown[] as string[] } : {}),
     ...(typeof input.workflow === 'string' ? { workflow: input.workflow } : {}),
-    ...(Array.isArray(input.agentIds) ? { agentIds: [...new Set(input.agentIds.map(String).filter(Boolean))] as string[] } : {}),
+    ...(Array.isArray(input.agentIds)
+      ? { agentIds: [...new Set(input.agentIds.map(String).filter(Boolean))] as string[] }
+      : {}),
     enabled: input.enabled !== false,
     builtIn: existing?.builtIn === true,
     updatedAt: new Date().toISOString(),
   };
   if (!/^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/.test(skill.id)) {
-    throw new Error(t("errors.fec86750c8"));
+    throw new Error(t('errors.fec86750c8'));
   }
-  if (!skill.name || !skill.description || !skill.instructions) throw new Error(t("errors.85603499bf"));
+  if (!skill.name || !skill.description || !skill.instructions) throw new Error(t('errors.85603499bf'));
   const index = skillsStore.skills.findIndex((item) => item.id === skill.id);
-  const next = skillsStore.skills.map(item => JSON.parse(JSON.stringify(item)) as SkillRecord);
+  const next = skillsStore.skills.map((item) => JSON.parse(JSON.stringify(item)) as SkillRecord);
   if (index >= 0) next[index] = skill as SkillRecord;
   else next.push(skill as SkillRecord);
   // Publish only persisted data: failed writes must not create a phantom Skill.
   const storage = await desktopApi.skills.setGlobal({ storageVersion: skillsStore.storageVersion, skills: next });
   skillsStore.storageVersion = storage.storageVersion || 1;
   skillsStore.skills = storage.skills || [];
-  return skillsStore.skills.find(item => item.id === skill.id)!;
+  return skillsStore.skills.find((item) => item.id === skill.id)!;
 }
 
 export async function toggleSkill(skillId: string) {

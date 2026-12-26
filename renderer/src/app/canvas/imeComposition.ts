@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import type { ChangeEvent, CompositionEvent } from "react";
+import { useEffect, useRef, useState } from 'react';
+import type { ChangeEvent, CompositionEvent } from 'react';
 
 /**
  * WebKit 在输入法确认候选词的 keydown 上可能只保留 229，
@@ -38,10 +38,7 @@ export function useImeCommit<T extends HTMLInputElement | HTMLTextAreaElement>(
     },
     onChange: (event: ChangeEvent<T>) => {
       setDraft(event.target.value);
-      if (
-        composing.current ||
-        (event.nativeEvent as InputEvent).isComposing
-      ) return;
+      if (composing.current || (event.nativeEvent as InputEvent).isComposing) return;
       commit(event.target.value);
     },
   };

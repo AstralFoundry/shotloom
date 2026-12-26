@@ -47,7 +47,10 @@ test('环形缓冲：过期事件被丢弃，条数与体积有上限', () => {
   const now = Date.parse('2026-11-06T12:00:00.000Z');
   const stale = event({ at: now - log.DIAGNOSTIC_LIMITS.ttlMs - 1 });
   const fresh = event({ at: now - 1000 });
-  assert.deepEqual(log.pruneDiagnosticEvents([stale, fresh], now).map((item) => item.id), [fresh.id]);
+  assert.deepEqual(
+    log.pruneDiagnosticEvents([stale, fresh], now).map((item) => item.id),
+    [fresh.id],
+  );
 
   const many = Array.from({ length: log.DIAGNOSTIC_LIMITS.maxEvents + 40 }, (_, index) => event({ at: now - index }));
   const pruned = log.pruneDiagnosticEvents(many, now);
@@ -56,9 +59,7 @@ test('环形缓冲：过期事件被丢弃，条数与体积有上限', () => {
   const big = Array.from({ length: 4 }, (_, index) => event({ at: now - index, name: 'x'.repeat(200 * 1024) }));
   const byBytes = log.pruneDiagnosticEvents(big, now);
   assert.ok(byBytes.length < big.length, '体积超限时应淘汰');
-  assert.ok(
-    byBytes.reduce((sum, item) => sum + log.diagnosticEventBytes(item), 0) <= log.DIAGNOSTIC_LIMITS.maxBytes,
-  );
+  assert.ok(byBytes.reduce((sum, item) => sum + log.diagnosticEventBytes(item), 0) <= log.DIAGNOSTIC_LIMITS.maxBytes);
 });
 
 test('环形缓冲：超额时先淘汰 debug/info，错误记录留到最后', () => {
@@ -98,30 +99,47 @@ test('脱敏：提示词、密钥、请求头、URL 查询串与本地路径都�
 
 test('诊断包结构：固定文件清单 + 每个来源的覆盖度', () => {
   const now = Date.parse('2026-11-06T12:00:00.000Z');
-  const bundle = bundleModule.buildDiagnosticsBundle({
-    events: [event({ at: now, name: '启动', data: { prompt: '不应出现', step: 'boot' } })],
-    tasks: [{ id: 't1', status: 'failed', error: 'timeout', requestPayload: { prompt: 'secret' } }],
-    runtime: { platform: 'darwin', locale: 'zh-CN' },
-    modelConfig: { providers: [{ provider: 'openai', configured: true }] },
-    project: { id: 'p1', name: '项目' },
-  }, now);
-
-  assert.deepEqual(
-    Object.keys(bundle.files).sort(),
-    ['README.txt', 'coverage.json', 'events.jsonl', 'manifest.json', 'models.json', 'runtime.json', 'tasks.jsonl'],
+  const bundle = bundleModule.buildDiagnosticsBundle(
+    {
+      events: [event({ at: now, name: '启动', data: { prompt: '不应出现', step: 'boot' } })],
+      tasks: [{ id: 't1', status: 'failed', error: 'timeout', requestPayload: { prompt: 'secret' } }],
+      runtime: { platform: 'darwin', locale: 'zh-CN' },
+      modelConfig: { providers: [{ provider: 'openai', configured: true }] },
+      project: { id: 'p1', name: '项目' },
+    },
+    now,
   );
-  const events = bundle.files['events.jsonl'].split('\n').filter(Boolean).map((line) => JSON.parse(line));
+
+  assert.deepEqual(Object.keys(bundle.files).sort(), [
+    'README.txt',
+    'coverage.json',
+    'events.jsonl',
+    'manifest.json',
+    'models.json',
+    'runtime.json',
+    'tasks.jsonl',
+  ]);
+  const events = bundle.files['events.jsonl']
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
   assert.equal(events.length, 1);
   assert.equal(events[0].name, '启动');
   assert.equal('prompt' in events[0].data, false);
   assert.equal(events[0].data.step, 'boot');
 
-  const tasks = bundle.files['tasks.jsonl'].split('\n').filter(Boolean).map((line) => JSON.parse(line));
+  const tasks = bundle.files['tasks.jsonl']
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
   assert.equal('requestPayload' in tasks[0], false);
   assert.equal(tasks[0].error, 'timeout');
 
   const coverage = JSON.parse(bundle.files['coverage.json']);
-  assert.deepEqual(coverage.map((entry) => entry.source), ['events', 'tasks', 'runtime', 'models', 'project']);
+  assert.deepEqual(
+    coverage.map((entry) => entry.source),
+    ['events', 'tasks', 'runtime', 'models', 'project'],
+  );
   assert.ok(coverage.every((entry) => entry.status !== 'truncated'));
   assert.equal(bundle.truncated, false);
   assert.ok(bundle.bytes > 0);
@@ -129,9 +147,16 @@ test('诊断包结构：固定文件清单 + 每个来源的覆盖度', () => {
 
 test('诊断包：任务超过 200 条时截断并标注覆盖度', () => {
   const tasks = Array.from({ length: 240 }, (_, index) => ({ id: `t${index}`, status: 'completed' }));
-  const bundle = bundleModule.buildDiagnosticsBundle({
-    events: [], tasks, runtime: {}, modelConfig: {}, project: null,
-  }, Date.parse('2026-11-06T12:00:00.000Z'));
+  const bundle = bundleModule.buildDiagnosticsBundle(
+    {
+      events: [],
+      tasks,
+      runtime: {},
+      modelConfig: {},
+      project: null,
+    },
+    Date.parse('2026-11-06T12:00:00.000Z'),
+  );
 
   assert.equal(bundle.truncated, true);
   const coverage = JSON.parse(bundle.files['coverage.json']);
@@ -142,7 +167,12 @@ test('诊断包：任务超过 200 条时截断并标注覆盖度', () => {
 });
 
 test('服务：记录事件后可预览数量与体积，浏览器环境导出如实失败', async () => {
-  service.recordDiagnosticEvent({ level: 'error', category: 'task', name: '生成失败', data: { apiKey: 'secret', nodeId: 'n1' } });
+  service.recordDiagnosticEvent({
+    level: 'error',
+    category: 'task',
+    name: '生成失败',
+    data: { apiKey: 'secret', nodeId: 'n1' },
+  });
   service.recordDiagnosticEvent({ category: 'navigation', name: '打开项目' });
 
   store.project = { ...store.project, id: 'p1', name: '项目', nodes: [], edges: [], tasks: [] };

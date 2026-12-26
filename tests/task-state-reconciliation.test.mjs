@@ -40,14 +40,16 @@ test('没有活跃任务时用当前模型最近的终态任务清理节点假�
 
 test('存在活跃任务时不覆盖节点运行状态', () => {
   const node = { id: 'node-1', model: 'video-model', status: 'running', progress: 12, error: '' };
-  const tasks = [{
-    id: 'active-task',
-    nodeId: 'node-1',
-    model: 'video-model',
-    status: 'queued',
-    progress: 12,
-    startedAt: '2026-08-28T09:50:00.000Z',
-  }];
+  const tasks = [
+    {
+      id: 'active-task',
+      nodeId: 'node-1',
+      model: 'video-model',
+      status: 'queued',
+      progress: 12,
+      startedAt: '2026-08-28T09:50:00.000Z',
+    },
+  ];
 
   assert.equal(reconcileOrphanedNodeTaskState(node, tasks), false);
   assert.equal(node.status, 'running');
@@ -56,15 +58,17 @@ test('存在活跃任务时不覆盖节点运行状态', () => {
 
 test('旧模型任务不能污染当前模型节点状态', () => {
   const node = { id: 'node-1', model: 'new-model', status: 'running', progress: 50, error: '' };
-  const tasks = [{
-    id: 'old-model-task',
-    nodeId: 'node-1',
-    model: 'old-model',
-    status: 'failed',
-    progress: 25,
-    error: '旧模型错误',
-    startedAt: '2026-08-28T09:50:00.000Z',
-  }];
+  const tasks = [
+    {
+      id: 'old-model-task',
+      nodeId: 'node-1',
+      model: 'old-model',
+      status: 'failed',
+      progress: 25,
+      error: '旧模型错误',
+      startedAt: '2026-08-28T09:50:00.000Z',
+    },
+  ];
 
   assert.equal(reconcileOrphanedNodeTaskState(node, tasks), true);
   assert.deepEqual(

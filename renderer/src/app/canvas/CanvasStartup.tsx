@@ -12,12 +12,7 @@ export function CanvasStartup({ canvasReady }: { canvasReady: boolean }) {
           <div className="canvas-startup-orb">
             <img className="canvas-startup-body" src="./shotloom-mascot-body.png" alt="" />
             {SPARKS.map((index) => (
-              <img
-                key={index}
-                className="canvas-startup-spark"
-                src={`./shotloom-mascot-spark-${index}.png`}
-                alt=""
-              />
+              <img key={index} className="canvas-startup-spark" src={`./shotloom-mascot-spark-${index}.png`} alt="" />
             ))}
           </div>
         </div>

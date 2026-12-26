@@ -2,28 +2,42 @@ import { t } from '../../../i18n/index.ts';
 import type { ProviderAdapter } from '../ProviderAdapter';
 import { DeclarativeAdapter } from './declarative';
 import { ModuleProviderAdapter } from '../plugins/ModuleProviderAdapter';
-import { registeredProviders, resolvePluginProvider, providerConnections, providerPluginRevision, type PluginReference, type RegisteredProvider } from '../plugins/ProviderPlugins';
+import {
+  registeredProviders,
+  resolvePluginProvider,
+  providerConnections,
+  providerPluginRevision,
+  type PluginReference,
+  type RegisteredProvider,
+} from '../plugins/ProviderPlugins';
 
 let cachedRevision = -1;
 let adapters: ProviderAdapter[] = [];
 function buildAdapter(provider: RegisteredProvider): ProviderAdapter {
   if (provider.engine === 'module') return new ModuleProviderAdapter(provider);
-  return new DeclarativeAdapter({ ...provider, description: provider.description || '', iconId: provider.iconId || 'custom' });
+  return new DeclarativeAdapter({
+    ...provider,
+    description: provider.description || '',
+    iconId: provider.iconId || 'custom',
+  });
 }
 export function getProviderAdapters(): readonly ProviderAdapter[] {
   if (cachedRevision !== providerPluginRevision()) {
-    adapters = registeredProviders().map(buildAdapter); cachedRevision = providerPluginRevision();
+    adapters = registeredProviders().map(buildAdapter);
+    cachedRevision = providerPluginRevision();
   }
   return adapters;
 }
 export function findProviderAdapter(id: string): ProviderAdapter | undefined {
-  return getProviderAdapters().find(adapter => adapter.id === id);
+  return getProviderAdapters().find((adapter) => adapter.id === id);
 }
 export function getProviderAdapter(id: string, pinned?: PluginReference): ProviderAdapter {
   if (pinned) {
     const provider = resolvePluginProvider(pinned);
     if (!provider) throw new Error(`Pinned provider plugin is not installed: ${pinned.id}@${pinned.version}`);
-    const connection = ['protocol', 'vendor'].includes(pinned.providerId) ? providerConnections().find(item => item.id === id) : undefined;
+    const connection = ['protocol', 'vendor'].includes(pinned.providerId)
+      ? providerConnections().find((item) => item.id === id)
+      : undefined;
     return buildAdapter({ ...provider, id, baseUrl: connection?.baseUrl || provider.baseUrl });
   }
   const adapter = findProviderAdapter(id);

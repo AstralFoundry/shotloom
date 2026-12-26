@@ -21,16 +21,18 @@ test('会话记录变化不改变画布指纹', () => {
 
 test('拖动、缩放与选中节点不改变画布指纹', () => {
   const project = {
-    nodes: [{
-      id: 'node-1',
-      title: '角色参考',
-      x: 0,
-      y: 0,
-      canvasWidth: 300,
-      canvasHeight: 200,
-      selected: false,
-      updatedAt: 'before',
-    }],
+    nodes: [
+      {
+        id: 'node-1',
+        title: '角色参考',
+        x: 0,
+        y: 0,
+        canvasWidth: 300,
+        canvasHeight: 200,
+        selected: false,
+        updatedAt: 'before',
+      },
+    ],
     edges: [{ id: 'edge-1', source: 'node-1', target: 'node-2', selected: false, animated: false }],
   };
   const before = canvasMutationFingerprint(project);

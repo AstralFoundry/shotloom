@@ -10,8 +10,16 @@ test('聊天流逐段显示文字并重建完整工具调用', () => {
   const deltas = [];
   const stream = createChatCompletionStreamAccumulator((delta) => deltas.push(delta));
   stream.push(parseChatCompletionSseLine('data: {"choices":[{"delta":{"role":"assistant","content":"正在"}}]}'));
-  stream.push(parseChatCompletionSseLine('data: {"choices":[{"delta":{"content":"处理","tool_calls":[{"index":0,"id":"call-1","type":"function","function":{"name":"canvas_list_nodes","arguments":"{\\"scope\\":"}}]}}]}'));
-  stream.push(parseChatCompletionSseLine('data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"\\"all\\"}"}}]}}]}'));
+  stream.push(
+    parseChatCompletionSseLine(
+      'data: {"choices":[{"delta":{"content":"处理","tool_calls":[{"index":0,"id":"call-1","type":"function","function":{"name":"canvas_list_nodes","arguments":"{\\"scope\\":"}}]}}]}',
+    ),
+  );
+  stream.push(
+    parseChatCompletionSseLine(
+      'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"\\"all\\"}"}}]}}]}',
+    ),
+  );
 
   const result = stream.result();
   assert.deepEqual(deltas, ['正在', '处理']);
@@ -32,23 +40,53 @@ test('累计式工具参数不会被重复拼接', () => {
   );
 
   const stream = createChatCompletionStreamAccumulator();
-  stream.push({ choices: [{ delta: { tool_calls: [{
-    index: 0,
-    id: 'call-cumulative',
-    type: 'function',
-    function: { name: 'canvas_create_node', arguments: '{"type":' },
-  }] } }] });
-  stream.push({ choices: [{ delta: { tool_calls: [{
-    index: 0,
-    function: {
-      name: 'canvas_create_node',
-      arguments: '{"type":"create_gen_node"',
-    },
-  }] } }] });
-  stream.push({ choices: [{ delta: { tool_calls: [{
-    index: 0,
-    function: { arguments: '{"type":"create_gen_node"}' },
-  }] } }] });
+  stream.push({
+    choices: [
+      {
+        delta: {
+          tool_calls: [
+            {
+              index: 0,
+              id: 'call-cumulative',
+              type: 'function',
+              function: { name: 'canvas_create_node', arguments: '{"type":' },
+            },
+          ],
+        },
+      },
+    ],
+  });
+  stream.push({
+    choices: [
+      {
+        delta: {
+          tool_calls: [
+            {
+              index: 0,
+              function: {
+                name: 'canvas_create_node',
+                arguments: '{"type":"create_gen_node"',
+              },
+            },
+          ],
+        },
+      },
+    ],
+  });
+  stream.push({
+    choices: [
+      {
+        delta: {
+          tool_calls: [
+            {
+              index: 0,
+              function: { arguments: '{"type":"create_gen_node"}' },
+            },
+          ],
+        },
+      },
+    ],
+  });
 
   const call = stream.result().choices[0].message.tool_calls[0];
   assert.equal(call.function.name, 'canvas_create_node');

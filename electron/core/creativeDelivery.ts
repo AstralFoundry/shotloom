@@ -7,7 +7,16 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pipeline } from 'node:stream/promises';
 
-type Release = { id: string; version: string; name: string; icon?: string; digest: string; bytes: number; integrity?: string; mirror?: boolean };
+type Release = {
+  id: string;
+  version: string;
+  name: string;
+  icon?: string;
+  digest: string;
+  bytes: number;
+  integrity?: string;
+  mirror?: boolean;
+};
 function registryUrl(mirror?: boolean) {
   return mirror ? 'https://registry.npmmirror.com' : 'https://registry.npmjs.org';
 }
@@ -19,11 +28,16 @@ async function discover(signal: AbortSignal) {
   const names = new Set<string>();
   for (let offset = 0; ; ) {
     const url = new URL('/-/v1/search', registryUrl());
-    url.search = new URLSearchParams({ text: 'keywords:shotloom-creative', size: '50', from: String(offset) }).toString();
+    url.search = new URLSearchParams({
+      text: 'keywords:shotloom-creative',
+      size: '50',
+      from: String(offset),
+    }).toString();
     const chunks: Uint8Array[] = [];
     for await (const chunk of download(url, 2 * 1024 ** 2, signal)) chunks.push(chunk);
     const page = JSON.parse(Buffer.concat(chunks).toString());
-    if (!Array.isArray(page.objects) || !Number.isSafeInteger(page.total)) throw new Error('Invalid npm search response');
+    if (!Array.isArray(page.objects) || !Number.isSafeInteger(page.total))
+      throw new Error('Invalid npm search response');
     for (const result of page.objects) {
       const name = result?.package?.name;
       if (typeof name === 'string' && npmPattern.test(name)) names.add(name);
@@ -37,15 +51,33 @@ async function npmRelease(name: string, signal: AbortSignal, mirror: boolean): P
   const registry = registryUrl(mirror);
   const [, scope, slug] = npmPattern.exec(name)!;
   const chunks: Uint8Array[] = [];
-  for await (const chunk of download(new URL(`${registry}/${name.replace('/', '%2f')}/latest`), 1024 ** 2, signal)) chunks.push(chunk);
+  for await (const chunk of download(new URL(`${registry}/${name.replace('/', '%2f')}/latest`), 1024 ** 2, signal))
+    chunks.push(chunk);
   const metadata = JSON.parse(Buffer.concat(chunks).toString());
   const { version, description, shotloomCreative: plugin, dist } = metadata;
-  if (metadata.name !== name || plugin?.id !== `${scope}.${slug}` || plugin.entry !== 'plugin.slc'
-    || !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(version) || !/^[a-f0-9]{64}$/.test(plugin.digest)
-    || !/^sha512-[A-Za-z0-9+/]{86}==$/.test(dist?.integrity) || typeof description !== 'string'
-    || !Number.isSafeInteger(dist.unpackedSize) || dist.unpackedSize <= 0 || dist.unpackedSize > maxBytes)
+  if (
+    metadata.name !== name ||
+    plugin?.id !== `${scope}.${slug}` ||
+    plugin.entry !== 'plugin.slc' ||
+    !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(version) ||
+    !/^[a-f0-9]{64}$/.test(plugin.digest) ||
+    !/^sha512-[A-Za-z0-9+/]{86}==$/.test(dist?.integrity) ||
+    typeof description !== 'string' ||
+    !Number.isSafeInteger(dist.unpackedSize) ||
+    dist.unpackedSize <= 0 ||
+    dist.unpackedSize > maxBytes
+  )
     throw new Error(`Invalid npm release: ${name}`);
-  return { id: plugin.id, version, name: description, icon: plugin.icon, bytes: dist.unpackedSize, digest: plugin.digest, integrity: dist.integrity, mirror };
+  return {
+    id: plugin.id,
+    version,
+    name: description,
+    icon: plugin.icon,
+    bytes: dist.unpackedSize,
+    digest: plugin.digest,
+    integrity: dist.integrity,
+    mirror,
+  };
 }
 
 async function npmArchive(url: URL, entry: Release, signal: AbortSignal) {
@@ -55,7 +87,7 @@ async function npmArchive(url: URL, entry: Release, signal: AbortSignal) {
   if (`sha512-${createHash('sha512').update(archive).digest('base64')}` !== entry.integrity)
     throw new Error('Invalid npm package integrity');
   const tar = await promisify(gunzip)(archive, { maxOutputLength: entry.bytes + 65536 });
-  for (let offset = 0; offset + 512 <= tar.length;) {
+  for (let offset = 0; offset + 512 <= tar.length; ) {
     const name = tar.toString('utf8', offset, offset + 100).split('\0')[0];
     const size = Number.parseInt(tar.toString('ascii', offset + 124, offset + 136), 8);
     if (!Number.isSafeInteger(size) || size < 0 || offset + 512 + size > tar.length) break;
@@ -82,29 +114,41 @@ export async function fetchCreativeCatalog(source: string, signal: AbortSignal, 
   if (!source) {
     const names = await discover(signal);
     if (!names.length) return [];
-    const results = await Promise.allSettled(names.map(name => npmRelease(name, signal, mirror)));
-    const releases = results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
-    if (!releases.length) throw results.find(result => result.status === 'rejected')?.reason;
+    const results = await Promise.allSettled(names.map((name) => npmRelease(name, signal, mirror)));
+    const releases = results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []));
+    if (!releases.length) throw results.find((result) => result.status === 'rejected')?.reason;
     return releases;
   }
   const chunks: Uint8Array[] = [];
   for await (const chunk of download(new URL(source), 1024 * 1024, signal)) chunks.push(chunk);
   const raw = Buffer.concat(chunks);
   const payload = raw.subarray(64);
-  if (!createHash('sha512').update(payload).digest().equals(raw.subarray(0, 64))) throw new Error('Invalid plugin catalog checksum');
+  if (!createHash('sha512').update(payload).digest().equals(raw.subarray(0, 64)))
+    throw new Error('Invalid plugin catalog checksum');
   const entries: Release[] = JSON.parse(payload.toString());
-  if (!Array.isArray(entries) || entries.some(entry =>
-    !/^[a-z][a-z0-9-]{0,63}\.[a-z][a-z0-9-]{0,63}$/.test(entry.id) || !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(entry.version)
-    || typeof entry.name !== 'string' || !/^[a-f0-9]{64}$/.test(entry.digest)
-    || !Number.isSafeInteger(entry.bytes) || entry.bytes <= 0 || entry.bytes > 98 * 1024 ** 2)
-    || new Set(entries.map(entry => entry.id)).size !== entries.length) throw new Error('Invalid creative catalog');
+  if (
+    !Array.isArray(entries) ||
+    entries.some(
+      (entry) =>
+        !/^[a-z][a-z0-9-]{0,63}\.[a-z][a-z0-9-]{0,63}$/.test(entry.id) ||
+        !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(entry.version) ||
+        typeof entry.name !== 'string' ||
+        !/^[a-f0-9]{64}$/.test(entry.digest) ||
+        !Number.isSafeInteger(entry.bytes) ||
+        entry.bytes <= 0 ||
+        entry.bytes > 98 * 1024 ** 2,
+    ) ||
+    new Set(entries.map((entry) => entry.id)).size !== entries.length
+  )
+    throw new Error('Invalid creative catalog');
   return entries;
 }
 
 export async function downloadCreative(source: string, entry: Release, signal: AbortSignal) {
   const [scope, slug] = entry.id.split('.');
   const name = `shotloom-creative-${slug}`;
-  const url = source ? new URL(`${entry.id}-${entry.version}.slc`, source)
+  const url = source
+    ? new URL(`${entry.id}-${entry.version}.slc`, source)
     : new URL(`${registryUrl(entry.mirror)}/@${scope}/${name}/-/${name}-${entry.version}.tgz`);
   const root = await mkdtemp(join(tmpdir(), 'shotloom-download-'));
   const path = join(root, 'package.slc');

@@ -23,8 +23,14 @@ test('画布事务只保存受影响节点和连线并可双向恢复', () => {
   project.edges = [{ id: 'edge-new', source: 'changed', target: 'created' }];
 
   const transaction = filterChangedCanvasTransaction(project, before);
-  assert.deepEqual(transaction.nodes.map((item) => item.id), ['changed', 'created']);
-  assert.deepEqual(transaction.edges.map((item) => item.id), ['edge-old', 'edge-new']);
+  assert.deepEqual(
+    transaction.nodes.map((item) => item.id),
+    ['changed', 'created'],
+  );
+  assert.deepEqual(
+    transaction.edges.map((item) => item.id),
+    ['edge-old', 'edge-new'],
+  );
 
   const redo = captureCanvasTransaction(project, ['changed', 'created'], ['edge-old', 'edge-new']);
   applyCanvasTransaction(project, transaction);
@@ -43,7 +49,10 @@ test('画布事务只保存受影响节点和连线并可双向恢复', () => {
 test('Agent 执行器不再为每个批次复制完整前后画布', () => {
   const executor = readSource('renderer/src/services/agent/agentCanvasExecutor.ts');
   const batches = readSource('renderer/src/store/agentBatchStore.ts');
-  assert.doesNotMatch(executor, /const beforeNodes = JSON\.parse|afterNodes: JSON\.parse|beforeEdges: JSON\.parse|afterEdges: JSON\.parse/);
+  assert.doesNotMatch(
+    executor,
+    /const beforeNodes = JSON\.parse|afterNodes: JSON\.parse|beforeEdges: JSON\.parse|afterEdges: JSON\.parse/,
+  );
   assert.match(executor, /createTransactionJournal\(\)/);
   assert.match(executor, /recordCanvasTransactionHistory/);
   assert.match(executor, /recordPerformanceMetric\('agent\.canvas\.transaction'/);

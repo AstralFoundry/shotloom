@@ -1,5 +1,14 @@
-import { getModelIdsByType, getModelInfo, resolveModelRuntimeContract, type ModelRuntimeContract } from '@/domain/catalog/ModelCatalog';
-import { capabilityConnections, preparePluginAction, registeredCapabilities } from '@/domain/provider/plugins/PluginCapabilities';
+import {
+  getModelIdsByType,
+  getModelInfo,
+  resolveModelRuntimeContract,
+  type ModelRuntimeContract,
+} from '@/domain/catalog/ModelCatalog';
+import {
+  capabilityConnections,
+  preparePluginAction,
+  registeredCapabilities,
+} from '@/domain/provider/plugins/PluginCapabilities';
 import type { ProviderTask } from '@/domain/provider/ProviderAdapter';
 import type { ResourceRef } from '@/domain/provider/ProviderAdapter';
 import { getModelCredentialStatus, settingsStore } from '@/store/settingsStore';
@@ -37,10 +46,24 @@ export type CreativeModelList = {
 
 export type CreativeModelGateway = {
   list(): Promise<CreativeModelList>;
-  text(input: { model: string; prompt: string; parameters?: Record<string, unknown>; requestId?: string }): Promise<{ text: string }>;
-  image(input: { model: string; prompt: string; parameters?: Record<string, unknown>; requestId?: string }): Promise<{ files: CreativeModelFile[] }>;
+  text(input: {
+    model: string;
+    prompt: string;
+    parameters?: Record<string, unknown>;
+    requestId?: string;
+  }): Promise<{ text: string }>;
+  image(input: {
+    model: string;
+    prompt: string;
+    parameters?: Record<string, unknown>;
+    requestId?: string;
+  }): Promise<{ files: CreativeModelFile[] }>;
   layerDecompose(input: {
-    key: string; connectionId: string; prompt?: string; parameters?: Record<string, unknown>; requestId?: string;
+    key: string;
+    connectionId: string;
+    prompt?: string;
+    parameters?: Record<string, unknown>;
+    requestId?: string;
   }): Promise<{ files: CreativeModelFile[] }>;
   cancel(requestId: string): Promise<{ cancelled: boolean }>;
   dispose(): void;
@@ -56,16 +79,26 @@ function abortError() {
 function wait(ms: number, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
     if (signal.aborted) return reject(abortError());
-    const timer = setTimeout(() => { cleanup(); resolve(); }, ms);
-    const cancel = () => { cleanup(); reject(abortError()); };
-    const cleanup = () => { clearTimeout(timer); signal.removeEventListener('abort', cancel); };
+    const timer = setTimeout(() => {
+      cleanup();
+      resolve();
+    }, ms);
+    const cancel = () => {
+      cleanup();
+      reject(abortError());
+    };
+    const cleanup = () => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', cancel);
+    };
     signal.addEventListener('abort', cancel, { once: true });
   });
 }
 
 function bytesToBase64(bytes: Uint8Array) {
   let binary = '';
-  for (let offset = 0; offset < bytes.length; offset += 0x8000) binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  for (let offset = 0; offset < bytes.length; offset += 0x8000)
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
   return btoa(binary);
 }
 
@@ -79,8 +112,10 @@ function imageSource(nodeId: string) {
   if (!node) throw new Error('Source node unavailable');
   const media = selectedNodeMedia(node, project);
   if (!media) throw new Error('Selected node has no image source');
-  const type = ({ imageGeneration: 'image', videoGeneration: 'video', audioGeneration: 'audio' } as Record<string, string>)[node.type]
-    || String(media.resourceType || media.type || '');
+  const type =
+    ({ imageGeneration: 'image', videoGeneration: 'video', audioGeneration: 'audio' } as Record<string, string>)[
+      node.type
+    ] || String(media.resourceType || media.type || '');
   if (type !== 'image') throw new Error('层拆分需要一个图片节点');
   const filePath = localMediaPath(media);
   const url = String(media.url || media.remoteUrl || media.previewUrl || '');
@@ -106,9 +141,9 @@ function modelName(modelId: string) {
 
 function configuredModels(type: 'textGeneration' | 'imageGeneration') {
   return getModelIdsByType(type)
-    .filter(modelId => getModelCredentialStatus(modelId).available)
-    .filter(modelId => Boolean(resolveModelRuntimeContract(type, modelId, ['referenceImage'])))
-    .map(modelId => ({ id: modelId, name: modelName(modelId) }));
+    .filter((modelId) => getModelCredentialStatus(modelId).available)
+    .filter((modelId) => Boolean(resolveModelRuntimeContract(type, modelId, ['referenceImage'])))
+    .map((modelId) => ({ id: modelId, name: modelName(modelId) }));
 }
 
 async function outputFile(file: AnyRecord, index: number): Promise<CreativeModelFile> {
@@ -116,11 +151,20 @@ async function outputFile(file: AnyRecord, index: number): Promise<CreativeModel
   const name = String(file.name || `layer-${index + 1}.png`);
   const directData = file.dataUrl || (typeof file.url === 'string' && file.url.startsWith('data:') ? file.url : '');
   if (directData) {
-    return { dataUrl: directData, mime, name, ...(file.metadata?.layer ? { metadata: { layer: file.metadata.layer } } : {}) };
+    return {
+      dataUrl: directData,
+      mime,
+      name,
+      ...(file.metadata?.layer ? { metadata: { layer: file.metadata.layer } } : {}),
+    };
   }
   if (file.b64Json && typeof file.b64Json === 'string') {
-    return { dataUrl: `data:${mime};base64,${file.b64Json}`, mime, name,
-      ...(file.metadata?.layer ? { metadata: { layer: file.metadata.layer } } : {}) };
+    return {
+      dataUrl: `data:${mime};base64,${file.b64Json}`,
+      mime,
+      name,
+      ...(file.metadata?.layer ? { metadata: { layer: file.metadata.layer } } : {}),
+    };
   }
   const url = String(file.url || file.previewUrl || file.remoteUrl || '');
   if (!url) throw new Error('Model returned no usable image');
@@ -129,8 +173,12 @@ async function outputFile(file: AnyRecord, index: number): Promise<CreativeModel
     const path = downloaded?.filePath || downloaded?.path;
     if (!path) throw new Error('Generated image could not be downloaded');
     const bytes = await desktopApi.file.readArrayBuffer(path);
-    return { dataUrl: bytesToDataUrl(bytes, mime), mime, name,
-      ...(file.metadata?.layer ? { metadata: { layer: file.metadata.layer } } : {}) };
+    return {
+      dataUrl: bytesToDataUrl(bytes, mime),
+      mime,
+      name,
+      ...(file.metadata?.layer ? { metadata: { layer: file.metadata.layer } } : {}),
+    };
   }
   throw new Error('Model returned no usable image');
 }
@@ -149,7 +197,12 @@ function taskError(task: ProviderTask) {
   return new Error(String(task.error || `Model task ${task.status}`));
 }
 
-async function waitForTask(initial: ProviderTask, contract: ModelRuntimeContract | undefined, processingContract: ReturnType<typeof preparePluginAction>['contract'], signal: AbortSignal): Promise<ProviderTask> {
+async function waitForTask(
+  initial: ProviderTask,
+  contract: ModelRuntimeContract | undefined,
+  processingContract: ReturnType<typeof preparePluginAction>['contract'],
+  signal: AbortSignal,
+): Promise<ProviderTask> {
   let current = initial;
   const deadline = Date.now() + MAX_WAIT_MS;
   while (current.status === 'queued' || current.status === 'running') {
@@ -160,9 +213,21 @@ async function waitForTask(initial: ProviderTask, contract: ModelRuntimeContract
     if (contract) poll.modelContract = contract;
     if (processingContract) poll.processingContract = processingContract;
     const state = await pollRemoteGenerationTask(poll);
-    current = { ...current, remoteTaskId: state.remoteTaskId || current.remoteTaskId, status: state.status as ProviderTask['status'],
-      progress: state.progress, result: state.result, ...(state.error ? { error: String(state.error) } : {}) };
-    if (current.status === 'failed' || current.status === 'cancelled' || current.status === 'timeout' || current.status === 'error') throw taskError(current);
+    current = {
+      ...current,
+      remoteTaskId: state.remoteTaskId || current.remoteTaskId,
+      status: state.status as ProviderTask['status'],
+      progress: state.progress,
+      result: state.result,
+      ...(state.error ? { error: String(state.error) } : {}),
+    };
+    if (
+      current.status === 'failed' ||
+      current.status === 'cancelled' ||
+      current.status === 'timeout' ||
+      current.status === 'error'
+    )
+      throw taskError(current);
   }
   if (current.status !== 'completed') throw taskError(current);
   return current;
@@ -181,9 +246,19 @@ async function runTextImageTask(options: {
   if (!contract) throw new Error(`Model does not accept a reference image: ${options.model}`);
   const credential = getModelCredentialStatus(options.model);
   if (!credential.available) throw new Error(t('errors.1c827b494a', { value0: credential.message }));
-  const task = { id: crypto.randomUUID(), type: options.type, submissionId: crypto.randomUUID(), timeoutMs: DEFAULT_TIMEOUT_MS };
-  const payload = { ...(options.parameters || {}), model: options.model, prompt: options.prompt, modelContract: contract,
-    modelInputs: { images: [source.reference] } };
+  const task = {
+    id: crypto.randomUUID(),
+    type: options.type,
+    submissionId: crypto.randomUUID(),
+    timeoutMs: DEFAULT_TIMEOUT_MS,
+  };
+  const payload = {
+    ...(options.parameters || {}),
+    model: options.model,
+    prompt: options.prompt,
+    modelContract: contract,
+    modelInputs: { images: [source.reference] },
+  };
   const submitted = await submitRemoteGenerationTask({ task, payload, signal: options.signal });
   if (submitted.status === 'failed') throw taskError(submitted);
   return waitForTask(submitted, contract, undefined, options.signal);
@@ -214,9 +289,14 @@ export function createCreativeModelGateway(nodeId: string, assertActive: () => v
       for (const entry of registeredCapabilities()) {
         if (entry.capability.capability !== 'image.layerDecomposition') continue;
         for (const connection of capabilityConnections(entry.reference.id, entry.modelId)) {
-          layers.push({ key: entry.key, connectionId: connection.id,
+          layers.push({
+            key: entry.key,
+            connectionId: connection.id,
             title: entry.capability.view?.title || 'AI 拆图层',
-            modelId: entry.modelId || '', modelName: entry.capability.name, pluginName: entry.pluginName });
+            modelId: entry.modelId || '',
+            modelName: entry.capability.name,
+            pluginName: entry.pluginName,
+          });
         }
       }
       return { planners: configuredModels('textGeneration'), images: configuredModels('imageGeneration'), layers };
@@ -225,12 +305,21 @@ export function createCreativeModelGateway(nodeId: string, assertActive: () => v
       const prompt = String(input?.prompt || '').trim();
       if (!prompt) throw new Error('Prompt is required');
       if (!input?.model) throw new Error('Planner model is required');
-      return request(input.requestId, async signal => {
+      return request(input.requestId, async (signal) => {
         assertActive();
         console.info('[creative-gateway] text submit', input.model, input.requestId || '');
-        const result = await runTextImageTask({ type: 'textGeneration', model: input.model, prompt,
-          ...(input.parameters ? { parameters: input.parameters } : {}), nodeId, signal });
-        const text = extractGeneratedText(result.result) || extractGeneratedText((result.result as AnyRecord)?.raw) || extractGeneratedText(result.raw);
+        const result = await runTextImageTask({
+          type: 'textGeneration',
+          model: input.model,
+          prompt,
+          ...(input.parameters ? { parameters: input.parameters } : {}),
+          nodeId,
+          signal,
+        });
+        const text =
+          extractGeneratedText(result.result) ||
+          extractGeneratedText((result.result as AnyRecord)?.raw) ||
+          extractGeneratedText(result.raw);
         if (!text) throw new Error('Planner returned no text');
         return { text };
       });
@@ -239,32 +328,44 @@ export function createCreativeModelGateway(nodeId: string, assertActive: () => v
       const prompt = String(input?.prompt || '').trim();
       if (!prompt) throw new Error('Prompt is required');
       if (!input?.model) throw new Error('Image model is required');
-      return request(input.requestId, async signal => {
+      return request(input.requestId, async (signal) => {
         assertActive();
-        const result = await runTextImageTask({ type: 'imageGeneration', model: input.model, prompt,
-          ...(input.parameters ? { parameters: input.parameters } : {}), nodeId, signal });
+        const result = await runTextImageTask({
+          type: 'imageGeneration',
+          model: input.model,
+          prompt,
+          ...(input.parameters ? { parameters: input.parameters } : {}),
+          nodeId,
+          signal,
+        });
         return { files: await filesFromResult(result.result) };
       });
     },
     async layerDecompose(input) {
       if (!input?.key || !input?.connectionId) throw new Error('Layer capability and connection are required');
-      return request(input.requestId, async signal => {
+      return request(input.requestId, async (signal) => {
         assertActive();
         console.info('[creative-gateway] layer submit', input.key, input.requestId || '');
-        const registered = registeredCapabilities().find(entry => entry.key === input.key);
+        const registered = registeredCapabilities().find((entry) => entry.key === input.key);
         if (!registered || registered.capability.capability !== 'image.layerDecomposition')
           throw new Error('Layer capability is unavailable');
         const source = imageSource(nodeId);
-        const imageSlots = registered.capability.inputs.filter(slot => slot.type === 'image');
-        const inputs = Object.fromEntries(imageSlots.map(slot => [slot.id, [nodeId]]));
+        const imageSlots = registered.capability.inputs.filter((slot) => slot.type === 'image');
+        const inputs = Object.fromEntries(imageSlots.map((slot) => [slot.id, [nodeId]]));
         if (!imageSlots.length) throw new Error('Layer capability has no image input');
         const parameters = { ...(input.parameters || {}) };
-        if (input.prompt !== undefined && registered.capability.parameters.some(parameter => parameter.id === 'prompt')) {
+        if (
+          input.prompt !== undefined &&
+          registered.capability.parameters.some((parameter) => parameter.id === 'prompt')
+        ) {
           parameters.prompt = String(input.prompt);
         }
-        const prepared = preparePluginAction({ key: input.key, connectionId: input.connectionId, inputs, parameters },
-          source.project);
-        if (!prepared.ready || !prepared.contract) throw new Error(prepared.errors.join('; ') || 'Layer capability is not ready');
+        const prepared = preparePluginAction(
+          { key: input.key, connectionId: input.connectionId, inputs, parameters },
+          source.project,
+        );
+        if (!prepared.ready || !prepared.contract)
+          throw new Error(prepared.errors.join('; ') || 'Layer capability is not ready');
         const submissionId = input.requestId || crypto.randomUUID();
         const submitted = await callPluginAction('submit', prepared.contract, { submissionId }, signal);
         const finished = await waitForTask(submitted, undefined, prepared.contract, signal);

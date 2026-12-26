@@ -25,10 +25,12 @@ export function recordPerformanceMetric(
 }
 
 export function listPerformanceMetrics(name?: string): PerformanceMetric[] {
-  return metrics.filter((metric) => !name || metric.name === name).map((metric) => ({
-    ...metric,
-    ...(metric.detail ? { detail: { ...metric.detail } } : {}),
-  }));
+  return metrics
+    .filter((metric) => !name || metric.name === name)
+    .map((metric) => ({
+      ...metric,
+      ...(metric.detail ? { detail: { ...metric.detail } } : {}),
+    }));
 }
 
 export function clearPerformanceMetrics(): void {

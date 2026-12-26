@@ -6,12 +6,18 @@ import { creativeSessionCapabilities, missingCreativeCapabilities } from '../sha
 
 test('安装能力校验与当前会话能力按权限和入口分别计算', () => {
   const manifest = {
-    entries: { task: 'task.html' }, permissions: ['assets.read', 'assets.create'],
+    entries: { task: 'task.html' },
+    permissions: ['assets.read', 'assets.create'],
     capabilities: { required: ['tasks.receipt', 'models.invoke', 'custom.future'], optional: ['tasks.section'] },
   };
   assert.deepEqual(missingCreativeCapabilities(manifest), ['models.invoke', 'custom.future']);
   assert.deepEqual(creativeSessionCapabilities(manifest, 'panel', { selection: true }), [
-    'assets.inputs', 'assets.selection', 'assets.publish', 'media.read', 'media.write', 'tasks.start',
+    'assets.inputs',
+    'assets.selection',
+    'assets.publish',
+    'media.read',
+    'media.write',
+    'tasks.start',
   ]);
   assert.deepEqual(creativeSessionCapabilities(manifest, 'task'), ['assets.inputs', 'tasks.receipt']);
 });
@@ -20,16 +26,32 @@ test('任务完成等宿主回执，返回落盘错误并兼容旧宿主', async
   const source = await readFile(new URL('../creative-plugins/sdk/index.js', import.meta.url), 'utf8');
   async function mockHost(capabilities) {
     const window = {
-      parent: {}, listen: undefined,
-      addEventListener(_type, listener) { this.listen = listener; },
-      removeEventListener() { this.listen = undefined; },
+      parent: {},
+      listen: undefined,
+      addEventListener(_type, listener) {
+        this.listen = listener;
+      },
+      removeEventListener() {
+        this.listen = undefined;
+      },
     };
     const messages = [];
-    const port = { postMessage(message) { messages.push(message); } };
-    const pending = runInNewContext(`${source.replaceAll('export function ', 'function ')}\nconnect();`,
-      { window, setTimeout, clearTimeout, crypto, Blob });
+    const port = {
+      postMessage(message) {
+        messages.push(message);
+      },
+    };
+    const pending = runInNewContext(`${source.replaceAll('export function ', 'function ')}\nconnect();`, {
+      window,
+      setTimeout,
+      clearTimeout,
+      crypto,
+      Blob,
+    });
     window.listen({
-      source: window.parent, origin: 'shotloom://app', ports: [port],
+      source: window.parent,
+      origin: 'shotloom://app',
+      ports: [port],
       data: { type: 'shotloom:connect', api: capabilities ? 2 : 1, capabilities, task: { id: 'task' } },
     });
     return { sdk: await pending, port, messages };
@@ -37,8 +59,11 @@ test('任务完成等宿主回执，返回落盘错误并兼容旧宿主', async
   const { sdk, port, messages } = await mockHost(['tasks.receipt']);
   const dataUrl = 'data:image/png;base64,iVBORw0KGgo=';
   let settled = false;
-  const completion = sdk.task.complete(dataUrl).then(receipt => { settled = true; return receipt; });
-  await new Promise(resolve => setImmediate(resolve));
+  const completion = sdk.task.complete(dataUrl).then((receipt) => {
+    settled = true;
+    return receipt;
+  });
+  await new Promise((resolve) => setImmediate(resolve));
   assert.equal(settled, false);
   port.onmessage({ data: { id: messages[0].id, result: { taskId: 'task', output: 'saved' } } });
   assert.equal((await completion).output, 'saved');
@@ -46,7 +71,7 @@ test('任务完成等宿主回执，返回落盘错误并兼容旧宿主', async
 
   const failed = sdk.task.complete(dataUrl);
   const rejection = assert.rejects(failed, { code: 'OPERATION_FAILED', message: 'disk full' });
-  await new Promise(resolve => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
   port.onmessage({ data: { id: messages[2].id, error: 'disk full', code: 'OPERATION_FAILED' } });
   await rejection;
 

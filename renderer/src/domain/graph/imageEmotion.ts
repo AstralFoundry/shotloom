@@ -23,39 +23,183 @@ export const DEFAULT_FACE_RECT: FaceRect = Object.freeze({ x: 0.3, y: 0.12, widt
 
 const GRID: ImageEmotionPreset[][] = [
   [
-    { id: 'ecstatic', label: t('imageEmotion.preset.ecstatic'), intimacy: 2, arousal: 2, prompt: '放声大笑，眼睛弯起，脸颊上扬，喜悦外放但不夸张变形' },
-    { id: 'elated', label: t('imageEmotion.preset.elated'), intimacy: 1, arousal: 2, prompt: '明亮的笑容，眼神有光，情绪高涨而自然' },
-    { id: 'surprised', label: t('imageEmotion.preset.surprised'), intimacy: 0, arousal: 2, prompt: '眼睛睁大、眉毛抬起、嘴唇微张，是意外而不是恐惧' },
-    { id: 'shocked', label: t('imageEmotion.preset.shocked'), intimacy: -1, arousal: 2, prompt: '双眼圆睁、眉毛高抬、面部短暂僵住' },
-    { id: 'terrified', label: t('imageEmotion.preset.terrified'), intimacy: -2, arousal: 2, prompt: '眼睛圆睁、眉毛上扬、面部紧绷，恐惧但不扭曲五官' },
+    {
+      id: 'ecstatic',
+      label: t('imageEmotion.preset.ecstatic'),
+      intimacy: 2,
+      arousal: 2,
+      prompt: '放声大笑，眼睛弯起，脸颊上扬，喜悦外放但不夸张变形',
+    },
+    {
+      id: 'elated',
+      label: t('imageEmotion.preset.elated'),
+      intimacy: 1,
+      arousal: 2,
+      prompt: '明亮的笑容，眼神有光，情绪高涨而自然',
+    },
+    {
+      id: 'surprised',
+      label: t('imageEmotion.preset.surprised'),
+      intimacy: 0,
+      arousal: 2,
+      prompt: '眼睛睁大、眉毛抬起、嘴唇微张，是意外而不是恐惧',
+    },
+    {
+      id: 'shocked',
+      label: t('imageEmotion.preset.shocked'),
+      intimacy: -1,
+      arousal: 2,
+      prompt: '双眼圆睁、眉毛高抬、面部短暂僵住',
+    },
+    {
+      id: 'terrified',
+      label: t('imageEmotion.preset.terrified'),
+      intimacy: -2,
+      arousal: 2,
+      prompt: '眼睛圆睁、眉毛上扬、面部紧绷，恐惧但不扭曲五官',
+    },
   ],
   [
-    { id: 'cheerful', label: t('imageEmotion.preset.cheerful'), intimacy: 2, arousal: 1, prompt: '轻松开怀的笑，眼角带笑，情绪明亮' },
-    { id: 'hopeful', label: t('imageEmotion.preset.hopeful'), intimacy: 1, arousal: 1, prompt: '目光向前，表情明亮而期待' },
-    { id: 'focused', label: t('imageEmotion.preset.focused'), intimacy: 0, arousal: 1, prompt: '眼神集中，眉眼稳定，嘴唇轻收' },
-    { id: 'alert', label: t('imageEmotion.preset.alert'), intimacy: -1, arousal: 1, prompt: '眉眼收紧，视线警觉，嘴部闭合' },
-    { id: 'tense', label: t('imageEmotion.preset.tense'), intimacy: -2, arousal: 1, prompt: '嘴唇抿紧，眉间用力，情绪压住' },
+    {
+      id: 'cheerful',
+      label: t('imageEmotion.preset.cheerful'),
+      intimacy: 2,
+      arousal: 1,
+      prompt: '轻松开怀的笑，眼角带笑，情绪明亮',
+    },
+    {
+      id: 'hopeful',
+      label: t('imageEmotion.preset.hopeful'),
+      intimacy: 1,
+      arousal: 1,
+      prompt: '目光向前，表情明亮而期待',
+    },
+    {
+      id: 'focused',
+      label: t('imageEmotion.preset.focused'),
+      intimacy: 0,
+      arousal: 1,
+      prompt: '眼神集中，眉眼稳定，嘴唇轻收',
+    },
+    {
+      id: 'alert',
+      label: t('imageEmotion.preset.alert'),
+      intimacy: -1,
+      arousal: 1,
+      prompt: '眉眼收紧，视线警觉，嘴部闭合',
+    },
+    {
+      id: 'tense',
+      label: t('imageEmotion.preset.tense'),
+      intimacy: -2,
+      arousal: 1,
+      prompt: '嘴唇抿紧，眉间用力，情绪压住',
+    },
   ],
   [
-    { id: 'tender', label: t('imageEmotion.preset.tender'), intimacy: 2, arousal: 0, prompt: '柔和亲近，轻微微笑，眼神放松' },
-    { id: 'gentleSmile', label: t('imageEmotion.preset.gentleSmile'), intimacy: 1, arousal: 0, prompt: '克制的浅笑，表情自然，不露齿' },
-    { id: 'neutral', label: t('imageEmotion.preset.neutral'), intimacy: 0, arousal: 0, prompt: '中性放松，没有夸张情绪，五官保持原有特征' },
-    { id: 'restrained', label: t('imageEmotion.preset.restrained'), intimacy: -1, arousal: 0, prompt: '压住情绪，嘴角略收，表情克制' },
-    { id: 'distant', label: t('imageEmotion.preset.distant'), intimacy: -2, arousal: 0, prompt: '冷淡疏离，目光平直，面部放松' },
+    {
+      id: 'tender',
+      label: t('imageEmotion.preset.tender'),
+      intimacy: 2,
+      arousal: 0,
+      prompt: '柔和亲近，轻微微笑，眼神放松',
+    },
+    {
+      id: 'gentleSmile',
+      label: t('imageEmotion.preset.gentleSmile'),
+      intimacy: 1,
+      arousal: 0,
+      prompt: '克制的浅笑，表情自然，不露齿',
+    },
+    {
+      id: 'neutral',
+      label: t('imageEmotion.preset.neutral'),
+      intimacy: 0,
+      arousal: 0,
+      prompt: '中性放松，没有夸张情绪，五官保持原有特征',
+    },
+    {
+      id: 'restrained',
+      label: t('imageEmotion.preset.restrained'),
+      intimacy: -1,
+      arousal: 0,
+      prompt: '压住情绪，嘴角略收，表情克制',
+    },
+    {
+      id: 'distant',
+      label: t('imageEmotion.preset.distant'),
+      intimacy: -2,
+      arousal: 0,
+      prompt: '冷淡疏离，目光平直，面部放松',
+    },
   ],
   [
-    { id: 'reassured', label: t('imageEmotion.preset.reassured'), intimacy: 2, arousal: -1, prompt: '安心放松，眉眼舒展，嘴角柔和' },
-    { id: 'relieved', label: t('imageEmotion.preset.relieved'), intimacy: 1, arousal: -1, prompt: '如释重负，眉眼放松，像轻轻呼出一口气' },
-    { id: 'tired', label: t('imageEmotion.preset.tired'), intimacy: 0, arousal: -1, prompt: '眼睑下垂，表情疲惫，面部肌肉松弛' },
-    { id: 'disappointed', label: t('imageEmotion.preset.disappointed'), intimacy: -1, arousal: -1, prompt: '嘴角轻垂，眼神低垂，轻微失落' },
-    { id: 'sad', label: t('imageEmotion.preset.sad'), intimacy: -2, arousal: -1, prompt: '内眉抬起，嘴角下垂，眼神哀伤' },
+    {
+      id: 'reassured',
+      label: t('imageEmotion.preset.reassured'),
+      intimacy: 2,
+      arousal: -1,
+      prompt: '安心放松，眉眼舒展，嘴角柔和',
+    },
+    {
+      id: 'relieved',
+      label: t('imageEmotion.preset.relieved'),
+      intimacy: 1,
+      arousal: -1,
+      prompt: '如释重负，眉眼放松，像轻轻呼出一口气',
+    },
+    {
+      id: 'tired',
+      label: t('imageEmotion.preset.tired'),
+      intimacy: 0,
+      arousal: -1,
+      prompt: '眼睑下垂，表情疲惫，面部肌肉松弛',
+    },
+    {
+      id: 'disappointed',
+      label: t('imageEmotion.preset.disappointed'),
+      intimacy: -1,
+      arousal: -1,
+      prompt: '嘴角轻垂，眼神低垂，轻微失落',
+    },
+    {
+      id: 'sad',
+      label: t('imageEmotion.preset.sad'),
+      intimacy: -2,
+      arousal: -1,
+      prompt: '内眉抬起，嘴角下垂，眼神哀伤',
+    },
   ],
   [
-    { id: 'content', label: t('imageEmotion.preset.content'), intimacy: 2, arousal: -2, prompt: '安静满足，闭口轻笑，呼吸平稳' },
+    {
+      id: 'content',
+      label: t('imageEmotion.preset.content'),
+      intimacy: 2,
+      arousal: -2,
+      prompt: '安静满足，闭口轻笑，呼吸平稳',
+    },
     { id: 'calm', label: t('imageEmotion.preset.calm'), intimacy: 1, arousal: -2, prompt: '平静松弛，面部没有紧绷感' },
-    { id: 'cold', label: t('imageEmotion.preset.cold'), intimacy: 0, arousal: -2, prompt: '冷淡克制，目光平直，几乎没有表情' },
-    { id: 'quietHurt', label: t('imageEmotion.preset.quietHurt'), intimacy: -1, arousal: -2, prompt: '强忍心伤，嘴唇压紧，眼神黯淡' },
-    { id: 'despair', label: t('imageEmotion.preset.despair'), intimacy: -2, arousal: -2, prompt: '眉眼下沉，面部失去张力，深重的绝望' },
+    {
+      id: 'cold',
+      label: t('imageEmotion.preset.cold'),
+      intimacy: 0,
+      arousal: -2,
+      prompt: '冷淡克制，目光平直，几乎没有表情',
+    },
+    {
+      id: 'quietHurt',
+      label: t('imageEmotion.preset.quietHurt'),
+      intimacy: -1,
+      arousal: -2,
+      prompt: '强忍心伤，嘴唇压紧，眼神黯淡',
+    },
+    {
+      id: 'despair',
+      label: t('imageEmotion.preset.despair'),
+      intimacy: -2,
+      arousal: -2,
+      prompt: '眉眼下沉，面部失去张力，深重的绝望',
+    },
   ],
 ];
 
@@ -72,7 +216,7 @@ function clamp01(value: number) {
 
 /** 脸部框以图片比例保存，窗口大小和节点缩放下都不会丢精度。 */
 export function normalizeFaceRect(value: unknown): FaceRect {
-  const source = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+  const source = value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
   const number = (input: unknown, fallback: number) => {
     const parsed = Number(input);
     return Number.isFinite(parsed) ? parsed : fallback;

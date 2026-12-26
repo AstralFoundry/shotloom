@@ -110,12 +110,17 @@ interface MediaProbe {
 
 async function probeWithFfprobe(ffprobe: string, source: string, localOnly = false): Promise<MediaProbe | null> {
   const result = await captureMediaProcess(ffprobe, [
-    '-v', 'error',
+    '-v',
+    'error',
     ...(localOnly ? ['-protocol_whitelist', 'file'] : []),
-    '-select_streams', 'v:0',
-    '-show_entries', 'stream=width,height',
-    '-show_entries', 'format=duration',
-    '-of', 'json',
+    '-select_streams',
+    'v:0',
+    '-show_entries',
+    'stream=width,height',
+    '-show_entries',
+    'format=duration',
+    '-of',
+    'json',
     source,
   ]).catch(() => null);
   if (!result || !result.ok) return null;
@@ -139,8 +144,12 @@ async function probeWithFfprobe(ffprobe: string, source: string, localOnly = fal
 }
 
 async function probeWithFfmpeg(ffmpeg: string, source: string, localOnly = false): Promise<MediaProbe> {
-  const result = await captureMediaProcess(ffmpeg, ['-hide_banner', ...(localOnly ? ['-protocol_whitelist', 'file'] : []), '-i', source])
-    .catch(mediaProcessFailure('native.error.700ffa2075', '无法启动媒体探测'));
+  const result = await captureMediaProcess(ffmpeg, [
+    '-hide_banner',
+    ...(localOnly ? ['-protocol_whitelist', 'file'] : []),
+    '-i',
+    source,
+  ]).catch(mediaProcessFailure('native.error.700ffa2075', '无法启动媒体探测'));
   const duration = parseDuration(result.stderr);
   const dimensions = parseDimensions(result.stderr);
   if (duration === null && dimensions === null) {
@@ -167,18 +176,20 @@ async function probeMedia(source: string, localOnly = false): Promise<MediaProbe
   return probeWithFfmpeg(await resolveMediaTool('ffmpeg'), source, localOnly);
 }
 
-defineCommand('file_probe_media', async args => {
+defineCommand('file_probe_media', async (args) => {
   const source = String(args.source ?? '');
   if (!isFile(source)) throw new Error(localizedError('native.error.eb35c63468', {}, '媒体文件不存在'));
   return probeMedia(source);
 });
 
-defineCommand('file_image_layers', async args => {
+defineCommand('file_image_layers', async (args) => {
   const source = String(args.source || '');
   if (process.platform !== 'darwin' || !source.startsWith('/') || !isFile(source)) return null;
   const binary = join(app.isPackaged ? process.resourcesPath : join(app.getAppPath(), 'dist'), 'shotloom-image-layers');
   const { stdout } = await promisify(execFile)(binary, [source], {
-    encoding: 'buffer', maxBuffer: 2048 * 2048 + 8, timeout: 60000,
+    encoding: 'buffer',
+    maxBuffer: 2048 * 2048 + 8,
+    timeout: 60000,
   });
   if (stdout.length < 8) return null;
   const width = stdout.readUInt32LE(0);
@@ -187,7 +198,7 @@ defineCommand('file_image_layers', async args => {
   return { width, height, labels: stdout.subarray(8).toString('base64') };
 });
 
-defineCommand('file_sample_video_frames', async args => {
+defineCommand('file_sample_video_frames', async (args) => {
   const source = String(args.source ?? '');
   if (!isFile(source)) throw new Error(localizedError('native.error.f867756ee1', {}, '视频文件不存在'));
   const { duration, width, height } = await probeMedia(source, true);
@@ -198,16 +209,36 @@ defineCommand('file_sample_video_frames', async args => {
   const sampleCount = Math.min(12, Math.max(2, Math.ceil(duration * 2)));
   const frames: Array<{ seconds: number; dataUrl: string }> = [];
   for (let index = 0; index < sampleCount; index++) {
-    const seconds = duration * index / sampleCount;
+    const seconds = (duration * index) / sampleCount;
     const result = await captureMediaProcess(ffmpeg, [
-      '-hide_banner', '-loglevel', 'error', '-protocol_whitelist', 'file',
-      '-ss', seconds.toFixed(6), '-i', source, '-map', '0:V:0', '-an',
-      '-vf', 'scale=512:512:force_original_aspect_ratio=decrease', '-frames:v', '1',
-      '-c:v', 'mjpeg', '-f', 'image2pipe', 'pipe:1',
+      '-hide_banner',
+      '-loglevel',
+      'error',
+      '-protocol_whitelist',
+      'file',
+      '-ss',
+      seconds.toFixed(6),
+      '-i',
+      source,
+      '-map',
+      '0:V:0',
+      '-an',
+      '-vf',
+      'scale=512:512:force_original_aspect_ratio=decrease',
+      '-frames:v',
+      '1',
+      '-c:v',
+      'mjpeg',
+      '-f',
+      'image2pipe',
+      'pipe:1',
     ]).catch(mediaProcessFailure('native.error.bec71471c7', '无法启动视频截帧'));
     if (!result.ok) throw outputDetailError(result.stderr, 'native.error.22c399361b', '视频截帧失败');
     if (result.stdout.length) {
-      frames.push({ seconds: Number(seconds.toFixed(3)), dataUrl: `data:image/jpeg;base64,${result.stdout.toString('base64')}` });
+      frames.push({
+        seconds: Number(seconds.toFixed(3)),
+        dataUrl: `data:image/jpeg;base64,${result.stdout.toString('base64')}`,
+      });
     }
   }
   if (!frames.length) throw outputDetailError('', 'native.error.22c399361b', '视频截帧失败');
@@ -220,27 +251,56 @@ defineCommand('file_sample_video_frames', async args => {
 
 async function sourceHasAudio(ffmpeg: string, source: string): Promise<boolean> {
   const result = await captureMediaProcess(ffmpeg, [
-    '-v', 'error', '-i', source,
-    '-map', '0:a:0', '-frames:a', '1', '-f', 'null', '-',
+    '-v',
+    'error',
+    '-i',
+    source,
+    '-map',
+    '0:a:0',
+    '-frames:a',
+    '1',
+    '-f',
+    'null',
+    '-',
   ]).catch(() => null);
   return result?.ok ?? false;
 }
 
-defineCommand('file_has_audio', async args => {
+defineCommand('file_has_audio', async (args) => {
   const source = String(args.source ?? '');
   if (!isFile(source)) throw new Error(localizedError('native.error.f867756ee1', {}, '视频文件不存在'));
   const ffmpeg = await resolveMediaTool('ffmpeg');
   return sourceHasAudio(ffmpeg, source);
 });
 
-defineCommand('file_extract_analysis_audio', async args => {
+defineCommand('file_extract_analysis_audio', async (args) => {
   const source = String(args.source ?? '');
   if (!isFile(source)) throw new Error(localizedError('native.error.f867756ee1', {}, '视频文件不存在'));
   const ffmpeg = await resolveMediaTool('ffmpeg');
   const result = await captureMediaProcess(ffmpeg, [
-    '-hide_banner', '-loglevel', 'error', '-protocol_whitelist', 'file', '-i', source,
-    '-map', '0:a:0?', '-vn', '-t', '1200', '-ac', '1', '-ar', '24000', '-c:a', 'libmp3lame',
-    '-b:a', '48k', '-f', 'mp3', 'pipe:1',
+    '-hide_banner',
+    '-loglevel',
+    'error',
+    '-protocol_whitelist',
+    'file',
+    '-i',
+    source,
+    '-map',
+    '0:a:0?',
+    '-vn',
+    '-t',
+    '1200',
+    '-ac',
+    '1',
+    '-ar',
+    '24000',
+    '-c:a',
+    'libmp3lame',
+    '-b:a',
+    '48k',
+    '-f',
+    'mp3',
+    'pipe:1',
   ]).catch(mediaProcessFailure('native.error.06a61c42b4', '无法启动音频分离'));
   if (!result.ok && !result.stderr.includes('does not contain any stream')) {
     throw outputDetailError(result.stderr, 'native.error.e5e53a6cbe', '音频分离失败');
@@ -248,7 +308,7 @@ defineCommand('file_extract_analysis_audio', async args => {
   return result.ok && result.stdout.length ? `data:audio/mpeg;base64,${result.stdout.toString('base64')}` : '';
 });
 
-defineCommand('file_separate_audio', async args => {
+defineCommand('file_separate_audio', async (args) => {
   const source = String(args.source ?? '');
   const audioTarget = String(args.audioTarget ?? '');
   const silentVideoTarget = String(args.silentVideoTarget ?? '');
@@ -265,9 +325,28 @@ defineCommand('file_separate_audio', async args => {
     }
   }
   const result = await captureMediaProcess(ffmpeg, [
-    '-hide_banner', '-loglevel', 'error', '-y', '-i', source,
-    '-map', '0:a:0', '-vn', '-c:a', 'aac', '-b:a', '192k', audioTarget,
-    '-map', '0:v:0', '-an', '-c:v', 'copy', '-movflags', '+faststart', silentVideoTarget,
+    '-hide_banner',
+    '-loglevel',
+    'error',
+    '-y',
+    '-i',
+    source,
+    '-map',
+    '0:a:0',
+    '-vn',
+    '-c:a',
+    'aac',
+    '-b:a',
+    '192k',
+    audioTarget,
+    '-map',
+    '0:v:0',
+    '-an',
+    '-c:v',
+    'copy',
+    '-movflags',
+    '+faststart',
+    silentVideoTarget,
   ]).catch(mediaProcessFailure('native.error.06a61c42b4', '无法启动音频分离'));
   if (!result.ok) {
     await rm(audioTarget, { force: true }).catch(() => undefined);
@@ -295,7 +374,7 @@ function readFramePosition(value: unknown): FramePosition | null {
   return null;
 }
 
-defineCommand('file_capture_video_frame', async args => {
+defineCommand('file_capture_video_frame', async (args) => {
   const position = readFramePosition(args.seconds);
   if (!position) throw new Error(localizedError('native.error.3f51b31f6e', {}, '截帧时间无效'));
   const source = String(args.source ?? '');
@@ -319,8 +398,9 @@ defineCommand('file_capture_video_frame', async args => {
       command.push('-frames:v', '1');
     }
     command.push(target);
-    return captureMediaProcess(ffmpeg, command)
-      .catch(mediaProcessFailure('native.error.bec71471c7', '无法启动视频截帧'));
+    return captureMediaProcess(ffmpeg, command).catch(
+      mediaProcessFailure('native.error.bec71471c7', '无法启动视频截帧'),
+    );
   };
   let output = await run(position.last);
   // 容器 EOF 可能晚于视频 EOF（例如音轨更长）；尾部没有画面时从头解码找真正的末帧。
@@ -381,9 +461,10 @@ function findFps(line: string): number | null {
 }
 
 async function probeVideo(ffmpeg: string, source: string): Promise<VideoInfo> {
-  const result = await captureMediaProcess(ffmpeg, ['-hide_banner', '-i', source])
-    .catch(mediaProcessFailure('native.error.2cb490f7af', '无法读取视频信息'));
-  const line = result.stderr.split(/\r?\n/).find(item => item.includes('Video:')) ?? '';
+  const result = await captureMediaProcess(ffmpeg, ['-hide_banner', '-i', source]).catch(
+    mediaProcessFailure('native.error.2cb490f7af', '无法读取视频信息'),
+  );
+  const line = result.stderr.split(/\r?\n/).find((item) => item.includes('Video:')) ?? '';
   if (!line) {
     throw new Error(localizedError('native.error.110e1c37ae', { path: source }, `不是可识别的视频文件：${source}`));
   }
@@ -392,7 +473,9 @@ async function probeVideo(ffmpeg: string, source: string): Promise<VideoInfo> {
     throw new Error(localizedError('native.error.1c6c568315', { path: source }, `无法读取视频尺寸：${source}`));
   }
   return {
-    width: dimensions[0], height: dimensions[1], fps: findFps(line) ?? 30,
+    width: dimensions[0],
+    height: dimensions[1],
+    fps: findFps(line) ?? 30,
     duration: parseDuration(result.stderr),
     hasAudio: result.stderr.split(/\r?\n/).some((item) => item.includes('Audio:')),
   };
@@ -403,8 +486,10 @@ function buildConcatFilter(width: number, height: number, fps: number, clips: Vi
   const parts: string[] = [];
   const inputs: string[] = [];
   clips.forEach((clip, index) => {
-    parts.push(`[${index}:v]setpts=PTS-STARTPTS,scale=${width}:${height}:force_original_aspect_ratio=decrease,`
-      + `pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps=${fps},format=yuv420p[v${index}]`);
+    parts.push(
+      `[${index}:v]setpts=PTS-STARTPTS,scale=${width}:${height}:force_original_aspect_ratio=decrease,` +
+        `pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps=${fps},format=yuv420p[v${index}]`,
+    );
     inputs.push(`[v${index}]`);
     if (!withAudio) return;
     if (clip.hasAudio) {
@@ -415,12 +500,14 @@ function buildConcatFilter(width: number, height: number, fps: number, clips: Vi
     }
     inputs.push(`[a${index}]`);
   });
-  parts.push(`${inputs.join('')}concat=n=${clips.length}:v=1:a=${withAudio ? 1 : 0}${withAudio ? '[outv][outa]' : '[outv]'}`);
+  parts.push(
+    `${inputs.join('')}concat=n=${clips.length}:v=1:a=${withAudio ? 1 : 0}${withAudio ? '[outv][outa]' : '[outv]'}`,
+  );
   return parts.join(';');
 }
 
-defineCommand('file_concat_videos', async args => {
-  const sources = Array.isArray(args.sources) ? args.sources.map(item => String(item)) : [];
+defineCommand('file_concat_videos', async (args) => {
+  const sources = Array.isArray(args.sources) ? args.sources.map((item) => String(item)) : [];
   if (sources.length < 2) {
     throw new Error(localizedError('native.error.f6df00df31', {}, '视频拼接至少需要两个文件'));
   }
@@ -453,17 +540,27 @@ defineCommand('file_concat_videos', async args => {
   if (withAudio) command.push('-map', '[outa]', '-c:a', 'aac', '-b:a', '192k');
   else command.push('-an');
   command.push(
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '18',
-    '-pix_fmt', 'yuv420p', '-movflags', '+faststart', target,
+    '-c:v',
+    'libx264',
+    '-preset',
+    'medium',
+    '-crf',
+    '18',
+    '-pix_fmt',
+    'yuv420p',
+    '-movflags',
+    '+faststart',
+    target,
   );
-  const result = await captureMediaProcess(ffmpeg, command)
-    .catch(mediaProcessFailure('native.error.131cdf7e45', '无法启动视频拼接'));
+  const result = await captureMediaProcess(ffmpeg, command).catch(
+    mediaProcessFailure('native.error.131cdf7e45', '无法启动视频拼接'),
+  );
   if (!result.ok || !isFile(target)) {
     await rm(target, { force: true }).catch(() => undefined);
     throw outputDetailError(result.stderr, 'native.error.3b5e1c5d77', '视频拼接失败');
   }
   return {
-    ...await fileResult(target),
+    ...(await fileResult(target)),
     engine: 'rust-ffmpeg-concat',
     audioDropped: false,
     sourceCount: clips.length,
@@ -476,7 +573,7 @@ defineCommand('file_concat_videos', async args => {
 // 长时任务取消（media_tasks.rs 的 Tauri State）
 // ---------------------------------------------------------------------------
 
-defineCommand('media_task_cancel', args => cancelMediaTask(String(args.requestId ?? '')));
+defineCommand('media_task_cancel', (args) => cancelMediaTask(String(args.requestId ?? '')));
 
 // ---------------------------------------------------------------------------
 // 图片预览 / 裁剪 / 彩铅（image.rs）
@@ -553,12 +650,30 @@ async function renderImagePreview(source: string, maxSize: number): Promise<Buff
   ].join(',');
   const ffmpeg = await resolveMediaTool('ffmpeg');
   const result = await captureMediaProcess(ffmpeg, [
-    '-noautorotate', '-v', 'error', '-y', '-i', source,
+    '-noautorotate',
+    '-v',
+    'error',
+    '-y',
+    '-i',
+    source,
     // 缩略图铺在浅灰底上：透明 PNG 的孔隙需要和 Rust 一样看到背景色而不是黑色。
-    '-f', 'lavfi', '-i', `color=c=0xf8fafc:s=${target.width}x${target.height}`,
+    '-f',
+    'lavfi',
+    '-i',
+    `color=c=0xf8fafc:s=${target.width}x${target.height}`,
     '-filter_complex',
     `[0:v]${filters}[fg];[1:v]format=rgba[bg];[bg][fg]overlay=format=auto,format=rgb24[out]`,
-    '-map', '[out]', '-frames:v', '1', '-c:v', 'mjpeg', '-q:v', '2', '-f', 'image2pipe', 'pipe:1',
+    '-map',
+    '[out]',
+    '-frames:v',
+    '1',
+    '-c:v',
+    'mjpeg',
+    '-q:v',
+    '2',
+    '-f',
+    'image2pipe',
+    'pipe:1',
   ]).catch(mediaProcessFailure('native.error.5d148f2098', '无法生成图片预览'));
   if (!result.ok || result.stdout.length === 0) {
     throw detailError('native.error.5d148f2098', '无法生成图片预览', result.stderr.trim() || 'ffmpeg');
@@ -576,10 +691,7 @@ async function readImagePreview(path: string, maxSizeArgument: unknown): Promise
   const maxSize = Number.isFinite(requested) ? Math.min(2048, Math.max(128, Math.trunc(requested))) : 128;
   const cacheDirectory = join(appDataDir(), 'preview-cache');
   await mkdir(cacheDirectory, { recursive: true });
-  const cachePath = join(
-    cacheDirectory,
-    `${previewDigest(path, metadata.size, metadata.mtimeNs, maxSize)}.jpg`,
-  );
+  const cachePath = join(cacheDirectory, `${previewDigest(path, metadata.size, metadata.mtimeNs, maxSize)}.jpg`);
   if (existsSync(cachePath)) return (await readFile(cachePath)).toString('base64');
   const bytes = await renderImagePreview(path, maxSize);
   await writeFile(cachePath, bytes);
@@ -587,7 +699,7 @@ async function readImagePreview(path: string, maxSizeArgument: unknown): Promise
   return bytes.toString('base64');
 }
 
-defineCommand('file_read_image_preview', args => readImagePreview(String(args.path ?? ''), args.maxSize));
+defineCommand('file_read_image_preview', (args) => readImagePreview(String(args.path ?? ''), args.maxSize));
 
 interface CropRect {
   x: number;
@@ -599,8 +711,8 @@ interface CropRect {
 function readCropRect(value: unknown): CropRect | null {
   if (!isRecord(value)) return null;
   const { x, y, width, height } = value;
-  if (typeof x !== 'number' || typeof y !== 'number'
-    || typeof width !== 'number' || typeof height !== 'number') return null;
+  if (typeof x !== 'number' || typeof y !== 'number' || typeof width !== 'number' || typeof height !== 'number')
+    return null;
   if (![x, y, width, height].every(Number.isFinite)) return null;
   if (width <= 0 || height <= 0) return null;
   return { x, y, width, height };
@@ -626,7 +738,7 @@ function clampCropFraction(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
 
-defineCommand('file_crop_image', async args => {
+defineCommand('file_crop_image', async (args) => {
   const crop = readCropRect(args.crop);
   if (!crop) throw new Error(localizedError('native.error.963db3e86a', {}, '裁剪区域无效'));
   const source = String(args.source ?? '');
@@ -638,7 +750,8 @@ defineCommand('file_crop_image', async args => {
     size = await probeImageSize(source);
   } catch (error) {
     throw await imageFailureError(
-      source, error,
+      source,
+      error,
       ['native.error.8452e64e51', '无法读取图片'],
       ['native.error.5a99a66f07', '无法解码图片'],
     );
@@ -672,20 +785,22 @@ defineCommand('file_crop_image', async args => {
     );
   } catch (error) {
     throw await imageFailureError(
-      source, error,
+      source,
+      error,
       ['native.error.8452e64e51', '无法读取图片'],
       ['native.error.5a99a66f07', '无法解码图片'],
     );
   }
-  const png = await encodeRgbaPng(width, height, decoded)
-    .catch(error => { throw detailError('native.error.a9801e5f5b', '无法保存裁剪图片', errorMessage(error)); });
+  const png = await encodeRgbaPng(width, height, decoded).catch((error) => {
+    throw detailError('native.error.a9801e5f5b', '无法保存裁剪图片', errorMessage(error));
+  });
   await writeFile(target, png);
   return fileResult(target);
 });
 
 function gaussianKernelSize(sigma: number): number {
   // image crate 的 kernel_size_from_sigma：按标准差推出奇数核，再四舍五入到最近的奇数。
-  const possible = Math.max(3, Math.trunc((((sigma - 0.8) / 0.3) + 1) * 2 + 1));
+  const possible = Math.max(3, Math.trunc(((sigma - 0.8) / 0.3 + 1) * 2 + 1));
   if (possible % 2 !== 0) return possible;
   const lower = possible - 1;
   const upper = possible + 1;
@@ -827,13 +942,11 @@ function coloredPencilFilter(width: number, height: number, source: Uint8Array):
   if (width > 2 && height > 2) {
     for (let y = 1; y < height - 1; y += 1) {
       for (let x = 1; x < width - 1; x += 1) {
-        const sample = (offsetX: number, offsetY: number): number =>
-          luminance[(y + offsetY) * width + (x + offsetX)];
-        const gradientX = -sample(-1, -1) + sample(1, -1)
-          - 2 * sample(-1, 0) + 2 * sample(1, 0)
-          - sample(-1, 1) + sample(1, 1);
-        const gradientY = -sample(-1, -1) - 2 * sample(0, -1) - sample(1, -1)
-          + sample(-1, 1) + 2 * sample(0, 1) + sample(1, 1);
+        const sample = (offsetX: number, offsetY: number): number => luminance[(y + offsetY) * width + (x + offsetX)];
+        const gradientX =
+          -sample(-1, -1) + sample(1, -1) - 2 * sample(-1, 0) + 2 * sample(1, 0) - sample(-1, 1) + sample(1, 1);
+        const gradientY =
+          -sample(-1, -1) - 2 * sample(0, -1) - sample(1, -1) + sample(-1, 1) + 2 * sample(0, 1) + sample(1, 1);
         edges[y * width + x] = Math.sqrt(gradientX * gradientX + gradientY * gradientY);
       }
     }
@@ -846,34 +959,31 @@ function coloredPencilFilter(width: number, height: number, source: Uint8Array):
       const offset = index * 4;
       const baseLuminance = luminance[index];
       const blurredInverse = sketchBlur[index];
-      const sketch = clampNumber(baseLuminance * 255 / Math.max(256 - blurredInverse, 1), 0, 255);
+      const sketch = clampNumber((baseLuminance * 255) / Math.max(256 - blurredInverse, 1), 0, 255);
       const edge = Math.min(edges[index] * 0.1, 48);
       let hash = (Math.imul(x, 0x9e37_79b9) ^ Math.imul(y, 0x85eb_ca6b)) >>> 0;
       hash = (hash ^ (hash >>> 16)) >>> 0;
       hash = Math.imul(hash, 0x7feb_352d) >>> 0;
       hash = (hash ^ (hash >>> 15)) >>> 0;
       const fineGrain = ((hash & 255) / 255 - 0.5) * 3.2;
-      let coarseHash = (Math.imul(Math.floor(x / 3), 0x27d4_eb2d)
-        ^ Math.imul(Math.floor(y / 3), 0x1656_67b1)) >>> 0;
+      let coarseHash = (Math.imul(Math.floor(x / 3), 0x27d4_eb2d) ^ Math.imul(Math.floor(y / 3), 0x1656_67b1)) >>> 0;
       coarseHash = (coarseHash ^ (coarseHash >>> 15)) >>> 0;
       const coarseGrain = ((coarseHash & 255) / 255 - 0.5) * 2.2;
       const grain = fineGrain + coarseGrain;
       const darkness = 1 - baseLuminance / 255;
-      const toneLuminance = 0.299 * toneSmoothed[offset]
-        + 0.587 * toneSmoothed[offset + 1] + 0.114 * toneSmoothed[offset + 2];
+      const toneLuminance =
+        0.299 * toneSmoothed[offset] + 0.587 * toneSmoothed[offset + 1] + 0.114 * toneSmoothed[offset + 2];
       const localDetail = Math.min(Math.abs(baseLuminance - toneLuminance) / 22, 1);
       const darkDetail = Math.min(Math.max(toneLuminance - baseLuminance, 0), 32);
-      const strokePressure = 0.1
-        + darkness ** 1.08 * (0.5 + 0.5 * Math.max(edge / 48, localDetail));
+      const strokePressure = 0.1 + darkness ** 1.08 * (0.5 + 0.5 * Math.max(edge / 48, localDetail));
       const jitter = (hash >>> 8) & 3;
       const alternateDirection = (Math.floor(x / 56) + Math.floor(y / 56)) % 2 === 1;
       const slanted = x * 2 + height - (y % height) + jitter;
       const primaryIndex = alternateDirection ? slanted % 11 : (x + y * 2 + jitter) % 11;
       const crossIndex = alternateDirection ? (x + y * 2 + jitter) % 17 : slanted % 17;
       const primaryHatch = primaryIndex === 0 ? 28 * strokePressure : primaryIndex === 1 ? 12 * strokePressure : 0;
-      const crossHatch = darkness > 0.36
-        ? (crossIndex === 0 ? 20 * strokePressure : crossIndex === 1 ? 8 * strokePressure : 0)
-        : 0;
+      const crossHatch =
+        darkness > 0.36 ? (crossIndex === 0 ? 20 * strokePressure : crossIndex === 1 ? 8 * strokePressure : 0) : 0;
       const hatch = primaryHatch + crossHatch;
       for (let channel = 0; channel < 3; channel += 1) {
         const detail = source[offset + channel] - smoothed[offset + channel];
@@ -881,10 +991,7 @@ function coloredPencilFilter(width: number, height: number, source: Uint8Array):
         const colored = baseLuminance + (detailed - baseLuminance) * 3;
         const paperLift = 255 - (255 - colored) * 0.68;
         const sketchFactor = 0.58 + 0.42 * (sketch / 255);
-        const pencil = clampNumber(
-          paperLift * sketchFactor - edge * 0.65 - darkDetail * 0.9 - hatch + grain,
-          0, 255,
-        );
+        const pencil = clampNumber(paperLift * sketchFactor - edge * 0.65 - darkDetail * 0.9 - hatch + grain, 0, 255);
         const effectMix = 0.78;
         const blended = source[offset + channel] * (1 - effectMix) + pencil * effectMix;
         const contrasted = 140 + (blended - 140) * 1.22;
@@ -897,7 +1004,7 @@ function coloredPencilFilter(width: number, height: number, source: Uint8Array):
   return output;
 }
 
-defineCommand('file_apply_colored_pencil', async args => {
+defineCommand('file_apply_colored_pencil', async (args) => {
   const source = String(args.source ?? '');
   const target = String(args.target ?? '');
   if (!isFile(source)) {
@@ -914,7 +1021,8 @@ defineCommand('file_apply_colored_pencil', async args => {
     size = await probeImageSize(source);
   } catch (error) {
     throw await imageFailureError(
-      source, error,
+      source,
+      error,
       ['native.error.6c57cdcf0e', '无法读取彩铅处理原图'],
       ['native.error.28e1b58cb3', '无法解码彩铅处理原图'],
     );
@@ -922,22 +1030,19 @@ defineCommand('file_apply_colored_pencil', async args => {
   const display = orientedImageSize(size.width, size.height, orientation);
   let decoded;
   try {
-    decoded = await decodeImageRgba(
-      source,
-      imageOrientationFilters(orientation),
-      display.width,
-      display.height,
-    );
+    decoded = await decodeImageRgba(source, imageOrientationFilters(orientation), display.width, display.height);
   } catch (error) {
     throw await imageFailureError(
-      source, error,
+      source,
+      error,
       ['native.error.6c57cdcf0e', '无法读取彩铅处理原图'],
       ['native.error.28e1b58cb3', '无法解码彩铅处理原图'],
     );
   }
   const processed = coloredPencilFilter(display.width, display.height, decoded);
-  const png = await encodeRgbaPng(display.width, display.height, processed)
-    .catch(error => { throw detailError('native.error.08f1bbaf68', '无法保存彩铅图片', errorMessage(error)); });
+  const png = await encodeRgbaPng(display.width, display.height, processed).catch((error) => {
+    throw detailError('native.error.08f1bbaf68', '无法保存彩铅图片', errorMessage(error));
+  });
   await writeFile(target, png);
   return fileResult(target);
 });
@@ -957,10 +1062,7 @@ async function exportResourcePackage(target: string, manifest: unknown, files: u
     throw new Error(errorMessage(error));
   }
   const entries: Zippable = {};
-  entries['manifest.json'] = [
-    Buffer.from(JSON.stringify(manifest, null, 2), 'utf8'),
-    { level: 0 },
-  ];
+  entries['manifest.json'] = [Buffer.from(JSON.stringify(manifest, null, 2), 'utf8'), { level: 0 }];
   let count = 0;
   for (const item of Array.isArray(files) ? files : []) {
     if (!isRecord(item)) continue;
@@ -1014,19 +1116,15 @@ async function importResourcePackage(source: string, targetDirectory: string): P
   let totalSize = 0;
   for (const packagePath of packagePaths) {
     if (!packagePath.startsWith('files/') || packagePath.includes('../')) {
-      throw new Error(localizedError(
-        'native.error.131621dc50',
-        { package_path: packagePath },
-        `资源包文件路径无效：${packagePath}`,
-      ));
+      throw new Error(
+        localizedError('native.error.131621dc50', { package_path: packagePath }, `资源包文件路径无效：${packagePath}`),
+      );
     }
     const zipped = archive[packagePath];
     if (!zipped) {
-      throw new Error(localizedError(
-        'native.error.63ac646633',
-        { package_path: packagePath },
-        `资源包缺少文件：${packagePath}`,
-      ));
+      throw new Error(
+        localizedError('native.error.63ac646633', { package_path: packagePath }, `资源包缺少文件：${packagePath}`),
+      );
     }
     totalSize += zipped.length;
   }
@@ -1040,11 +1138,9 @@ async function importResourcePackage(source: string, targetDirectory: string): P
     const preferred = typeof material.name === 'string' ? material.name : 'resource.bin';
     const zipped = archive[packagePath];
     if (!zipped) {
-      throw new Error(localizedError(
-        'native.error.63ac646633',
-        { package_path: packagePath },
-        `资源包缺少文件：${packagePath}`,
-      ));
+      throw new Error(
+        localizedError('native.error.63ac646633', { package_path: packagePath }, `资源包缺少文件：${packagePath}`),
+      );
     }
     const target = uniqueFilePath(targetDirectory, preferred);
     await writeFile(target, zipped);
@@ -1056,7 +1152,9 @@ async function importResourcePackage(source: string, targetDirectory: string): P
 }
 
 defineCommand('file_export_resource_package', (args) =>
-  exportResourcePackage(String(args.target ?? ''), args.manifest, args.files));
+  exportResourcePackage(String(args.target ?? ''), args.manifest, args.files),
+);
 
 defineCommand('file_import_resource_package', (args) =>
-  importResourcePackage(String(args.source ?? ''), String(args.targetDirectory ?? '')));
+  importResourcePackage(String(args.source ?? ''), String(args.targetDirectory ?? '')),
+);

@@ -10,8 +10,12 @@ before(async () => {
   api = await env.load('store/notificationStore');
   state = api.useNotificationStore;
 });
-after(async () => { await env.dispose(); });
-beforeEach(() => { state.setState({ toasts: [], messages: [] }); });
+after(async () => {
+  await env.dispose();
+});
+beforeEach(() => {
+  state.setState({ toasts: [], messages: [] });
+});
 
 test('连续提示不互相覆盖，关闭一条不影响其他消息', () => {
   api.showSuccessToast('项目已保存');
@@ -23,7 +27,10 @@ test('连续提示不互相覆盖，关闭一条不影响其他消息', () => {
   assert.ok(items[0].duration > 0);
   assert.equal(items[2].duration, 0, '警告须主动关闭');
   state.getState().dismissToast(items[1].id);
-  assert.deepEqual(state.getState().toasts.map(item => item.message), ['项目已保存', '远端仍在运行']);
+  assert.deepEqual(
+    state.getState().toasts.map((item) => item.message),
+    ['项目已保存', '远端仍在运行'],
+  );
 });
 
 test('重要错误排队保留完整原因，轻提示不覆盖消息弹窗', () => {

@@ -20,16 +20,19 @@ export function generationOutputIssue(
   const completionTokens = Number(completion?.usage?.completion_tokens) || 0;
   if (nodeType === 'textGeneration' && choice?.finish_reason === 'length') {
     const tokenDetail = reasoningTokens
-      ? t("generation.output.reasoningUsage", { reasoning: reasoningTokens, total: completionTokens || reasoningTokens })
-      : t("generation.output.tokenLimit");
+      ? t('generation.output.reasoningUsage', {
+          reasoning: reasoningTokens,
+          total: completionTokens || reasoningTokens,
+        })
+      : t('generation.output.tokenLimit');
     return {
       code: 'empty-text-length',
-      message: t("generation.output.emptyAtLimit", { detail: tokenDetail }),
+      message: t('generation.output.emptyAtLimit', { detail: tokenDetail }),
     };
   }
   return nodeType === 'textGeneration'
-    ? { code: 'empty-text', message: t("generation.output.emptyText") }
-    : { code: 'empty-media', message: t("generation.output.emptyMedia") };
+    ? { code: 'empty-text', message: t('generation.output.emptyText') }
+    : { code: 'empty-media', message: t('generation.output.emptyMedia') };
 }
 
 export function generationOutputError(nodeType: string, remote: AnyRecord = {}, archived: AnyRecord = {}) {

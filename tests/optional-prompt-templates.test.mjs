@@ -24,25 +24,36 @@ before(async () => {
     { id: 'disabled-reference', generationType: 'image', enabled: false },
   ];
 });
-after(async () => { await env?.dispose(); });
+after(async () => {
+  await env?.dispose();
+});
 
 test('templates are accessible without a loaded Skill, but disabled and missing records are rejected', async () => {
   const { t } = await env.load('i18n/index');
   const events = [];
   const context = {
-    loadedSkillIds: new Set(), signal: new AbortController().signal,
+    loadedSkillIds: new Set(),
+    signal: new AbortController().signal,
     agentId: 'canvas-primary',
-    capabilities: { nodeExecution: false }, run: createAgentRunFacts(), state: createAgentSessionState(), emit: (event) => events.push(event),
+    capabilities: { nodeExecution: false },
+    run: createAgentRunFacts(),
+    state: createAgentSessionState(),
+    emit: (event) => events.push(event),
   };
   const list = registry.prepareAgentToolCall('list_recipes', '{"generationType":"image"}', context);
   const result = await list.definition.execute(list.input, context);
-  assert.deepEqual(result.recipes.map((item) => item.id), ['image-reference']);
+  assert.deepEqual(
+    result.recipes.map((item) => item.id),
+    ['image-reference'],
+  );
   const load = registry.prepareAgentToolCall('load_recipe', '{"recipeId":"image-reference"}', context);
   assert.equal((await load.definition.execute(load.input, context)).instructions, 'Compose around the subject.');
   assert.equal(events[0].recipeId, 'image-reference');
   for (const id of ['disabled-reference', 'missing-reference']) {
     const call = registry.prepareAgentToolCall('load_recipe', JSON.stringify({ recipeId: id }), context);
-    assert.throws(() => call.definition.execute(call.input, context), { message: t('tool.feedback.recipeMissing', { id }) });
+    assert.throws(() => call.definition.execute(call.input, context), {
+      message: t('tool.feedback.recipeMissing', { id }),
+    });
   }
 });
 

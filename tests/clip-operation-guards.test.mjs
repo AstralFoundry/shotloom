@@ -13,11 +13,16 @@ test('在途剪辑交付阻止切项目、离开、删目标和关闭窗口；�
     store.projectDir = '/export-owner';
     store.filePath = '/export-owner/project.shotloom.json';
     store.route = 'creation';
-    store.project.nodes = [{ id: 'clip', type: 'clipStudio' }, { id: 'other', type: 'textGeneration' }];
+    store.project.nodes = [
+      { id: 'clip', type: 'clipStudio' },
+      { id: 'other', type: 'textGeneration' },
+    ];
     const owner = store.project;
     const { registerProjectOperationGuard } = await env.load('services/projectOperationGuards');
     let pending = true;
-    dispose = registerProjectOperationGuard(() => pending ? { project: owner, nodeId: 'clip', reason: 'export still writing' } : null);
+    dispose = registerProjectOperationGuard(() =>
+      pending ? { project: owner, nodeId: 'clip', reason: 'export still writing' } : null,
+    );
     assert.equal(projectStore.navigateToRoute('projects'), false);
     assert.equal(store.route, 'creation');
     assert.equal(await projectStore.createNewProject('must not create'), false);
@@ -32,9 +37,16 @@ test('在途剪辑交付阻止切项目、离开、删目标和关闭窗口；�
     let closeRequested;
     let cancelled = 0;
     let closed = 0;
-    desktopApi.window.onCloseRequested = callback => { closeRequested = callback; return () => {}; };
-    desktopApi.window.cancelClose = async () => { cancelled++; };
-    desktopApi.window.confirmClose = async () => { closed++; };
+    desktopApi.window.onCloseRequested = (callback) => {
+      closeRequested = callback;
+      return () => {};
+    };
+    desktopApi.window.cancelClose = async () => {
+      cancelled++;
+    };
+    desktopApi.window.confirmClose = async () => {
+      closed++;
+    };
     (await env.load('app/windowCloseGuard')).registerWindowCloseGuard();
     await closeRequested('close');
     assert.equal(cancelled, 1);
@@ -42,5 +54,8 @@ test('在途剪辑交付阻止切项目、离开、删目标和关闭窗口；�
     pending = false;
     assert.equal(projectStore.navigateToRoute('projects'), true);
     assert.equal(nodes.deleteNodeById('clip'), true);
-  } finally { dispose?.(); await env.dispose(); }
+  } finally {
+    dispose?.();
+    await env.dispose();
+  }
 });

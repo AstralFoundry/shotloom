@@ -62,33 +62,17 @@
     },
     "inputMode": {
       "type": "string",
-      "enum": [
-        "reference",
-        "firstFrame",
-        "firstLastFrame",
-        "videoExtension"
-      ],
+      "enum": ["reference", "firstFrame", "firstLastFrame", "videoExtension"],
       "description": "素材输入的业务模式；必须来自 inspect_model_catalog 对当前模型返回的 inputModes"
     },
     "role": {
       "type": "string",
-      "enum": [
-        "textContext",
-        "referenceImage",
-        "inputVideo",
-        "referenceAudio"
-      ],
+      "enum": ["textContext", "referenceImage", "inputVideo", "referenceAudio"],
       "description": "输入边的媒体类型；必须与真实上游节点输出一致"
     },
     "slot": {
       "type": "string",
-      "enum": [
-        "reference",
-        "firstFrame",
-        "lastFrame",
-        "inputVideo",
-        "referenceAudio"
-      ],
+      "enum": ["reference", "firstFrame", "lastFrame", "inputVideo", "referenceAudio"],
       "description": "输入边的明确槽位；首尾帧必须分别指定 firstFrame/lastFrame，普通参考图使用 reference"
     },
     "recipeId": {
@@ -148,9 +132,7 @@
             "$ref": "#/commonProperties/slot"
           }
         },
-        "required": [
-          "nodeId"
-        ],
+        "required": ["nodeId"],
         "additionalProperties": false
       }
     },
@@ -210,12 +192,7 @@
       "properties": {
         "nodeType": {
           "type": "string",
-          "enum": [
-            "imageGeneration",
-            "videoGeneration",
-            "audioGeneration",
-            "textGeneration"
-          ],
+          "enum": ["imageGeneration", "videoGeneration", "audioGeneration", "textGeneration"],
           "description": "生成节点类型"
         }
       },
@@ -236,12 +213,7 @@
         "width",
         "height"
       ],
-      "required": [
-        "nodeType",
-        "title",
-        "prompt",
-        "model"
-      ]
+      "required": ["nodeType", "title", "prompt", "model"]
     },
     "place_asset_on_canvas": {
       "category": "canvas",
@@ -258,36 +230,14 @@
         "width",
         "height"
       ],
-      "anyOfRequired": [
-        [
-          "assetId"
-        ],
-        [
-          "materialId"
-        ],
-        [
-          "assetName"
-        ]
-      ]
+      "anyOfRequired": [["assetId"], ["materialId"], ["assetName"]]
     },
     "update_gen_config": {
       "category": "generation",
       "modelVisible": true,
       "description": "更新现有生成节点。prompt/model 使用顶层字段；跨模型输出要求写 outputSpec，config 只提交当前模型契约支持且需要变化的参数。",
-      "fields": [
-        "nodeId",
-        "artifactType",
-        "title",
-        "prompt",
-        "model",
-        "inputMode",
-        "recipeId",
-        "outputSpec",
-        "config"
-      ],
-      "required": [
-        "nodeId"
-      ]
+      "fields": ["nodeId", "artifactType", "title", "prompt", "model", "inputMode", "recipeId", "outputSpec", "config"],
+      "required": ["nodeId"]
     },
     "set_artifact_type": {
       "category": "canvas",
@@ -300,104 +250,44 @@
       "category": "task",
       "modelVisible": true,
       "description": "启动一个已存在且配置完整的生成节点。返回 taskId 后用 inspect_tasks 核对真实状态，不要重复启动。",
-      "fields": [
-        "nodeId",
-        "force"
-      ],
-      "required": [
-        "nodeId"
-      ]
+      "fields": ["nodeId", "force"],
+      "required": ["nodeId"]
     },
     "connect_nodes": {
       "category": "canvas",
       "modelVisible": true,
       "description": "连接两个现有节点。普通连线始终把上游结果作为下游真实输入，输入类型由上游节点自动推断；source/target 必须来自画布读取或节点创建工具的真实回执。",
-      "fields": [
-        "source",
-        "target",
-        "role",
-        "slot",
-        "required"
-      ],
-      "required": [
-        "source",
-        "target"
-      ]
+      "fields": ["source", "target", "role", "slot", "required"],
+      "required": ["source", "target"]
     },
     "delete_edge": {
       "category": "canvas",
       "modelVisible": true,
       "description": "删除连线；优先提供 edgeId，也可提供 source + target。",
-      "fields": [
-        "edgeId",
-        "source",
-        "target"
-      ],
-      "anyOfRequired": [
-        [
-          "edgeId"
-        ],
-        [
-          "source",
-          "target"
-        ]
-      ]
+      "fields": ["edgeId", "source", "target"],
+      "anyOfRequired": [["edgeId"], ["source", "target"]]
     },
     "delete_node": {
       "category": "canvas",
       "modelVisible": true,
       "description": "删除节点及相关连线。只有用户目标明确要求删除时使用。",
-      "fields": [
-        "nodeId"
-      ],
-      "required": [
-        "nodeId"
-      ]
+      "fields": ["nodeId"],
+      "required": ["nodeId"]
     },
     "move_node": {
       "category": "canvas",
       "modelVisible": true,
       "description": "移动单个节点。提供 position 或 x/y；批量整理使用 canvas_layout_nodes。",
-      "fields": [
-        "nodeId",
-        "position",
-        "x",
-        "y"
-      ],
-      "required": [
-        "nodeId"
-      ],
-      "anyOfRequired": [
-        [
-          "position"
-        ],
-        [
-          "x"
-        ],
-        [
-          "y"
-        ]
-      ]
+      "fields": ["nodeId", "position", "x", "y"],
+      "required": ["nodeId"],
+      "anyOfRequired": [["position"], ["x"], ["y"]]
     },
     "toggle_edge": {
       "category": "canvas",
       "modelVisible": true,
       "description": "启用或禁用连线。禁用的边在任务执行时被跳过但不删除，用于 A/B 测试和可逆管线分支切换。优先提供 edgeId；也可提供 source + target。不提供 enabled 时自动翻转当前状态。",
-      "fields": [
-        "edgeId",
-        "source",
-        "target",
-        "enabled"
-      ],
-      "anyOfRequired": [
-        [
-          "edgeId"
-        ],
-        [
-          "source",
-          "target"
-        ]
-      ]
+      "fields": ["edgeId", "source", "target", "enabled"],
+      "anyOfRequired": [["edgeId"], ["source", "target"]]
     }
   }
 }

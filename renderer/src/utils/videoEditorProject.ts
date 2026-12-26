@@ -1,11 +1,7 @@
 import { t } from '../i18n/index.ts';
 // 剪辑工程是持久化的松散 JSON 结构：内部按 AnyRecord 读写，只在导出边界收敛为 app 层严格类型。
 // import type 不产生运行时依赖，因此 utils 引用 app 类型不违反分层约束。
-import type {
-  VideoEditorClip,
-  VideoEditorProject,
-  VideoEditorTrack,
-} from '@/app/editor/videoEditorTypes';
+import type { VideoEditorClip, VideoEditorProject, VideoEditorTrack } from '@/app/editor/videoEditorTypes';
 
 type AnyRecord = Record<string, any>;
 
@@ -13,14 +9,17 @@ export const MIN_DURATION = 0.08;
 const TRACK_TYPES = new Set(['video', 'audio', 'text', 'overlay', 'effect', 'transition']);
 const CLIP_TYPES = new Set(['video', 'audio', 'text', 'image', 'effect', 'transition']);
 const TRACK_LABELS: Record<string, string> = {
-  video: t('editor.track.video'), audio: t('editor.track.audio'), text: t('editor.track.text'),
-  overlay: t('editor.track.overlay'), effect: t('editor.track.effect'), transition: t('editor.track.transition'),
+  video: t('editor.track.video'),
+  audio: t('editor.track.audio'),
+  text: t('editor.track.text'),
+  overlay: t('editor.track.overlay'),
+  effect: t('editor.track.effect'),
+  transition: t('editor.track.transition'),
 };
 
 const number = (value: unknown, fallback = 0) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
 const clamp = (value: unknown, min: number, max: number) => Math.min(max, Math.max(min, number(value, min)));
-const idFactory = (prefix = 'item') =>
-  `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+const idFactory = (prefix = 'item') => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 const copy = (value: unknown) => JSON.parse(JSON.stringify(value)) as AnyRecord;
 
 export function createVideoEditorProject({
@@ -56,18 +55,21 @@ export function createVideoEditorProject({
       fps: clamp(fps, 1, 120),
       backgroundColor: '#050608',
     },
-    assets: sourceFile || sourceUrl ? [
-      {
-        id: assetId,
-        type: 'video',
-        name: sourceName,
-        sourceFile,
-        sourceUrl,
-        duration: safeDuration,
-        width: number(width, 1920),
-        height: number(height, 1080),
-      },
-    ] : [],
+    assets:
+      sourceFile || sourceUrl
+        ? [
+            {
+              id: assetId,
+              type: 'video',
+              name: sourceName,
+              sourceFile,
+              sourceUrl,
+              duration: safeDuration,
+              width: number(width, 1920),
+              height: number(height, 1080),
+            },
+          ]
+        : [],
     tracks: [
       {
         id: videoTrackId,
@@ -134,10 +136,12 @@ export function normalizeVideoEditorProject(
     return migrateLegacyProject(project, options) as VideoEditorProject;
   const base = createVideoEditorProject({ ...options, duration: 0 });
   const assets: AnyRecord[] = Array.isArray(project.assets)
-    ? project.assets.map(normalizeAsset).filter(Boolean) as AnyRecord[]
+    ? (project.assets.map(normalizeAsset).filter(Boolean) as AnyRecord[])
     : base.assets;
   const tracks: AnyRecord[] = Array.isArray(project.tracks)
-    ? project.tracks.map((track: AnyRecord, index: number) => normalizeTrack(track, index, assets)).filter(Boolean) as AnyRecord[]
+    ? (project.tracks
+        .map((track: AnyRecord, index: number) => normalizeTrack(track, index, assets))
+        .filter(Boolean) as AnyRecord[])
     : [];
   if (!tracks.some((track) => track.type === 'video'))
     tracks.unshift({
@@ -161,25 +165,21 @@ export function normalizeVideoEditorProject(
     },
     assets,
     tracks,
-    ...(typeof project.openReelSnapshot === "string" ? { openReelSnapshot: project.openReelSnapshot } : {}),
-    ...(project.openReelOverview && typeof project.openReelOverview === "object" ? { openReelOverview: copy(project.openReelOverview) } : {}),
+    ...(typeof project.openReelSnapshot === 'string' ? { openReelSnapshot: project.openReelSnapshot } : {}),
+    ...(project.openReelOverview && typeof project.openReelOverview === 'object'
+      ? { openReelOverview: copy(project.openReelOverview) }
+      : {}),
     updatedAt: String(project.updatedAt || new Date().toISOString()),
     ...(project.lastExport ? { lastExport: copy(project.lastExport) } : {}),
   } as VideoEditorProject;
 }
 
-function migrateLegacyProject(
-  project: AnyRecord | null | undefined,
-  options: AnyRecord,
-): AnyRecord {
+function migrateLegacyProject(project: AnyRecord | null | undefined, options: AnyRecord): AnyRecord {
   const projectRecord = project;
   const optionsRecord = options;
   const base: AnyRecord = createVideoEditorProject(optionsRecord);
   const asset = base.assets[0];
-  const duration = Math.max(
-    0,
-    number(optionsRecord.duration ?? projectRecord?.sourceDuration ?? asset?.duration),
-  );
+  const duration = Math.max(0, number(optionsRecord.duration ?? projectRecord?.sourceDuration ?? asset?.duration));
   if (!asset) return base;
   asset.duration = duration;
   const legacy = Array.isArray(projectRecord?.segments) ? projectRecord.segments : [];
@@ -244,10 +244,11 @@ function normalizeAsset(asset: AnyRecord | null | undefined) {
  * already-added result. Canvas callers use a stable asset id, so reopening an
  * output focuses the existing clip instead of silently growing the timeline.
  */
-export function appendEditorMediaAsset(project: AnyRecord, asset: AnyRecord | null | undefined, {
-  imageDuration = 4,
-  createId = idFactory,
-}: { imageDuration?: number; createId?: (prefix?: string) => string } = {}): {
+export function appendEditorMediaAsset(
+  project: AnyRecord,
+  asset: AnyRecord | null | undefined,
+  { imageDuration = 4, createId = idFactory }: { imageDuration?: number; createId?: (prefix?: string) => string } = {},
+): {
   project: VideoEditorProject;
   added: boolean;
   clipId: string;
@@ -274,7 +275,11 @@ export function appendEditorMediaAsset(project: AnyRecord, asset: AnyRecord | nu
     next = addEditorTrack(
       next,
       trackType,
-      asset.type === 'image' ? t('editor.track.overlay') : asset.type === 'audio' ? t('editor.track.audio') : t('editor.track.video'),
+      asset.type === 'image'
+        ? t('editor.track.overlay')
+        : asset.type === 'audio'
+          ? t('editor.track.audio')
+          : t('editor.track.video'),
       createId,
     );
     track = next.tracks.find((item: AnyRecord) => item.type === trackType);
@@ -287,31 +292,32 @@ export function appendEditorMediaAsset(project: AnyRecord, asset: AnyRecord | nu
     ...track.clips.map((clip: AnyRecord) => number(clip.timelineStart) + editorClipDuration(clip)),
   );
   const mediaDuration = Math.max(0, number(normalizedAsset.duration));
-  const clip = asset.type === 'image'
-    ? {
-        id: clipId,
-        type: 'image',
-        assetId: normalizedAsset.id,
-        src: normalizedAsset.sourceUrl,
-        timelineStart: timelineEnd,
-        duration: Math.max(MIN_DURATION, number(imageDuration, 4)),
-        transform: defaultTransform(
-          normalizedAsset.width || next.settings.width,
-          normalizedAsset.height || next.settings.height,
-          30,
-        ),
-      }
-    : {
-        id: clipId,
-        type: asset.type,
-        assetId: normalizedAsset.id,
-        timelineStart: timelineEnd,
-        trimStart: 0,
-        trimEnd: mediaDuration,
-        speed: 1,
-        muted: false,
-        volume: 1,
-      };
+  const clip =
+    asset.type === 'image'
+      ? {
+          id: clipId,
+          type: 'image',
+          assetId: normalizedAsset.id,
+          src: normalizedAsset.sourceUrl,
+          timelineStart: timelineEnd,
+          duration: Math.max(MIN_DURATION, number(imageDuration, 4)),
+          transform: defaultTransform(
+            normalizedAsset.width || next.settings.width,
+            normalizedAsset.height || next.settings.height,
+            30,
+          ),
+        }
+      : {
+          id: clipId,
+          type: asset.type,
+          assetId: normalizedAsset.id,
+          timelineStart: timelineEnd,
+          trimStart: 0,
+          trimEnd: mediaDuration,
+          speed: 1,
+          muted: false,
+          volume: 1,
+        };
   if (asset.type !== 'image' && mediaDuration < MIN_DURATION) {
     return { project: project as VideoEditorProject, added: false, clipId: '' };
   }
@@ -332,7 +338,9 @@ function normalizeTrack(track: AnyRecord | null | undefined, index: number, asse
   return {
     id: String(track.id || idFactory(`track-${track.type}`)),
     type: track.type,
-    name: String(track.name || t('editor.track.numbered', { name: TRACK_LABELS[track.type] || track.type, number: index + 1 })),
+    name: String(
+      track.name || t('editor.track.numbered', { name: TRACK_LABELS[track.type] || track.type, number: index + 1 }),
+    ),
     locked: track.locked === true,
     hidden: track.hidden === true,
     muted: track.muted === true,
@@ -439,10 +447,7 @@ export function editorClipDuration(clip: AnyRecord | null | undefined) {
     ? Math.max(0, number(clip.trimEnd) - number(clip.trimStart)) / clamp(clip.speed || 1, 0.5, 2)
     : Math.max(0, number(clip?.duration));
 }
-export function activeEditorClip(
-  clips: AnyRecord[] | null | undefined,
-  time: number,
-): VideoEditorClip | null {
+export function activeEditorClip(clips: AnyRecord[] | null | undefined, time: number): VideoEditorClip | null {
   let active: AnyRecord | null = null;
   for (const clip of clips || []) {
     const start = number(clip.timelineStart);
@@ -457,7 +462,13 @@ export function activeEditorClip(
 // 仅比较距离会让 1 秒网格抢走接缝，手感立刻变差。
 const SNAP_PRIORITY: Record<'clip' | 'playhead' | 'grid', number> = { clip: 0, playhead: 1, grid: 2 };
 
-export function snapEditorClipStart(project: AnyRecord, clipId: string, requestedStart: number, tolerance: number, options: { playhead?: number; gridSize?: number } = {}): number {
+export function snapEditorClipStart(
+  project: AnyRecord,
+  clipId: string,
+  requestedStart: number,
+  tolerance: number,
+  options: { playhead?: number; gridSize?: number } = {},
+): number {
   const found = findEditorClip(project, clipId);
   if (!found) return requestedStart;
   const duration = editorClipDuration(found.clip);
@@ -486,8 +497,7 @@ export function snapEditorClipStart(project: AnyRecord, clipId: string, requeste
       if (time < 0) continue;
       const distance = Math.abs(time - requestedStart);
       if (distance > tolerance) continue;
-      if (candidate.priority < bestPriority
-        || (candidate.priority === bestPriority && distance < bestDistance)) {
+      if (candidate.priority < bestPriority || (candidate.priority === bestPriority && distance < bestDistance)) {
         best = time;
         bestPriority = candidate.priority;
         bestDistance = distance;
@@ -500,9 +510,9 @@ export function snapEditorClipStart(project: AnyRecord, clipId: string, requeste
 const DEFAULT_EDITOR_CLIP_DURATION = 5;
 /** 摘要轨道类型（overlay）与 OpenReel track/add 的 trackType（image）在这里对齐。 */
 function editorMediaTrackSlot(type: string | undefined) {
-  if (type === "audio") return { summary: "audio", native: "audio" };
-  if (type === "image") return { summary: "overlay", native: "image" };
-  return { summary: "video", native: "video" };
+  if (type === 'audio') return { summary: 'audio', native: 'audio' };
+  if (type === 'image') return { summary: 'overlay', native: 'image' };
+  return { summary: 'video', native: 'video' };
 }
 
 /**
@@ -531,8 +541,7 @@ export function planEditorMediaPlacement(
     }
     const trackId = String(track.id);
     const trackEnd = (Array.isArray(track.clips) ? track.clips : []).reduce(
-      (end: number, clip: AnyRecord) =>
-        Math.max(end, number(clip.timelineStart) + editorClipDuration(clip)),
+      (end: number, clip: AnyRecord) => Math.max(end, number(clip.timelineStart) + editorClipDuration(clip)),
       0,
     );
     const startTime = Math.max(trackEnd, ends.get(trackId) || 0);
@@ -568,7 +577,12 @@ export function findEditorClip(
   return null;
 }
 
-export function addEditorTrack(project: AnyRecord, type: string, name: string, createId = idFactory): VideoEditorProject {
+export function addEditorTrack(
+  project: AnyRecord,
+  type: string,
+  name: string,
+  createId = idFactory,
+): VideoEditorProject {
   if (!TRACK_TYPES.has(type)) return project as VideoEditorProject;
   const next = copy(project);
   next.tracks.push({
@@ -591,7 +605,12 @@ export function removeEmptyEditorTrack(project: AnyRecord, trackId: string): Vid
   next.updatedAt = new Date().toISOString();
   return next as VideoEditorProject;
 }
-export function addEditorClip(project: AnyRecord, trackId: string, clip: AnyRecord, createId = idFactory): VideoEditorProject {
+export function addEditorClip(
+  project: AnyRecord,
+  trackId: string,
+  clip: AnyRecord,
+  createId = idFactory,
+): VideoEditorProject {
   const next = copy(project);
   const track = next.tracks.find((item: AnyRecord) => item.id === trackId);
   if (!track || track.locked) return project as VideoEditorProject;
@@ -686,7 +705,12 @@ export function updateEditorTrack(project: AnyRecord, trackId: string, updates: 
  * 跨轨必须先校验再搬移：若走「先 removeEditorClip 再 addEditorClip」，一旦加入失败
  * （素材缺失、时长不合法等）片段就永久消失了。任何一步不成立都返回原工程（不抛）。
  */
-export function moveEditorClip(project: AnyRecord, clipId: string, trackId: string, timelineStart: number): VideoEditorProject {
+export function moveEditorClip(
+  project: AnyRecord,
+  clipId: string,
+  trackId: string,
+  timelineStart: number,
+): VideoEditorProject {
   const found = findEditorClip(project, clipId);
   if (!found || found.track.locked || found.clip.locked) return project as VideoEditorProject;
   const start = Math.max(0, number(timelineStart));
@@ -699,10 +723,7 @@ export function moveEditorClip(project: AnyRecord, clipId: string, trackId: stri
   const source = findEditorClip(next, clipId);
   const destination = next.tracks.find((item: AnyRecord) => item.id === trackId);
   if (!source || !destination) return project as VideoEditorProject;
-  const normalized = normalizeClip(
-    { ...source.clip, timelineStart: start },
-    next.assets,
-  );
+  const normalized = normalizeClip({ ...source.clip, timelineStart: start }, next.assets);
   if (!normalized) return project as VideoEditorProject;
   source.track.clips.splice(source.index, 1);
   destination.clips.push(normalized);

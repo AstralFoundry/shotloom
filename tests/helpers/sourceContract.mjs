@@ -51,8 +51,13 @@ export function sourceExists(relativePath) {
 export function readLocalizedSource(relativePath) {
   const source = readSource(relativePath);
   const messages = JSON.parse(readSource('renderer/src/i18n/locales/zh-CN.json'));
-  const tree = ts.createSourceFile(relativePath, source, ts.ScriptTarget.Latest, true,
-    relativePath.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const tree = ts.createSourceFile(
+    relativePath,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    relativePath.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
   const edits = [];
   function expand(node) {
     if (ts.isCallExpression(node) && node.expression.getText(tree) === 't' && ts.isStringLiteral(node.arguments[0])) {
@@ -62,7 +67,8 @@ export function readLocalizedSource(relativePath) {
       const parameters = node.arguments[1];
       if (parameters && ts.isObjectLiteralExpression(parameters)) {
         for (const field of parameters.properties) {
-          if (ts.isPropertyAssignment(field)) text = text.replaceAll(`{${field.name.getText(tree)}}`, '${' + expand(field.initializer) + '}');
+          if (ts.isPropertyAssignment(field))
+            text = text.replaceAll(`{${field.name.getText(tree)}}`, '${' + expand(field.initializer) + '}');
         }
         return '`' + text.replaceAll('`', '\`') + '`';
       }
@@ -71,19 +77,34 @@ export function readLocalizedSource(relativePath) {
     let result = node.getText(tree);
     const start = node.getStart(tree);
     const changes = [];
-    ts.forEachChild(node, child => {
+    ts.forEachChild(node, (child) => {
       const value = expand(child);
-      if (value !== child.getText(tree)) changes.push({ start: child.getStart(tree) - start, end: child.end - start, value });
+      if (value !== child.getText(tree))
+        changes.push({ start: child.getStart(tree) - start, end: child.end - start, value });
     });
-    for (const change of changes.sort((a, b) => b.start - a.start)) result = result.slice(0, change.start) + change.value + result.slice(change.end);
+    for (const change of changes.sort((a, b) => b.start - a.start))
+      result = result.slice(0, change.start) + change.value + result.slice(change.end);
     return result;
   }
   function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.getText(tree) === 't' && node.arguments[0] && ts.isStringLiteral(node.arguments[0])) {
+    if (
+      ts.isCallExpression(node) &&
+      node.expression.getText(tree) === 't' &&
+      node.arguments[0] &&
+      ts.isStringLiteral(node.arguments[0])
+    ) {
       const translated = expand(node);
       if (ts.isJsxExpression(node.parent) && ts.isJsxAttribute(node.parent.parent)) {
-        edits.push({ start: node.parent.getStart(tree), end: node.parent.end, value: node.arguments.length > 1 ? `{${translated}}` : translated });
-      } else if (ts.isJsxExpression(node.parent) && (ts.isJsxElement(node.parent.parent) || ts.isJsxFragment(node.parent.parent)) && node.arguments.length === 1) {
+        edits.push({
+          start: node.parent.getStart(tree),
+          end: node.parent.end,
+          value: node.arguments.length > 1 ? `{${translated}}` : translated,
+        });
+      } else if (
+        ts.isJsxExpression(node.parent) &&
+        (ts.isJsxElement(node.parent.parent) || ts.isJsxFragment(node.parent.parent)) &&
+        node.arguments.length === 1
+      ) {
         edits.push({ start: node.parent.getStart(tree), end: node.parent.end, value: JSON.parse(translated) });
       } else edits.push({ start: node.getStart(tree), end: node.end, value: translated });
       return;
@@ -92,6 +113,7 @@ export function readLocalizedSource(relativePath) {
   }
   visit(tree);
   let result = source;
-  for (const edit of edits.sort((a, b) => b.start - a.start)) result = result.slice(0, edit.start) + edit.value + result.slice(edit.end);
+  for (const edit of edits.sort((a, b) => b.start - a.start))
+    result = result.slice(0, edit.start) + edit.value + result.slice(edit.end);
   return result;
 }

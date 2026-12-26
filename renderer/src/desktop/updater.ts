@@ -30,10 +30,14 @@ class DesktopUpdate implements Update {
     const bridge = desktopBridge();
     this.progressDispose = bridge
       ? bridge.update.onProgress((payload) => {
-        const message = payload as { id?: string; event?: UpdateDownloadEvent['event']; data?: UpdateDownloadEvent['data'] };
-        if (message?.id !== this.id) return;
-        this.progressHandler?.({ event: message.event || 'Progress', data: message.data || {} });
-      })
+          const message = payload as {
+            id?: string;
+            event?: UpdateDownloadEvent['event'];
+            data?: UpdateDownloadEvent['data'];
+          };
+          if (message?.id !== this.id) return;
+          this.progressHandler?.({ event: message.event || 'Progress', data: message.data || {} });
+        })
       : null;
   }
 

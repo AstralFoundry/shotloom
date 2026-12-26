@@ -32,23 +32,23 @@ function u64(value: unknown): number {
   return value;
 }
 
-defineCommand('openreel_export_start', args => (
-  startOpenReelExport(OWNER, String(args.projectDir ?? ''), args.settings)
-));
+defineCommand('openreel_export_start', (args) =>
+  startOpenReelExport(OWNER, String(args.projectDir ?? ''), args.settings),
+);
 
-defineCommand('openreel_export_write', args => (
+defineCommand('openreel_export_write', (args) =>
   writeOpenReelExport(
     OWNER,
     String(args.jobId ?? ''),
     String(args.kind ?? ''),
     decodeBase64(String(args.data ?? '')),
     u64(args.position),
-  )
-));
+  ),
+);
 
-defineCommand('openreel_export_finish', args => finishOpenReelExport(OWNER, String(args.jobId ?? '')));
+defineCommand('openreel_export_finish', (args) => finishOpenReelExport(OWNER, String(args.jobId ?? '')));
 
-defineCommand('openreel_export_cancel', args => cancelOpenReelExport(OWNER, String(args.jobId ?? '')));
+defineCommand('openreel_export_cancel', (args) => cancelOpenReelExport(OWNER, String(args.jobId ?? '')));
 
 // Rust 在窗口 Destroyed 与 RunEvent::Exit 时 shutdown 导出注册表；
 // Electron 里对应窗口全部关闭与应用退出，未完成的 job 走取消路径而不是继续编码。

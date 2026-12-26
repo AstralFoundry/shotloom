@@ -35,16 +35,18 @@ async function stageWorkflow(root: string, payload: Json): Promise<Json> {
   try {
     await mkdir(directory, { recursive: false });
   } catch (error) {
-    throw new Error(localizedError('native.error.26533634c6', { error: String(error) }, `无法创建工作流暂存目录：${String(error)}`));
+    throw new Error(
+      localizedError('native.error.26533634c6', { error: String(error) }, `无法创建工作流暂存目录：${String(error)}`),
+    );
   }
   try {
     let count = 0;
-    const resources = Array.isArray(payload.resources) ? payload.resources as unknown[] : [];
+    const resources = Array.isArray(payload.resources) ? (payload.resources as unknown[]) : [];
     for (const [index, resource] of resources.entries()) {
       if (!resource || typeof resource !== 'object') continue;
       const record = resource as Json;
       const source = ['path', 'filePath', 'localPath']
-        .map(key => record[key])
+        .map((key) => record[key])
         .find((value): value is string => typeof value === 'string' && value.length > 0);
       if (!source) continue;
       const metadata = await stat(source).catch(() => null);
@@ -54,16 +56,28 @@ async function stageWorkflow(root: string, payload: Json): Promise<Json> {
       const name = sanitizeName(source.split(/[\\/]/).pop() || 'media', 'media');
       const target = join(directory, `${index}-${name}`);
       await copyFile(source, target).catch((error: unknown) => {
-        throw new Error(localizedError('native.error.6f326882a2', { source, error: String(error) }, `暂存素材失败（${source}）：${String(error)}`));
+        throw new Error(
+          localizedError(
+            'native.error.6f326882a2',
+            { source, error: String(error) },
+            `暂存素材失败（${source}）：${String(error)}`,
+          ),
+        );
       });
       const handle = await open(target, 'r+');
-      try { await handle.sync(); } finally { await handle.close(); }
+      try {
+        await handle.sync();
+      } finally {
+        await handle.close();
+      }
       record.stagedPath = target;
       count += 1;
     }
-    withDatabase(join(root, 'clipboard.sqlite'), db => transaction(db, () => {
-      saveClipboard(db, id, payload);
-    }));
+    withDatabase(join(root, 'clipboard.sqlite'), (db) =>
+      transaction(db, () => {
+        saveClipboard(db, id, payload);
+      }),
+    );
     return { snapshotId: id, stagingDir: directory, filesCopied: count, summary: payload.summary };
   } catch (error) {
     await rm(directory, { recursive: true, force: true }).catch(() => {});
@@ -75,7 +89,7 @@ function loadWorkflow(root: string, id: string): Json {
   if (!validSnapshotId(id)) {
     throw new Error(localizedError('native.error.5223f52609', {}, '工作流剪贴板标识无效'));
   }
-  const value = withDatabase(join(root, 'clipboard.sqlite'), db => loadClipboard(db, id));
+  const value = withDatabase(join(root, 'clipboard.sqlite'), (db) => loadClipboard(db, id));
   return value as Json;
 }
 

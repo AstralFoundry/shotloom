@@ -86,7 +86,7 @@ export class BoundedMediaCache {
   }
 
   async acquire(key: unknown, options: MediaCacheAcquireOptions): Promise<MediaCacheLease> {
-    const normalizedKey = String(key || "");
+    const normalizedKey = String(key || '');
     if (!normalizedKey) throw new Error(t('media.cache.keyRequired'));
     const existing = this.entries.get(normalizedKey);
     if (existing) {
@@ -98,9 +98,11 @@ export class BoundedMediaCache {
       this.misses += 1;
       load = this.loadEntry(normalizedKey, options);
       this.pending.set(normalizedKey, load);
-      load.finally(() => {
-        if (this.pending.get(normalizedKey) === load) this.pending.delete(normalizedKey);
-      }).catch(() => {});
+      load
+        .finally(() => {
+          if (this.pending.get(normalizedKey) === load) this.pending.delete(normalizedKey);
+        })
+        .catch(() => {});
     } else {
       this.hits += 1;
     }
@@ -165,14 +167,14 @@ export class BoundedMediaCache {
   }
 
   invalidate(key: unknown): boolean {
-    const entry = this.entries.get(String(key || ""));
+    const entry = this.entries.get(String(key || ''));
     if (!entry || entry.refs > 0) return false;
     this.remove(entry);
     return true;
   }
 
-  relieve(level: 'low' | 'critical' = "low") {
-    if (level === "critical") {
+  relieve(level: 'low' | 'critical' = 'low') {
+    if (level === 'critical') {
       for (const entry of [...this.entries.values()]) {
         if (entry.refs === 0) this.remove(entry);
       }
@@ -201,9 +203,11 @@ export class BoundedMediaCache {
       const candidates = [...this.entries.values()]
         .filter((entry) => entry.refs === 0 && (!overKind || entry.kind === overKind))
         .sort((left, right) => left.lastUsed - right.lastUsed);
-      const candidate = candidates[0] || [...this.entries.values()]
-        .filter((entry) => entry.refs === 0)
-        .sort((left, right) => left.lastUsed - right.lastUsed)[0];
+      const candidate =
+        candidates[0] ||
+        [...this.entries.values()]
+          .filter((entry) => entry.refs === 0)
+          .sort((left, right) => left.lastUsed - right.lastUsed)[0];
       if (!candidate) return;
       this.remove(candidate);
     }
@@ -247,8 +251,11 @@ export class BoundedMediaCache {
       misses: this.misses,
       evictions: this.evictions,
       rejectedOversize: this.rejectedOversize,
-      overBudget: totals.total > this.totalBudget || (Object.entries(this.kindBudgets) as Array<[MediaCacheKind, number]>)
-        .some(([kind, budget]) => (totals.byKind[kind] || 0) > budget),
+      overBudget:
+        totals.total > this.totalBudget ||
+        (Object.entries(this.kindBudgets) as Array<[MediaCacheKind, number]>).some(
+          ([kind, budget]) => (totals.byKind[kind] || 0) > budget,
+        ),
     };
   }
 }

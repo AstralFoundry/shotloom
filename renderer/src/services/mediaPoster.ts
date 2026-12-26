@@ -1,5 +1,5 @@
-import { convertFileSrc } from "@/desktop/core.ts";
-import { desktopApi } from "./desktopApi.ts";
+import { convertFileSrc } from '@/desktop/core.ts';
+import { desktopApi } from './desktopApi.ts';
 
 /**
  * 媒体预览图：一帧代表整段素材，供剪辑台素材选择器使用。按素材地址缓存，
@@ -24,20 +24,20 @@ export interface MediaPosterSource {
  * 而且没有 CORS 头时根本放不出来。浏览器预览没有资源协议，退回远程地址。
  */
 export function mediaSourceUrl(source: MediaPosterSource): string {
-  const local = String(source?.sourceFile || "");
+  const local = String(source?.sourceFile || '');
   if (local) {
     try {
       return convertFileSrc(local);
     } catch {
-      return String(source?.sourceUrl || "");
+      return String(source?.sourceUrl || '');
     }
   }
-  return String(source?.sourceUrl || "");
+  return String(source?.sourceUrl || '');
 }
 
 export function mediaPosterUrl(source: MediaPosterSource): Promise<string> {
-  const key = String(source?.sourceFile || source?.sourceUrl || "");
-  if (!key) return Promise.resolve("");
+  const key = String(source?.sourceFile || source?.sourceUrl || '');
+  if (!key) return Promise.resolve('');
   const cached = posterCache.get(key);
   if (cached) return Promise.resolve(cached);
   const inflight = pending.get(key);
@@ -47,7 +47,7 @@ export function mediaPosterUrl(source: MediaPosterSource): Promise<string> {
       if (value) posterCache.set(key, value);
       return value;
     })
-    .catch(() => "");
+    .catch(() => '');
   pending.set(key, task);
   return task.finally(() => {
     pending.delete(key);
@@ -60,13 +60,13 @@ export function mediaPosterUrl(source: MediaPosterSource): Promise<string> {
  * 既进渲染树又不占位、不闪一下。
  */
 function attachHidden(video: HTMLVideoElement): () => void {
-  video.style.position = "fixed";
-  video.style.top = "0";
-  video.style.left = "0";
-  video.style.width = "1px";
-  video.style.height = "1px";
-  video.style.opacity = "0";
-  video.style.pointerEvents = "none";
+  video.style.position = 'fixed';
+  video.style.top = '0';
+  video.style.left = '0';
+  video.style.width = '1px';
+  video.style.height = '1px';
+  video.style.opacity = '0';
+  video.style.pointerEvents = 'none';
   document.body.appendChild(video);
   return () => {
     video.remove();
@@ -74,7 +74,7 @@ function attachHidden(video: HTMLVideoElement): () => void {
 }
 
 async function capture(source: MediaPosterSource): Promise<string> {
-  const local = String(source.sourceFile || "");
+  const local = String(source.sourceFile || '');
   if (local) {
     const bytes = await readLocal(local);
     if (bytes) {
@@ -86,8 +86,8 @@ async function capture(source: MediaPosterSource): Promise<string> {
       }
     }
   }
-  const remote = String(source.sourceUrl || "");
-  return remote ? decode(remote, false) : "";
+  const remote = String(source.sourceUrl || '');
+  return remote ? decode(remote, false) : '';
 }
 
 async function readLocal(path: string): Promise<ArrayBuffer | null> {
@@ -100,11 +100,15 @@ async function readLocal(path: string): Promise<ArrayBuffer | null> {
 }
 
 function mimeOf(path: string): string {
-  const extension = String(path.split(/[?#]/).pop() || "").toLowerCase().split(".").pop() || "";
-  if (extension === "mov") return "video/quicktime";
-  if (extension === "webm") return "video/webm";
-  if (extension === "m4a" || extension === "mp3" || extension === "wav") return `audio/${extension}`;
-  return "video/mp4";
+  const extension =
+    String(path.split(/[?#]/).pop() || '')
+      .toLowerCase()
+      .split('.')
+      .pop() || '';
+  if (extension === 'mov') return 'video/quicktime';
+  if (extension === 'webm') return 'video/webm';
+  if (extension === 'm4a' || extension === 'mp3' || extension === 'wav') return `audio/${extension}`;
+  return 'video/mp4';
 }
 
 /**
@@ -113,7 +117,7 @@ function mimeOf(path: string): string {
  */
 function decode(url: string, filmstrip: boolean): Promise<string> {
   return new Promise((resolve) => {
-    const video = document.createElement("video");
+    const video = document.createElement('video');
     const detach = attachHidden(video);
     let settled = false;
     const finish = (value: string) => {
@@ -121,19 +125,19 @@ function decode(url: string, filmstrip: boolean): Promise<string> {
       settled = true;
       window.clearTimeout(timer);
       detach();
-      video.removeAttribute("src");
+      video.removeAttribute('src');
       video.load();
       resolve(value);
     };
-    const timer = window.setTimeout(() => finish(""), FRAME_TIMEOUT_MS * 3);
+    const timer = window.setTimeout(() => finish(''), FRAME_TIMEOUT_MS * 3);
     video.muted = true;
-    video.preload = "auto";
+    video.preload = 'auto';
     video.playsInline = true;
-    if (!url.startsWith("blob:")) video.crossOrigin = "anonymous";
+    if (!url.startsWith('blob:')) video.crossOrigin = 'anonymous';
     video.onloadeddata = () => {
-      void drawFrames(video, filmstrip).then(finish, () => finish(""));
+      void drawFrames(video, filmstrip).then(finish, () => finish(''));
     };
-    video.onerror = () => finish("");
+    video.onerror = () => finish('');
     video.src = url;
   });
 }
@@ -145,27 +149,27 @@ async function drawFrames(video: HTMLVideoElement, filmstrip: boolean): Promise<
   const height = video.videoHeight || Math.round((FRAME_WIDTH * 9) / 16);
   const frameWidth = FRAME_WIDTH;
   const frameHeight = Math.max(1, Math.round((frameWidth * height) / width));
-  const canvas = document.createElement("canvas");
+  const canvas = document.createElement('canvas');
   canvas.width = frameWidth * fractions.length;
   canvas.height = frameHeight;
-  const context = canvas.getContext("2d");
-  if (!context) return "";
+  const context = canvas.getContext('2d');
+  if (!context) return '';
   for (const [index, fraction] of fractions.entries()) {
     if (duration) await seek(video, duration * fraction);
     context.drawImage(video, index * frameWidth, 0, frameWidth, frameHeight);
   }
-  return canvas.toDataURL("image/jpeg", 0.62);
+  return canvas.toDataURL('image/jpeg', 0.62);
 }
 
 function seek(video: HTMLVideoElement, seconds: number): Promise<void> {
   return new Promise((resolve) => {
     const done = () => {
       window.clearTimeout(timer);
-      video.removeEventListener("seeked", done);
+      video.removeEventListener('seeked', done);
       resolve();
     };
     const timer = window.setTimeout(done, FRAME_TIMEOUT_MS);
-    video.addEventListener("seeked", done, { once: true });
+    video.addEventListener('seeked', done, { once: true });
     try {
       video.currentTime = seconds;
     } catch {

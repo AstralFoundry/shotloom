@@ -17,8 +17,13 @@ test('画布忽略从导演台聊天 Portal 传来的删除键和指针事件', 
 test('画布识别 ShadowRoot 事件路径中的真实文本输入框', () => {
   const previousHTMLElement = globalThis.HTMLElement;
   class TestElement {
-    constructor(tag, editable = false) { this.tag = tag; this.isContentEditable = editable; }
-    matches(selector) { return selector.split(',').includes(this.tag); }
+    constructor(tag, editable = false) {
+      this.tag = tag;
+      this.isContentEditable = editable;
+    }
+    matches(selector) {
+      return selector.split(',').includes(this.tag);
+    }
   }
   globalThis.HTMLElement = TestElement;
   try {

@@ -1,5 +1,10 @@
 import type {
-  AgentToolActivity, AgentToolContext, AgentToolDefinition, JsonObject, JsonSchema, JsonValue,
+  AgentToolActivity,
+  AgentToolContext,
+  AgentToolDefinition,
+  JsonObject,
+  JsonSchema,
+  JsonValue,
   PreparedAgentToolCall,
 } from './types';
 import { TOOL_ID_RE, skillToolNamespace, toolBaseName } from './toolIdentity.ts';
@@ -39,7 +44,11 @@ function matches(schema: JsonSchema, value: JsonValue | undefined, path: string,
     issues.push(`${path} must be one of ${schema.enum.join(', ')}`);
     return;
   }
-  if (schema.type && valueType(value) !== schema.type && !(schema.type === 'number' && valueType(value) === 'integer')) {
+  if (
+    schema.type &&
+    valueType(value) !== schema.type &&
+    !(schema.type === 'number' && valueType(value) === 'integer')
+  ) {
     issues.push(`${path} must be ${schema.type}`);
     return;
   }
@@ -50,12 +59,15 @@ function matches(schema: JsonSchema, value: JsonValue | undefined, path: string,
       if (record[key] !== undefined) matches(child, record[key], `${path}.${key}`, issues);
     }
     if (schema.additionalProperties === false) {
-      for (const key of Object.keys(record)) if (!schema.properties?.[key]) issues.push(`${path}.${key} is not allowed`);
+      for (const key of Object.keys(record))
+        if (!schema.properties?.[key]) issues.push(`${path}.${key} is not allowed`);
     }
   }
   if (schema.type === 'array' && Array.isArray(value)) {
-    if (schema.minItems !== undefined && value.length < schema.minItems) issues.push(`${path} needs at least ${schema.minItems} items`);
-    if (schema.maxItems !== undefined && value.length > schema.maxItems) issues.push(`${path} allows at most ${schema.maxItems} items`);
+    if (schema.minItems !== undefined && value.length < schema.minItems)
+      issues.push(`${path} needs at least ${schema.minItems} items`);
+    if (schema.maxItems !== undefined && value.length > schema.maxItems)
+      issues.push(`${path} allows at most ${schema.maxItems} items`);
     if (schema.items) value.forEach((item, index) => matches(schema.items!, item, `${path}[${index}]`, issues));
   }
 }
@@ -71,7 +83,7 @@ export function canRequestAgentClarification(): boolean {
 }
 
 export function classifyAgentToolResult(result: unknown) {
-  const record = result && typeof result === 'object' ? result as Record<string, unknown> : {};
+  const record = result && typeof result === 'object' ? (result as Record<string, unknown>) : {};
   const skippedCount = Number(record.skippedCount) || 0;
   const appliedCount = Number(record.appliedCount) || 0;
   const failed = record.success === false && appliedCount === 0;
@@ -177,11 +189,16 @@ export function findParallelSafeAgentTool(name: string, context: AgentToolContex
   return listAgentTools(context).find((tool) => tool.id === name);
 }
 
-export function prepareAgentToolCall(name: string, rawArguments: string, context: AgentToolContext): PreparedAgentToolCall {
+export function prepareAgentToolCall(
+  name: string,
+  rawArguments: string,
+  context: AgentToolContext,
+): PreparedAgentToolCall {
   // 模型只负责提出调用。所有参数必须在本地重新解析并按注册 schema 校验，
   // 校验通过后 AgentRuntime 才会调用 definition.execute。
   const definition = tools.get(name);
-  if (!definition || definition.isAvailable?.(context) === false) throw new Error(`Unknown or unavailable Agent tool: ${name}`);
+  if (!definition || definition.isAvailable?.(context) === false)
+    throw new Error(`Unknown or unavailable Agent tool: ${name}`);
   if (!listAgentTools(context).some((tool) => tool.id === name)) {
     throw new Error(`Tool ${name} is not visible to Agent ${context.agentId}`);
   }

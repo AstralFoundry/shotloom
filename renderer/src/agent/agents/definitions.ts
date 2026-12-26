@@ -4,7 +4,7 @@ export const EDITOR_AGENT_ID = 'editor-primary';
 export const TEXT_AGENT_ID = 'text-primary';
 export const DIRECTOR_AGENT_ID = 'director-primary';
 export const AGENT_IDS = [CANVAS_AGENT_ID, EDITOR_AGENT_ID, TEXT_AGENT_ID, DIRECTOR_AGENT_ID] as const;
-export type AgentId = typeof AGENT_IDS[number];
+export type AgentId = (typeof AGENT_IDS)[number];
 
 import type { AgentToolEffect } from '../core/types';
 
@@ -35,16 +35,45 @@ export interface AgentDefinition {
 // 分组只是白名单的书写辅助，展开后仍是逐个显式声明的工具 id。
 
 const canvasReadTools = [
-  'canvas_list_nodes', 'canvas_get_node', 'canvas_media_frame', 'canvas_media_image', 'canvas_focus_nodes', 'inspect_tasks',
-  'canvas_get_storyboard', 'canvas_get_batch_table',
+  'canvas_list_nodes',
+  'canvas_get_node',
+  'canvas_media_frame',
+  'canvas_media_image',
+  'canvas_focus_nodes',
+  'inspect_tasks',
+  'canvas_get_storyboard',
+  'canvas_get_batch_table',
 ];
 const canvasWriteTools = [
-  'canvas_create_node', 'canvas_update_node', 'canvas_connect_nodes', 'canvas_layout_nodes', 'canvas_manage_section',
-  'canvas_delete_node', 'canvas_update_edge', 'undo_canvas', 'redo_canvas',
-  'canvas_storyboard', 'canvas_batch_table',
+  'canvas_create_node',
+  'canvas_update_node',
+  'canvas_connect_nodes',
+  'canvas_layout_nodes',
+  'canvas_manage_section',
+  'canvas_delete_node',
+  'canvas_update_edge',
+  'undo_canvas',
+  'redo_canvas',
+  'canvas_storyboard',
+  'canvas_batch_table',
 ];
-const generationTools = ['canvas_start_generation', 'run_plugin_action', 'canvas_generate_storyboard', 'canvas_run_batch_table'];
-const catalogTools = ['inspect_plugin_capabilities', 'prepare_plugin_action', 'inspect_runtime_capabilities', 'inspect_model_catalog', 'inspect_assets', 'list_recipes', 'load_recipe', 'inspect_skills', 'save_skill'];
+const generationTools = [
+  'canvas_start_generation',
+  'run_plugin_action',
+  'canvas_generate_storyboard',
+  'canvas_run_batch_table',
+];
+const catalogTools = [
+  'inspect_plugin_capabilities',
+  'prepare_plugin_action',
+  'inspect_runtime_capabilities',
+  'inspect_model_catalog',
+  'inspect_assets',
+  'list_recipes',
+  'load_recipe',
+  'inspect_skills',
+  'save_skill',
+];
 const productionPlanWriteTools = ['plan_write', 'plan_patch_stage', 'plan_update_stage_state'];
 const productionPlanReadTools = ['plan_get_stage_status', 'plan_get_stage_detail'];
 // Goal、Plan、待办、审批与提问由官方 Host 组合，产品目录只声明领域工具。
@@ -58,10 +87,18 @@ export const AGENT_DEFINITIONS: AgentDefinition[] = [
     description: 'Shotloom creative workspace agent',
     effects: ['read', 'agent_state_write', 'project_write', 'canvas_write', 'media_generation'],
     tools: [
-      ...canvasReadTools, ...canvasWriteTools, ...generationTools, ...catalogTools,
-      'project_snapshot', 'project_save', 'project_export_package', 'canvas_prepare_editor',
-      'creative_inspect', 'creative_edit',
-      ...productionPlanWriteTools, ...productionPlanReadTools,
+      ...canvasReadTools,
+      ...canvasWriteTools,
+      ...generationTools,
+      ...catalogTools,
+      'project_snapshot',
+      'project_save',
+      'project_export_package',
+      'canvas_prepare_editor',
+      'creative_inspect',
+      'creative_edit',
+      ...productionPlanWriteTools,
+      ...productionPlanReadTools,
     ],
     skills: ['*'],
   },
@@ -74,8 +111,11 @@ export const AGENT_DEFINITIONS: AgentDefinition[] = [
     // 剪辑工具只授予绑定时间线的读取与写入。
     effects: ['read', 'agent_state_write', 'project_write'],
     tools: [
-      ...canvasReadTools, 'project_snapshot', 'inspect_assets',
-      'inspect_runtime_capabilities', 'inspect_model_catalog',
+      ...canvasReadTools,
+      'project_snapshot',
+      'inspect_assets',
+      'inspect_runtime_capabilities',
+      'inspect_model_catalog',
     ],
     skills: ['video-editing', 'openreel-native-editing'],
   },

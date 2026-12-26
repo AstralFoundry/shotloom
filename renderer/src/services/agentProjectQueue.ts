@@ -32,19 +32,21 @@ export function createAgentProjectQueue(getCurrentProjectKey: () => string) {
       const queue = queues.get(projectKey) || { tail: Promise.resolve(), depth: 0 };
       const currentSequence = ++sequence;
       queue.depth += 1;
-      const run = queue.tail.then(async () => {
-        const meta = {
-          sequence: currentSequence,
-          waitedMs: Math.max(0, Date.now() - queuedAt),
-          depthAtStart: queue.depth,
-          projectKey,
-        };
-        if (getCurrentProjectKey() !== projectKey) throw new AgentProjectChangedError(projectKey);
-        return task(meta);
-      }).finally(() => {
-        queue.depth = Math.max(0, queue.depth - 1);
-        if (queue.depth === 0 && queues.get(projectKey) === queue) queues.delete(projectKey);
-      });
+      const run = queue.tail
+        .then(async () => {
+          const meta = {
+            sequence: currentSequence,
+            waitedMs: Math.max(0, Date.now() - queuedAt),
+            depthAtStart: queue.depth,
+            projectKey,
+          };
+          if (getCurrentProjectKey() !== projectKey) throw new AgentProjectChangedError(projectKey);
+          return task(meta);
+        })
+        .finally(() => {
+          queue.depth = Math.max(0, queue.depth - 1);
+          if (queue.depth === 0 && queues.get(projectKey) === queue) queues.delete(projectKey);
+        });
       queue.tail = run.catch(() => undefined);
       queues.set(projectKey, queue);
       return run;

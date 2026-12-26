@@ -7,5 +7,5 @@ export function normalizeThemePreference(value: unknown): ThemePreference {
 }
 
 export function resolveAppTheme(preference: ThemePreference, systemDark: boolean): AppTheme {
-  return preference === 'system' ? systemDark ? 'dark' : 'light' : preference;
+  return preference === 'system' ? (systemDark ? 'dark' : 'light') : preference;
 }

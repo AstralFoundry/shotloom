@@ -8,8 +8,13 @@ if (slug === '--help') {
   console.log(usage);
   process.exit(0);
 }
-if (!slug || !/^[a-z][a-z0-9-]{0,63}$/.test(slug) || process.argv.length > 4 ||
-    !['toolbar', 'node', 'task'].includes(template) || ['editor', 'director', 'sdk', 'color', 'layers'].includes(slug)) {
+if (
+  !slug ||
+  !/^[a-z][a-z0-9-]{0,63}$/.test(slug) ||
+  process.argv.length > 4 ||
+  !['toolbar', 'node', 'task'].includes(template) ||
+  ['editor', 'director', 'sdk', 'color', 'layers'].includes(slug)
+) {
   throw new Error(`Invalid plugin name or template. Usage: ${usage}`);
 }
 const root = join('creative-plugins', slug);
@@ -17,8 +22,14 @@ const source = join(root, 'ui');
 await mkdir('creative-plugins', { recursive: true });
 await mkdir(root);
 const manifest = {
-  id: `shotloom.${slug}`, name: slug, version: '1.0.0', api: 1, sdk: 1, schema: 1,
-  permissions: [], entries: {},
+  id: `shotloom.${slug}`,
+  name: slug,
+  version: '1.0.0',
+  api: 1,
+  sdk: 1,
+  schema: 1,
+  permissions: [],
+  entries: {},
 };
 if (template === 'task') {
   const example = fileURLToPath(new URL('../creative-plugins/color/', import.meta.url));
@@ -35,7 +46,9 @@ if (template === 'task') {
     manifest.contributes = { toolbar: [{ target: 'canvas', title: slug, entry: 'index.html', surface: 'modal' }] };
   }
   await mkdir(source);
-  await writeFile(join(source, 'index.html'), `<!doctype html>
+  await writeFile(
+    join(source, 'index.html'),
+    `<!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
 <title>${slug}</title>
@@ -50,8 +63,10 @@ button { padding: 6px 12px; }
 <p role="status"></p>
 <script type="module" src="index.js"></script>
 </html>
-`);
-  const action = node ? `  const saved = await sdk.project.load();
+`,
+  );
+  const action = node
+    ? `  const saved = await sdk.project.load();
   const form = sdk.ui.form(root, [{ name: 'note', type: 'text', label: '备注', value: saved.state?.note ?? '' }]);
   button.onclick = async () => {
     button.disabled = true;
@@ -63,12 +78,15 @@ button { padding: 6px 12px; }
     } finally {
       button.disabled = false;
     }
-  };` : `  document.body.style.color = sdk.ui.theme.text;
+  };`
+    : `  document.body.style.color = sdk.ui.theme.text;
   sdk.ui.form(root, [{ name: 'message', type: 'text', label: '输入文字' }], values => {
     status.textContent = values.message;
   });
   button.onclick = () => sdk.ui.close();`;
-  await writeFile(join(source, 'index.js'), `import { connect } from './sdk.js';
+  await writeFile(
+    join(source, 'index.js'),
+    `import { connect } from './sdk.js';
 
 const root = document.querySelector('main');
 const button = document.querySelector('button');
@@ -80,7 +98,8 @@ ${action}
 } catch (error) {
   status.textContent = String(error);
 }
-`);
+`,
+  );
 }
 await writeFile(join(root, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 console.log(`Created ${manifest.id} (${template})\nNext: npm run creative:local -- ${root}`);

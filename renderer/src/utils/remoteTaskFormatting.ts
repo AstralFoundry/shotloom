@@ -10,11 +10,9 @@ export function normalizeRemoteStatus(status: unknown = '') {
 
 export function formatRemoteTaskError(error: unknown = ''): string {
   const message =
-    typeof error === 'string'
-      ? error
-      : (error as { message?: string } | null)?.message || JSON.stringify(error || '');
+    typeof error === 'string' ? error : (error as { message?: string } | null)?.message || JSON.stringify(error || '');
   if (message.includes('RPC Internal Error') || message.includes('algo_code":100402')) {
-    return t("model.task.videoAlgorithmFailed");
+    return t('model.task.videoAlgorithmFailed');
   }
   return message;
 }

@@ -20,10 +20,19 @@ function node(id, type, extra = {}) {
 test('拉片节点使用横向尺寸，保留手动设置的横向尺寸', () => {
   const review = node('review', 'textGeneration', { videoReverseSchema: VIDEO_REVERSE_SCHEMA });
   assert.deepEqual(canvasNodeDimensions(review), { width: 480, height: 160 });
-  assert.deepEqual(canvasNodeDimensions({ ...review, canvasWidth: 350, canvasHeight: 500 }), { width: 480, height: 160 });
-  assert.deepEqual(canvasNodeDimensions({
-    ...review, canvasWidth: 640, canvasHeight: 240, canvasSizeManuallySet: true,
-  }), { width: 640, height: 240 });
+  assert.deepEqual(canvasNodeDimensions({ ...review, canvasWidth: 350, canvasHeight: 500 }), {
+    width: 480,
+    height: 160,
+  });
+  assert.deepEqual(
+    canvasNodeDimensions({
+      ...review,
+      canvasWidth: 640,
+      canvasHeight: 240,
+      canvasSizeManuallySet: true,
+    }),
+    { width: 640, height: 240 },
+  );
 });
 
 function project(nodes, edges = []) {
@@ -42,12 +51,24 @@ test('工作流布局不从标题、角色关键词或节点类型猜测制作�
     node('first', 'videoGeneration', { title: 'draft', artifactRole: 'draft' }),
     node('second', 'textGeneration', { title: '最终交付 100', artifactRole: 'final' }),
   ];
-  layoutAgentNodes(project(original), original.map((item) => item.id), {
-    scope: 'all', x: 0, y: 0,
-  });
-  layoutAgentNodes(project(renamed), renamed.map((item) => item.id), {
-    scope: 'all', x: 0, y: 0,
-  });
+  layoutAgentNodes(
+    project(original),
+    original.map((item) => item.id),
+    {
+      scope: 'all',
+      x: 0,
+      y: 0,
+    },
+  );
+  layoutAgentNodes(
+    project(renamed),
+    renamed.map((item) => item.id),
+    {
+      scope: 'all',
+      x: 0,
+      y: 0,
+    },
+  );
   assert.deepEqual(
     original.map(({ id, x, y }) => ({ id, x, y })),
     renamed.map(({ id, x, y }) => ({ id, x, y })),
@@ -68,9 +89,7 @@ test('布局和画布渲染共用唯一的节点尺寸契约', () => {
     height: 330,
   });
   assert.deepEqual(
-    canvasNodeDimensions(
-      node('text-custom', 'textGeneration', { canvasWidth: 520, canvasHeight: 410 }),
-    ),
+    canvasNodeDimensions(node('text-custom', 'textGeneration', { canvasWidth: 520, canvasHeight: 410 })),
     { width: 520, height: 410 },
   );
 });
@@ -87,15 +106,18 @@ test('图片与视频分别遵守参考项目的尺寸规则', () => {
   assert.deepEqual(mediaCanvasNodeDimensions(100, 50), { width: 320, height: 160 });
   assert.deepEqual(mediaCanvasNodeDimensions(600, 400), { width: 600, height: 400 });
   assert.deepEqual(mediaCanvasNodeDimensions(1920, 1080, 'videoGeneration'), { width: 720, height: 405 });
-  assert.deepEqual(mediaCanvasNodeDimensions(1080, 1920, 'videoGeneration'), { width: 420, height: 1920 * (420 / 1080) });
+  assert.deepEqual(mediaCanvasNodeDimensions(1080, 1920, 'videoGeneration'), {
+    width: 420,
+    height: 1920 * (420 / 1080),
+  });
   assert.deepEqual(mediaCanvasNodeDimensions(100, 50, 'videoGeneration'), { width: 472, height: 236 });
 });
 
 test('媒体按真实比例自适应，但保留用户调整过的尺寸', () => {
-  assert.deepEqual(
-    reconcileMediaNodeDimensions(node('video', 'videoGeneration'), 1920, 1080),
-    { width: 720, height: 405 },
-  );
+  assert.deepEqual(reconcileMediaNodeDimensions(node('video', 'videoGeneration'), 1920, 1080), {
+    width: 720,
+    height: 405,
+  });
   assert.deepEqual(
     reconcileMediaNodeDimensions(
       node('video-default', 'videoGeneration', { canvasWidth: 351, canvasHeight: 281 }),
@@ -125,23 +147,30 @@ test('媒体按真实比例自适应，但保留用户调整过的尺寸', () =>
 test('旧自动缩小的媒体恢复参考尺寸，手动尺寸不随加载变化', () => {
   const oldWide = node('old-wide', 'imageGeneration', { canvasWidth: 360, canvasHeight: 202.5 });
   assert.deepEqual(reconcileMediaNodeDimensions(oldWide, 1920, 1080), { width: 720, height: 405 });
-  assert.deepEqual(reconcileMediaNodeDimensions(node('old-portrait', 'videoGeneration', { canvasWidth: 146.5, canvasHeight: 260 }), 1080, 1920), { width: 420, height: 1920 * (420 / 1080) });
+  assert.deepEqual(
+    reconcileMediaNodeDimensions(
+      node('old-portrait', 'videoGeneration', { canvasWidth: 146.5, canvasHeight: 260 }),
+      1080,
+      1920,
+    ),
+    { width: 420, height: 1920 * (420 / 1080) },
+  );
   assert.equal(reconcileMediaNodeDimensions({ ...oldWide, canvasSizeManuallySet: true }, 1920, 1080), null);
 });
 
 test('空媒体节点按模型配置比例自适应', () => {
-  assert.deepEqual(
-    canvasNodeDimensions(node('video-wide', 'videoGeneration', { config: { ratio: '16:9' } })),
-    { width: 720, height: 405 },
-  );
-  assert.deepEqual(
-    canvasNodeDimensions(node('image-portrait', 'imageGeneration', { config: { size: '1024x1536' } })),
-    { width: 1024 * (520 / 1536), height: 520 },
-  );
-  assert.deepEqual(
-    canvasNodeDimensions(node('video-adaptive', 'videoGeneration', { config: { ratio: 'adaptive' } })),
-    { width: 720, height: 405 },
-  );
+  assert.deepEqual(canvasNodeDimensions(node('video-wide', 'videoGeneration', { config: { ratio: '16:9' } })), {
+    width: 720,
+    height: 405,
+  });
+  assert.deepEqual(canvasNodeDimensions(node('image-portrait', 'imageGeneration', { config: { size: '1024x1536' } })), {
+    width: 1024 * (520 / 1536),
+    height: 520,
+  });
+  assert.deepEqual(canvasNodeDimensions(node('video-adaptive', 'videoGeneration', { config: { ratio: 'adaptive' } })), {
+    width: 720,
+    height: 405,
+  });
 });
 
 test('旧工程的空媒体节点使用新版默认尺寸，有内容和自定义尺寸保留原尺寸', () => {
@@ -154,13 +183,25 @@ test('旧工程的空媒体节点使用新版默认尺寸，有内容和自定�
   ]) {
     const geometry = { canvasWidth: width, canvasHeight: height };
     assert.deepEqual(canvasNodeDimensions(node('old-empty', type, geometry)), { width: 720, height: 405 });
-    assert.deepEqual(canvasNodeDimensions(node('old-media', type, {
-      ...geometry, uploadedFile: { path: 'asset' },
-    })), { width, height });
+    assert.deepEqual(
+      canvasNodeDimensions(
+        node('old-media', type, {
+          ...geometry,
+          uploadedFile: { path: 'asset' },
+        }),
+      ),
+      { width, height },
+    );
   }
-  assert.deepEqual(canvasNodeDimensions(node('custom', 'videoGeneration', {
-    canvasWidth: 420, canvasHeight: 300,
-  })), { width: 420, height: 300 });
+  assert.deepEqual(
+    canvasNodeDimensions(
+      node('custom', 'videoGeneration', {
+        canvasWidth: 420,
+        canvasHeight: 300,
+      }),
+    ),
+    { width: 420, height: 300 },
+  );
 });
 
 test('依赖列按节点宽度和水平间距排布且不会重叠', () => {
@@ -203,10 +244,7 @@ test('整理选区保持原锚点并避开未选节点', () => {
   const source = node('source', 'textGeneration', { x: 600, y: 300 });
   const target = node('target', 'imageGeneration', { x: 650, y: 360 });
   const blocker = node('blocker', 'imageGeneration', { x: 970, y: 300 });
-  const graph = project(
-    [source, target, blocker],
-    [{ source: source.id, target: target.id }],
-  );
+  const graph = project([source, target, blocker], [{ source: source.id, target: target.id }]);
   const result = layoutAgentNodes(graph, [source.id, target.id], { scope: 'selection', gapX: 40 });
 
   assert.ok(result.movedCount > 0);
@@ -214,7 +252,8 @@ test('整理选区保持原锚点并避开未选节点', () => {
   const targetRight = target.x + canvasNodeDimensions(target).width;
   const blockerRight = blocker.x + canvasNodeDimensions(blocker).width;
   assert.ok(
-    targetRight + 24 <= blocker.x || blockerRight + 24 <= source.x ||
+    targetRight + 24 <= blocker.x ||
+      blockerRight + 24 <= source.x ||
       target.y + canvasNodeDimensions(target).height + 24 <= blocker.y ||
       blocker.y + canvasNodeDimensions(blocker).height + 24 <= target.y,
     '整理结果不能覆盖未选节点',
@@ -226,10 +265,13 @@ test('选区可以沿连线纳入上下游但不移动不相连节点', () => {
   const middle = node('middle', 'imageGeneration', { x: 500, y: 100 });
   const target = node('target', 'videoGeneration', { x: 900, y: 100 });
   const isolated = node('isolated', 'imageGeneration', { x: 1400, y: 100 });
-  const graph = project([source, middle, target, isolated], [
-    { source: source.id, target: middle.id },
-    { source: middle.id, target: target.id },
-  ]);
+  const graph = project(
+    [source, middle, target, isolated],
+    [
+      { source: source.id, target: middle.id },
+      { source: middle.id, target: target.id },
+    ],
+  );
   const result = layoutAgentNodes(graph, [middle.id], {
     scope: 'selection',
     includeConnected: true,
@@ -249,11 +291,15 @@ test('横向、纵向和网格整理使用真实节点尺寸', () => {
       node(`${mode}-c`, 'videoGeneration', { x: 900, y: 700 }),
       node(`${mode}-d`, 'audioGeneration', { x: 1100, y: 900 }),
     ];
-    layoutAgentNodes(project(nodes), nodes.map((item) => item.id), {
-      scope: 'selection',
-      mode,
-      avoidCollisions: false,
-    });
+    layoutAgentNodes(
+      project(nodes),
+      nodes.map((item) => item.id),
+      {
+        scope: 'selection',
+        mode,
+        avoidCollisions: false,
+      },
+    );
     if (mode === 'horizontal') assert.equal(new Set(nodes.map((item) => item.y)).size, 1);
     if (mode === 'vertical') assert.equal(new Set(nodes.map((item) => item.x)).size, 1);
     if (mode === 'grid') {
@@ -267,10 +313,7 @@ test('单个 Agent 新节点增量放在父节点右侧并避开已有节点', (
   const parent = node('parent', 'imageGeneration', { x: 200, y: 180 });
   const blocker = node('blocker', 'videoGeneration', { x: 690, y: 180 });
   const created = node('created', 'videoGeneration', { x: 80, y: 80 });
-  const graph = project(
-    [parent, blocker, created],
-    [{ source: parent.id, target: created.id }],
-  );
+  const graph = project([parent, blocker, created], [{ source: parent.id, target: created.id }]);
   const result = placeAgentNodesIncrementally(graph, [created.id], { gapX: 120 });
 
   assert.equal(result.movedCount, 1);
@@ -379,19 +422,22 @@ test('大量分段统一形成全局横向依赖列且上下游逐行对齐', ()
 });
 
 test('互不相连的工作流各自成块，不挤进同一套依赖网格', () => {
-  const long = [
-    node('long-1', 'textGeneration'),
-    node('long-2', 'imageGeneration'),
-    node('long-3', 'videoGeneration'),
-  ];
+  const long = [node('long-1', 'textGeneration'), node('long-2', 'imageGeneration'), node('long-3', 'videoGeneration')];
   const short = [node('short-1', 'textGeneration'), node('short-2', 'imageGeneration')];
-  const graph = project([...long, ...short], [
-    { source: long[0].id, target: long[1].id },
-    { source: long[1].id, target: long[2].id },
-    { source: short[0].id, target: short[1].id },
-  ]);
+  const graph = project(
+    [...long, ...short],
+    [
+      { source: long[0].id, target: long[1].id },
+      { source: long[1].id, target: long[2].id },
+      { source: short[0].id, target: short[1].id },
+    ],
+  );
 
-  layoutAgentNodes(graph, graph.nodes.map((item) => item.id), { scope: 'all', x: 0, y: 0, gapX: 160, gapY: 120 });
+  layoutAgentNodes(
+    graph,
+    graph.nodes.map((item) => item.id),
+    { scope: 'all', x: 0, y: 0, gapX: 160, gapY: 120 },
+  );
 
   assert.equal(short[1].x, short[0].x + canvasNodeDimensions(short[0]).width + 160, '短链的层间距只由自身决定');
   assert.equal(long[2].x, long[1].x + canvasNodeDimensions(long[1]).width + 160);
@@ -403,12 +449,19 @@ test('扇出层超过每列上限时折成小网格并把下游右移避让', ()
   const root = node('root', 'textGeneration');
   const frames = Array.from({ length: 8 }, (_value, index) => node(`frame-${index}`, 'imageGeneration'));
   const sink = node('sink', 'videoGeneration');
-  const graph = project([root, ...frames, sink], [
-    ...frames.map((frame) => ({ source: root.id, target: frame.id })),
-    ...frames.map((frame) => ({ source: frame.id, target: sink.id })),
-  ]);
+  const graph = project(
+    [root, ...frames, sink],
+    [
+      ...frames.map((frame) => ({ source: root.id, target: frame.id })),
+      ...frames.map((frame) => ({ source: frame.id, target: sink.id })),
+    ],
+  );
 
-  layoutAgentNodes(graph, graph.nodes.map((item) => item.id), { scope: 'all', x: 0, y: 0 });
+  layoutAgentNodes(
+    graph,
+    graph.nodes.map((item) => item.id),
+    { scope: 'all', x: 0, y: 0 },
+  );
 
   assert.equal(new Set(frames.map((frame) => frame.x)).size, 2, '八个扇出应折成两列');
   const frameRight = Math.max(...frames.map((frame) => frame.x + canvasNodeDimensions(frame).width));
@@ -417,7 +470,8 @@ test('扇出层超过每列上限时折成小网格并把下游右移避让', ()
     for (let right = left + 1; right < frames.length; right += 1) {
       const a = frames[left];
       const b = frames[right];
-      const overlap = a.x < b.x + canvasNodeDimensions(b).width &&
+      const overlap =
+        a.x < b.x + canvasNodeDimensions(b).width &&
         b.x < a.x + canvasNodeDimensions(a).width &&
         a.y < b.y + canvasNodeDimensions(b).height &&
         b.y < a.y + canvasNodeDimensions(a).height;
@@ -434,7 +488,10 @@ test('选区整理把结果放回原质心，不再以飘在角落的节点为�
 
   layoutAgentNodes(graph, [top.id, bottom.id], { scope: 'selection', gapX: 160, gapY: 120 });
 
-  const newCenterY = (Math.min(top.y, bottom.y) + Math.max(top.y + canvasNodeDimensions(top).height, bottom.y + canvasNodeDimensions(bottom).height)) / 2;
+  const newCenterY =
+    (Math.min(top.y, bottom.y) +
+      Math.max(top.y + canvasNodeDimensions(top).height, bottom.y + canvasNodeDimensions(bottom).height)) /
+    2;
   assert.ok(Math.abs(newCenterY - oldCenterY) <= 1, '整理结果应围绕原来的重心');
   assert.ok(top.y > 1000, '不应把整块结果钉回散点左上角');
 });

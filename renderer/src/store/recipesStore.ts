@@ -28,9 +28,12 @@ export const recipesStore = reactive({
 });
 
 function recipeId(name = '') {
-  const base = String(name).trim().toLowerCase()
-    .replace(/[^a-z0-9\u4e00-\u9fff]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'recipe';
+  const base =
+    String(name)
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9\u4e00-\u9fff]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'recipe';
   const used = new Set(recipesStore.recipes.map((recipe) => recipe.id));
   let id = base;
   let suffix = 2;
@@ -45,10 +48,12 @@ export async function loadGlobalRecipes() {
 }
 
 export async function saveGlobalRecipes() {
-  const snapshot = JSON.parse(JSON.stringify({
-    storageVersion: recipesStore.storageVersion,
-    recipes: recipesStore.recipes,
-  }));
+  const snapshot = JSON.parse(
+    JSON.stringify({
+      storageVersion: recipesStore.storageVersion,
+      recipes: recipesStore.recipes,
+    }),
+  );
   const storage = await desktopApi.recipes.setGlobal(snapshot);
   recipesStore.storageVersion = Number(storage.storageVersion) || 1;
   recipesStore.recipes = Array.isArray(storage.recipes) ? storage.recipes : [];
@@ -57,8 +62,8 @@ export async function saveGlobalRecipes() {
 export function createRecipeDraft() {
   return {
     id: recipeId('custom-recipe'),
-    name: t("ui.recipesStore.text.05e9944f"),
-    description: t("ui.recipesStore.text.d3fb7c5e"),
+    name: t('ui.recipesStore.text.05e9944f'),
+    description: t('ui.recipesStore.text.d3fb7c5e'),
     generationType: 'image',
     operationTypes: ['image'],
     systemPrompt: '写清主体、动作、环境、镜头和风格，输出可直接运行的完整提示词。',
@@ -76,23 +81,27 @@ export async function upsertRecipe(recipe: AnyRecord): Promise<RecipeRecord> {
     id: String(recipe.id || '').trim(),
     name: String(recipe.name || '').trim(),
     description: String(recipe.description || '').trim(),
-    operationTypes: [...new Set((recipe.operationTypes || []).map((value: unknown) => String(value).trim()).filter(Boolean))],
-    requiredElements: [...new Set((recipe.requiredElements || []).map((value: unknown) => String(value).trim()).filter(Boolean))],
+    operationTypes: [
+      ...new Set((recipe.operationTypes || []).map((value: unknown) => String(value).trim()).filter(Boolean)),
+    ],
+    requiredElements: [
+      ...new Set((recipe.requiredElements || []).map((value: unknown) => String(value).trim()).filter(Boolean)),
+    ],
     systemPrompt: String(recipe.systemPrompt || '').trim(),
     version: Math.max(1, Number(recipe.version) || 1),
     enabled: recipe.enabled !== false,
     builtIn: existing?.builtIn === true,
     updatedAt: new Date().toISOString(),
   } as RecipeRecord;
-  if (!/^[a-z0-9:_-]{1,80}$/.test(normalized.id)) throw new Error(t("errors.0de28473f8"));
+  if (!/^[a-z0-9:_-]{1,80}$/.test(normalized.id)) throw new Error(t('errors.0de28473f8'));
   if (!normalized.name || !normalized.description || !normalized.systemPrompt) {
-    throw new Error(t("errors.34a583ce66"));
+    throw new Error(t('errors.34a583ce66'));
   }
   if (!['image', 'video', 'audio', 'text'].includes(normalized.generationType)) {
-    throw new Error(t("errors.0a269205ee", { value0: normalized.generationType || t("errors.82ca4a6ba6") }));
+    throw new Error(t('errors.0a269205ee', { value0: normalized.generationType || t('errors.82ca4a6ba6') }));
   }
   if (!normalized.operationTypes.length || !normalized.requiredElements.length) {
-    throw new Error(t("errors.ac62e4dd35"));
+    throw new Error(t('errors.ac62e4dd35'));
   }
   const index = recipesStore.recipes.findIndex((item) => item.id === normalized.id);
   if (index >= 0) recipesStore.recipes[index] = normalized as RecipeRecord;

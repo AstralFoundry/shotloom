@@ -1,7 +1,5 @@
-const escapeHtml = (value: unknown = '') => String(value)
-  .replaceAll('&', '&amp;')
-  .replaceAll('<', '&lt;')
-  .replaceAll('>', '&gt;');
+const escapeHtml = (value: unknown = '') =>
+  String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 function inlineMarkdown(value: unknown = '') {
   return escapeHtml(value)
@@ -13,17 +11,30 @@ function inlineMarkdown(value: unknown = '') {
 export function markdownToRichHtml(markdown: unknown = '') {
   const lines = String(markdown).replace(/\r\n?/g, '\n').split('\n');
   const html: string[] = [];
-  for (let index = 0; index < lines.length;) {
+  for (let index = 0; index < lines.length; ) {
     const line = lines[index] as string;
     const tableDivider = lines[index + 1] || '';
     if (/^\s*\|.*\|\s*$/.test(line) && /^\s*\|(?:\s*:?-+:?\s*\|)+\s*$/.test(tableDivider)) {
       const rows: string[] = [];
-      const cells = (value: string) => value.trim().replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim());
-      rows.push(`<thead><tr>${cells(line).map((cell) => `<th>${inlineMarkdown(cell)}</th>`).join('')}</tr></thead>`);
+      const cells = (value: string) =>
+        value
+          .trim()
+          .replace(/^\||\|$/g, '')
+          .split('|')
+          .map((cell) => cell.trim());
+      rows.push(
+        `<thead><tr>${cells(line)
+          .map((cell) => `<th>${inlineMarkdown(cell)}</th>`)
+          .join('')}</tr></thead>`,
+      );
       index += 2;
       const body: string[] = [];
       while (index < lines.length && /^\s*\|.*\|\s*$/.test(lines[index] as string)) {
-        body.push(`<tr>${cells(lines[index] as string).map((cell) => `<td>${inlineMarkdown(cell)}</td>`).join('')}</tr>`);
+        body.push(
+          `<tr>${cells(lines[index] as string)
+            .map((cell) => `<td>${inlineMarkdown(cell)}</td>`)
+            .join('')}</tr>`,
+        );
         index += 1;
       }
       html.push(`<table>${rows.join('')}<tbody>${body.join('')}</tbody></table>`);
@@ -35,9 +46,10 @@ export function markdownToRichHtml(markdown: unknown = '') {
       const tag = unordered ? 'ul' : 'ol';
       const items: string[] = [];
       while (index < lines.length) {
-        const match = tag === 'ul'
-          ? /^\s*[-*]\s+(.+)$/.exec(lines[index] as string)
-          : /^\s*\d+\.\s+(.+)$/.exec(lines[index] as string);
+        const match =
+          tag === 'ul'
+            ? /^\s*[-*]\s+(.+)$/.exec(lines[index] as string)
+            : /^\s*\d+\.\s+(.+)$/.exec(lines[index] as string);
         if (!match) break;
         items.push(`<li>${inlineMarkdown(match[1] as string)}</li>`);
         index += 1;
@@ -46,7 +58,8 @@ export function markdownToRichHtml(markdown: unknown = '') {
       continue;
     }
     const heading = /^(#{1,3})\s+(.+)$/.exec(line);
-    if (heading) html.push(`<h${(heading[1] as string).length}>${inlineMarkdown(heading[2])}</h${(heading[1] as string).length}>`);
+    if (heading)
+      html.push(`<h${(heading[1] as string).length}>${inlineMarkdown(heading[2])}</h${(heading[1] as string).length}>`);
     else if (/^\s*---+\s*$/.test(line)) html.push('<hr>');
     else if (line.trim()) html.push(`<p>${inlineMarkdown(line)}</p>`);
     else html.push('<p><br></p>');
@@ -79,17 +92,28 @@ export function richHtmlToMarkdown(html = '') {
     else if (tag === 'p' || tag === 'div') blocks.push(inlineToMarkdown(node));
     else if (tag === 'hr') blocks.push('---');
     else if (tag === 'ul' || tag === 'ol') {
-      blocks.push([...node.children].map((item, index) => `${tag === 'ol' ? `${index + 1}.` : '-'} ${inlineToMarkdown(item)}`).join('\n'));
+      blocks.push(
+        [...node.children]
+          .map((item, index) => `${tag === 'ol' ? `${index + 1}.` : '-'} ${inlineToMarkdown(item)}`)
+          .join('\n'),
+      );
     } else if (tag === 'table') {
-      const rows = [...node.querySelectorAll('tr')].map((row) => [...row.children].map((cell) => inlineToMarkdown(cell).trim()));
+      const rows = [...node.querySelectorAll('tr')].map((row) =>
+        [...row.children].map((cell) => inlineToMarkdown(cell).trim()),
+      );
       if (rows.length) {
-        blocks.push([
-          `| ${(rows[0] as string[]).join(' | ')} |`,
-          `| ${(rows[0] as string[]).map(() => '---').join(' | ')} |`,
-          ...rows.slice(1).map((row) => `| ${row.join(' | ')} |`),
-        ].join('\n'));
+        blocks.push(
+          [
+            `| ${(rows[0] as string[]).join(' | ')} |`,
+            `| ${(rows[0] as string[]).map(() => '---').join(' | ')} |`,
+            ...rows.slice(1).map((row) => `| ${row.join(' | ')} |`),
+          ].join('\n'),
+        );
       }
     } else blocks.push(inlineToMarkdown(node));
   }
-  return blocks.join('\n\n').replace(/\n{3,}/g, '\n\n').trim();
+  return blocks
+    .join('\n\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }

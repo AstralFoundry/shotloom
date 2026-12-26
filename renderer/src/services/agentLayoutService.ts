@@ -93,9 +93,11 @@ function selectLayoutNodes(project: AgentProject, requestedIds: Set<string>, sco
 }
 
 function connectedNodeIds(project: AgentProject, seedIds: Set<string>): Set<string> {
-  const visibleIds = new Set((project.nodes || [])
-    .filter((node) => SUPPORTED_NODE_TYPES.has(node.type) && !node.archived)
-    .map((node) => node.id));
+  const visibleIds = new Set(
+    (project.nodes || [])
+      .filter((node) => SUPPORTED_NODE_TYPES.has(node.type) && !node.archived)
+      .map((node) => node.id),
+  );
   const adjacency = new Map<string, string[]>();
   for (const edge of project.edges || []) {
     if (!visibleIds.has(edge.source) || !visibleIds.has(edge.target)) continue;
@@ -151,10 +153,7 @@ function flatRects(
   ordered.forEach((item, index) => {
     const size = sizeOf(item);
     columnWidths[index % columns] = Math.max(columnWidths[index % columns] ?? 0, size.width);
-    rowHeights[Math.floor(index / columns)] = Math.max(
-      rowHeights[Math.floor(index / columns)] ?? 0,
-      size.height,
-    );
+    rowHeights[Math.floor(index / columns)] = Math.max(rowHeights[Math.floor(index / columns)] ?? 0, size.height);
   });
   const columnX = [0];
   const rowY = [0];
@@ -213,10 +212,12 @@ function nodeRect(node: AgentNode): LayoutRect {
   return { x: Number(node.x) || 0, y: Number(node.y) || 0, ...size };
 }
 function rectsOverlap(left: LayoutRect, right: LayoutRect, margin = 24): boolean {
-  return left.x < right.x + right.width + margin &&
+  return (
+    left.x < right.x + right.width + margin &&
     right.x < left.x + left.width + margin &&
     left.y < right.y + right.height + margin &&
-    right.y < left.y + left.height + margin;
+    right.y < left.y + left.height + margin
+  );
 }
 function layoutBounds(nodes: AgentNode[]): LayoutRect {
   const rects = nodes.map(nodeRect);
@@ -230,20 +231,21 @@ function shiftAwayFromObstacles(nodes: AgentNode[], obstacles: AgentNode[], marg
   if (!nodes.length || !obstacles.length) return { dx: 0, dy: 0 };
   const baseBounds = layoutBounds(nodes);
   const obstacleRects = obstacles.map(nodeRect);
-  const collides = (dx: number, dy: number) => nodes.some((node) => {
-    const rect = nodeRect(node);
-    const shifted = { ...rect, x: rect.x + dx, y: rect.y + dy };
-    return obstacleRects.some((obstacle) => rectsOverlap(shifted, obstacle, margin));
-  });
+  const collides = (dx: number, dy: number) =>
+    nodes.some((node) => {
+      const rect = nodeRect(node);
+      const shifted = { ...rect, x: rect.x + dx, y: rect.y + dy };
+      return obstacleRects.some((obstacle) => rectsOverlap(shifted, obstacle, margin));
+    });
   if (!collides(0, 0)) return { dx: 0, dy: 0 };
-  const candidates = obstacleRects.flatMap((obstacle) => [
-    { dx: obstacle.x + obstacle.width + margin - baseBounds.x, dy: 0 },
-    { dx: obstacle.x - margin - baseBounds.width - baseBounds.x, dy: 0 },
-    { dx: 0, dy: obstacle.y + obstacle.height + margin - baseBounds.y },
-    { dx: 0, dy: obstacle.y - margin - baseBounds.height - baseBounds.y },
-  ]).sort((left, right) =>
-    Math.abs(left.dx) + Math.abs(left.dy) - Math.abs(right.dx) - Math.abs(right.dy)
-  );
+  const candidates = obstacleRects
+    .flatMap((obstacle) => [
+      { dx: obstacle.x + obstacle.width + margin - baseBounds.x, dy: 0 },
+      { dx: obstacle.x - margin - baseBounds.width - baseBounds.x, dy: 0 },
+      { dx: 0, dy: obstacle.y + obstacle.height + margin - baseBounds.y },
+      { dx: 0, dy: obstacle.y - margin - baseBounds.height - baseBounds.y },
+    ])
+    .sort((left, right) => Math.abs(left.dx) + Math.abs(left.dy) - Math.abs(right.dx) - Math.abs(right.dy));
   const free = candidates.find((candidate) => !collides(candidate.dx, candidate.dy));
   if (!free) return { dx: 0, dy: 0 };
   for (const node of nodes) {
@@ -397,7 +399,8 @@ function rankClusters(rects: LayoutRects): RankEntry[][] {
       if (
         Math.abs(left.lead - right.lead) <= RANK_ALIGN_TOLERANCE ||
         Math.abs(left.center - right.center) <= RANK_ALIGN_TOLERANCE
-      ) union(index, other);
+      )
+        union(index, other);
     }
   });
   const groups = new Map<number, RankEntry[]>();
@@ -407,8 +410,9 @@ function rankClusters(rects: LayoutRects): RankEntry[][] {
     if (bucket) bucket.push(entry);
     else groups.set(root, [entry]);
   });
-  return [...groups.values()].sort((left, right) =>
-    Math.min(...left.map((entry) => entry.lead)) - Math.min(...right.map((entry) => entry.lead)));
+  return [...groups.values()].sort(
+    (left, right) => Math.min(...left.map((entry) => entry.lead)) - Math.min(...right.map((entry) => entry.lead)),
+  );
 }
 
 // dagre 的 priority 定位在混合高度下会给出忽大忽小的层内间距，这里按固定 rowGap 重排并保留层中心。
@@ -428,9 +432,12 @@ function stackRankClusters(
       const leftKey = keyOf ? keyOf(left) : null;
       const rightKey = keyOf ? keyOf(right) : null;
       if (leftKey != null && rightKey != null) {
-        return leftKey - rightKey || (fallbackByIndex
-          ? (indexById.get(left.id) ?? 0) - (indexById.get(right.id) ?? 0)
-          : centerOf(left) - centerOf(right));
+        return (
+          leftKey - rightKey ||
+          (fallbackByIndex
+            ? (indexById.get(left.id) ?? 0) - (indexById.get(right.id) ?? 0)
+            : centerOf(left) - centerOf(right))
+        );
       }
       if (leftKey == null && rightKey == null) {
         return fallbackByIndex
@@ -476,11 +483,7 @@ function orderRanksByBarycenter(
 }
 
 // 一层里节点过多会拖出巨高列：折成每列 MAX_ITEMS_PER_RANK 的小网格，并把后续层整体右移避让。
-function wrapOverfilledRanks(
-  rects: LayoutRects,
-  columnGap: number,
-  rowGap: number,
-): void {
+function wrapOverfilledRanks(rects: LayoutRects, columnGap: number, rowGap: number): void {
   let cumulativeShift = 0;
   for (const cluster of rankClusters(rects)) {
     if (cumulativeShift !== 0) {
@@ -490,8 +493,7 @@ function wrapOverfilledRanks(
       }
     }
     if (cluster.length <= MAX_ITEMS_PER_RANK) continue;
-    const ordered = [...cluster].sort((left, right) =>
-      left.rect.y - right.rect.y || left.rect.x - right.rect.x);
+    const ordered = [...cluster].sort((left, right) => left.rect.y - right.rect.y || left.rect.x - right.rect.x);
     const colLeft = Math.min(...ordered.map((entry) => entry.rect.x));
     const oldRight = Math.max(...ordered.map((entry) => entry.rect.x + entry.rect.width));
     const cellWidth = Math.max(...ordered.map((entry) => entry.rect.width));
@@ -542,8 +544,10 @@ function layoutWorkflowRects(
   const discrete: LayoutItem[] = [];
 
   for (const component of splitComponents(items, adjacency)) {
-    const connected = component.some((item) =>
-      (adjacency.children.get(item.node.id)?.length || 0) + (adjacency.parents.get(item.node.id)?.length || 0) > 0);
+    const connected = component.some(
+      (item) =>
+        (adjacency.children.get(item.node.id)?.length || 0) + (adjacency.parents.get(item.node.id)?.length || 0) > 0,
+    );
     if (!connected) {
       discrete.push(...component);
       continue;
@@ -597,9 +601,8 @@ export function layoutAgentNodes(
     return { movedCount: 0, nodeIds: [], laneCount: 0, bounds: null };
   }
   const scope = options.scope || 'selection';
-  const resolvedIds = scope === 'selection' && options.includeConnected
-    ? connectedNodeIds(project, requestedIds)
-    : requestedIds;
+  const resolvedIds =
+    scope === 'selection' && options.includeConnected ? connectedNodeIds(project, requestedIds) : requestedIds;
   const nodes = selectLayoutNodes(project, resolvedIds, scope);
   if (!nodes.length) return { movedCount: 0, nodeIds: [], laneCount: 0, bounds: null };
 
@@ -609,25 +612,34 @@ export function layoutAgentNodes(
   const rowGap = Number.isFinite(Number(options.gapY)) ? Math.max(20, Number(options.gapY)) : 120;
   const items = nodes.map((node, index) => ({ node, index }));
   const mode = options.mode || 'workflow';
-  const rects = mode === 'workflow'
-    ? layoutWorkflowRects(items, project.edges, columnGap, rowGap)
-    : flatRects(items, columnGap, rowGap, mode);
+  const rects =
+    mode === 'workflow'
+      ? layoutWorkflowRects(items, project.edges, columnGap, rowGap)
+      : flatRects(items, columnGap, rowGap, mode);
   const plan = rectsBounds(rects);
   // 显式坐标按左上角锚定；整画布从默认原点铺开；选区和工作流回到原质心，
   // 免得某个飘在角落的节点把整块结果拖到画布边上。
-  const anchorX = Math.round(Number.isFinite(Number(options.x))
-    ? Number(options.x)
-    : scope === 'all' ? 120 : previousBounds.x + previousBounds.width / 2 - plan.width / 2);
-  const anchorY = Math.round(Number.isFinite(Number(options.y))
-    ? Number(options.y)
-    : scope === 'all' ? 90 : previousBounds.y + previousBounds.height / 2 - plan.height / 2);
+  const anchorX = Math.round(
+    Number.isFinite(Number(options.x))
+      ? Number(options.x)
+      : scope === 'all'
+        ? 120
+        : previousBounds.x + previousBounds.width / 2 - plan.width / 2,
+  );
+  const anchorY = Math.round(
+    Number.isFinite(Number(options.y))
+      ? Number(options.y)
+      : scope === 'all'
+        ? 90
+        : previousBounds.y + previousBounds.height / 2 - plan.height / 2,
+  );
   applyRects(items, rects, anchorX, anchorY);
   const nodeIdSet = new Set(nodes.map((node) => node.id));
   if (options.avoidCollisions !== false && scope !== 'all') {
     shiftAwayFromObstacles(
       nodes,
-      (project.nodes || []).filter((node) =>
-        SUPPORTED_NODE_TYPES.has(node.type) && !node.archived && !nodeIdSet.has(node.id)
+      (project.nodes || []).filter(
+        (node) => SUPPORTED_NODE_TYPES.has(node.type) && !node.archived && !nodeIdSet.has(node.id),
       ),
     );
   }
@@ -651,8 +663,8 @@ export function placeAgentNodesIncrementally(
   options: Pick<AgentLayoutOptions, 'gapX' | 'gapY'> = {},
 ): AgentLayoutResult {
   const wanted = new Set(nodeIds);
-  const nodes = (project.nodes || []).filter((node) =>
-    wanted.has(node.id) && SUPPORTED_NODE_TYPES.has(node.type) && !node.archived
+  const nodes = (project.nodes || []).filter(
+    (node) => wanted.has(node.id) && SUPPORTED_NODE_TYPES.has(node.type) && !node.archived,
   );
   if (!nodes.length) return { movedCount: 0, nodeIds: [], laneCount: 0, bounds: null };
   const oldPositions = new Map(nodes.map((node) => [node.id, { x: node.x, y: node.y }]));
@@ -660,8 +672,8 @@ export function placeAgentNodesIncrementally(
   const gapX = Math.max(32, Number(options.gapX) || 120);
   const gapY = Math.max(20, Number(options.gapY) || 24);
   const placedIds = new Set((project.nodes || []).filter((node) => !wanted.has(node.id)).map((node) => node.id));
-  const occupied = (project.nodes || []).filter((node) =>
-    placedIds.has(node.id) && SUPPORTED_NODE_TYPES.has(node.type) && !node.archived
+  const occupied = (project.nodes || []).filter(
+    (node) => placedIds.has(node.id) && SUPPORTED_NODE_TYPES.has(node.type) && !node.archived,
   );
   for (const node of nodes) {
     const parents = (project.edges || [])
@@ -671,11 +683,14 @@ export function placeAgentNodesIncrementally(
     if (parents.length) {
       const rightmost = parents.reduce((best, parent) =>
         (Number(parent.x) || 0) + canvasNodeDimensions(parent).width >
-          (Number(best.x) || 0) + canvasNodeDimensions(best).width ? parent : best
+        (Number(best.x) || 0) + canvasNodeDimensions(best).width
+          ? parent
+          : best,
       );
       node.x = Math.round((Number(rightmost.x) || 0) + canvasNodeDimensions(rightmost).width + gapX);
-      const center = parents.reduce((sum, parent) =>
-        sum + (Number(parent.y) || 0) + canvasNodeDimensions(parent).height / 2, 0) / parents.length;
+      const center =
+        parents.reduce((sum, parent) => sum + (Number(parent.y) || 0) + canvasNodeDimensions(parent).height / 2, 0) /
+        parents.length;
       node.y = Math.round(center - canvasNodeDimensions(node).height / 2);
     }
     shiftAwayFromObstacles([node], occupied, gapY);

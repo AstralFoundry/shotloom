@@ -3,8 +3,15 @@ import { withDatabase, transaction } from '../../core/db';
 import { localizedError } from '../../core/errors';
 import { appDataFile } from '../../core/paths';
 import {
-  bindWindowProject, downloadDirectory, loadSettings, saveSettings, saveCatalog, loadCatalog,
-  setDownloadDirectory, setTokenGroup, windowProject,
+  bindWindowProject,
+  downloadDirectory,
+  loadSettings,
+  saveSettings,
+  saveCatalog,
+  loadCatalog,
+  setDownloadDirectory,
+  setTokenGroup,
+  windowProject,
 } from '../../core/storage';
 import { applyNativeMenu } from '../../core/menu';
 import defaults from '../../../renderer/src/config/shotloom-defaults.generated.json';
@@ -37,9 +44,13 @@ function validateCurrentSettings(settings: unknown): asserts settings is Record<
     throw new Error(localizedError('native.settings.versionMissing', {}, '设置数据缺少 storageVersion'));
   }
   if (version !== SETTINGS_STORAGE_VERSION) {
-    throw new Error(localizedError('native.settings.versionUnsupported',
-      { expected: SETTINGS_STORAGE_VERSION, actual: version },
-      `设置数据版本不受支持：需要 v${SETTINGS_STORAGE_VERSION}，实际为 v${version}`));
+    throw new Error(
+      localizedError(
+        'native.settings.versionUnsupported',
+        { expected: SETTINGS_STORAGE_VERSION, actual: version },
+        `设置数据版本不受支持：需要 v${SETTINGS_STORAGE_VERSION}，实际为 v${version}`,
+      ),
+    );
   }
 }
 
@@ -55,7 +66,9 @@ export function readSettings(): Record<string, unknown> {
 export function writeSettings(settings: Record<string, unknown>): Record<string, unknown> {
   validateCurrentSettings(settings);
   settings.updatedAt = String(Date.now());
-  withDatabase(appDataFile('app.sqlite'), (db) => { saveSettings(db, settings); });
+  withDatabase(appDataFile('app.sqlite'), (db) => {
+    saveSettings(db, settings);
+  });
   applyNativeMenu(String(settings.locale ?? 'zh-CN'));
   return settings;
 }
@@ -88,7 +101,9 @@ defineCommand('storage_get', (args) => {
 defineCommand('storage_set', (args) => {
   const name = String(args.name ?? '');
   const value = args.value;
-  withDatabase(appDataFile('app.sqlite'), (db) => { saveCatalog(db, name, value); });
+  withDatabase(appDataFile('app.sqlite'), (db) => {
+    saveCatalog(db, name, value);
+  });
   return value;
 });
 
@@ -99,7 +114,9 @@ defineCommand('workspace_project_get', () => {
 defineCommand('workspace_project_set', (args) => {
   const directory = typeof args.directory === 'string' && args.directory ? args.directory : null;
   withDatabase(appDataFile('app.sqlite'), (db) => {
-    transaction(db, () => { bindWindowProject(db, windowLabel(), directory); });
+    transaction(db, () => {
+      bindWindowProject(db, windowLabel(), directory);
+    });
   });
   return null;
 });
@@ -110,7 +127,9 @@ defineCommand('download_directory_get', () => {
 
 defineCommand('download_directory_set', (args) => {
   const directory = String(args.directory ?? '');
-  withDatabase(appDataFile('app.sqlite'), (db) => { setDownloadDirectory(db, directory); });
+  withDatabase(appDataFile('app.sqlite'), (db) => {
+    setDownloadDirectory(db, directory);
+  });
   return null;
 });
 

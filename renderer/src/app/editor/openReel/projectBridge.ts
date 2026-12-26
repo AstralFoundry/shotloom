@@ -1,23 +1,12 @@
 import { t } from '@/i18n';
 import { isRecord } from '../../../utils/typeGuards';
-import { assetDescriptor, readAssetBytes } from "../../../services/editorMediaPayload.ts";
-import { findEditorMediaSource } from "../../../services/editorMediaCatalog.ts";
-import {
-  editorClipDuration,
-  videoEditorDuration,
-} from "../../../utils/videoEditorProject.ts";
-import type {
-  VideoEditorAsset,
-  VideoEditorClip,
-  VideoEditorProject,
-} from "../videoEditorTypes";
-import type {
-  OpenReelAssetPayload,
-  OpenReelBridgeState,
-  OpenReelNativeState,
-} from "@/domain/editor/RuntimeContract";
+import { assetDescriptor, readAssetBytes } from '../../../services/editorMediaPayload.ts';
+import { findEditorMediaSource } from '../../../services/editorMediaCatalog.ts';
+import { editorClipDuration, videoEditorDuration } from '../../../utils/videoEditorProject.ts';
+import type { VideoEditorAsset, VideoEditorClip, VideoEditorProject } from '../videoEditorTypes';
+import type { OpenReelAssetPayload, OpenReelBridgeState, OpenReelNativeState } from '@/domain/editor/RuntimeContract';
 
-export { assetDescriptor, buildAssetPayload, mimeForAsset } from "../../../services/editorMediaPayload.ts";
+export { assetDescriptor, buildAssetPayload, mimeForAsset } from '../../../services/editorMediaPayload.ts';
 
 type AnyRecord = Record<string, any>;
 
@@ -30,7 +19,7 @@ export type OpenReelLoadPayload = {
   assets: OpenReelAssetPayload[];
   tracks: Array<{
     id: string;
-    type: "video" | "audio" | "image";
+    type: 'video' | 'audio' | 'image';
     name: string;
     locked?: boolean;
     hidden?: boolean;
@@ -59,11 +48,11 @@ export type OpenReelLoadPayload = {
 };
 
 function reverseTransitionType(type: string) {
-  const normalized = String(type || "").toLowerCase();
-  if (normalized.includes("circle")) return "circleReveal";
-  if (normalized.includes("wipe") || normalized.includes("slide") || normalized.includes("push")) return "Directional";
-  if (normalized.includes("zoom") || normalized.includes("blur")) return "zoomBlur";
-  return "fade";
+  const normalized = String(type || '').toLowerCase();
+  if (normalized.includes('circle')) return 'circleReveal';
+  if (normalized.includes('wipe') || normalized.includes('slide') || normalized.includes('push')) return 'Directional';
+  if (normalized.includes('zoom') || normalized.includes('blur')) return 'zoomBlur';
+  return 'fade';
 }
 
 function normalizedTransform(clip: VideoEditorClip, width: number, height: number) {
@@ -77,15 +66,11 @@ function normalizedTransform(clip: VideoEditorClip, width: number, height: numbe
     height: h,
     opacity: Number.isFinite(Number(transform.opacity)) ? Number(transform.opacity) : 1,
     angle: Number(transform.angle) || 0,
-    fit: transform.fit === "fill" ? ("fill" as const) : ("fit" as const),
+    fit: transform.fit === 'fill' ? ('fill' as const) : ('fit' as const),
   };
 }
 
-function clipTransformFromNative(
-  transform: Record<string, unknown> | undefined,
-  width: number,
-  height: number,
-) {
+function clipTransformFromNative(transform: Record<string, unknown> | undefined, width: number, height: number) {
   const value = transform || {};
   const position = (value.position || {}) as Record<string, unknown>;
   const scale = (value.scale || {}) as Record<string, unknown>;
@@ -101,7 +86,7 @@ function clipTransformFromNative(
     opacity: Number.isFinite(Number(value.opacity)) ? Number(value.opacity) : 1,
     angle: Number(value.rotation) || 0,
     zIndex: 10,
-    fit: value.fitMode === "cover" ? ("fill" as const) : ("fit" as const),
+    fit: value.fitMode === 'cover' ? ('fill' as const) : ('fit' as const),
   };
 }
 
@@ -111,10 +96,7 @@ function clipTransformFromNative(
  * 摘要里同 id 的那条可能只剩 id、没有来源（快照先落盘、导入那一步没记下路径）：必须用这次
  * 的真实路径补回去。直接丢弃 incoming 会让坏记录永久留在工程里，下次导入就读不到字节。
  */
-export function withSummaryAssets(
-  project: VideoEditorProject,
-  assets: VideoEditorAsset[],
-): VideoEditorProject {
+export function withSummaryAssets(project: VideoEditorProject, assets: VideoEditorAsset[]): VideoEditorProject {
   const nextAssets = [...project.assets];
   const indexOf = new Map(nextAssets.map((asset, index) => [String(asset.id), index]));
   let changed = false;
@@ -132,8 +114,8 @@ export function withSummaryAssets(
     if (!asset.sourceFile && !asset.sourceUrl) continue;
     nextAssets[index] = {
       ...current,
-      sourceFile: asset.sourceFile ?? "",
-      sourceUrl: asset.sourceUrl ?? "",
+      sourceFile: asset.sourceFile ?? '',
+      sourceUrl: asset.sourceUrl ?? '',
     };
     changed = true;
   }
@@ -145,14 +127,11 @@ export function withSummaryAssets(
   };
 }
 
-export function collectEditorAssets(
-  project: VideoEditorProject,
-  extra: VideoEditorAsset[] = [],
-) {
+export function collectEditorAssets(project: VideoEditorProject, extra: VideoEditorAsset[] = []) {
   const seen = new Set<string>();
   const out: VideoEditorAsset[] = [];
   for (const asset of [...project.assets, ...extra]) {
-    const id = String(asset.id || "");
+    const id = String(asset.id || '');
     if (!id || seen.has(id)) continue;
     seen.add(id);
     out.push(asset);
@@ -161,18 +140,16 @@ export function collectEditorAssets(
 }
 
 function summaryTracks(project: VideoEditorProject) {
-  const transitionClips = project.tracks
-    .filter((track) => track.type === "transition")
-    .flatMap((track) => track.clips);
+  const transitionClips = project.tracks.filter((track) => track.type === 'transition').flatMap((track) => track.clips);
   return project.tracks
-    .filter((track) => track.type === "video" || track.type === "audio" || track.type === "overlay")
+    .filter((track) => track.type === 'video' || track.type === 'audio' || track.type === 'overlay')
     .map((track) => {
-      const type = track.type === "overlay" ? "image" : track.type;
+      const type = track.type === 'overlay' ? 'image' : track.type;
       const clips = track.clips.filter((clip) => clip.type === type);
       const clipIds = new Set(clips.map((clip) => clip.id));
       return {
         id: track.id,
-        type: type as "video" | "audio" | "image",
+        type: type as 'video' | 'audio' | 'image',
         name: track.name,
         locked: track.locked,
         hidden: track.hidden,
@@ -180,7 +157,7 @@ function summaryTracks(project: VideoEditorProject) {
         clips: clips.map((clip) => ({
           id: clip.id,
           ...(clip.sourceConnectionId ? { sourceConnectionId: String(clip.sourceConnectionId) } : {}),
-          mediaKey: String(clip.assetId || ""),
+          mediaKey: String(clip.assetId || ''),
           start: Math.max(0, Number(clip.timelineStart) || 0),
           duration: Math.max(0.01, editorClipDuration(clip)),
           inPoint: Math.max(0, Number(clip.trimStart) || 0),
@@ -190,12 +167,15 @@ function summaryTracks(project: VideoEditorProject) {
           transform: normalizedTransform(clip, project.settings.width, project.settings.height),
         })),
         transitions: transitionClips
-          .filter((transition) => clipIds.has(String(transition.fromClipId || "")) || clipIds.has(String(transition.toClipId || "")))
+          .filter(
+            (transition) =>
+              clipIds.has(String(transition.fromClipId || '')) || clipIds.has(String(transition.toClipId || '')),
+          )
           .map((transition) => ({
             id: transition.id,
-            clipAId: String(transition.fromClipId || ""),
-            clipBId: String(transition.toClipId || ""),
-            type: String(transition.transitionKey || "fade"),
+            clipAId: String(transition.fromClipId || ''),
+            clipBId: String(transition.toClipId || ''),
+            type: String(transition.transitionKey || 'fade'),
             duration: Math.max(0.05, Number(transition.duration) || 0.6),
           })),
       };
@@ -237,7 +217,10 @@ export async function buildLoadPayload(
       payload.bytes = await readAssetBytes(asset);
     } catch (cause) {
       warnings.push(
-        t("ui.projectBridge.text.43f0ba64", { value0: payload.name, value1: cause instanceof Error ? cause.message : String(cause) }),
+        t('ui.projectBridge.text.43f0ba64', {
+          value0: payload.name,
+          value1: cause instanceof Error ? cause.message : String(cause),
+        }),
       );
       return;
     }
@@ -252,7 +235,7 @@ export async function buildLoadPayload(
   if (nativeProject) {
     const items = (((nativeProject.mediaLibrary || {}) as AnyRecord).items || []) as AnyRecord[];
     for (const item of items) {
-      const key = String(item.shotloomAssetId || "");
+      const key = String(item.shotloomAssetId || '');
       if (!key) continue;
       const asset = assetsById.get(key);
       if (asset) await pushAsset(asset);
@@ -260,7 +243,7 @@ export async function buildLoadPayload(
   }
   return {
     payload: {
-      name: String(project.name || t("ui.projectBridge.text.18c675a3")),
+      name: String(project.name || t('ui.projectBridge.text.18c675a3')),
       width: project.settings.width,
       height: project.settings.height,
       fps: project.settings.fps,
@@ -285,15 +268,12 @@ export function nativeHasContent(native: OpenReelNativeState | null | undefined)
   if (Array.isArray(items) && items.length > 0) return true;
   const tracks = ((native.timeline || {}) as AnyRecord).tracks;
   if (Array.isArray(tracks) && tracks.some((track: AnyRecord) => (track?.clips || []).length > 0)) return true;
-  return ["textClips", "shapeClips", "svgClips", "stickerClips", "motionCompositions"].some(
+  return ['textClips', 'shapeClips', 'svgClips', 'stickerClips', 'motionCompositions'].some(
     (key) => Array.isArray(native[key]) && (native[key] as unknown[]).length > 0,
   );
 }
 
-export function summaryFromNative(
-  state: OpenReelBridgeState,
-  base: VideoEditorProject,
-): VideoEditorProject {
+export function summaryFromNative(state: OpenReelBridgeState, base: VideoEditorProject): VideoEditorProject {
   const native = (state.native || {}) as AnyRecord;
   const nativeSettings = (native.settings || {}) as AnyRecord;
   const timeline = (native.timeline || {}) as AnyRecord;
@@ -303,9 +283,9 @@ export function summaryFromNative(
   const assets: VideoEditorAsset[] = [];
   const seenAssets = new Set<string>();
   for (const item of mediaItems) {
-    const key = String(item.shotloomAssetId || item.id || "");
+    const key = String(item.shotloomAssetId || item.id || '');
     if (!key) continue;
-    mediaById.set(String(item.id || ""), item);
+    mediaById.set(String(item.id || ''), item);
     if (seenAssets.has(key)) continue;
     seenAssets.add(key);
     const existing = baseAssets.get(key);
@@ -313,7 +293,7 @@ export function summaryFromNative(
     // 永久损坏：下次导入读不到字节，整个工程都打不开。
     const recovered = existing?.sourceFile || existing?.sourceUrl ? null : findEditorMediaSource(key);
     const metadata = (item.metadata || {}) as AnyRecord;
-    const type = String(item.type || existing?.type || "video") as VideoEditorAsset["type"];
+    const type = String(item.type || existing?.type || 'video') as VideoEditorAsset['type'];
     assets.push({
       ...(existing || {}),
       id: key,
@@ -322,8 +302,8 @@ export function summaryFromNative(
       duration: Number(existing?.duration || metadata.duration) || 0,
       width: Number(existing?.width || metadata.width) || 0,
       height: Number(existing?.height || metadata.height) || 0,
-      sourceFile: existing?.sourceFile || recovered?.sourceFile || "",
-      sourceUrl: existing?.sourceUrl || recovered?.sourceUrl || "",
+      sourceFile: existing?.sourceFile || recovered?.sourceFile || '',
+      sourceUrl: existing?.sourceUrl || recovered?.sourceUrl || '',
     });
   }
   for (const asset of base.assets) {
@@ -333,20 +313,20 @@ export function summaryFromNative(
     }
   }
 
-  const tracks: VideoEditorProject["tracks"] = [];
+  const tracks: VideoEditorProject['tracks'] = [];
   const nativeTracks = (timeline.tracks || []) as AnyRecord[];
   for (const track of nativeTracks) {
-    const trackType = String(track.type || "video");
-    if (trackType !== "video" && trackType !== "audio" && trackType !== "image" && trackType !== "graphics") continue;
-    const summaryType = trackType === "audio" ? "audio" : trackType === "video" ? "video" : "overlay";
+    const trackType = String(track.type || 'video');
+    if (trackType !== 'video' && trackType !== 'audio' && trackType !== 'image' && trackType !== 'graphics') continue;
+    const summaryType = trackType === 'audio' ? 'audio' : trackType === 'video' ? 'video' : 'overlay';
     const clips: VideoEditorClip[] = [];
     for (const clip of (track.clips || []) as AnyRecord[]) {
-      const mediaItem = mediaById.get(String(clip.mediaId || ""));
-      const assetId = String(mediaItem?.shotloomAssetId || clip.mediaId || "");
+      const mediaItem = mediaById.get(String(clip.mediaId || ''));
+      const assetId = String(mediaItem?.shotloomAssetId || clip.mediaId || '');
       clips.push({
-        id: String(clip.id || ""),
+        id: String(clip.id || ''),
         ...(clip.sourceConnectionId ? { sourceConnectionId: String(clip.sourceConnectionId) } : {}),
-        type: summaryType === "audio" ? "audio" : summaryType === "video" ? "video" : "image",
+        type: summaryType === 'audio' ? 'audio' : summaryType === 'video' ? 'video' : 'image',
         assetId,
         timelineStart: Math.max(0, Number(clip.startTime) || 0),
         duration: Math.max(0.01, Number(clip.duration) || 0.01),
@@ -359,13 +339,15 @@ export function summaryFromNative(
           Number(nativeSettings.width) || base.settings.width,
           Number(nativeSettings.height) || base.settings.height,
         ),
-        effects: Array.isArray(clip.effects) ? clip.effects.map((effect: AnyRecord) => String(effect.type || effect.id || "")) : [],
+        effects: Array.isArray(clip.effects)
+          ? clip.effects.map((effect: AnyRecord) => String(effect.type || effect.id || ''))
+          : [],
       });
     }
     tracks.push({
-      id: String(track.id || ""),
-      type: summaryType as VideoEditorProject["tracks"][number]["type"],
-      name: String(track.name || ""),
+      id: String(track.id || ''),
+      type: summaryType as VideoEditorProject['tracks'][number]['type'],
+      name: String(track.name || ''),
       locked: track.locked === true,
       hidden: track.hidden === true,
       muted: track.muted === true,
@@ -376,18 +358,18 @@ export function summaryFromNative(
   const textClips = (native.textClips || []) as AnyRecord[];
   if (textClips.length) {
     tracks.push({
-      id: "track-text-openreel",
-      type: "text",
-      name: t("ui.projectBridge.name.f4d3dab8"),
+      id: 'track-text-openreel',
+      type: 'text',
+      name: t('ui.projectBridge.name.f4d3dab8'),
       locked: false,
       hidden: false,
       muted: false,
       clips: textClips.map((clip) => ({
-        id: String(clip.id || ""),
-        type: "text",
+        id: String(clip.id || ''),
+        type: 'text',
         timelineStart: Math.max(0, Number(clip.startTime) || 0),
         duration: Math.max(0.01, Number(clip.duration) || 0.01),
-        text: String(clip.text || ""),
+        text: String(clip.text || ''),
         style: (clip.style || {}) as Record<string, unknown>,
         transform: clipTransformFromNative(
           clip.transform as Record<string, unknown> | undefined,
@@ -404,21 +386,21 @@ export function summaryFromNative(
       const target = (track.clips || []).find((clip: AnyRecord) => clip.id === transition.clipBId);
       if (!target) continue;
       transitionClips.push({
-        id: String(transition.id || ""),
-        type: "transition",
+        id: String(transition.id || ''),
+        type: 'transition',
         timelineStart: Math.max(0, (Number(target.startTime) || 0) - (Number(transition.duration) || 0.6) / 2),
         duration: Number(transition.duration) || 0.6,
-        transitionKey: reverseTransitionType(String(transition.type || "")),
-        fromClipId: String(transition.clipAId || ""),
-        toClipId: String(transition.clipBId || ""),
+        transitionKey: reverseTransitionType(String(transition.type || '')),
+        fromClipId: String(transition.clipAId || ''),
+        toClipId: String(transition.clipBId || ''),
       } as VideoEditorClip);
     }
   }
   if (transitionClips.length) {
     tracks.push({
-      id: "track-transition-openreel",
-      type: "transition",
-      name: t("ui.projectBridge.name.82b64f99"),
+      id: 'track-transition-openreel',
+      type: 'transition',
+      name: t('ui.projectBridge.name.82b64f99'),
       locked: false,
       hidden: false,
       muted: false,
@@ -428,15 +410,15 @@ export function summaryFromNative(
 
   return {
     ...base,
-    schema: "shotloom.video-edit",
+    schema: 'shotloom.video-edit',
     version: 2,
-    name: String(native.name || base.name || t("ui.projectBridge.text.18c675a3")),
+    name: String(native.name || base.name || t('ui.projectBridge.text.18c675a3')),
     settings: {
       ...base.settings,
       width: Number(nativeSettings.width) || base.settings.width,
       height: Number(nativeSettings.height) || base.settings.height,
       fps: Number(nativeSettings.frameRate) || base.settings.fps,
-      backgroundColor: String(nativeSettings.backgroundColor || base.settings.backgroundColor || "#050608"),
+      backgroundColor: String(nativeSettings.backgroundColor || base.settings.backgroundColor || '#050608'),
     },
     assets,
     tracks,

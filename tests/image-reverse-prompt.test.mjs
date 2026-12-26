@@ -25,8 +25,11 @@ const sourceImage = () => ({
   prompt: '原提示词',
   filePath: '/tmp/source.png',
   uploadedFile: {
-    name: 'source.png', path: '/tmp/source.png', filePath: '/tmp/source.png',
-    type: 'image/png', mimeType: 'image/png',
+    name: 'source.png',
+    path: '/tmp/source.png',
+    filePath: '/tmp/source.png',
+    type: 'image/png',
+    mimeType: 'image/png',
   },
 });
 
@@ -72,16 +75,21 @@ test('反推工具的工具栏、动作与适配器接线完整', () => {
   const action = readSource('renderer/src/app/adapters/canvas/imageReversePromptActions.ts');
   const catalog = readSource('plugin-packages/defaults/vendor.google/manifest.json');
   const provider = readSource('renderer/src/domain/provider/adapters/declarative.ts');
-  assert.match(registry, /id: "reverse-prompt", label: t\("imageReverse\.tool\.label"\), icon: "scan-text"/);
-  assert.match(registry, /"emotion", "reverse-prompt"/);
-  assert.match(toolbar, /case "reverse-prompt":[\s\S]*?actions\.createReversePromptNode\(node\.id\)/);
+  assert.match(
+    registry,
+    /id:\s+["']reverse-prompt["'],\s+label:\s+t\(["']imageReverse\.tool\.label["']\),\s+icon:\s+["']scan-text["']/,
+  );
+  assert.match(registry, /["']emotion["'],\s+["']reverse-prompt["']/);
+  assert.match(toolbar, /case\s+["']reverse-prompt["']:[\s\S]*?actions\.createReversePromptNode\(node\.id\)/);
   assert.match(canvas, /createReversePromptNode: \(id: string\) => boolean/);
   assert.match(adapter, /createReversePromptNode: createImageReversePromptNode/);
   assert.match(action, /getGenerationInputModes/);
   assert.match(action, /inputRole: 'referenceImage'/);
   const manifest = JSON.parse(catalog);
-  const model = manifest.defaultConnections.flatMap(connection => connection.models).find(item => item.id === 'gemini-3.8-flash');
-  const operation = manifest.protocols.find(item => item.id === model.protocolModes[model.defaultMode]);
+  const model = manifest.defaultConnections
+    .flatMap((connection) => connection.models)
+    .find((item) => item.id === 'gemini-3.8-flash');
+  const operation = manifest.protocols.find((item) => item.id === model.protocolModes[model.defaultMode]);
   assert.ok(operation);
   assert.equal(operation.mode.requestFields.imageContentFormat, 'openai-image-url');
   assert.match(provider, /type: 'image_url'/);
@@ -91,47 +99,50 @@ test('反推工具的工具栏、动作与适配器接线完整', () => {
 for (const { provider, model } of [
   { provider: 'google', model: 'gemini-3.8-flash' },
   { provider: 'starrouter', model: 'starrouter-deepseek-flash' },
-]) test(`${model} 带图片的文本任务把图片放进 chat content parts`, async () => {
-  const env2 = await createRendererEnv({ includeStarrouter: true });
-  try {
-    const { desktopApi } = await env2.load('services/desktopApi');
-    const { findProviderAdapter } = await env2.load('domain/provider/adapters/index');
-    const { resolveModelRuntimeContract } = await env2.load('domain/catalog/ModelCatalog');
-    const adapter = findProviderAdapter(provider);
-    const contract = resolveModelRuntimeContract('textGeneration', model, ['referenceImage']);
-    assert.equal(contract.modeId, 'text-generation');
-    assert.equal(contract.maxInputImages, 1);
-    const previousChat = desktopApi.model.chatCompletion;
-    const previousRead = desktopApi.file.readArrayBuffer;
-    let captured = null;
+])
+  test(`${model} 带图片的文本任务把图片放进 chat content parts`, async () => {
+    const env2 = await createRendererEnv({ includeStarrouter: true });
     try {
-      desktopApi.file.readArrayBuffer = async () => new TextEncoder().encode('fake-png').buffer;
-      desktopApi.model.chatCompletion = async (body) => {
-        captured = body;
-        return { choices: [{ message: { content: '一段反推提示词' } }] };
-      };
-      const task = await adapter.submit(adapter.compileRequest({
-        taskType: 'textGeneration',
-        model,
-        prompt: '请反推提示词',
-        modelContract: contract,
-        params: {},
-        modelInputs: {
-          images: [{ filePath: '/tmp/source.png', mimeType: 'image/png', inputSlot: 'reference' }],
-        },
-      }));
-      assert.equal(task.status, 'completed');
-      assert.equal(task.result.text, '一段反推提示词');
-      const user = captured?.messages?.find((message) => message.role === 'user');
-      assert.ok(Array.isArray(user?.content), JSON.stringify(captured));
-      assert.equal(user.content[0].type, 'text');
-      assert.equal(user.content[1].type, 'image_url');
-      assert.match(user.content[1].image_url.url, /^data:image\/png;base64,/);
+      const { desktopApi } = await env2.load('services/desktopApi');
+      const { findProviderAdapter } = await env2.load('domain/provider/adapters/index');
+      const { resolveModelRuntimeContract } = await env2.load('domain/catalog/ModelCatalog');
+      const adapter = findProviderAdapter(provider);
+      const contract = resolveModelRuntimeContract('textGeneration', model, ['referenceImage']);
+      assert.equal(contract.modeId, 'text-generation');
+      assert.equal(contract.maxInputImages, 1);
+      const previousChat = desktopApi.model.chatCompletion;
+      const previousRead = desktopApi.file.readArrayBuffer;
+      let captured = null;
+      try {
+        desktopApi.file.readArrayBuffer = async () => new TextEncoder().encode('fake-png').buffer;
+        desktopApi.model.chatCompletion = async (body) => {
+          captured = body;
+          return { choices: [{ message: { content: '一段反推提示词' } }] };
+        };
+        const task = await adapter.submit(
+          adapter.compileRequest({
+            taskType: 'textGeneration',
+            model,
+            prompt: '请反推提示词',
+            modelContract: contract,
+            params: {},
+            modelInputs: {
+              images: [{ filePath: '/tmp/source.png', mimeType: 'image/png', inputSlot: 'reference' }],
+            },
+          }),
+        );
+        assert.equal(task.status, 'completed');
+        assert.equal(task.result.text, '一段反推提示词');
+        const user = captured?.messages?.find((message) => message.role === 'user');
+        assert.ok(Array.isArray(user?.content), JSON.stringify(captured));
+        assert.equal(user.content[0].type, 'text');
+        assert.equal(user.content[1].type, 'image_url');
+        assert.match(user.content[1].image_url.url, /^data:image\/png;base64,/);
+      } finally {
+        desktopApi.model.chatCompletion = previousChat;
+        desktopApi.file.readArrayBuffer = previousRead;
+      }
     } finally {
-      desktopApi.model.chatCompletion = previousChat;
-      desktopApi.file.readArrayBuffer = previousRead;
+      await env2.dispose();
     }
-  } finally {
-    await env2.dispose();
-  }
-});
+  });

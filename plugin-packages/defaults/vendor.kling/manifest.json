@@ -54,25 +54,9 @@
         "label": "文生视频",
         "inputConstraints": {},
         "outputConstraints": {
-          "durations": [
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15
-          ],
+          "durations": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
           "defaultDuration": 5,
-          "formats": [
-            "mp4"
-          ]
+          "formats": ["mp4"]
         },
         "params": [
           {
@@ -88,21 +72,7 @@
             "type": "select",
             "default": 5,
             "numeric": true,
-            "options": [
-              3,
-              4,
-              5,
-              6,
-              7,
-              8,
-              9,
-              10,
-              11,
-              12,
-              13,
-              14,
-              15
-            ],
+            "options": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
             "labelKey": "catalog.label.29d0552d2e"
           },
           {
@@ -110,11 +80,7 @@
             "label": "比例",
             "type": "select",
             "default": "16:9",
-            "options": [
-              "16:9",
-              "9:16",
-              "1:1"
-            ],
+            "options": ["16:9", "9:16", "1:1"],
             "labelKey": "catalog.label.c27f341ce5"
           },
           {
@@ -122,10 +88,7 @@
             "label": "分辨率",
             "type": "select",
             "default": "720p",
-            "options": [
-              "720p",
-              "1080p"
-            ],
+            "options": ["720p", "1080p"],
             "labelKey": "catalog.label.cde9b52b23"
           },
           {
@@ -133,10 +96,7 @@
             "label": "生成水印版",
             "type": "select",
             "default": false,
-            "options": [
-              false,
-              true
-            ],
+            "options": [false, true],
             "labelKey": "catalog.label.4eb577709c"
           }
         ],
@@ -196,43 +156,19 @@
         "id": "image-to-video",
         "label": "图生视频",
         "inputMode": "firstFrame",
-        "inputSlots": [
-          "firstFrame"
-        ],
+        "inputSlots": ["firstFrame"],
         "inputConstraints": {
           "images": {
             "min": 1,
             "max": 1,
-            "roles": [
-              "referenceImage"
-            ],
-            "formats": [
-              "jpg",
-              "jpeg",
-              "png"
-            ]
+            "roles": ["referenceImage"],
+            "formats": ["jpg", "jpeg", "png"]
           }
         },
         "outputConstraints": {
-          "durations": [
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15
-          ],
+          "durations": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
           "defaultDuration": 5,
-          "formats": [
-            "mp4"
-          ]
+          "formats": ["mp4"]
         },
         "params": [
           {
@@ -248,21 +184,7 @@
             "type": "select",
             "default": 5,
             "numeric": true,
-            "options": [
-              3,
-              4,
-              5,
-              6,
-              7,
-              8,
-              9,
-              10,
-              11,
-              12,
-              13,
-              14,
-              15
-            ],
+            "options": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
             "labelKey": "catalog.label.29d0552d2e"
           },
           {
@@ -270,10 +192,7 @@
             "label": "分辨率",
             "type": "select",
             "default": "720p",
-            "options": [
-              "720p",
-              "1080p"
-            ],
+            "options": ["720p", "1080p"],
             "labelKey": "catalog.label.cde9b52b23"
           },
           {
@@ -281,10 +200,7 @@
             "label": "生成水印版",
             "type": "select",
             "default": false,
-            "options": [
-              false,
-              true
-            ],
+            "options": [false, true],
             "labelKey": "catalog.label.4eb577709c"
           }
         ],
@@ -338,25 +254,9 @@
         "label": "文生视频",
         "inputConstraints": {},
         "outputConstraints": {
-          "durations": [
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15
-          ],
+          "durations": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
           "defaultDuration": 5,
-          "formats": [
-            "mp4"
-          ]
+          "formats": ["mp4"]
         },
         "params": [
           {
@@ -372,21 +272,7 @@
             "type": "select",
             "default": 5,
             "numeric": true,
-            "options": [
-              3,
-              4,
-              5,
-              6,
-              7,
-              8,
-              9,
-              10,
-              11,
-              12,
-              13,
-              14,
-              15
-            ],
+            "options": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
             "labelKey": "catalog.label.29d0552d2e"
           },
           {
@@ -394,11 +280,7 @@
             "label": "比例",
             "type": "select",
             "default": "16:9",
-            "options": [
-              "16:9",
-              "9:16",
-              "1:1"
-            ],
+            "options": ["16:9", "9:16", "1:1"],
             "labelKey": "catalog.label.c27f341ce5"
           },
           {
@@ -406,11 +288,7 @@
             "label": "分辨率",
             "type": "select",
             "default": "720p",
-            "options": [
-              "720p",
-              "1080p",
-              "4k"
-            ],
+            "options": ["720p", "1080p", "4k"],
             "labelKey": "catalog.label.cde9b52b23"
           },
           {
@@ -418,10 +296,7 @@
             "label": "声音",
             "type": "select",
             "default": "off",
-            "options": [
-              "off",
-              "native"
-            ],
+            "options": ["off", "native"],
             "labelKey": "catalog.label.ab9ff81dac"
           },
           {
@@ -429,10 +304,7 @@
             "label": "多镜头",
             "type": "select",
             "default": true,
-            "options": [
-              true,
-              false
-            ],
+            "options": [true, false],
             "labelKey": "catalog.label.f6af71dd97"
           },
           {
@@ -440,10 +312,7 @@
             "label": "生成水印版",
             "type": "select",
             "default": false,
-            "options": [
-              false,
-              true
-            ],
+            "options": [false, true],
             "labelKey": "catalog.label.4eb577709c"
           }
         ],
@@ -505,43 +374,19 @@
         "id": "image-to-video",
         "label": "图生视频",
         "inputMode": "firstFrame",
-        "inputSlots": [
-          "firstFrame"
-        ],
+        "inputSlots": ["firstFrame"],
         "inputConstraints": {
           "images": {
             "min": 1,
             "max": 1,
-            "roles": [
-              "referenceImage"
-            ],
-            "formats": [
-              "jpg",
-              "jpeg",
-              "png"
-            ]
+            "roles": ["referenceImage"],
+            "formats": ["jpg", "jpeg", "png"]
           }
         },
         "outputConstraints": {
-          "durations": [
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15
-          ],
+          "durations": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
           "defaultDuration": 5,
-          "formats": [
-            "mp4"
-          ]
+          "formats": ["mp4"]
         },
         "params": [
           {
@@ -557,21 +402,7 @@
             "type": "select",
             "default": 5,
             "numeric": true,
-            "options": [
-              3,
-              4,
-              5,
-              6,
-              7,
-              8,
-              9,
-              10,
-              11,
-              12,
-              13,
-              14,
-              15
-            ],
+            "options": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
             "labelKey": "catalog.label.29d0552d2e"
           },
           {
@@ -579,11 +410,7 @@
             "label": "分辨率",
             "type": "select",
             "default": "720p",
-            "options": [
-              "720p",
-              "1080p",
-              "4k"
-            ],
+            "options": ["720p", "1080p", "4k"],
             "labelKey": "catalog.label.cde9b52b23"
           },
           {
@@ -591,10 +418,7 @@
             "label": "声音",
             "type": "select",
             "default": "off",
-            "options": [
-              "off",
-              "native"
-            ],
+            "options": ["off", "native"],
             "labelKey": "catalog.label.ab9ff81dac"
           },
           {
@@ -602,10 +426,7 @@
             "label": "多镜头",
             "type": "select",
             "default": true,
-            "options": [
-              true,
-              false
-            ],
+            "options": [true, false],
             "labelKey": "catalog.label.f6af71dd97"
           },
           {
@@ -613,10 +434,7 @@
             "label": "生成水印版",
             "type": "select",
             "default": false,
-            "options": [
-              false,
-              true
-            ],
+            "options": [false, true],
             "labelKey": "catalog.label.4eb577709c"
           }
         ],
@@ -680,43 +498,19 @@
         "id": "text-or-reference-image-to-video",
         "label": "文生/参考图生视频",
         "inputMode": "reference",
-        "inputSlots": [
-          "reference"
-        ],
+        "inputSlots": ["reference"],
         "inputConstraints": {
           "images": {
             "min": 0,
             "max": 7,
-            "roles": [
-              "referenceImage"
-            ],
-            "formats": [
-              "jpg",
-              "jpeg",
-              "png"
-            ]
+            "roles": ["referenceImage"],
+            "formats": ["jpg", "jpeg", "png"]
           }
         },
         "outputConstraints": {
-          "durations": [
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15
-          ],
+          "durations": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
           "defaultDuration": 5,
-          "formats": [
-            "mp4"
-          ]
+          "formats": ["mp4"]
         },
         "params": [
           {
@@ -732,21 +526,7 @@
             "type": "select",
             "default": 5,
             "numeric": true,
-            "options": [
-              3,
-              4,
-              5,
-              6,
-              7,
-              8,
-              9,
-              10,
-              11,
-              12,
-              13,
-              14,
-              15
-            ],
+            "options": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
             "labelKey": "catalog.label.29d0552d2e"
           },
           {
@@ -754,11 +534,7 @@
             "label": "比例",
             "type": "select",
             "default": "16:9",
-            "options": [
-              "16:9",
-              "9:16",
-              "1:1"
-            ],
+            "options": ["16:9", "9:16", "1:1"],
             "labelKey": "catalog.label.c27f341ce5"
           },
           {
@@ -766,11 +542,7 @@
             "label": "分辨率",
             "type": "select",
             "default": "720p",
-            "options": [
-              "720p",
-              "1080p",
-              "4k"
-            ],
+            "options": ["720p", "1080p", "4k"],
             "labelKey": "catalog.label.cde9b52b23"
           },
           {
@@ -778,10 +550,7 @@
             "label": "声音",
             "type": "select",
             "default": "off",
-            "options": [
-              "off",
-              "native"
-            ],
+            "options": ["off", "native"],
             "labelKey": "catalog.label.ab9ff81dac"
           },
           {
@@ -789,10 +558,7 @@
             "label": "多镜头",
             "type": "select",
             "default": true,
-            "options": [
-              true,
-              false
-            ],
+            "options": [true, false],
             "labelKey": "catalog.label.f6af71dd97"
           },
           {
@@ -800,10 +566,7 @@
             "label": "生成水印版",
             "type": "select",
             "default": false,
-            "options": [
-              false,
-              true
-            ],
+            "options": [false, true],
             "labelKey": "catalog.label.4eb577709c"
           }
         ],
@@ -842,25 +605,9 @@
               "label": "文生视频",
               "inputConstraints": {},
               "outputConstraints": {
-                "durations": [
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10,
-                  11,
-                  12,
-                  13,
-                  14,
-                  15
-                ],
+                "durations": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                 "defaultDuration": 5,
-                "formats": [
-                  "mp4"
-                ]
+                "formats": ["mp4"]
               },
               "params": [
                 {
@@ -876,21 +623,7 @@
                   "type": "select",
                   "default": 5,
                   "numeric": true,
-                  "options": [
-                    3,
-                    4,
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10,
-                    11,
-                    12,
-                    13,
-                    14,
-                    15
-                  ],
+                  "options": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                   "labelKey": "catalog.label.29d0552d2e"
                 },
                 {
@@ -898,11 +631,7 @@
                   "label": "比例",
                   "type": "select",
                   "default": "16:9",
-                  "options": [
-                    "16:9",
-                    "9:16",
-                    "1:1"
-                  ],
+                  "options": ["16:9", "9:16", "1:1"],
                   "labelKey": "catalog.label.c27f341ce5"
                 },
                 {
@@ -910,10 +639,7 @@
                   "label": "分辨率",
                   "type": "select",
                   "default": "720p",
-                  "options": [
-                    "720p",
-                    "1080p"
-                  ],
+                  "options": ["720p", "1080p"],
                   "labelKey": "catalog.label.cde9b52b23"
                 },
                 {
@@ -921,10 +647,7 @@
                   "label": "生成水印版",
                   "type": "select",
                   "default": false,
-                  "options": [
-                    false,
-                    true
-                  ],
+                  "options": [false, true],
                   "labelKey": "catalog.label.4eb577709c"
                 }
               ],
@@ -934,43 +657,19 @@
               "id": "image-to-video",
               "label": "图生视频",
               "inputMode": "firstFrame",
-              "inputSlots": [
-                "firstFrame"
-              ],
+              "inputSlots": ["firstFrame"],
               "inputConstraints": {
                 "images": {
                   "min": 1,
                   "max": 1,
-                  "roles": [
-                    "referenceImage"
-                  ],
-                  "formats": [
-                    "jpg",
-                    "jpeg",
-                    "png"
-                  ]
+                  "roles": ["referenceImage"],
+                  "formats": ["jpg", "jpeg", "png"]
                 }
               },
               "outputConstraints": {
-                "durations": [
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10,
-                  11,
-                  12,
-                  13,
-                  14,
-                  15
-                ],
+                "durations": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                 "defaultDuration": 5,
-                "formats": [
-                  "mp4"
-                ]
+                "formats": ["mp4"]
               },
               "params": [
                 {
@@ -986,21 +685,7 @@
                   "type": "select",
                   "default": 5,
                   "numeric": true,
-                  "options": [
-                    3,
-                    4,
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10,
-                    11,
-                    12,
-                    13,
-                    14,
-                    15
-                  ],
+                  "options": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                   "labelKey": "catalog.label.29d0552d2e"
                 },
                 {
@@ -1008,10 +693,7 @@
                   "label": "分辨率",
                   "type": "select",
                   "default": "720p",
-                  "options": [
-                    "720p",
-                    "1080p"
-                  ],
+                  "options": ["720p", "1080p"],
                   "labelKey": "catalog.label.cde9b52b23"
                 },
                 {
@@ -1019,10 +701,7 @@
                   "label": "生成水印版",
                   "type": "select",
                   "default": false,
-                  "options": [
-                    false,
-                    true
-                  ],
+                  "options": [false, true],
                   "labelKey": "catalog.label.4eb577709c"
                 }
               ],
@@ -1047,25 +726,9 @@
               "label": "文生视频",
               "inputConstraints": {},
               "outputConstraints": {
-                "durations": [
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10,
-                  11,
-                  12,
-                  13,
-                  14,
-                  15
-                ],
+                "durations": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                 "defaultDuration": 5,
-                "formats": [
-                  "mp4"
-                ]
+                "formats": ["mp4"]
               },
               "params": [
                 {
@@ -1081,21 +744,7 @@
                   "type": "select",
                   "default": 5,
                   "numeric": true,
-                  "options": [
-                    3,
-                    4,
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10,
-                    11,
-                    12,
-                    13,
-                    14,
-                    15
-                  ],
+                  "options": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                   "labelKey": "catalog.label.29d0552d2e"
                 },
                 {
@@ -1103,11 +752,7 @@
                   "label": "比例",
                   "type": "select",
                   "default": "16:9",
-                  "options": [
-                    "16:9",
-                    "9:16",
-                    "1:1"
-                  ],
+                  "options": ["16:9", "9:16", "1:1"],
                   "labelKey": "catalog.label.c27f341ce5"
                 },
                 {
@@ -1115,11 +760,7 @@
                   "label": "分辨率",
                   "type": "select",
                   "default": "720p",
-                  "options": [
-                    "720p",
-                    "1080p",
-                    "4k"
-                  ],
+                  "options": ["720p", "1080p", "4k"],
                   "labelKey": "catalog.label.cde9b52b23"
                 },
                 {
@@ -1127,10 +768,7 @@
                   "label": "声音",
                   "type": "select",
                   "default": "off",
-                  "options": [
-                    "off",
-                    "native"
-                  ],
+                  "options": ["off", "native"],
                   "labelKey": "catalog.label.ab9ff81dac"
                 },
                 {
@@ -1138,10 +776,7 @@
                   "label": "多镜头",
                   "type": "select",
                   "default": true,
-                  "options": [
-                    true,
-                    false
-                  ],
+                  "options": [true, false],
                   "labelKey": "catalog.label.f6af71dd97"
                 },
                 {
@@ -1149,10 +784,7 @@
                   "label": "生成水印版",
                   "type": "select",
                   "default": false,
-                  "options": [
-                    false,
-                    true
-                  ],
+                  "options": [false, true],
                   "labelKey": "catalog.label.4eb577709c"
                 }
               ],
@@ -1162,43 +794,19 @@
               "id": "image-to-video",
               "label": "图生视频",
               "inputMode": "firstFrame",
-              "inputSlots": [
-                "firstFrame"
-              ],
+              "inputSlots": ["firstFrame"],
               "inputConstraints": {
                 "images": {
                   "min": 1,
                   "max": 1,
-                  "roles": [
-                    "referenceImage"
-                  ],
-                  "formats": [
-                    "jpg",
-                    "jpeg",
-                    "png"
-                  ]
+                  "roles": ["referenceImage"],
+                  "formats": ["jpg", "jpeg", "png"]
                 }
               },
               "outputConstraints": {
-                "durations": [
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10,
-                  11,
-                  12,
-                  13,
-                  14,
-                  15
-                ],
+                "durations": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                 "defaultDuration": 5,
-                "formats": [
-                  "mp4"
-                ]
+                "formats": ["mp4"]
               },
               "params": [
                 {
@@ -1214,21 +822,7 @@
                   "type": "select",
                   "default": 5,
                   "numeric": true,
-                  "options": [
-                    3,
-                    4,
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10,
-                    11,
-                    12,
-                    13,
-                    14,
-                    15
-                  ],
+                  "options": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                   "labelKey": "catalog.label.29d0552d2e"
                 },
                 {
@@ -1236,11 +830,7 @@
                   "label": "分辨率",
                   "type": "select",
                   "default": "720p",
-                  "options": [
-                    "720p",
-                    "1080p",
-                    "4k"
-                  ],
+                  "options": ["720p", "1080p", "4k"],
                   "labelKey": "catalog.label.cde9b52b23"
                 },
                 {
@@ -1248,10 +838,7 @@
                   "label": "声音",
                   "type": "select",
                   "default": "off",
-                  "options": [
-                    "off",
-                    "native"
-                  ],
+                  "options": ["off", "native"],
                   "labelKey": "catalog.label.ab9ff81dac"
                 },
                 {
@@ -1259,10 +846,7 @@
                   "label": "多镜头",
                   "type": "select",
                   "default": true,
-                  "options": [
-                    true,
-                    false
-                  ],
+                  "options": [true, false],
                   "labelKey": "catalog.label.f6af71dd97"
                 },
                 {
@@ -1270,10 +854,7 @@
                   "label": "生成水印版",
                   "type": "select",
                   "default": false,
-                  "options": [
-                    false,
-                    true
-                  ],
+                  "options": [false, true],
                   "labelKey": "catalog.label.4eb577709c"
                 }
               ],
@@ -1296,43 +877,19 @@
               "id": "text-or-reference-image-to-video",
               "label": "文生/参考图生视频",
               "inputMode": "reference",
-              "inputSlots": [
-                "reference"
-              ],
+              "inputSlots": ["reference"],
               "inputConstraints": {
                 "images": {
                   "min": 0,
                   "max": 7,
-                  "roles": [
-                    "referenceImage"
-                  ],
-                  "formats": [
-                    "jpg",
-                    "jpeg",
-                    "png"
-                  ]
+                  "roles": ["referenceImage"],
+                  "formats": ["jpg", "jpeg", "png"]
                 }
               },
               "outputConstraints": {
-                "durations": [
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  8,
-                  9,
-                  10,
-                  11,
-                  12,
-                  13,
-                  14,
-                  15
-                ],
+                "durations": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                 "defaultDuration": 5,
-                "formats": [
-                  "mp4"
-                ]
+                "formats": ["mp4"]
               },
               "params": [
                 {
@@ -1348,21 +905,7 @@
                   "type": "select",
                   "default": 5,
                   "numeric": true,
-                  "options": [
-                    3,
-                    4,
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10,
-                    11,
-                    12,
-                    13,
-                    14,
-                    15
-                  ],
+                  "options": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                   "labelKey": "catalog.label.29d0552d2e"
                 },
                 {
@@ -1370,11 +913,7 @@
                   "label": "比例",
                   "type": "select",
                   "default": "16:9",
-                  "options": [
-                    "16:9",
-                    "9:16",
-                    "1:1"
-                  ],
+                  "options": ["16:9", "9:16", "1:1"],
                   "labelKey": "catalog.label.c27f341ce5"
                 },
                 {
@@ -1382,11 +921,7 @@
                   "label": "分辨率",
                   "type": "select",
                   "default": "720p",
-                  "options": [
-                    "720p",
-                    "1080p",
-                    "4k"
-                  ],
+                  "options": ["720p", "1080p", "4k"],
                   "labelKey": "catalog.label.cde9b52b23"
                 },
                 {
@@ -1394,10 +929,7 @@
                   "label": "声音",
                   "type": "select",
                   "default": "off",
-                  "options": [
-                    "off",
-                    "native"
-                  ],
+                  "options": ["off", "native"],
                   "labelKey": "catalog.label.ab9ff81dac"
                 },
                 {
@@ -1405,10 +937,7 @@
                   "label": "多镜头",
                   "type": "select",
                   "default": true,
-                  "options": [
-                    true,
-                    false
-                  ],
+                  "options": [true, false],
                   "labelKey": "catalog.label.f6af71dd97"
                 },
                 {
@@ -1416,10 +945,7 @@
                   "label": "生成水印版",
                   "type": "select",
                   "default": false,
-                  "options": [
-                    false,
-                    true
-                  ],
+                  "options": [false, true],
                   "labelKey": "catalog.label.4eb577709c"
                 }
               ],

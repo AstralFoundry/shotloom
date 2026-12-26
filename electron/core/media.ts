@@ -72,7 +72,7 @@ function mediaToolCandidates(name: string, executable: string): string[] {
 }
 
 function toolResponds(executable: string): Promise<boolean> {
-  return new Promise(resolve => {
+  return new Promise((resolve) => {
     let settled = false;
     const done = (value: boolean) => {
       if (settled) return;
@@ -82,7 +82,7 @@ function toolResponds(executable: string): Promise<boolean> {
     try {
       const child = spawn(executable, ['-version'], { stdio: 'ignore' });
       child.on('error', () => done(false));
-      child.on('close', code => done(code === 0));
+      child.on('close', (code) => done(code === 0));
     } catch {
       done(false);
     }
@@ -100,11 +100,13 @@ export async function resolveMediaTool(name: string): Promise<string> {
       return candidate;
     }
   }
-  throw new Error(localizedError(
-    'native.error.140a8961f2',
-    { name, executable },
-    `未找到 ${name}。请安装 FFmpeg，或将 ${executable} 放入应用资源目录`,
-  ));
+  throw new Error(
+    localizedError(
+      'native.error.140a8961f2',
+      { name, executable },
+      `未找到 ${name}。请安装 FFmpeg，或将 ${executable} 放入应用资源目录`,
+    ),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -140,19 +142,23 @@ export function captureMediaProcess(
     child.stderr.on('data', (chunk: Buffer) => stderr.push(chunk));
     // 子进程提前退出时 stdin 会 EPIPE；这不是用户可见的失败，最终以退出码为准。
     child.stdin.on('error', () => undefined);
-    child.on('error', error => settle(() => reject(error)));
-    child.on('close', code => settle(() => resolve({
-      ok: code === 0,
-      stdout: Buffer.concat(stdout),
-      stderr: Buffer.concat(stderr).toString('utf8'),
-    })));
+    child.on('error', (error) => settle(() => reject(error)));
+    child.on('close', (code) =>
+      settle(() =>
+        resolve({
+          ok: code === 0,
+          stdout: Buffer.concat(stdout),
+          stderr: Buffer.concat(stderr).toString('utf8'),
+        }),
+      ),
+    );
     child.stdin.end(input);
   });
 }
 
 /** 启动失败的本地化包装：调用方各自持有 Rust 里对应的错误键与文案。 */
 export function mediaProcessFailure(key: string, label: string): (error: unknown) => never {
-  return error => {
+  return (error) => {
     const detail = errorMessage(error);
     throw new Error(localizedError(key, { error: detail }, `${label}：${detail}`));
   };
@@ -213,14 +219,14 @@ export function runFfmpeg(executable: string, args: string[], cancelled: MediaTa
       if (cancelled.cancelled) child.kill();
     }, 50);
     const stop = () => clearInterval(timer);
-    child.on('error', error => {
+    child.on('error', (error) => {
       stop();
       settle(() => {
         const detail = errorMessage(error);
         reject(new Error(localizedError('native.error.e9f40671ae', { error: detail }, `无法启动 FFmpeg：${detail}`)));
       });
     });
-    child.on('close', code => {
+    child.on('close', (code) => {
       stop();
       settle(() => {
         if (cancelled.cancelled) {
@@ -264,8 +270,8 @@ const MAX_MODEL_INPUT_BYTES = 512 * 1024 * 1024;
 export function hasHiddenComponent(path: string): boolean {
   return path
     .split(/[\\/]+/)
-    .filter(component => component && component !== '.' && component !== '..')
-    .some(component => component.startsWith('.'));
+    .filter((component) => component && component !== '.' && component !== '..')
+    .some((component) => component.startsWith('.'));
 }
 
 /** 按路径段判断前缀，避免 `/a/bc` 被误认成 `/a/b` 的子路径。 */
@@ -283,18 +289,18 @@ export function classifyMediaFile(target: string, appData: string, home: string 
   if (isPathWithin(target, appData)) return;
   const insideHome = home !== null && isPathWithin(target, home);
   if (!insideHome) {
-    throw new Error(localizedError(
-      'native.error.f05957ef70',
-      { path: target },
-      `模型输入文件必须位于当前项目目录、素材库或用户主目录内：${target}`,
-    ));
+    throw new Error(
+      localizedError(
+        'native.error.f05957ef70',
+        { path: target },
+        `模型输入文件必须位于当前项目目录、素材库或用户主目录内：${target}`,
+      ),
+    );
   }
   if (hasHiddenComponent(target) || !isMediaExtension(target)) {
-    throw new Error(localizedError(
-      'native.error.3949522951',
-      { path: target },
-      `项目目录之外的模型输入只能是媒体文件：${target}`,
-    ));
+    throw new Error(
+      localizedError('native.error.3949522951', { path: target }, `项目目录之外的模型输入只能是媒体文件：${target}`),
+    );
   }
 }
 
@@ -305,28 +311,24 @@ export async function resolveInputFile(appData: string, home: string | null, pat
     resolved = await realpath(path);
   } catch (error) {
     const detail = errorMessage(error);
-    throw new Error(localizedError(
-      'native.error.6fd93f3505',
-      { path, error: detail },
-      `无法读取模型输入文件 ${path}: ${detail}`,
-    ));
+    throw new Error(
+      localizedError('native.error.6fd93f3505', { path, error: detail }, `无法读取模型输入文件 ${path}: ${detail}`),
+    );
   }
   const metadata = await stat(resolved);
   if (!metadata.isFile()) {
-    throw new Error(localizedError(
-      'native.error.68ec0e94d7',
-      { path },
-      `模型输入文件不存在或不是普通文件：${path}`,
-    ));
+    throw new Error(localizedError('native.error.68ec0e94d7', { path }, `模型输入文件不存在或不是普通文件：${path}`));
   }
   classifyMediaFile(resolved, appData, home);
   if (metadata.size > MAX_MODEL_INPUT_BYTES) {
     const megabytes = Math.trunc(metadata.size / (1024 * 1024));
-    throw new Error(localizedError(
-      'native.error.534ec3e54f',
-      { size: String(megabytes), path },
-      `模型输入文件 ${path} 有 ${megabytes} MB，超过网关允许的最大输入体积`,
-    ));
+    throw new Error(
+      localizedError(
+        'native.error.534ec3e54f',
+        { size: String(megabytes), path },
+        `模型输入文件 ${path} 有 ${megabytes} MB，超过网关允许的最大输入体积`,
+      ),
+    );
   }
   return resolved;
 }
@@ -425,8 +427,11 @@ function exifOrientationFromBytes(bytes: Buffer): number {
       if (marker === 0xda) return 1; // 进入压缩数据，之后不会再有 Exif。
       const length = bytes.readUInt16BE(offset + 2);
       if (length < 2) return 1;
-      if (marker === 0xe1 && offset + 10 <= bytes.length
-        && bytes.toString('latin1', offset + 4, offset + 10) === 'Exif\0\0') {
+      if (
+        marker === 0xe1 &&
+        offset + 10 <= bytes.length &&
+        bytes.toString('latin1', offset + 4, offset + 10) === 'Exif\0\0'
+      ) {
         return parseTiffOrientation(bytes, offset + 10, Math.min(offset + 2 + length, bytes.length));
       }
       offset += 2 + length;
@@ -434,9 +439,7 @@ function exifOrientationFromBytes(bytes: Buffer): number {
     return 1;
   }
   // WebP：RIFF 容器里的 EXIF chunk（部分写入器会带上 Exif\0\0 前缀）。
-  if (bytes.length >= 12
-    && bytes.toString('latin1', 0, 4) === 'RIFF'
-    && bytes.toString('latin1', 8, 12) === 'WEBP') {
+  if (bytes.length >= 12 && bytes.toString('latin1', 0, 4) === 'RIFF' && bytes.toString('latin1', 8, 12) === 'WEBP') {
     let offset = 12;
     while (offset + 8 <= bytes.length) {
       const fourcc = bytes.toString('latin1', offset, offset + 4);
@@ -489,10 +492,14 @@ export async function probeImageSize(source: string): Promise<ImageSize> {
   try {
     const ffprobe = await resolveMediaTool('ffprobe');
     const result = await captureMediaProcess(ffprobe, [
-      '-v', 'error',
-      '-select_streams', 'v:0',
-      '-show_entries', 'stream=width,height',
-      '-of', 'json',
+      '-v',
+      'error',
+      '-select_streams',
+      'v:0',
+      '-show_entries',
+      'stream=width,height',
+      '-of',
+      'json',
       source,
     ]);
     if (result.ok) {
@@ -528,8 +535,19 @@ export async function decodeImageRgba(
   const filter = [...filters, 'format=rgba'].filter(Boolean).join(',');
   const result = await captureMediaProcess(ffmpeg, [
     // 方向由调用方的滤镜显式处理，解码器不能再自动旋转一次。
-    '-noautorotate', '-v', 'error', '-y', '-i', source,
-    '-vf', filter, '-frames:v', '1', '-f', 'rawvideo', 'pipe:1',
+    '-noautorotate',
+    '-v',
+    'error',
+    '-y',
+    '-i',
+    source,
+    '-vf',
+    filter,
+    '-frames:v',
+    '1',
+    '-f',
+    'rawvideo',
+    'pipe:1',
   ]);
   if (!result.ok) throw new Error(result.stderr.trim() || 'ffmpeg exited with a non-zero status');
   const expected = width * height * 4;
@@ -542,11 +560,30 @@ export async function decodeImageRgba(
 /** RGBA 原始帧编码为 PNG；crop/彩铅都要求输出 PNG，与 Rust 的 save_with_format(Png) 一致。 */
 export async function encodeRgbaPng(width: number, height: number, data: Uint8Array): Promise<Buffer> {
   const ffmpeg = await resolveMediaTool('ffmpeg');
-  const result = await captureMediaProcess(ffmpeg, [
-    '-v', 'error', '-y',
-    '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${width}x${height}`, '-i', 'pipe:0',
-    '-frames:v', '1', '-c:v', 'png', '-f', 'image2pipe', 'pipe:1',
-  ], data);
+  const result = await captureMediaProcess(
+    ffmpeg,
+    [
+      '-v',
+      'error',
+      '-y',
+      '-f',
+      'rawvideo',
+      '-pix_fmt',
+      'rgba',
+      '-s',
+      `${width}x${height}`,
+      '-i',
+      'pipe:0',
+      '-frames:v',
+      '1',
+      '-c:v',
+      'png',
+      '-f',
+      'image2pipe',
+      'pipe:1',
+    ],
+    data,
+  );
   if (!result.ok) throw new Error(result.stderr.trim() || 'ffmpeg exited with a non-zero status');
   return result.stdout;
 }

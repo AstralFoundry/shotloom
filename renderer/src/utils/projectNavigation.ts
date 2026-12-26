@@ -4,9 +4,7 @@ export const APPLICATION_ROUTES = new Set(['projects', 'skills', 'plugins', ...P
 
 export function hasPersistedProject(projectState: any = {}) {
   return Boolean(
-    projectState.projectDir
-    && projectState.filePath
-    && projectState.project?.schema === 'shotloom-project',
+    projectState.projectDir && projectState.filePath && projectState.project?.schema === 'shotloom-project',
   );
 }
 

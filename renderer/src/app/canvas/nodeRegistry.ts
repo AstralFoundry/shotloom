@@ -1,11 +1,11 @@
 import { PluginProcessingNode } from './PluginProcessingNode';
 import { CreativeNode } from './CreativeNode';
-import { ClipStudioNode } from "./ClipStudioNode";
-import { BatchTableNode } from "./BatchTableNode";
-import { defaultNodeRenderers } from "./CanvasNodes";
-import { generationNodeRenderers } from "./GenerationNode";
-import { PrevisWorldNode } from "./PrevisWorldNode";
-import type { WorkflowNodeRenderer } from "./WorkflowCanvas";
+import { ClipStudioNode } from './ClipStudioNode';
+import { BatchTableNode } from './BatchTableNode';
+import { defaultNodeRenderers } from './CanvasNodes';
+import { generationNodeRenderers } from './GenerationNode';
+import { PrevisWorldNode } from './PrevisWorldNode';
+import type { WorkflowNodeRenderer } from './WorkflowCanvas';
 
 export const workflowNodeRenderers: Record<string, WorkflowNodeRenderer> = {
   ...defaultNodeRenderers,

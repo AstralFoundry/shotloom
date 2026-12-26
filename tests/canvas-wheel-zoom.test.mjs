@@ -7,12 +7,26 @@ test('高频滚轮每帧只更新一次画布，保留全部缩放增量和最�
   const cancel = globalThis.cancelAnimationFrame;
   let scheduled;
   let count = 0;
-  globalThis.requestAnimationFrame = callback => { count++; scheduled = callback; return count; };
-  globalThis.cancelAnimationFrame = () => { scheduled = null; };
+  globalThis.requestAnimationFrame = (callback) => {
+    count++;
+    scheduled = callback;
+    return count;
+  };
+  globalThis.cancelAnimationFrame = () => {
+    scheduled = null;
+  };
   try {
     let zoom = 1;
     const updates = [];
-    const wheel = createCanvasWheelZoom({ readZoom: () => zoom, applyZoom: (next, point) => { zoom = next; updates.push({ zoom, point }); }, min: 0.1, max: 4 });
+    const wheel = createCanvasWheelZoom({
+      readZoom: () => zoom,
+      applyZoom: (next, point) => {
+        zoom = next;
+        updates.push({ zoom, point });
+      },
+      min: 0.1,
+      max: 4,
+    });
     for (let i = 0; i < 20; i++) wheel.enqueue(2, { x: i, y: 10 });
     assert.equal(count, 1);
     assert.equal(updates.length, 0);

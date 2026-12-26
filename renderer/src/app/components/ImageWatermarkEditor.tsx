@@ -1,8 +1,8 @@
 import { t } from '@/i18n';
-import { Button, ColorPicker, Segmented, Select, Slider } from "antd";
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { createPortal } from "react-dom";
-import { IconSymbol } from "./IconSymbol";
+import { Button, ColorPicker, Segmented, Select, Slider } from 'antd';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
+import { IconSymbol } from './IconSymbol';
 import {
   WATERMARK_FONT_OPTIONS,
   WATERMARK_FONT_SIZE_OPTIONS,
@@ -14,7 +14,7 @@ import {
   scaledWatermarkSettings,
   type WatermarkMode,
   type WatermarkSettings,
-} from "../../utils/watermarkRender.ts";
+} from '../../utils/watermarkRender.ts';
 
 const PANEL_WIDTH = 320;
 const PANEL_MAX_HEIGHT = 480;
@@ -37,7 +37,14 @@ function panelPlacement(rect: Rect, host: { width: number; height: number }) {
   return { left: clampedLeft, top, width, height };
 }
 
-function SliderField({ label, value, min, max, suffix, onChange }: {
+function SliderField({
+  label,
+  value,
+  min,
+  max,
+  suffix,
+  onChange,
+}: {
   label: string;
   value: number;
   min: number;
@@ -49,16 +56,12 @@ function SliderField({ label, value, min, max, suffix, onChange }: {
     <label className="canvas-image-watermark-field">
       <span className="canvas-image-watermark-field-head">
         <span>{label}</span>
-        <span className="canvas-image-watermark-value">{value}{suffix || ""}</span>
+        <span className="canvas-image-watermark-value">
+          {value}
+          {suffix || ''}
+        </span>
       </span>
-      <Slider
-        aria-label={label}
-        min={min}
-        max={max}
-        value={value}
-        onChange={onChange}
-        tooltip={{ open: false }}
-      />
+      <Slider aria-label={label} min={min} max={max} value={value} onChange={onChange} tooltip={{ open: false }} />
     </label>
   );
 }
@@ -87,7 +90,7 @@ export function ImageWatermarkEditor({
   const [rect, setRect] = useState<Rect>({ left: 0, top: 0, width: imageWidth, height: imageHeight });
   const [hostSize, setHostSize] = useState({ width: 0, height: 0 });
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   useEffect(() => {
     const anchor = anchorRef.current;
@@ -115,13 +118,13 @@ export function ImageWatermarkEditor({
 
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !saving) {
+      if (event.key === 'Escape' && !saving) {
         event.stopPropagation();
         onCancel();
       }
     };
-    window.addEventListener("keydown", key, true);
-    return () => window.removeEventListener("keydown", key, true);
+    window.addEventListener('keydown', key, true);
+    return () => window.removeEventListener('keydown', key, true);
   }, [onCancel, saving]);
 
   useEffect(() => {
@@ -130,16 +133,11 @@ export function ImageWatermarkEditor({
     const ratio = Math.max(1, window.devicePixelRatio || 1);
     canvas.width = Math.max(1, Math.round(rect.width * ratio));
     canvas.height = Math.max(1, Math.round(rect.height * ratio));
-    const context = canvas.getContext("2d");
+    const context = canvas.getContext('2d');
     if (!context) return;
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.scale(ratio, ratio);
-    drawWatermark(
-      context,
-      rect.width,
-      rect.height,
-      scaledWatermarkSettings(settings, rect.width / imageWidth),
-    );
+    drawWatermark(context, rect.width, rect.height, scaledWatermarkSettings(settings, rect.width / imageWidth));
   }, [imageWidth, rect.height, rect.width, settings]);
 
   const update = useCallback((patch: Partial<WatermarkSettings>) => {
@@ -149,21 +147,21 @@ export function ImageWatermarkEditor({
   async function submit() {
     if (!settings.text.trim() || saving) return;
     setSaving(true);
-    setError("");
+    setError('');
     try {
       const blob = await renderWatermarkedBlob(imageUrl, settings);
       await onApply(blob);
       // 落盘失败时宿主不会关掉面板，这里复位，否则按钮会永远停在"处理中"。
       setSaving(false);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t("ui.ImageWatermarkEditor.text.c6271fbb"));
+      setError(cause instanceof Error ? cause.message : t('ui.ImageWatermarkEditor.text.c6271fbb'));
       setSaving(false);
     }
   }
 
   if (!root) return null;
   const placement = panelPlacement(rect, hostSize);
-  const single = settings.mode === "single";
+  const single = settings.mode === 'single';
 
   return createPortal(
     <>
@@ -184,44 +182,51 @@ export function ImageWatermarkEditor({
         data-media-editor
         style={{ left: placement.left, top: placement.top, width: placement.width, height: placement.height }}
         role="dialog"
-        aria-label={t("ui.ImageWatermarkEditor.arialabel.e46824ff")}
+        aria-label={t('ui.ImageWatermarkEditor.arialabel.e46824ff')}
         onPointerDown={(event) => event.stopPropagation()}
         onClick={(event) => event.stopPropagation()}
       >
         <header className="canvas-image-watermark-head">
-          <strong>{t("ui.ImageWatermarkEditor.arialabel.e46824ff")}</strong>
-          <button type="button" aria-label={t("ui.CanvasToolbarCustomizeDialog.arialabel.6c14bd7f")} disabled={saving} onClick={onCancel}>
+          <strong>{t('ui.ImageWatermarkEditor.arialabel.e46824ff')}</strong>
+          <button
+            type="button"
+            aria-label={t('ui.CanvasToolbarCustomizeDialog.arialabel.6c14bd7f')}
+            disabled={saving}
+            onClick={onCancel}
+          >
             <IconSymbol name="x" />
           </button>
         </header>
         <div className="canvas-image-watermark-body">
           <label className="canvas-image-watermark-field">
-            <span className="canvas-image-watermark-field-head"><span>{t("ui.ImageWatermarkEditor.text.ca25db13")}</span></span>
+            <span className="canvas-image-watermark-field-head">
+              <span>{t('ui.ImageWatermarkEditor.text.ca25db13')}</span>
+            </span>
             <textarea
               rows={2}
               value={settings.text}
-              placeholder={t("ui.ImageWatermarkEditor.placeholder.cf7407af")}
+              placeholder={t('ui.ImageWatermarkEditor.placeholder.cf7407af')}
               onChange={(event) => update({ text: event.currentTarget.value })}
             />
           </label>
 
           <div className="canvas-image-watermark-row">
             <Select
-              aria-label={t("ui.ImageWatermarkEditor.arialabel.b50d4d83")}
+              aria-label={t('ui.ImageWatermarkEditor.arialabel.b50d4d83')}
               size="small"
               value={settings.fontFamily}
               onChange={(value) => update({ fontFamily: value })}
               options={WATERMARK_FONT_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
             />
             <Select
-              aria-label={t("ui.ImageWatermarkEditor.arialabel.b361526f")}
+              aria-label={t('ui.ImageWatermarkEditor.arialabel.b361526f')}
               size="small"
               value={String(settings.fontWeight)}
               onChange={(value) => update({ fontWeight: Number(value) })}
               options={WATERMARK_WEIGHT_OPTIONS.map((option) => ({ value: String(option.value), label: option.label }))}
             />
             <Select
-              aria-label={t("ui.ImageWatermarkEditor.arialabel.576ccdb1")}
+              aria-label={t('ui.ImageWatermarkEditor.arialabel.576ccdb1')}
               size="small"
               value={String(settings.fontSize)}
               onChange={(value) => update({ fontSize: Number(value) })}
@@ -231,7 +236,7 @@ export function ImageWatermarkEditor({
 
           <div className="canvas-image-watermark-row">
             <label className="canvas-image-watermark-color">
-              <span>{t("ui.ImageWatermarkEditor.text.8ef48860")}</span>
+              <span>{t('ui.ImageWatermarkEditor.text.8ef48860')}</span>
               <ColorPicker
                 size="small"
                 value={settings.color}
@@ -239,7 +244,7 @@ export function ImageWatermarkEditor({
               />
             </label>
             <SliderField
-              label={t("ui.ImageWatermarkEditor.label.61b101b5")}
+              label={t('ui.ImageWatermarkEditor.label.61b101b5')}
               value={settings.opacity}
               min={0}
               max={100}
@@ -249,7 +254,7 @@ export function ImageWatermarkEditor({
           </div>
 
           <SliderField
-            label={t("ui.ImageWatermarkEditor.label.a69e51e5")}
+            label={t('ui.ImageWatermarkEditor.label.a69e51e5')}
             value={settings.rotation}
             min={-180}
             max={180}
@@ -258,28 +263,34 @@ export function ImageWatermarkEditor({
           />
 
           <div className="canvas-image-watermark-field">
-            <span className="canvas-image-watermark-field-head"><span>{t("ui.ImageWatermarkEditor.text.596ba37b")}</span></span>
+            <span className="canvas-image-watermark-field-head">
+              <span>{t('ui.ImageWatermarkEditor.text.596ba37b')}</span>
+            </span>
             <Segmented
               block
               size="small"
-              aria-label={t("ui.ImageWatermarkEditor.text.596ba37b")}
+              aria-label={t('ui.ImageWatermarkEditor.text.596ba37b')}
               value={settings.mode}
               onChange={(value) => update({ mode: value as WatermarkMode })}
               options={[
-                { value: "single", label: t("ui.ImageWatermarkEditor.text.a1fb8e7c") },
-                { value: "tile", label: t("ui.ImageWatermarkEditor.text.30c39af4") },
+                { value: 'single', label: t('ui.ImageWatermarkEditor.text.a1fb8e7c') },
+                { value: 'tile', label: t('ui.ImageWatermarkEditor.text.30c39af4') },
               ]}
             />
           </div>
 
           {single ? (
             <>
-              <div className="canvas-image-watermark-positions" role="group" aria-label={t("ui.ImageWatermarkEditor.arialabel.da8a9b1a")}>
+              <div
+                className="canvas-image-watermark-positions"
+                role="group"
+                aria-label={t('ui.ImageWatermarkEditor.arialabel.da8a9b1a')}
+              >
                 {WATERMARK_POSITIONS.map((position) => (
                   <button
                     key={position}
                     type="button"
-                    aria-label={t("ui.ImageWatermarkEditor.text.0be1783a", { value0: position })}
+                    aria-label={t('ui.ImageWatermarkEditor.text.0be1783a', { value0: position })}
                     aria-pressed={settings.position === position}
                     onClick={() => update({ position })}
                   >
@@ -288,7 +299,7 @@ export function ImageWatermarkEditor({
                 ))}
               </div>
               <SliderField
-                label={t("ui.ImageWatermarkEditor.label.0edb3b78")}
+                label={t('ui.ImageWatermarkEditor.label.0edb3b78')}
                 value={settings.padding}
                 min={0}
                 max={200}
@@ -298,7 +309,7 @@ export function ImageWatermarkEditor({
             </>
           ) : (
             <SliderField
-              label={t("ui.ImageWatermarkEditor.label.66cb5fb6")}
+              label={t('ui.ImageWatermarkEditor.label.66cb5fb6')}
               value={settings.spacing}
               min={40}
               max={400}
@@ -308,39 +319,47 @@ export function ImageWatermarkEditor({
           )}
 
           <div className="canvas-image-watermark-field">
-            <span className="canvas-image-watermark-field-head"><span>{t("ui.ImageWatermarkEditor.text.7cfeac8f")}</span></span>
+            <span className="canvas-image-watermark-field-head">
+              <span>{t('ui.ImageWatermarkEditor.text.7cfeac8f')}</span>
+            </span>
             <Segmented
               block
               size="small"
-              aria-label={t("ui.ImageWatermarkEditor.text.7cfeac8f")}
-              value={settings.shadow ? "on" : "off"}
-              onChange={(value) => update({ shadow: value === "on" })}
+              aria-label={t('ui.ImageWatermarkEditor.text.7cfeac8f')}
+              value={settings.shadow ? 'on' : 'off'}
+              onChange={(value) => update({ shadow: value === 'on' })}
               options={[
-                { value: "off", label: t("ui.ImageWatermarkEditor.text.a3332f1c") },
-                { value: "on", label: t("ui.ImageWatermarkEditor.text.b4217093") },
+                { value: 'off', label: t('ui.ImageWatermarkEditor.text.a3332f1c') },
+                { value: 'on', label: t('ui.ImageWatermarkEditor.text.b4217093') },
               ]}
             />
           </div>
           {settings.shadow && (
             <SliderField
-              label={t("ui.ImageWatermarkEditor.label.efae679c")}
+              label={t('ui.ImageWatermarkEditor.label.efae679c')}
               value={settings.shadowBlur}
               min={0}
               max={20}
               onChange={(shadowBlur) => update({ shadowBlur })}
             />
           )}
-          {error && <p className="canvas-image-watermark-error" role="alert">{error}</p>}
+          {error && (
+            <p className="canvas-image-watermark-error" role="alert">
+              {error}
+            </p>
+          )}
         </div>
         <footer className="canvas-image-watermark-foot">
-          <Button disabled={saving} onClick={onCancel}>{t("ui.ImageWatermarkEditor.text.4d0b4688")}</Button>
+          <Button disabled={saving} onClick={onCancel}>
+            {t('ui.ImageWatermarkEditor.text.4d0b4688')}
+          </Button>
           <Button
             type="primary"
             loading={saving}
             disabled={saving || !settings.text.trim()}
             onClick={() => void submit()}
           >
-            {saving ? t("ui.ImageWatermarkEditor.text.1cac8ac7") : t("ui.ImageWatermarkEditor.text.4562024d")}
+            {saving ? t('ui.ImageWatermarkEditor.text.1cac8ac7') : t('ui.ImageWatermarkEditor.text.4562024d')}
           </Button>
         </footer>
       </div>

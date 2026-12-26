@@ -14,7 +14,9 @@ type E2eHook = {
 };
 
 declare global {
-  interface Window { __SHOTLOOM_AGENT_E2E__?: E2eHook; }
+  interface Window {
+    __SHOTLOOM_AGENT_E2E__?: E2eHook;
+  }
 }
 
 export function installAgentE2eHook(): () => void {
@@ -32,14 +34,21 @@ export function installAgentE2eHook(): () => void {
       if (!source || !target) return false;
       const start = source.getBoundingClientRect();
       const end = target.getBoundingClientRect();
-      const event = (type: string, x: number, y: number) => new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, buttons: 1 });
+      const event = (type: string, x: number, y: number) =>
+        new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, buttons: 1 });
       source.dispatchEvent(event('mousedown', start.left + start.width / 2, start.top + start.height / 2));
       target.dispatchEvent(event('mousemove', end.left + end.width / 2, end.top + end.height / 2));
       target.dispatchEvent(event('mouseup', end.left + end.width / 2, end.top + end.height / 2));
       void durationMs;
       return true;
     },
-    editorState: () => ({ route: store.route, projectDir: store.projectDir, projectId: store.project?.id, nodeCount: store.project?.nodes?.length || 0, edgeCount: store.project?.edges?.length || 0 }),
+    editorState: () => ({
+      route: store.route,
+      projectDir: store.projectDir,
+      projectId: store.project?.id,
+      nodeCount: store.project?.nodes?.length || 0,
+      edgeCount: store.project?.edges?.length || 0,
+    }),
     canvasState: () => canvasViewData(),
     save: () => saveProject(),
     exportProject: () => desktopApi.project.exportPackage?.(store.projectDir, store.project?.name),
@@ -55,9 +64,15 @@ export function installAgentE2eHook(): () => void {
         canvas: hook.canvasState(),
       };
       void Promise.allSettled([hook.save(), hook.exportProject(), hook.screenshot()]).then((results) => {
-        console.info('[shotloom-agent-e2e]', interaction, results.map((item) => item.status));
+        console.info(
+          '[shotloom-agent-e2e]',
+          interaction,
+          results.map((item) => item.status),
+        );
       });
     }, 1800);
   }
-  return () => { if (window.__SHOTLOOM_AGENT_E2E__ === hook) delete window.__SHOTLOOM_AGENT_E2E__; };
+  return () => {
+    if (window.__SHOTLOOM_AGENT_E2E__ === hook) delete window.__SHOTLOOM_AGENT_E2E__;
+  };
 }

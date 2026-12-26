@@ -20,8 +20,17 @@ export const STORYBOARD_SCRIPT_SUBTASK = 'storyboard-script';
 export const STORYBOARD_SCRIPT_VIEW = 'storyboard-script';
 export const MAX_STORYBOARD_SHOTS = 100;
 
-export const STORYBOARD_ASSET_ROLES = ['character', 'environment', 'wardrobe', 'prop', 'weapon', 'style', 'motion', 'audio'] as const;
-export type StoryboardAssetRole = typeof STORYBOARD_ASSET_ROLES[number];
+export const STORYBOARD_ASSET_ROLES = [
+  'character',
+  'environment',
+  'wardrobe',
+  'prop',
+  'weapon',
+  'style',
+  'motion',
+  'audio',
+] as const;
+export type StoryboardAssetRole = (typeof STORYBOARD_ASSET_ROLES)[number];
 export type StoryboardAssetBinding = { nodeId: string; role: StoryboardAssetRole };
 
 export function storyboardAssetRole(value: unknown): StoryboardAssetRole | undefined {
@@ -83,7 +92,7 @@ export interface StoryboardShotPatch {
 type UnknownRecord = Record<string, unknown>;
 
 function record(value: unknown): UnknownRecord | null {
-  return value && typeof value === 'object' && !Array.isArray(value) ? value as UnknownRecord : null;
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as UnknownRecord) : null;
 }
 
 function text(value: unknown): string {
@@ -110,26 +119,45 @@ function positiveNumber(value: unknown, fallback: number): number {
 
 function characters(value: unknown): string {
   if (Array.isArray(value)) {
-    return value.map((item) => {
-      if (typeof item === 'string') return item.trim();
-      const entry = record(item);
-      return entry ? firstText(entry, ['name', 'label', '角色', '姓名']) : '';
-    }).filter(Boolean).join('、');
+    return value
+      .map((item) => {
+        if (typeof item === 'string') return item.trim();
+        const entry = record(item);
+        return entry ? firstText(entry, ['name', 'label', '角色', '姓名']) : '';
+      })
+      .filter(Boolean)
+      .join('、');
   }
   return typeof value === 'string' ? value : '';
 }
 
 /** 镜头行按画布字段建模；未知输入只取真实存在的字段，缺失字段留空。 */
 export function createStoryboardShot(shotNumber: number, patch: StoryboardShotPatch = {}): StoryboardShot {
-  return normalizeStoryboardShot({
-    id: uid(),
+  return normalizeStoryboardShot(
+    {
+      id: uid(),
+      shotNumber,
+      status: 'idle',
+      ...normalizeShotFields(patch as UnknownRecord),
+    },
     shotNumber,
-    status: 'idle',
-    ...normalizeShotFields(patch as UnknownRecord),
-  }, shotNumber);
+  );
 }
 
-function normalizeShotFields(source: UnknownRecord): Omit<StoryboardShot, 'id' | 'shotNumber' | 'status' | 'referenceNodeIds' | 'assetRoles' | 'imageNodeId' | 'videoNodeId' | 'actionBoardNodeId' | 'error'> {
+function normalizeShotFields(
+  source: UnknownRecord,
+): Omit<
+  StoryboardShot,
+  | 'id'
+  | 'shotNumber'
+  | 'status'
+  | 'referenceNodeIds'
+  | 'assetRoles'
+  | 'imageNodeId'
+  | 'videoNodeId'
+  | 'actionBoardNodeId'
+  | 'error'
+> {
   return {
     durationSeconds: positiveNumber(source.durationSeconds, 4),
     plot: editableText(source, 'plot', ['plotDescription', 'content', '画面', '画面描述', '镜头内容', 'description']),
@@ -154,10 +182,12 @@ function normalizeStoryboardShot(source: UnknownRecord, fallbackNumber: number):
     ? [...new Set(source.referenceNodeIds.map((id) => text(id)).filter(Boolean))]
     : [];
   const savedRoles = record(source.assetRoles);
-  const assetRoles = Object.fromEntries(referenceNodeIds.flatMap((id) => {
-    const role = storyboardAssetRole(savedRoles?.[id]);
-    return role ? [[id, role]] : [];
-  }));
+  const assetRoles = Object.fromEntries(
+    referenceNodeIds.flatMap((id) => {
+      const role = storyboardAssetRole(savedRoles?.[id]);
+      return role ? [[id, role]] : [];
+    }),
+  );
   return {
     id,
     shotNumber: Number.isFinite(number) && number > 0 ? Math.round(number) : fallbackNumber,
@@ -178,15 +208,17 @@ export function patchStoryboardShot(shot: StoryboardShot, patch: StoryboardShotP
 }
 
 export function renumberStoryboardShots(shots: StoryboardShot[]): StoryboardShot[] {
-  return shots.map((shot, index) => shot.shotNumber === index + 1 ? shot : { ...shot, shotNumber: index + 1 });
+  return shots.map((shot, index) => (shot.shotNumber === index + 1 ? shot : { ...shot, shotNumber: index + 1 }));
 }
 
 export function normalizeStoryboardShots(value: unknown): StoryboardShot[] {
   if (!Array.isArray(value)) return [];
-  return renumberStoryboardShots(value
-    .map((item, index) => record(item) ? normalizeStoryboardShot(item as UnknownRecord, index + 1) : null)
-    .filter((shot): shot is StoryboardShot => Boolean(shot))
-    .slice(0, MAX_STORYBOARD_SHOTS));
+  return renumberStoryboardShots(
+    value
+      .map((item, index) => (record(item) ? normalizeStoryboardShot(item as UnknownRecord, index + 1) : null))
+      .filter((shot): shot is StoryboardShot => Boolean(shot))
+      .slice(0, MAX_STORYBOARD_SHOTS),
+  );
 }
 
 export function isStoryboardScriptNode(node: Record<string, unknown> | null | undefined): boolean {
@@ -225,7 +257,10 @@ export function parseStoryboardScriptResult(value: unknown): StoryboardShot[] | 
     })
     .filter((shot): shot is StoryboardShot => Boolean(shot))
     .map((shot) => {
-      if (!seenIds.has(shot.id)) { seenIds.add(shot.id); return shot; }
+      if (!seenIds.has(shot.id)) {
+        seenIds.add(shot.id);
+        return shot;
+      }
       const next = { ...shot, id: uid() };
       seenIds.add(next.id);
       return next;
@@ -242,9 +277,10 @@ export function storyboardScriptInstruction(
   const autoCount = count === 'auto' || !Number.isFinite(Number(count)) || Number(count) <= 0;
   const shotCount = autoCount ? 0 : Math.max(1, Math.min(MAX_STORYBOARD_SHOTS, Math.round(Number(count))));
   const requirement = text(extra);
-  const durationHint = duration === 'auto' || !Number.isFinite(Number(duration)) || Number(duration) <= 0
-    ? '单镜时长由内容决定，通常 3–10 秒；台词较长时可以延长。'
-    : `每个镜头时长以 ${Math.round(Number(duration))} 秒为基准，可根据台词和动作在合理范围内微调。`;
+  const durationHint =
+    duration === 'auto' || !Number.isFinite(Number(duration)) || Number(duration) <= 0
+      ? '单镜时长由内容决定，通常 3–10 秒；台词较长时可以延长。'
+      : `每个镜头时长以 ${Math.round(Number(duration))} 秒为基准，可根据台词和动作在合理范围内微调。`;
   return [
     '你是专业的影视分镜师。请把下面提供的剧情/创意拆成可逐镜拍摄和生成的分镜脚本。',
     autoCount
@@ -258,19 +294,27 @@ export function storyboardScriptInstruction(
     '{"shots":[{"shotNumber":1,"durationSeconds":4,"plot":"画面事件与动作","shotSize":"中景","camera":"固定机位","motion":"缓慢推近","imagePrompt":"完整图片生成提示词","videoPrompt":"完整视频运动提示词","dialogue":"台词或空字符串","sound":"音效或空字符串","characters":"出场角色","negativePrompt":"负面提示词或空字符串"}]}',
     'durationSeconds 是秒数数字；shotNumber 从 1 连续编号。',
     requirement ? `补充要求：${requirement}` : '',
-  ].filter(Boolean).join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 /** 单镜生成使用行内提示词；用户没写时退回画面描述，保证请求仍有真实内容。 */
 export function storyboardShotPrompt(shot: StoryboardShot, kind: StoryboardOutputKind): string {
   if (kind === 'actionBoard') {
     const action = [shot.plot, shot.videoPrompt, shot.imagePrompt].find((value) => value.trim());
-    return action ? [
-      t('canvas.storyboard.actionBoardPromptLayout'),
-      t('canvas.storyboard.actionBoardPromptShot', { index: shot.shotNumber, action: action.trim() }),
-      shot.characters.trim() ? t('canvas.storyboard.actionBoardPromptCharacters', { characters: shot.characters.trim() }) : '',
-      t('canvas.storyboard.actionBoardPromptBeats'),
-    ].filter(Boolean).join('\n') : '';
+    return action
+      ? [
+          t('canvas.storyboard.actionBoardPromptLayout'),
+          t('canvas.storyboard.actionBoardPromptShot', { index: shot.shotNumber, action: action.trim() }),
+          shot.characters.trim()
+            ? t('canvas.storyboard.actionBoardPromptCharacters', { characters: shot.characters.trim() })
+            : '',
+          t('canvas.storyboard.actionBoardPromptBeats'),
+        ]
+          .filter(Boolean)
+          .join('\n')
+      : '';
   }
   if (kind === 'image') {
     if (shot.imagePrompt.trim()) return shot.imagePrompt;
@@ -280,13 +324,16 @@ export function storyboardShotPrompt(shot: StoryboardShot, kind: StoryboardOutpu
       shot.camera ? `机位：${shot.camera}` : '',
       shot.characters ? `出场角色：${shot.characters}` : '',
       shot.negativePrompt ? `避免：${shot.negativePrompt}` : '',
-    ].filter(Boolean).join('\n');
+    ]
+      .filter(Boolean)
+      .join('\n');
   }
-  const base = shot.videoPrompt.trim() || [
-    shot.plot,
-    shot.motion ? `运动：${shot.motion}` : '',
-    shot.camera ? `机位：${shot.camera}` : '',
-  ].filter(Boolean).join('\n').trim();
+  const base =
+    shot.videoPrompt.trim() ||
+    [shot.plot, shot.motion ? `运动：${shot.motion}` : '', shot.camera ? `机位：${shot.camera}` : '']
+      .filter(Boolean)
+      .join('\n')
+      .trim();
   if (!base) return '';
   const dialogue = shot.dialogue.trim();
   const sound = shot.sound.trim();
@@ -294,7 +341,9 @@ export function storyboardShotPrompt(shot: StoryboardShot, kind: StoryboardOutpu
     base,
     dialogue && !base.includes(dialogue) ? `台词/旁白：${dialogue}` : '',
     sound && !base.includes(sound) ? `音效：${sound}` : '',
-  ].filter(Boolean).join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 export function storyboardShotSummary(shots: StoryboardShot[]) {
@@ -302,11 +351,21 @@ export function storyboardShotSummary(shots: StoryboardShot[]) {
   return { count: shots.length, totalDuration: Math.round(totalDuration * 10) / 10 };
 }
 
-export function pruneStoryboardRowEdges(project: { edges: Array<{ source?: unknown; target?: unknown; sourceHandle?: string | null; targetHandle?: string | null }> }, scriptId: string, rows: StoryboardShot[]): void {
+export function pruneStoryboardRowEdges(
+  project: {
+    edges: Array<{ source?: unknown; target?: unknown; sourceHandle?: string | null; targetHandle?: string | null }>;
+  },
+  scriptId: string,
+  rows: StoryboardShot[],
+): void {
   const live = new Set(rows.map((row) => row.id));
   const retained = project.edges.filter((edge) => {
-    const shotId = edge.source === scriptId ? storyboardShotIdFromHandle(edge.sourceHandle, 'out')
-      : edge.target === scriptId ? storyboardShotIdFromHandle(edge.targetHandle, 'in') : '';
+    const shotId =
+      edge.source === scriptId
+        ? storyboardShotIdFromHandle(edge.sourceHandle, 'out')
+        : edge.target === scriptId
+          ? storyboardShotIdFromHandle(edge.targetHandle, 'in')
+          : '';
     return !shotId || live.has(shotId);
   });
   if (retained.length !== project.edges.length) project.edges.splice(0, project.edges.length, ...retained);
