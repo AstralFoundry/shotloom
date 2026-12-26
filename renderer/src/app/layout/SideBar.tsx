@@ -10,7 +10,6 @@ import { type NavigationItem, applicationItems, projectWorkspaceItems } from '..
 import { type AppRoute, useAppStore } from '../store/appStore';
 
 interface SideBarProps {
-  onNotify: () => void;
   onSettings: () => void;
   onUpdate: () => void;
   onToggleSidebar: () => void;
@@ -21,7 +20,6 @@ interface SideBarProps {
 }
 
 export function SideBar({
-  onNotify,
   onSettings,
   onUpdate,
   onToggleSidebar,
@@ -151,10 +149,6 @@ export function SideBar({
           <button type="button" title={t('ui.SideBar.title.a6df3858')} onClick={onUpdate}>
             <IconSymbol name="package" />
             <span>{t('ui.SideBar.title.a6df3858')}</span>
-          </button>
-          <button type="button" title={t('ui.SideBar.title.7a66c0d0')} onClick={onNotify}>
-            <IconSymbol name="bell" />
-            <span>{t('ui.SideBar.title.7a66c0d0')}</span>
           </button>
           <button type="button" title={t('ui.SideBar.title.7debf9cb')} onClick={onSettings}>
             <IconSymbol name="settings" />

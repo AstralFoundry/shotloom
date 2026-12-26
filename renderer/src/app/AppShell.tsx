@@ -7,13 +7,12 @@ import { useAppStore } from './store/appStore';
 interface AppShellProps {
   platform: string;
   view: ReactNode;
-  onNotify: () => void;
   onSettings: () => void;
   onUpdate: () => void;
   onNavigationBlocked?: () => void;
 }
 
-export function AppShell({ platform, view, onNotify, onSettings, onUpdate, onNavigationBlocked }: AppShellProps) {
+export function AppShell({ platform, view, onSettings, onUpdate, onNavigationBlocked }: AppShellProps) {
   const route = useAppStore((state) => state.route);
   const collapsed = useAppStore((state) => state.sidebarCollapsed);
   const toggleSidebar = useAppStore((state) => state.toggleSidebar);
@@ -99,7 +98,6 @@ export function AppShell({ platform, view, onNotify, onSettings, onUpdate, onNav
       <TopBar platform={platform} />
       <main className="workspace sidebar-collapsed">
         <SideBar
-          onNotify={onNotify}
           onSettings={onSettings}
           onUpdate={onUpdate}
           onToggleSidebar={toggleSidebarWithTransition}

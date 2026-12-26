@@ -404,14 +404,6 @@ export function ReactWorkbench() {
       <AppShell
         platform={desktopApi.platform}
         view={activeView}
-        onNotify={() =>
-          void desktopApi
-            .notifyTask({
-              title: 'Shotloom',
-              body: t('ui.ReactWorkbench.body.38b5befc'),
-            })
-            .then(() => showToast(t('ui.ReactWorkbench.text.7d112e59')))
-        }
         onSettings={() => setSettingsOpen(true)}
         onUpdate={() => void updateDialogController.check()}
         onNavigationBlocked={() => showToast(t('project.openFirst'))}
