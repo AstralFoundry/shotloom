@@ -897,7 +897,9 @@ export async function loadBoundWindowProject() {
   } finally {
     if (timer) window.clearTimeout(timer);
   }
-  return applyOpenedProject({ project, filePath, projectDir });
+  // 启动恢复只把上次留下的工程载入为当前工程，界面仍先落在项目库，
+  // 由用户主动选择后再进入画布，避免一打开软件就跳回上次的编辑现场。
+  return applyOpenedProject({ project, filePath, projectDir }, { route: 'projects' });
 }
 
 /**
@@ -935,7 +937,7 @@ export async function restoreProjectSnapshot(snapshotId: string) {
   return { ok: true as const };
 }
 
-async function applyOpenedProject(result: AnyRecord) {
+async function applyOpenedProject(result: AnyRecord, { route = 'creation' }: { route?: 'creation' | 'projects' } = {}) {
   if (!canChangeProjectContext()) return false;
   stopActiveTaskPolling();
   store.project = normalizeProject(result.project);
@@ -945,7 +947,7 @@ async function applyOpenedProject(result: AnyRecord) {
   store.selectedNodeIds = [];
   store.selectedEdgeId = null;
   store.connectFromId = null;
-  store.route = 'creation';
+  store.route = route;
   const { reconcileCurrentProjectLocalAssetReferences } = await import('@/store/localAssetLibraryStore');
   await reconcileCurrentProjectLocalAssetReferences();
   const restoration = await restoreMissingGeneratedFiles(store.project);
