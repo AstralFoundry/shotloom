@@ -107,7 +107,7 @@ export interface ProjectNode {
   clipNodeVersion?: number;
   videoEditProject?: unknown;
   videoEdit?: { dirty?: boolean };
-  videoReviewVersion?: number;
+  videoReversePrompt?: Record<string, unknown>;
   batchTable?: unknown;
   stemTaskId?: string;
   layerTaskId?: string;

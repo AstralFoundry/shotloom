@@ -40,10 +40,9 @@ import { openMediaViewer } from '../store/overlayStore';
 import { mediaSourcePath as mediaFilePath, selectedNodeMedia } from '../../utils/nodeMedia.ts';
 import { copyTextNodeVersion, renameTextNodeVersion } from '../adapters/canvasAdapter';
 import { CanvasToolbarCustomizeDialog } from './CanvasToolbarCustomizeDialog';
-import { VideoReverseResultDialog } from './VideoReverseResultDialog';
 import { VideoSplitDialog } from './VideoSplitDialog';
+import { VideoReversePromptDialog } from './VideoReversePromptDialog';
 import { ImageLayersDialog } from './ImageLayersDialog';
-import { isVideoReverseSchema } from '@/domain/graph/VideoReverseFacts';
 import { EntityCardModal } from '../components/EntityCardModal';
 import { findEntityCardAsset, staleEntityCardEdges } from '../../store/entityCardStore';
 import type { WorkflowNodeActions, WorkflowNodeData } from './WorkflowCanvas';
@@ -317,8 +316,7 @@ export function CanvasNodeToolbar({
   };
   const [audioTrackState, setAudioTrackState] = useState<'idle' | 'checking' | 'present' | 'absent'>('idle');
   const [audioSplitRunning, setAudioSplitRunning] = useState(false);
-  const [videoReversePreparing, setVideoReversePreparing] = useState(false);
-  const [videoReverseResult, setVideoReverseResult] = useState<string | null>(null);
+  const [videoReverseOpen, setVideoReverseOpen] = useState(false);
   const [videoSplitOpen, setVideoSplitOpen] = useState(false);
   const [dragReleaseSettling, setDragReleaseSettling] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
@@ -502,10 +500,6 @@ export function CanvasNodeToolbar({
   }, [dragReleaseSettling, dragging]);
 
   function openTextDetail() {
-    if (isVideoReverseSchema(node.videoReverseSchema)) {
-      setVideoReverseResult(node.id);
-      return;
-    }
     openMediaViewer({
       src: textContent,
       kind: 'text',
@@ -583,9 +577,7 @@ export function CanvasNodeToolbar({
       case 'expand-text':
         return textContent
           ? {
-              title: isVideoReverseSchema(node.videoReverseSchema)
-                ? t('videoReview.open')
-                : t('ui.CanvasNodeToolbar.title.5fbaa77b'),
+              title: t('ui.CanvasNodeToolbar.title.5fbaa77b'),
               onClick: openTextDetail,
             }
           : null;
@@ -672,16 +664,22 @@ export function CanvasNodeToolbar({
           title: t('videoSplit.tool.title'),
           onClick: () => setVideoSplitOpen(true),
         };
+      case 'video-clone-assistant':
+        return {
+          title: t('videoReverse.cloneAssistantTitle'),
+          onClick: () => {
+            window.dispatchEvent(
+              new CustomEvent('shotloom:ask-assistant', {
+                detail: { nodeId: node.id, prompt: t('videoReverse.cloneAssistantPrompt') },
+              }),
+            );
+          },
+        };
       case 'video-reverse-prompt':
         return desktopBridge()
           ? {
               title: t('videoReverse.title'),
-              disabled: videoReversePreparing,
-              ...(videoReversePreparing ? { label: t('videoReverse.preparing') } : {}),
-              onClick: () => {
-                setVideoReversePreparing(true);
-                void actions.createVideoReversePromptNode(node.id).finally(() => setVideoReversePreparing(false));
-              },
+              onClick: () => setVideoReverseOpen(true),
             }
           : null;
       case 'history':
@@ -1072,11 +1070,15 @@ export function CanvasNodeToolbar({
           onClose={() => setPluginActionKey('')}
         />
       )}
-      {videoReverseResult === node.id && (
-        <VideoReverseResultDialog nodeId={node.id} content={textContent} onClose={() => setVideoReverseResult(null)} />
-      )}
       {videoSplitOpen && !nodeChromeHidden && node.type === 'videoGeneration' && (
         <VideoSplitDialog nodeId={node.id} onClose={() => setVideoSplitOpen(false)} />
+      )}
+      {videoReverseOpen && !nodeChromeHidden && node.type === 'videoGeneration' && (
+        <VideoReversePromptDialog
+          nodeId={node.id}
+          onClose={() => setVideoReverseOpen(false)}
+          onConfirm={(options) => actions.createVideoReversePromptNode(node.id, options)}
+        />
       )}
       {layerSource && <ImageLayersDialog path={layerSource} nodeId={node.id} onClose={() => setLayerSource('')} />}
       {entityCardOpen && (

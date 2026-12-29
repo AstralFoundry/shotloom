@@ -68,6 +68,13 @@ export const NODE_TOOLBAR_TOOLS: Record<NodeToolbarScope, NodeToolDefinition[]> 
   ],
   audio: [{ id: 'collect-asset', label: t('assets.collection.collect'), icon: 'archive', interaction: 'opens_panel' }],
   video: [
+    {
+      id: 'video-clone-assistant',
+      label: t('videoReverse.cloneAssistant'),
+      icon: 'spark',
+      interaction: 'side_effect',
+      autoPin: true,
+    },
     { id: 'video-reverse-prompt', label: t('videoReverse.label'), icon: 'scan-text', interaction: 'side_effect' },
     { id: 'video-split', label: t('videoSplit.label'), icon: 'scissors', interaction: 'opens_dialog' },
     { id: 'collect-asset', label: t('assets.collection.collect'), icon: 'archive', interaction: 'opens_panel' },

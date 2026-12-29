@@ -7,7 +7,7 @@ import {
   precheckVideoReversePrompt,
   sanitizePromptTrademarks,
 } from '../renderer/src/domain/graph/VideoReverseCompiler.ts';
-import { parseVideoReverseFacts, storyboardFromVideoFacts } from '../renderer/src/domain/graph/VideoReverseFacts.ts';
+import { parseVideoReverseFacts } from '../renderer/src/domain/graph/VideoReverseFacts.ts';
 
 const V2_FACTS = {
   schema: 'shotloom.video-facts.v2',
@@ -89,20 +89,14 @@ const V2_FACTS = {
   limitations: '投信后的动作不可见',
 };
 
-test('拉片事实兼容 v1，并解析 v2 的实体、场景、机位与声音字段', () => {
+test('解析拉片事实的实体、场景、机位与声音字段，拒绝其它 schema', () => {
   const legacy = parseVideoReverseFacts(
     JSON.stringify({
       schema: 'shotloom.video-facts.v1',
-      shots: [{ start: 0, end: 2, visual: '旧镜头', framing: '中景' }],
-      style: { lighting: '柔和' },
+      shots: [{ start: 0, end: 2, visual: '旧镜头' }],
     }),
   );
-  assert.ok(legacy);
-  assert.equal(legacy.schema, 'shotloom.video-facts.v1');
-  assert.deepEqual(legacy.entities, []);
-  assert.deepEqual(legacy.locations, []);
-  assert.equal(legacy.shots[0].cameraAngle, '');
-  assert.equal(legacy.audio.hasSpeech, false);
+  assert.equal(legacy, null);
 
   const facts = parseVideoReverseFacts(JSON.stringify(V2_FACTS));
   assert.ok(facts);
@@ -114,12 +108,6 @@ test('拉片事实兼容 v1，并解析 v2 的实体、场景、机位与声音�
   assert.equal(facts.audio.hasSpeech, true);
   assert.equal(facts.audio.speechLanguage, '中文');
   assert.equal(facts.textOverlays.hasWatermark, true);
-
-  const rows = storyboardFromVideoFacts(facts);
-  assert.equal(rows.length, 3);
-  assert.equal(rows[0].durationSeconds, 3);
-  assert.match(rows[0].camera, /固定机位/);
-  assert.match(rows[0].motion, /画面左侧进入/);
   assert.equal(parseVideoReverseFacts('{"schema":"other","shots":[]}'), null);
 });
 
@@ -292,12 +280,13 @@ test('一键搭好复刻分组创建锚点图、首帧与视频草稿并完成�
   const { store } = await env.load('store/projectStore');
   const { addNode } = await env.load('store/nodeStore');
   const { settingsStore } = await env.load('store/settingsStore');
-  const { createVideoReverseCloneGroup } = await env.load('app/adapters/canvas/videoReviewProduction');
+  const { createVideoReverseCloneGroup } = await env.load('app/adapters/canvas/videoReverseCloneGroup');
   store.projectDir = '/sample-project';
   const video = addNode('videoGeneration');
   video.filePath = '/sample-project/assets/source.mp4';
   const review = addNode('textGeneration');
   review.textContent = JSON.stringify(V2_FACTS);
+  review.videoReversePrompt = { sourceNodeId: video.id };
   store.project.edges.push({
     id: 'source-edge',
     source: video.id,
@@ -309,7 +298,6 @@ test('一键搭好复刻分组创建锚点图、首帧与视频草稿并完成�
   const facts = parseVideoReverseFacts(review.textContent);
   const ids = createVideoReverseCloneGroup(review.id, facts, {
     targetModel: 'minimax::MiniMax-H3',
-    preserveComposition: true,
     replacementSubject: '背着书包的小刺猬',
   });
   const nodes = ids.map((id) => store.project.nodes.find((item) => item.id === id));
@@ -317,20 +305,75 @@ test('一键搭好复刻分组创建锚点图、首帧与视频草稿并完成�
   assert.equal(section.type, 'canvasSection');
   const images = nodes.filter((item) => item.type === 'imageGeneration');
   const drafts = nodes.filter((item) => item.type === 'videoGeneration' && item.id !== video.id);
-  assert.equal(images.length, 4); // 2 anchors + 1 location + 1 first frame
+  assert.equal(images.length, 3); // 2 entities + 1 location anchor
   assert.equal(drafts.length, 1);
   assert.match(images[0].prompt, /角色定妆照/);
   assert.match(images[0].prompt, /迷你蜗牛/);
   assert.match(images[2].prompt, /纯空景场景/);
-  assert.match(images[3].prompt, /同机位重绘/);
   assert.match(drafts[0].prompt, /<Picture 1>/);
   assert.equal(drafts[0].canvasSectionId, section.id);
+  assert.equal(drafts[0].inputMode, 'reference');
   assert.ok(images.every((item) => item.canvasSectionId === section.id));
   assert.equal(store.project.tasks.length, 0);
-  // Draft video receives all anchors as reference images and the first frame as firstFrame.
+  // Reference mode: source clip (inputVideo) first, then every anchor as reference image.
   const edges = store.project.edges.filter((edge) => edge.target === drafts[0].id);
-  assert.ok(edges.some((edge) => edge.data?.inputSlot === 'firstFrame'));
-  assert.ok(edges.some((edge) => edge.data?.inputSlot === 'reference'));
   assert.equal(edges.filter((edge) => edge.data?.inputSlot === 'reference').length, 3);
-  assert.equal(edges.filter((edge) => edge.data?.inputSlot === 'firstFrame').length, 1);
+  assert.equal(edges.filter((edge) => edge.data?.inputSlot === 'firstFrame').length, 0);
+  // Reference dialect attaches the source clip as the video input for a single part.
+  assert.equal(edges.filter((edge) => edge.data?.inputSlot === 'inputVideo').length, 1);
+  assert.equal(edges.find((edge) => edge.data?.inputSlot === 'inputVideo')?.source, video.id);
+  const { generationUpstreamReadiness } = await env.load('domain/graph/generationPayload');
+  const readiness = generationUpstreamReadiness(drafts[0], store.project);
+  assert.ok(!readiness.issues.some((issue) => /槽位/.test(issue)), readiness.issues.join('; '));
+});
+
+test('路径 A 的复刻草稿会把原视频接成视频模型的 inputVideo 输入', async (context) => {
+  const env = await createRendererEnv({ storage: new Map(), withWindow: true });
+  context.after(() => env.dispose());
+  const { store } = await env.load('store/projectStore');
+  const { addNode } = await env.load('store/nodeStore');
+  const { settingsStore } = await env.load('store/settingsStore');
+  const { createVideoReverseCloneGroup } = await env.load('app/adapters/canvas/videoReverseCloneGroup');
+  const { buildGenerationPayload } = await env.load('domain/graph/generationPayload');
+  store.projectDir = '/sample-project';
+  const video = addNode('videoGeneration');
+  video.filePath = '/sample-project/assets/source.mp4';
+  video.resourceType = 'video';
+  video.uploadedFile = {
+    name: 'source.mp4',
+    path: '/sample-project/assets/source.mp4',
+    name: 'source.mp4',
+    type: 'video/mp4',
+    mimeType: 'video/mp4',
+    resourceType: 'video',
+  };
+  const review = addNode('textGeneration');
+  review.textContent = JSON.stringify(V2_FACTS);
+  review.videoReversePrompt = { sourceNodeId: video.id };
+  store.project.edges.push({
+    id: 'source-edge',
+    source: video.id,
+    target: review.id,
+    data: { derivation: 'video-review-source', sourceMediaPath: video.filePath, skipTaskInput: true },
+  });
+  settingsStore.providerConfigs.minimax = { apiKey: 'test-key' };
+  settingsStore.providerConfigs.bytedance = { apiKey: 'test-key' };
+  const facts = parseVideoReverseFacts(review.textContent);
+  const ids = createVideoReverseCloneGroup(review.id, facts, {
+    targetModel: 'minimax::MiniMax-H3',
+    replacementSubject: '背着书包的小刺猬',
+  });
+  const section = store.project.nodes.find((item) => item.id === ids[0]);
+  const draft = store.project.nodes.find(
+    (item) => item.type === 'videoGeneration' && item.id !== video.id && item.canvasSectionId === section.id,
+  );
+  assert.ok(draft);
+  const edges = store.project.edges.filter((edge) => edge.target === draft.id);
+  const sourceEdge = edges.find((edge) => edge.source === video.id && edge.data?.inputSlot === 'inputVideo');
+  assert.ok(sourceEdge);
+  assert.equal(sourceEdge.data?.inputRole, 'inputVideo');
+  const payload = buildGenerationPayload(draft, store.project);
+  assert.equal(payload.modelInputs.videos.length, 1);
+  assert.equal(payload.modelInputs.videos[0].nodeId, video.id);
+  assert.match(draft.prompt, /<Video 1>/);
 });

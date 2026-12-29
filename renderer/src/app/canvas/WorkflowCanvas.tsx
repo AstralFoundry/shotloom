@@ -276,7 +276,7 @@ export interface WorkflowNodeActions {
     },
   ) => boolean;
   createReversePromptNode: (id: string) => boolean;
-  createVideoReversePromptNode: (id: string) => Promise<void>;
+  createVideoReversePromptNode: (id: string, options?: Record<string, unknown>) => Promise<void>;
 }
 export type WorkflowNodeRenderer = ComponentType<{
   node: WorkflowNodeData;

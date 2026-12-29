@@ -117,8 +117,10 @@ export function renderProtocolContentTemplate(
   }
   for (const [index, ref] of videos.entries()) {
     if (!ref?.url) continue;
+    const inlineVideo = protocolInlineImage(ref.url);
     const rendered = renderProtocolTemplate(template.video, {
       url: ref.url,
+      inlineData: inlineVideo ? { mimeType: inlineVideo.mimeType, data: inlineVideo.bytesBase64Encoded } : undefined,
       role: ref.role || undefined,
       slot: ref.slot || undefined,
       index: index + 1,

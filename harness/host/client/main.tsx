@@ -107,6 +107,17 @@ function EmbeddedChat({
     () => host.subscribeMention((nodeId) => mentionNode(nodeId, inputActions.captureInsertion())),
     [host, inputActions, mentionNode],
   );
+  // Product-initiated draft requests (e.g. "爆款复刻（助手）"): replace the draft
+  // with the starter text and attach the source node as an inline reference chip.
+  useEffect(
+    () =>
+      host.subscribeDraft?.((request) => {
+        inputActions.setDraft(request.text);
+        if (!request.nodeId) return;
+        window.setTimeout(() => mentionNode(request.nodeId!, inputActions.captureInsertion()), 120);
+      }),
+    [host, inputActions, mentionNode],
+  );
   useEffect(() => {
     host.status('ready');
   }, [host]);

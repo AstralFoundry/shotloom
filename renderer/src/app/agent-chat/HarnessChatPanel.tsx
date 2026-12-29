@@ -122,12 +122,22 @@ export function HarnessChatPanel({
     let mounted: { dispose(): void } | undefined;
     const sessionId = panel.sessionId;
     const mentions = new Set<(nodeId: string) => void>();
+    const drafts = new Set<(request: { text: string; nodeId?: string }) => void>();
     const mention = (event: Event) => {
       const nodeId = (event as CustomEvent<unknown>).detail;
       if (typeof nodeId === 'string' && store.project.nodes.some((node: { id: string }) => node.id === nodeId))
         for (const listener of mentions) listener(nodeId);
     };
-    if (agentId !== DIRECTOR_AGENT_ID) window.addEventListener('shotloom:mention-node', mention);
+    const draft = (event: Event) => {
+      const detail = (event as CustomEvent<{ text?: unknown; nodeId?: unknown }>).detail;
+      if (!detail || typeof detail.text !== 'string' || !detail.text) return;
+      const nodeId = typeof detail.nodeId === 'string' && detail.nodeId ? detail.nodeId : undefined;
+      for (const listener of drafts) listener({ text: detail.text, ...(nodeId ? { nodeId } : {}) });
+    };
+    if (agentId !== DIRECTOR_AGENT_ID) {
+      window.addEventListener('shotloom:mention-node', mention);
+      window.addEventListener('shotloom:assistant-draft', draft);
+    }
     void mountHarnessClient(surface.current, {
       onTurnStart: () => turnStartRef.current?.(),
       ...(onActivityChange && {
@@ -176,6 +186,12 @@ export function HarnessChatPanel({
           mentions.delete(listener);
         };
       },
+      subscribeDraft(listener) {
+        drafts.add(listener);
+        return () => {
+          drafts.delete(listener);
+        };
+      },
     })
       .then((result) => {
         if (active) mounted = result;
@@ -191,6 +207,7 @@ export function HarnessChatPanel({
       active = false;
       mounted?.dispose();
       window.removeEventListener('shotloom:mention-node', mention);
+      window.removeEventListener('shotloom:assistant-draft', draft);
     };
   }, [panel, key, agentId, onStatusChange, onActivityChange]);
   return (

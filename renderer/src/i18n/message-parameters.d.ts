@@ -1217,8 +1217,6 @@ export interface MessageParameters {
   "imageMask.derivedTitle": Record<"name", string | number>;
   "imageEmotion.derivedTitle": Record<"name", string | number>;
   "imageEmotion.livePreview": Record<"label", string | number>;
-  "videoReview.shotNumber": Record<"count", string | number>;
-  "videoReview.seek": Record<"time", string | number>;
   "videoReview.shotCount": Record<"count", string | number>;
   "videoReverse.failed": Record<"error", string | number>;
   "videoReverse.prompt": Record<"duration" | "times" | "audioNotes", string | number>;
@@ -1402,4 +1400,8 @@ export interface MessageParameters {
   "videoSplit.confirm": Record<"count", string | number>;
   "timeline.beatAlign.done": Record<"trimmed" | "faded", string | number>;
   "timeline.beatAlign.failed": Record<"error", string | number>;
+  "videoCompile.splitHint": Record<"count" | "seconds", string | number>;
+  "videoCompile.cachedFacts": Record<"count", string | number>;
+  "videoReverse.engine": Record<"model", string | number>;
+  "videoReverse.durationHint": Record<"seconds", string | number>;
 }

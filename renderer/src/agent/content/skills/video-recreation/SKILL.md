@@ -1,7 +1,7 @@
 ---
 name: video-recreation
 description: 根据你的选择，帮你逐帧拆解视频、生成提示词、复刻上传视频。
-metadata: {"category":"专业影视","version":10202,"defaultEnabled":false}
+metadata: {"category":"专业影视","version":10203,"defaultEnabled":true}
 ---
 
 # 复刻视频

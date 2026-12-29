@@ -587,3 +587,30 @@ test('插件工具条入口默认可见，可在编辑工具栏收起并保留�
     setCreativeToolbarTools({});
   }
 });
+
+test('视频节点提供爆款复刻（助手）入口，打开画布助手并预填复刻指令', () => {
+  const toolRegistry = readSource('renderer/src/utils/canvasNodeToolbar.ts');
+  const creationView = readSource('renderer/src/app/views/CreationView.tsx');
+  const chatPanel = readSource('renderer/src/app/agent-chat/HarnessChatPanel.tsx');
+  const harnessClient = readSource('renderer/src/app/agent-session/harnessClient.ts');
+  const harnessMain = readSource('harness/host/client/main.tsx');
+  const skill = readSource('renderer/src/agent/content/skills/video-recreation/SKILL.md');
+
+  assert.match(toolRegistry, /id: 'video-clone-assistant',[\s\S]*?label: "爆款复刻（助手）"/);
+  assert.match(
+    toolbar,
+    /case 'video-clone-assistant':[\s\S]*?CustomEvent\('shotloom:ask-assistant'[\s\S]*?nodeId: node\.id/,
+  );
+  assert.match(creationView, /addEventListener\('shotloom:ask-assistant'/);
+  assert.match(creationView, /openAgentPanel\(\)/);
+  assert.match(creationView, /CustomEvent\('shotloom:assistant-draft'/);
+  assert.match(chatPanel, /addEventListener\('shotloom:assistant-draft'/);
+  assert.match(chatPanel, /subscribeDraft\(listener\)/);
+  assert.match(harnessClient, /subscribeDraft\?/);
+  assert.match(
+    harnessMain,
+    /host\.subscribeDraft\?\.\(\(request\) => \{[\s\S]*?inputActions\.setDraft\(request\.text\)/,
+  );
+  assert.match(harnessMain, /mentionNode\(request\.nodeId!/);
+  assert.match(skill, /"defaultEnabled":true/);
+});

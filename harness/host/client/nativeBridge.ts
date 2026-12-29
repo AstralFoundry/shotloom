@@ -23,6 +23,7 @@ export interface ProductHost {
   onTurnStart?(): void;
   onActivityChange?(phase: 'idle' | 'thinking' | 'working' | 'completed'): void;
   subscribeMention(listener: (nodeId: string) => void): () => void;
+  subscribeDraft?(listener: (request: { text: string; nodeId?: string }) => void): () => void;
 }
 export interface NativeHost {
   send(message: NativeMessage, receive: (event: NativeEvent) => void): Promise<void>;

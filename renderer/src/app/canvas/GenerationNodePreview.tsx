@@ -12,9 +12,8 @@ import { formatMediaTime, GenerationAudioPreview } from './GenerationAudioPrevie
 import { CanvasPreviewZoomContext, type WorkflowNodeActions, type WorkflowNodeData } from './WorkflowCanvas';
 import { useGenerationLocalPreview } from './generationNodeMedia';
 import type { GenerationNodeState } from './generationNodeState';
-import { isVideoReverseSchema, parseVideoReverseFacts } from '@/domain/graph/VideoReverseFacts';
-import { Button } from 'antd';
-import { VideoReverseResultDialog } from './VideoReverseResultDialog';
+import { isVideoReversePromptState } from '@/domain/graph/VideoReversePromptState';
+import { VideoReversePromptBar } from './VideoReversePromptBar';
 
 /**
  * 空文本节点的快捷入口只写入提示词，不触发运行，
@@ -105,7 +104,6 @@ export function GenerationNodePreview({
   const [videoPlaying, setVideoPlaying] = useState(false);
   const [videoMuted, setVideoMuted] = useState(false);
   const [imageSize, setImageSize] = useState({ width: 1, height: 1 });
-  const [reviewOpen, setReviewOpen] = useState(false);
   const annotationAnchorRef = useRef<HTMLDivElement>(null);
   const previewZoom = useContext(CanvasPreviewZoomContext);
   const {
@@ -162,39 +160,12 @@ export function GenerationNodePreview({
     }
   }
 
-  if (isVideoReverseSchema(node.videoReverseSchema)) {
-    const facts = textContent ? parseVideoReverseFacts(textContent) : null;
-    const pending = node.status === 'running' || node.status === 'queued';
+  if (isVideoReversePromptState(node.videoReversePrompt)) {
     return (
-      <div className="work-visual-block">
+      <div className="work-visual-block nodrag nopan">
         <div className={`work-node work-node-text${selected ? ' selected' : ''}`}>
-          <div className="video-review-card">
-            <IconSymbol name="film" />
-            <span>
-              {facts
-                ? t('videoReview.shotCount', { count: facts.shots.length })
-                : pending
-                  ? t('videoReview.running')
-                  : textContent
-                    ? t('videoReverse.invalid')
-                    : t('videoReview.waiting')}
-            </span>
-            <Button
-              className="nodrag nopan"
-              size="small"
-              onClick={(event) => {
-                event.stopPropagation();
-                actions.select(node.id);
-                setReviewOpen(true);
-              }}
-            >
-              {t('videoReview.open')}
-            </Button>
-          </div>
+          <VideoReversePromptBar node={node} actions={actions} />
         </div>
-        {reviewOpen && (
-          <VideoReverseResultDialog nodeId={node.id} content={textContent} onClose={() => setReviewOpen(false)} />
-        )}
       </div>
     );
   }

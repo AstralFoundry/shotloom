@@ -190,7 +190,9 @@ export class DeclarativeAdapter implements ProviderAdapter {
       fallbackMimeType: 'image/png',
     });
     const imageUrls = [...new Set(imageEntries.map((entry) => entry.value))];
+    const videoContentFormat = request.contract?.requestFields?.videoContentFormat || '';
     const videoEntries = await collectProtocolResourceEntries(request.protocolVideoRefs || [], {
+      preferDataUrl: videoContentFormat === 'google-inline',
       fallbackMimeType: 'video/mp4',
     });
     const inlineAudio = request.contract?.requestFields?.audioContentFormat === 'inline-data';
@@ -214,6 +216,13 @@ export class DeclarativeAdapter implements ProviderAdapter {
         audioUrls.some((url) => !protocolInlineImage(url)))
     ) {
       throw new Error(t('videoReverse.audioUnreadable'));
+    }
+    if (
+      videoContentFormat === 'google-inline' &&
+      (videoEntries.length !== (request.protocolVideoRefs || []).length ||
+        videoUrls.some((url) => !protocolInlineImage(url)))
+    ) {
+      throw new Error(t('videoReverse.videoUnreadable'));
     }
     const imageRoleForSlot = (slot = '') => {
       const fields = request.contract?.requestFields || {};

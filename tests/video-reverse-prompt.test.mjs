@@ -8,95 +8,6 @@ import test from 'node:test';
 import { build } from 'esbuild';
 import { createRendererEnv } from './helpers/rendererSsr.mjs';
 
-test('拉片制作按镜头绑定原帧，整片支持重绘和纯文本，改编与风格草稿隔离', async (context) => {
-  const env = await createRendererEnv({ storage: new Map(), withWindow: true });
-  context.after(() => env.dispose());
-  const { store } = await env.load('store/projectStore');
-  const { desktopApi } = await env.load('services/desktopApi');
-  const { addNode } = await env.load('store/nodeStore');
-  const { parseVideoReverseFacts } = await env.load('domain/graph/VideoReverseFacts');
-  const { createReviewProduction } = await env.load('app/adapters/canvas/videoReviewProduction');
-  const { buildGenerationPayload } = await env.load('domain/graph/generationPayload');
-  store.projectDir = '/sample-project';
-  const video = addNode('videoGeneration');
-  video.filePath = '/sample-project/assets/original.mp4';
-  const review = addNode('textGeneration');
-  review.textContent = JSON.stringify({
-    schema: 'shotloom.video-facts.v1',
-    videoPrompt: '全片动作',
-    openingFramePrompt: '起始构图',
-    shots: [0, 3].map((start) => ({
-      start,
-      end: start + 3,
-      visual: '蜗牛',
-      motion: '抬头',
-      videoPrompt: `动作${start}`,
-      imagePrompt: `静帧${start}`,
-    })),
-    style: { lighting: '柔和逆光', prompt: '定格动画' },
-  });
-  store.project.edges.push({
-    id: 'source',
-    source: video.id,
-    target: review.id,
-    data: { derivation: 'video-review-source', sourceMediaPath: video.filePath, skipTaskInput: true },
-  });
-  const facts = parseVideoReverseFacts(review.textContent);
-  const original = JSON.stringify(facts);
-  const node = (id) => store.project.nodes.find((item) => item.id === id);
-  const capture = context.mock.method(desktopApi.file, 'captureVideoFrameToProject', async (path, seconds) => {
-    assert.equal(path, video.filePath);
-    return { path: `/sample-project/assets/${seconds}.png` };
-  });
-  const create = (plan) => createReviewProduction(review.id, facts, plan, 6);
-  const [scriptId] = await create({ mode: 'recreate', scope: 'shots', frame: 'source' });
-  assert.equal(capture.mock.callCount(), 2);
-  for (const [index, row] of node(scriptId).storyboardShots.entries()) {
-    assert.equal(node(row.imageNodeId).generatedFrom.seconds, index * 3);
-    const output = node(row.videoNodeId);
-    assert.match(output.prompt, new RegExp(`视频动作：动作${index * 3}`));
-    assert.match(output.prompt, new RegExp(`【00\\.00—03\\.00秒｜镜头 ${index + 1}｜3秒】`));
-    assert.deepEqual(
-      buildGenerationPayload(output, store.project).modelInputs.images.map((item) => item.filePath),
-      [`/sample-project/assets/${index * 3}.png`],
-    );
-    assert.ok(
-      store.project.edges.some(
-        (edge) => edge.source === row.imageNodeId && edge.target === output.id && edge.data.inputSlot === 'firstFrame',
-      ),
-    );
-  }
-  await create({ mode: 'recreate', scope: 'clip', frame: 'redraw' });
-  const [image, clip] = store.project.nodes.slice(-2);
-  assert.equal(image.prompt, '起始构图');
-  assert.equal(clip.prompt, '全片动作');
-  assert.ok(
-    store.project.edges.some(
-      (edge) => edge.source === image.id && edge.target === clip.id && edge.data.inputSlot === 'firstFrame',
-    ),
-  );
-  const [direct] = await create({ mode: 'recreate', scope: 'clip', frame: 'none' });
-  assert.equal(buildGenerationPayload(node(direct), store.project).prompt, '全片动作');
-  const [adapt] = await create({ mode: 'adapt', idea: '换成刺猬', preserve: ['构图'], references: [] });
-  const request = buildGenerationPayload(node(adapt), store.project);
-  for (const detail of ['换成刺猬', '蜗牛', '抬头', '柔和逆光', '构图']) assert.ok(request.prompt.includes(detail));
-  const [style] = await create({ mode: 'style', idea: '狐狸煮咖啡', preserve: [], references: [] });
-  const stylePrompt = buildGenerationPayload(node(style), store.project).prompt;
-  assert.match(stylePrompt, /柔和逆光/);
-  assert.doesNotMatch(stylePrompt, /蜗牛|全片动作/);
-  assert.equal(JSON.stringify(facts), original);
-  const count = store.project.nodes.length;
-  const trash = context.mock.method(desktopApi.file, 'trash', async () => {});
-  capture.mock.mockImplementation(async (_path, seconds) => {
-    if (seconds) throw new Error('capture failed');
-    return { path: '/sample-project/assets/temp.png' };
-  });
-  await assert.rejects(create({ mode: 'recreate', scope: 'shots', frame: 'source' }), /capture failed/);
-  assert.equal(trash.mock.calls[0].arguments[0], '/sample-project/assets/temp.png');
-  assert.equal(store.project.nodes.length, count);
-  assert.equal(store.project.tasks.length, 0);
-});
-
 test('本地反推证据来自真实视频帧和音轨，拒绝缺失素材', async (context) => {
   try {
     execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' });
@@ -196,7 +107,7 @@ test('反推在画布保留证据，仅将采样图接为模型输入，不自�
   const { store } = await env.load('store/projectStore');
   const { desktopApi } = await env.load('services/desktopApi');
   const { addNode } = await env.load('store/nodeStore');
-  const { createVideoReversePromptNode, videoReviewSource, captureVideoReviewFrame } = await env.load(
+  const { createVideoReversePromptNode, videoReviewSource } = await env.load(
     'app/adapters/canvas/videoReversePromptActions',
   );
   const { buildGenerationPayload, generationUpstreamReadiness } = await env.load('domain/graph/generationPayload');
@@ -251,14 +162,16 @@ test('反推在画布保留证据，仅将采样图接为模型输入，不自�
     delete globalThis.Image;
   });
   store.projectDir = '/sample-project';
+  const { settingsStore } = await env.load('store/settingsStore');
+  settingsStore.providerConfigs.google = { apiKey: 'test-key' };
   const video = addNode('videoGeneration');
   video.filePath = videoPath;
   await createVideoReversePromptNode(video.id);
   const [evidence, analysis] = store.project.nodes.slice(-2);
   assert.equal(evidence.type, 'imageGeneration');
   assert.equal(analysis.type, 'textGeneration');
-  assert.equal(analysis.status, 'idle');
-  assert.equal(store.project.tasks.length, 0);
+  assert.equal(store.project.tasks.length, 1);
+  assert.equal(store.project.tasks[0].nodeId, analysis.id);
   assert.deepEqual(labels, ['0s', '1s']);
   assert.deepEqual(drawn, [jpeg, jpeg]);
   assert.equal(store.project.edges.find(({ source }) => source === video.id).data.skipTaskInput, true);
@@ -283,24 +196,9 @@ test('反推在画布保留证据，仅将采样图接为模型输入，不自�
   ];
   video.selectedOutputNodeId = 'alternate';
   assert.equal(videoReviewSource(analysis.id).path, videoPath);
-  context.mock.method(desktopApi.file, 'captureVideoFrameToProject', async (path, seconds) => {
-    assert.equal(path, videoPath);
-    assert.equal(seconds, 1);
-    return { path: '/sample-project/assets/shot.png', name: 'shot.png' };
-  });
-  await captureVideoReviewFrame(analysis.id, 1);
-  const frame = store.project.nodes.at(-1);
-  assert.equal(frame.uploadedFile.filePath, '/sample-project/assets/shot.png');
-  assert.equal(frame.generatedFrom.nodeId, video.id);
-  assert.ok(
-    store.project.edges.some(
-      (edge) => edge.source === analysis.id && edge.target === frame.id && edge.data.skipTaskInput,
-    ),
-  );
   video.archived = true;
   assert.equal(videoReviewSource(analysis.id), null);
-  await assert.rejects(captureVideoReviewFrame(analysis.id, 1));
-  assert.equal(store.project.tasks.length, 0);
+  assert.equal(store.project.tasks.length, 1);
 });
 
 test('音画模型发送两种真实附件，结构化结果复用为可编辑分镜与自定义风格', async (context) => {
@@ -346,7 +244,7 @@ test('音画模型发送两种真实附件，结构化结果复用为可编辑�
   await actions.createVideoReversePromptNode(video.id);
   const [image, audio, analysis] = store.project.nodes.slice(-3);
   assert.equal(analysis.model, 'gemini-video-reference-analysis');
-  assert.equal(store.project.tasks.length, 0);
+  assert.equal(store.project.tasks.length, 1);
   const readiness = generationUpstreamReadiness(analysis, store.project);
   assert.equal(readiness.ready, true, readiness.issues.join('; '));
   const { modelInputs, modelContract, prompt } = buildGenerationPayload(analysis, store.project);
@@ -361,7 +259,7 @@ test('音画模型发送两种真实附件，结构化结果复用为可编辑�
   assert.deepEqual(modelInputs.videos, []);
 
   const sample = JSON.stringify({
-    schema: 'shotloom.video-facts.v1',
+    schema: 'shotloom.video-facts.v2',
     videoPrompt: 'Wide dolly shot',
     openingFramePrompt: 'Blue doorway',
     shots: [
@@ -404,14 +302,5 @@ test('音画模型发送两种真实附件，结构化结果复用为可编辑�
   const facts = parseVideoReverseFacts(`\`\`\`json\n${sample}\n\`\`\``);
   assert.equal(facts.audio.dialogue, 'Hello');
   assert.equal(parseVideoReverseFacts('old plaintext result'), null);
-  assert.equal(actions.createStoryboardFromVideoReverse(analysis.id, facts), true);
-  const storyboard = store.project.nodes.at(-1);
-  assert.equal(storyboard.canvasView, 'storyboard-script');
-  assert.equal(storyboard.storyboardShots[0].durationSeconds, 1.5);
-  assert.equal(storyboard.storyboardShots[0].sound, 'Door creak');
-  assert.equal(storyboard.storyboardShots[0].characters, 'Visitor');
-  assert.match(storyboard.storyboardShots[0].plot, /Hallway/);
-  assert.equal(await actions.saveVideoReverseStyle('Cool light', facts), true);
-  assert.equal(settingsStore.imageStyleLibrary.custom.at(-1).prompt, 'Cool cyan shadows');
   assert.equal(submit.mock.callCount(), 1);
 });

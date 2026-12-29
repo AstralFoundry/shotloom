@@ -14,6 +14,7 @@ export interface HarnessProductHost {
   onTurnStart?(): void;
   onActivityChange?(phase: AgentPetState): void;
   subscribeMention(listener: (nodeId: string) => void): () => void;
+  subscribeDraft?(listener: (request: { text: string; nodeId?: string }) => void): () => void;
 }
 interface NativeEvent {
   requestId: string;

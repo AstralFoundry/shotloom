@@ -107,11 +107,33 @@ function CreationCanvas({ data, controller }: { data: CreationViewData; controll
   const { visible: petVisible } = useAgentPets();
   const closeAgentPanel = useCallback(() => setAgentPanelVisible(false), []);
   const [pendingMention, setPendingMention] = useState<string | null>(null);
+  const [pendingDraft, setPendingDraft] = useState<{ text: string; nodeId?: string } | null>(null);
   const openAgentPanel = useCallback(() => {
     if (!agentPanelOpened || !petVisible) setAgentStatus('loading');
     setAgentPanelOpened(true);
     setAgentPanelVisible(true);
   }, [agentPanelOpened, petVisible]);
+  useEffect(() => {
+    const onAskAssistant = (event: Event) => {
+      const detail = (event as CustomEvent<{ text?: unknown; nodeId?: unknown }>).detail;
+      if (!detail || typeof detail.text !== 'string' || !detail.text) return;
+      const nodeId = typeof detail.nodeId === 'string' ? detail.nodeId : '';
+      setPendingDraft({ text: detail.text, ...(nodeId ? { nodeId } : {}) });
+      openAgentPanel();
+    };
+    window.addEventListener('shotloom:ask-assistant', onAskAssistant);
+    return () => window.removeEventListener('shotloom:ask-assistant', onAskAssistant);
+  }, [openAgentPanel]);
+  useEffect(() => {
+    if (!agentPanelVisible || agentStatus !== 'ready' || !pendingDraft) return;
+    // Wait one frame so the mention chip lands before the starter text, mirroring
+    // BeefTV's requestAssistantDraft({ text, nodeIds }).
+    const timer = window.setTimeout(() => {
+      window.dispatchEvent(new CustomEvent('shotloom:assistant-draft', { detail: pendingDraft }));
+      setPendingDraft(null);
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [agentPanelVisible, agentStatus, pendingDraft]);
   function mentionNode(nodeId: string) {
     if (agentPanelVisible && agentStatus === 'ready') dispatchCanvasNodeMention(nodeId);
     else {

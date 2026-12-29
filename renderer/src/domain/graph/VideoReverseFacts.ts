@@ -1,16 +1,8 @@
 import { isRecord } from '../../utils/typeGuards.ts';
-import { createStoryboardShot, type StoryboardShot } from './StoryboardScript.ts';
 
-export const VIDEO_REVERSE_SCHEMA_V1 = 'shotloom.video-facts.v1';
 export const VIDEO_REVERSE_SCHEMA = 'shotloom.video-facts.v2';
-export const VIDEO_REVERSE_SCHEMA_V2 = VIDEO_REVERSE_SCHEMA;
-
-/** Old projects carry v1 facts; both generations render the same review node. */
-export function isVideoReverseSchema(value: unknown): boolean {
-  return value === VIDEO_REVERSE_SCHEMA_V1 || value === VIDEO_REVERSE_SCHEMA_V2;
-}
 export const VIDEO_REVERSE_JSON_EXAMPLE = {
-  schema: VIDEO_REVERSE_SCHEMA_V2,
+  schema: VIDEO_REVERSE_SCHEMA,
   shots: [
     {
       start: null,
@@ -112,7 +104,7 @@ export function parseVideoReverseFacts(content: string): VideoReverseFacts | nul
     return null;
   }
   if (!isRecord(value) || !Array.isArray(value.shots)) return null;
-  if (!isVideoReverseSchema(value.schema)) return null;
+  if (value.schema !== VIDEO_REVERSE_SCHEMA) return null;
   const shots = value.shots.filter(isRecord).flatMap((shot): ReverseShot[] => {
     const visual = text(shot.visual);
     if (!visual) return [];
@@ -163,7 +155,7 @@ export function parseVideoReverseFacts(content: string): VideoReverseFacts | nul
     }))
     .filter((location) => location.name || location.details);
   return {
-    schema: value.schema === VIDEO_REVERSE_SCHEMA_V2 ? VIDEO_REVERSE_SCHEMA_V2 : VIDEO_REVERSE_SCHEMA_V1,
+    schema: VIDEO_REVERSE_SCHEMA,
     shots,
     videoPrompt: text(value.videoPrompt),
     openingFramePrompt: text(value.openingFramePrompt),
@@ -195,31 +187,7 @@ export function parseVideoReverseFacts(content: string): VideoReverseFacts | nul
   };
 }
 
-export function reverseShotTime(shot: ReverseShot): string {
-  if (shot.start === null) return '';
-  return shot.end === null || shot.end === shot.start ? `~${shot.start}s` : `~${shot.start}–${shot.end}s`;
-}
-
 export function reverseShotDuration(shot: ReverseShot): number | null {
   if (shot.start === null || shot.end === null || shot.end <= shot.start) return null;
   return shot.end - shot.start;
-}
-
-export function storyboardFromVideoFacts(facts: VideoReverseFacts): StoryboardShot[] {
-  return facts.shots.map((shot, index) =>
-    createStoryboardShot(index + 1, {
-      ...(shot.start !== null && shot.end !== null && shot.end > shot.start
-        ? { durationSeconds: shot.end - shot.start }
-        : {}),
-      plot: [reverseShotTime(shot), shot.visual, shot.setting, shot.uncertainty].filter(Boolean).join('\n'),
-      characters: shot.subjects,
-      shotSize: shot.framing,
-      camera: [shot.camera, shot.cameraAngle].filter(Boolean).join(' · '),
-      motion: [shot.motion, shot.blocking].filter(Boolean).join(' · '),
-      imagePrompt: shot.imagePrompt,
-      videoPrompt: shot.videoPrompt,
-      dialogue: shot.dialogue,
-      sound: [shot.sound, shot.audioCue].filter(Boolean).join(' · '),
-    }),
-  );
 }

@@ -42,8 +42,8 @@
   position: relative;
   block-size: 44px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--line-soft);
-  background: var(--overlay-stage);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
   cursor: crosshair;
 }
 
