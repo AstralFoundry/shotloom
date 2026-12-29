@@ -87,6 +87,42 @@ async function fixture() {
   return { env, store, desktopApi, files, native, snapshots, ...clipboard, payload: () => staged };
 }
 
+test('单独暂存分镜表会带上已登记的原片素材，跨项目粘贴仍能回看原时码', async () => {
+  const f = await fixture();
+  try {
+    const { createProject } = await f.env.load('store/projectNormalization');
+    const { storyboardSourceVideo, storyboardShots } = await f.env.load('services/storyboardScriptService');
+    f.store.project.materials = [
+      { id: 'original', path: '/original/source.mp4', name: 'source.mp4', resourceType: 'video' },
+    ];
+    f.store.project.nodes.push({
+      id: 'table',
+      type: 'textGeneration',
+      canvasView: 'storyboard-script',
+      storyboardShots: [
+        { id: 'row', sourceRange: { nodeId: 'source', materialId: 'original', startMs: 101, endMs: 1_257 } },
+      ],
+    });
+    f.store.selectedNodeId = 'table';
+    f.store.selectedNodeIds = ['table'];
+    await f.stageSelectedWorkflow();
+    assert.equal(f.payload().nodes.length, 1);
+    assert.ok(f.payload().resources.some((resource) => resource.path === '/original/source.mp4'));
+    f.store.project = createProject('paste target');
+    f.store.projectDir = '/paste-target';
+    await f.pasteStagedWorkflow({ x: 1000, y: 300 });
+    const table = f.store.project.nodes.find((node) => node.canvasView === 'storyboard-script');
+    assert.ok(table);
+    const [shot] = storyboardShots(table);
+    assert.equal(shot.sourceRange.startMs, 101);
+    assert.equal(shot.sourceRange.endMs, 1_257);
+    assert.notEqual(shot.sourceRange.materialId, 'original');
+    assert.match(storyboardSourceVideo(shot.sourceRange).media.path, /\/paste-target\/.*copied-source\.mp4$/);
+  } finally {
+    await f.env.dispose();
+  }
+});
+
 test('通过实际暂存/粘贴入口复制完整工程、历史和视图，来源与文件引用映射到副本', async () => {
   const f = await fixture();
   try {

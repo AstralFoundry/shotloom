@@ -3,8 +3,8 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { app } from 'electron';
 import { constants, existsSync, statSync } from 'node:fs';
-import { access, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { access, copyFile, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { basename, dirname, extname, join } from 'node:path';
 import { unzipSync, zipSync, type Zippable } from 'fflate';
 import { defineCommand } from '../registry';
 import { localizedError, errorMessage } from '../../core/errors';
@@ -14,9 +14,17 @@ import {
   normalizeSampleMaxFrames,
   normalizeSceneThreshold,
   parseSceneCutsFromShowinfo,
+  parseVideoSceneCuts,
   planVideoFrameTimestamps,
+  VIDEO_SAMPLE_SHORT_SECONDS,
 } from '../../../shared/videoFrameSampling.ts';
-import { deleteLocalFileWithinRoots, fileResult, uniqueFilePath } from '../../core/files';
+import {
+  deleteLocalFileWithinRoots,
+  fileResult,
+  requireLocalFilePath,
+  sanitizeName,
+  uniqueFilePath,
+} from '../../core/files';
 import {
   cancelMediaTask,
   captureMediaProcess,
@@ -115,11 +123,25 @@ interface MediaProbe {
   height: number;
 }
 
-async function probeWithFfprobe(ffprobe: string, source: string, localOnly = false): Promise<MediaProbe | null> {
+// Local storyboard input must be a self-contained video container, not a playlist that
+// can open more files (including network shares through the file protocol on Windows).
+const LOCAL_VIDEO_INPUT = [
+  '-protocol_whitelist',
+  'file',
+  '-format_whitelist',
+  'mov,matroska,avi,mpeg,mpegts,flv,asf,ogg,rm,mxf,ivf',
+];
+
+async function probeWithFfprobe(
+  ffprobe: string,
+  source: string,
+  localOnly = false,
+  directVideo = false,
+): Promise<MediaProbe | null> {
   const result = await captureMediaProcess(ffprobe, [
     '-v',
     'error',
-    ...(localOnly ? ['-protocol_whitelist', 'file'] : []),
+    ...(directVideo ? LOCAL_VIDEO_INPUT : localOnly ? ['-protocol_whitelist', 'file'] : []),
     '-select_streams',
     'v:0',
     '-show_entries',
@@ -150,10 +172,15 @@ async function probeWithFfprobe(ffprobe: string, source: string, localOnly = fal
   return duration > 0 || (width > 0 && height > 0) ? { duration, width, height } : null;
 }
 
-async function probeWithFfmpeg(ffmpeg: string, source: string, localOnly = false): Promise<MediaProbe> {
+async function probeWithFfmpeg(
+  ffmpeg: string,
+  source: string,
+  localOnly = false,
+  directVideo = false,
+): Promise<MediaProbe> {
   const result = await captureMediaProcess(ffmpeg, [
     '-hide_banner',
-    ...(localOnly ? ['-protocol_whitelist', 'file'] : []),
+    ...(directVideo ? LOCAL_VIDEO_INPUT : localOnly ? ['-protocol_whitelist', 'file'] : []),
     '-i',
     source,
   ]).catch(mediaProcessFailure('native.error.700ffa2075', '无法启动媒体探测'));
@@ -169,7 +196,7 @@ async function probeWithFfmpeg(ffmpeg: string, source: string, localOnly = false
   };
 }
 
-async function probeMedia(source: string, localOnly = false): Promise<MediaProbe> {
+async function probeMedia(source: string, localOnly = false, directVideo = false): Promise<MediaProbe> {
   let ffprobe: string | null = null;
   try {
     ffprobe = await resolveMediaTool('ffprobe');
@@ -177,16 +204,19 @@ async function probeMedia(source: string, localOnly = false): Promise<MediaProbe
     // 没有 ffprobe 时仍可用 ffmpeg 的流信息得出同一对事实。
   }
   if (ffprobe) {
-    const value = await probeWithFfprobe(ffprobe, source, localOnly);
+    const value = await probeWithFfprobe(ffprobe, source, localOnly, directVideo);
     if (value) return value;
   }
-  return probeWithFfmpeg(await resolveMediaTool('ffmpeg'), source, localOnly);
+  return probeWithFfmpeg(await resolveMediaTool('ffmpeg'), source, localOnly, directVideo);
 }
 
 defineCommand('file_probe_media', async (args) => {
-  const source = await resolveMediaSource(String(args.source ?? ''), appDataDir);
+  const localOnly = args.localOnly === true;
+  const source = localOnly
+    ? await requireLocalFilePath(args.source)
+    : await resolveMediaSource(String(args.source ?? ''), appDataDir);
   if (!isFile(source)) throw new Error(localizedError('native.error.eb35c63468', {}, '媒体文件不存在'));
-  return probeMedia(source);
+  return probeMedia(source, localOnly, localOnly);
 });
 
 defineCommand('file_image_layers', async (args) => {
@@ -205,27 +235,51 @@ defineCommand('file_image_layers', async (args) => {
   return { width, height, labels: stdout.subarray(8).toString('base64') };
 });
 
-/** 长视频的镜头切换时间点：ffmpeg scene 过滤 + showinfo；失败时退回空数组（只用等比帧）。 */
-async function detectSceneCuts(ffmpeg: string, source: string, duration: number, threshold: number): Promise<number[]> {
-  if (!(duration > 15)) return [];
-  const result = await captureMediaProcess(ffmpeg, [
+function scanVideoScenes(ffmpeg: string, source: string, threshold: number, strict = false, directVideo = false) {
+  return captureMediaProcess(ffmpeg, [
     '-hide_banner',
+    '-nostats',
     '-loglevel',
     'info',
-    '-protocol_whitelist',
-    'file',
+    ...(strict ? ['-xerror'] : []),
+    ...(directVideo ? LOCAL_VIDEO_INPUT : ['-protocol_whitelist', 'file']),
     '-i',
     source,
+    ...(strict ? ['-map', '0:V:0'] : []),
     '-an',
     '-vf',
     `select='gt(scene,${threshold.toFixed(2)})',showinfo`,
     '-f',
     'null',
     '-',
-  ]).catch(() => null);
-  if (!result?.ok) return [];
-  return parseSceneCutsFromShowinfo(result.stderr, duration);
+  ]);
 }
+
+/** 反推抽帧仅补充长片的切换画面；扫描失败时仍继续等比抽帧。 */
+async function sampleSceneCuts(ffmpeg: string, source: string, duration: number, threshold: number): Promise<number[]> {
+  if (!(duration > VIDEO_SAMPLE_SHORT_SECONDS)) return [];
+  const result = await scanVideoScenes(ffmpeg, source, threshold).catch(() => null);
+  return result?.ok ? parseSceneCutsFromShowinfo(result.stderr, duration) : [];
+}
+
+defineCommand('file_detect_video_scene_cuts', async (args) => {
+  const localOnly = args.localOnly === true;
+  const source = localOnly
+    ? await requireLocalFilePath(args.source)
+    : await resolveMediaSource(String(args.source ?? ''), appDataDir);
+  if (!isFile(source)) throw new Error(localizedError('native.error.f867756ee1', {}, '视频文件不存在'));
+  const { duration, width, height } = await probeMedia(source, true, localOnly);
+  const durationMs = Math.round(duration * 1000);
+  if (!(Number.isSafeInteger(durationMs) && durationMs > 0 && width > 0 && height > 0)) {
+    throw new Error(localizedError('native.error.76ed3ab41a', {}, '无法读取媒体信息'));
+  }
+  const ffmpeg = await resolveMediaTool('ffmpeg');
+  const result = await scanVideoScenes(ffmpeg, source, normalizeSceneThreshold(undefined), true, localOnly).catch(
+    mediaProcessFailure('native.error.2cb490f7af', '无法读取视频信息'),
+  );
+  if (!result.ok) throw detailError('native.error.2cb490f7af', '无法读取视频信息', result.stderr.trim() || 'FFmpeg');
+  return parseVideoSceneCuts(result.stderr, durationMs);
+});
 
 defineCommand('file_sample_video_frames', async (args) => {
   const source = await resolveMediaSource(String(args.source ?? ''), appDataDir);
@@ -236,7 +290,7 @@ defineCommand('file_sample_video_frames', async (args) => {
   }
   const ffmpeg = await resolveMediaTool('ffmpeg');
   const maxFrames = normalizeSampleMaxFrames(args.maxFrames);
-  const sceneCuts = await detectSceneCuts(ffmpeg, source, duration, normalizeSceneThreshold(args.sceneThreshold));
+  const sceneCuts = await sampleSceneCuts(ffmpeg, source, duration, normalizeSceneThreshold(args.sceneThreshold));
   const timestamps = planVideoFrameTimestamps(duration, { maxFrames, sceneCuts });
   const frames: Array<{ seconds: number; dataUrl: string }> = [];
   for (const seconds of timestamps) {
@@ -458,87 +512,139 @@ function readSplitRanges(value: unknown): SplitRange[] {
     if (!item || typeof item !== 'object') continue;
     const startMs = Number((item as { startMs?: unknown }).startMs);
     const endMs = Number((item as { endMs?: unknown }).endMs);
-    if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || startMs < 0 || endMs <= startMs) continue;
-    ranges.push({ startMs: Math.round(startMs), endMs: Math.round(endMs) });
+    const roundedStart = Math.round(startMs);
+    const roundedEnd = Math.round(endMs);
+    if (
+      !Number.isSafeInteger(roundedStart) ||
+      !Number.isSafeInteger(roundedEnd) ||
+      startMs < 0 ||
+      roundedEnd <= roundedStart
+    ) {
+      continue;
+    }
+    ranges.push({ startMs: roundedStart, endMs: roundedEnd });
   }
   return ranges;
 }
 
+async function publishSplitSegment(staged: string, target: string, useUniqueName: boolean): Promise<string> {
+  const extension = extname(target);
+  const stem = basename(target, extension);
+  for (let suffix = 1; ; suffix += 1) {
+    const candidate = suffix === 1 ? target : join(dirname(target), `${stem}-${suffix}${extension}`);
+    try {
+      await copyFile(staged, candidate, constants.COPYFILE_EXCL);
+      return candidate;
+    } catch (error) {
+      if (useUniqueName && (error as NodeJS.ErrnoException).code === 'EEXIST') continue;
+      throw detailError('native.error.0210358dbb', '文件写入任务异常', errorMessage(error));
+    }
+  }
+}
+
 /**
  * Cuts one source video into segments. Re-encoding uses libx264 so cuts land
- * on the requested millisecond (stream copy snaps to keyframes); the audio
- * track is re-encoded when the source has one, dropped otherwise.
+ * on the requested millisecond (stream copy snaps to keyframes).
  */
 defineCommand('file_split_video', async (args) => {
   const source = await resolveMediaSource(String(args.source ?? ''), appDataDir);
   if (!isFile(source)) throw new Error(localizedError('native.error.f867756ee1', {}, '视频文件不存在'));
   const ranges = readSplitRanges(args.ranges);
-  const targets = Array.isArray(args.targets) ? args.targets.map((item) => String(item ?? '')) : [];
-  if (!ranges.length || ranges.length !== targets.length) {
+  const directory = typeof args.directory === 'string' ? args.directory : '';
+  const names = Array.isArray(args.names) ? args.names : [];
+  const targets = directory
+    ? ranges.map((_, index) => {
+        const fallback = `segment-${index + 1}.mp4`;
+        const name = sanitizeName(String(names[index] ?? ''), fallback);
+        return join(directory, extname(name).toLowerCase() === '.mp4' ? name : `${name}.mp4`);
+      })
+    : Array.isArray(args.targets)
+      ? args.targets.map((item) => String(item ?? ''))
+      : [];
+  if (
+    !ranges.length ||
+    !Array.isArray(args.ranges) ||
+    ranges.length !== args.ranges.length ||
+    ranges.length !== targets.length
+  ) {
     throw new Error(localizedError('native.error.3f51b31f6e', {}, '截帧时间无效'));
   }
   if (targets.some((target) => !target)) {
     throw new Error(localizedError('native.error.62e34b89ae', {}, '缺少拼接输出路径'));
   }
-  for (const target of targets) {
-    try {
-      await mkdir(dirname(target), { recursive: true });
-    } catch (error) {
-      throw detailError('native.error.0c0d67e058', '无法创建拼接目录', errorMessage(error));
-    }
-  }
   const ffmpeg = await resolveMediaTool('ffmpeg');
-  const info = await probeVideo(ffmpeg, source);
-  const outputs: Array<Record<string, unknown>> = [];
-  for (let index = 0; index < ranges.length; index += 1) {
-    const range = ranges[index]!;
-    const target = targets[index]!;
-    const durationSec = (range.endMs - range.startMs) / 1000;
-    const command = [
-      '-hide_banner',
-      '-loglevel',
-      'error',
-      '-y',
-      '-ss',
-      (range.startMs / 1000).toFixed(6),
-      '-i',
-      source,
-      '-t',
-      durationSec.toFixed(6),
-      '-map',
-      '0:v:0',
-    ];
-    if (info.hasAudio) command.push('-map', '0:a:0?', '-c:a', 'aac', '-b:a', '192k');
-    else command.push('-an');
-    command.push(
-      '-c:v',
-      'libx264',
-      '-preset',
-      'veryfast',
-      '-crf',
-      '18',
-      '-pix_fmt',
-      'yuv420p',
-      '-movflags',
-      '+faststart',
-      target,
-    );
-    const result = await captureMediaProcess(ffmpeg, command).catch(
-      mediaProcessFailure('native.error.bec71471c7', '无法启动视频截帧'),
-    );
-    if (!result.ok || !isFile(target)) {
-      await rm(target, { force: true }).catch(() => undefined);
-      throw outputDetailError(result.stderr, 'native.error.22c399361b', '视频截帧失败');
+  const info = await probeVideo(ffmpeg, source, true);
+  const stagingRoot = dirname(targets[0]!);
+  let staging: string;
+  try {
+    for (const parent of new Set(targets.map((target) => dirname(target)))) {
+      await mkdir(parent, { recursive: true });
     }
-    outputs.push({
-      ...(await fileResult(target)),
-      startMs: range.startMs,
-      endMs: range.endMs,
-      width: info.width,
-      height: info.height,
-    });
+    staging = await mkdtemp(join(stagingRoot, '.shotloom-split-'));
+  } catch (error) {
+    throw detailError('native.error.7e6821cb13', '无法创建拆分目录', errorMessage(error));
   }
-  return { segments: outputs, hasAudio: info.hasAudio };
+  const published: string[] = [];
+  try {
+    const stagedFiles = [];
+    for (const [index, range] of ranges.entries()) {
+      const staged = join(staging, `${index}.mp4`);
+      const command = [
+        '-hide_banner',
+        '-loglevel',
+        'error',
+        '-n',
+        '-abort_on',
+        'empty_output',
+        '-protocol_whitelist',
+        'file',
+        '-ss',
+        (range.startMs / 1000).toFixed(6),
+        '-i',
+        source,
+        '-t',
+        ((range.endMs - range.startMs) / 1000).toFixed(6),
+        '-map',
+        '0:V:0',
+      ];
+      if (info.hasAudio) command.push('-map', '0:a:0?', '-c:a', 'aac', '-b:a', '192k');
+      else command.push('-an');
+      command.push(
+        '-c:v',
+        'libx264',
+        '-preset',
+        'veryfast',
+        '-crf',
+        '18',
+        '-pix_fmt',
+        'yuv420p',
+        '-movflags',
+        '+faststart',
+        staged,
+      );
+      const result = await captureMediaProcess(ffmpeg, command).catch(
+        mediaProcessFailure('native.error.bec71471c7', '无法启动视频截帧'),
+      );
+      if (!result.ok || !isFile(staged)) {
+        throw outputDetailError(result.stderr, 'native.error.22c399361b', '视频截帧失败');
+      }
+      const { width, height } = await probeMedia(staged, true);
+      if (!width || !height) throw outputDetailError('', 'native.error.22c399361b', '视频截帧失败');
+      stagedFiles.push({ staged, width, height, ...range });
+    }
+    const segments = [];
+    for (const [index, { staged, ...metadata }] of stagedFiles.entries()) {
+      const path = await publishSplitSegment(staged, targets[index]!, Boolean(directory));
+      published.push(path);
+      segments.push({ ...(await fileResult(path)), ...metadata });
+    }
+    return { segments, hasAudio: info.hasAudio };
+  } catch (error) {
+    await Promise.all(published.map((path) => rm(path, { force: true }).catch(() => undefined)));
+    throw error;
+  } finally {
+    await rm(staging, { recursive: true, force: true }).catch(() => undefined);
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -589,10 +695,13 @@ function findFps(line: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-async function probeVideo(ffmpeg: string, source: string): Promise<VideoInfo> {
-  const result = await captureMediaProcess(ffmpeg, ['-hide_banner', '-i', source]).catch(
-    mediaProcessFailure('native.error.2cb490f7af', '无法读取视频信息'),
-  );
+async function probeVideo(ffmpeg: string, source: string, localOnly = false): Promise<VideoInfo> {
+  const result = await captureMediaProcess(ffmpeg, [
+    '-hide_banner',
+    ...(localOnly ? ['-protocol_whitelist', 'file'] : []),
+    '-i',
+    source,
+  ]).catch(mediaProcessFailure('native.error.2cb490f7af', '无法读取视频信息'));
   const line = result.stderr.split(/\r?\n/).find((item) => item.includes('Video:')) ?? '';
   if (!line) {
     throw new Error(localizedError('native.error.110e1c37ae', { path: source }, `不是可识别的视频文件：${source}`));

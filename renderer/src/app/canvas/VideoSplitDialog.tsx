@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, App, Button, Input, Modal, Spin } from 'antd';
+import { Alert, App, Button, Checkbox, Input, Modal, Spin } from 'antd';
 import { t } from '@/i18n';
-import { selectedNodeLocalMedia } from '../adapters/canvas/canvasMediaSelection';
-import { probeVideoNodeDuration, splitVideoNode } from '../adapters/canvas/videoSplitActions';
+import {
+  detectVideoSplitPoints,
+  probeVideoNodeDuration,
+  splitVideoNode,
+  videoSplitSource,
+} from '../adapters/canvas/videoSplitActions';
 import {
   INLINE_VIDEO_SPLIT_CHUNK_PRESETS,
   buildInlineVideoFixedChunkSplitPoints,
@@ -12,30 +16,30 @@ import {
   insertInlineVideoSplitPoint,
   moveInlineVideoSplitPoint,
   parseInlineVideoTrimTimeMs,
+  planInlineVideoSceneCuts,
   removeInlineVideoSplitPoint,
   snapInlineVideoSplitPointMs,
 } from '@/domain/graph/InlineVideoSplit';
 import { mediaSourceUrl } from '@/services/mediaPoster';
-import { store } from '@/store/projectStore';
 import { useWorkbenchSurfaceRoot } from '../layout/workbenchSurface';
 import './VideoSplitDialog.css';
 
 export function VideoSplitDialog({ nodeId, onClose }: { nodeId: string; onClose: () => void }) {
   const { message } = App.useApp();
   const surface = useWorkbenchSurfaceRoot();
-  const source = useMemo(
-    () => (store.project.nodes || []).find((item: any) => item.id === nodeId && !item.archived),
-    [nodeId],
-  );
-  const path = source ? selectedNodeLocalMedia(store.project, source).sourcePath : '';
-  const sourceUrl = path ? mediaSourceUrl({ sourceFile: path }) : '';
+  const [source] = useState(() => videoSplitSource(nodeId));
+  const sourceUrl = source ? mediaSourceUrl({ sourceFile: source.path }) : '';
   const [durationMs, setDurationMs] = useState(0);
   const [hasAudio, setHasAudio] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [points, setPoints] = useState<number[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'clips' | 'storyboard' | null>(null);
+  const [detecting, setDetecting] = useState(false);
+  const [createClips, setCreateClips] = useState(false);
+  const [sceneNotice, setSceneNotice] = useState<{ type: 'info' | 'warning' | 'error'; message: string } | null>(null);
+  const cutRevision = useRef(0);
   const [playheadMs, setPlayheadMs] = useState(0);
   const [editing, setEditing] = useState<{ index: number; value: string } | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -46,7 +50,7 @@ export function VideoSplitDialog({ nodeId, onClose }: { nodeId: string; onClose:
     let cancelled = false;
     setLoading(true);
     setError('');
-    probeVideoNodeDuration(nodeId)
+    (source ? probeVideoNodeDuration(source) : Promise.reject(new Error(t('videoSplit.noVideo'))))
       .then((info) => {
         if (cancelled) return;
         setDurationMs(info.durationMs);
@@ -60,20 +64,58 @@ export function VideoSplitDialog({ nodeId, onClose }: { nodeId: string; onClose:
       });
     return () => {
       cancelled = true;
+      cutRevision.current++;
     };
-  }, [nodeId]);
+  }, [source]);
+
+  const updatePoints = useCallback((next: React.SetStateAction<number[]>) => {
+    cutRevision.current++;
+    setSceneNotice(null);
+    setPoints(next);
+  }, []);
 
   const ranges = useMemo(() => inlineVideoSplitRanges(points, durationMs), [points, durationMs]);
+  const storyboardRanges = ranges.length ? ranges : [{ startMs: 0, endMs: durationMs }];
+
+  async function detectCuts() {
+    if (!source || detecting || busy) return;
+    const revision = ++cutRevision.current;
+    setDetecting(true);
+    setSceneNotice(null);
+    try {
+      const result = await detectVideoSplitPoints(source);
+      if (revision !== cutRevision.current) return;
+      const { points: next, truncated } = planInlineVideoSceneCuts(result.cutPointsMs, durationMs);
+      if (!next.length) {
+        setSceneNotice({ type: 'info', message: t('videoSplit.noSceneCuts') });
+        return;
+      }
+      setPoints(next);
+      setSelected(0);
+      if (result.truncated || truncated) {
+        setSceneNotice({ type: 'warning', message: t('videoSplit.sceneCutsLimited', { count: next.length }) });
+      }
+    } catch (cause) {
+      if (revision === cutRevision.current) {
+        setSceneNotice({
+          type: 'error',
+          message: t('videoSplit.detectFailed', { error: cause instanceof Error ? cause.message : String(cause) }),
+        });
+      }
+    } finally {
+      setDetecting(false);
+    }
+  }
   const activeIndex =
     selected !== null && selected < points.length ? selected : points.length ? points.length - 1 : null;
 
   const applyPreset = useCallback(
     (maxSegmentMs: number) => {
       const next = buildInlineVideoFixedChunkSplitPoints(durationMs, maxSegmentMs);
-      setPoints(next);
+      updatePoints(next);
       setSelected(next.length ? next.length - 1 : null);
     },
-    [durationMs],
+    [durationMs, updatePoints],
   );
 
   const seek = useCallback(
@@ -112,31 +154,31 @@ export function VideoSplitDialog({ nodeId, onClose }: { nodeId: string; onClose:
         void message.info(hint);
         return;
       }
-      setPoints(result.pointsMs);
+      updatePoints(result.pointsMs);
       setSelected(result.pointsMs.indexOf(result.addedMs));
     },
-    [points, durationMs, message],
+    [points, durationMs, message, updatePoints],
   );
 
   const commitEdit = useCallback(
     (index: number, raw: string) => {
       const parsed = parseInlineVideoTrimTimeMs(raw);
       setEditing(null);
-      if (parsed === null) return;
-      setPoints((current) => moveInlineVideoSplitPoint(current, index, parsed, durationMs));
+      if (parsed === null || busy) return;
+      updatePoints((current) => moveInlineVideoSplitPoint(current, index, parsed, durationMs));
     },
-    [durationMs],
+    [busy, durationMs, updatePoints],
   );
 
   useEffect(() => {
     const move = (event: PointerEvent) => {
       const drag = dragRef.current;
-      if (!drag || event.pointerId !== drag.pointerId) return;
+      if (busy || !drag || event.pointerId !== drag.pointerId) return;
       const bar = barRef.current;
       const width = bar?.getBoundingClientRect().width ?? 0;
       const raw = msFromPointer(event.clientX);
       const snapped = snapInlineVideoSplitPointMs(raw, points, drag.index, durationMs, width);
-      setPoints((current) => moveInlineVideoSplitPoint(current, drag.index, snapped.valueMs, durationMs));
+      updatePoints((current) => moveInlineVideoSplitPoint(current, drag.index, snapped.valueMs, durationMs));
       setSelected(drag.index);
       seek(snapped.valueMs);
     };
@@ -151,23 +193,28 @@ export function VideoSplitDialog({ nodeId, onClose }: { nodeId: string; onClose:
       window.removeEventListener('pointerup', end);
       window.removeEventListener('pointercancel', end);
     };
-  }, [msFromPointer, points, durationMs, seek]);
+  }, [busy, msFromPointer, points, durationMs, seek, updatePoints]);
 
-  async function confirm() {
-    if (busy) return;
-    if (!ranges.length) {
-      void message.info(t('videoSplit.noRange'));
-      return;
-    }
-    setBusy(true);
+  async function confirm(storyboard: boolean) {
+    if (!source || busy || detecting) return;
+    const confirmedRanges = storyboard ? storyboardRanges : ranges;
+    if (!confirmedRanges.length || durationMs <= 0) return;
+    setBusy(storyboard ? 'storyboard' : 'clips');
     try {
-      const ids = await splitVideoNode(nodeId, ranges);
-      void message.success(t('videoSplit.done', { count: ids.length }));
+      const ids = await splitVideoNode(source, confirmedRanges, {
+        storyboard,
+        createClips: !storyboard || createClips,
+      });
+      void message.success(
+        storyboard
+          ? t('videoSplit.storyboardDone', { count: confirmedRanges.length })
+          : t('videoSplit.done', { count: ids.length }),
+      );
       onClose();
     } catch (cause) {
       void message.error(cause instanceof Error ? cause.message : String(cause));
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
@@ -179,7 +226,7 @@ export function VideoSplitDialog({ nodeId, onClose }: { nodeId: string; onClose:
       centered
       width={920}
       className="video-split-dialog"
-      title={t('videoSplit.titleNamed', { name: source?.title || '' })}
+      title={t('videoSplit.titleNamed', { name: source?.node.title || '' })}
       onCancel={() => {
         if (!busy) onClose();
       }}
@@ -189,16 +236,23 @@ export function VideoSplitDialog({ nodeId, onClose }: { nodeId: string; onClose:
       footer={
         <div className="video-split-footer">
           <span className="video-split-hint">{t('videoSplit.hint')}</span>
-          <Button disabled={busy} onClick={onClose}>
+          <Button disabled={Boolean(busy)} onClick={onClose}>
             {t('imageRecipe.common.cancel')}
           </Button>
           <Button
-            type="primary"
-            loading={busy}
-            disabled={loading || Boolean(error) || !ranges.length}
-            onClick={() => void confirm()}
+            loading={busy === 'clips'}
+            disabled={loading || detecting || Boolean(error || busy) || !ranges.length}
+            onClick={() => void confirm(false)}
           >
             {t('videoSplit.confirm', { count: ranges.length || 1 })}
+          </Button>
+          <Button
+            type="primary"
+            loading={busy === 'storyboard'}
+            disabled={loading || detecting || Boolean(error || busy) || durationMs <= 0}
+            onClick={() => void confirm(true)}
+          >
+            {t('videoSplit.createStoryboard')}
           </Button>
         </div>
       }
@@ -218,18 +272,21 @@ export function VideoSplitDialog({ nodeId, onClose }: { nodeId: string; onClose:
               controls
               playsInline
               preload="metadata"
-              aria-label={source?.title || t('videoSplit.label')}
+              aria-label={source?.node.title || t('videoSplit.label')}
               onTimeUpdate={(event) => setPlayheadMs(Math.round(event.currentTarget.currentTime * 1000))}
             />
           </div>
           <div className="video-split-controls">
             <div className="video-split-presets">
+              <Button size="small" loading={detecting} disabled={Boolean(busy)} onClick={() => void detectCuts()}>
+                {t('videoSplit.detectSceneCuts')}
+              </Button>
               <span>{t('videoSplit.presets')}</span>
               {INLINE_VIDEO_SPLIT_CHUNK_PRESETS.map((preset) => (
                 <Button
                   key={preset.id}
                   size="small"
-                  disabled={busy || durationMs <= preset.maxSegmentMs}
+                  disabled={Boolean(busy) || durationMs <= preset.maxSegmentMs}
                   onClick={() => applyPreset(preset.maxSegmentMs)}
                 >
                   {t('videoSplit.presetEqual', { seconds: preset.limitLabel })}
@@ -237,15 +294,16 @@ export function VideoSplitDialog({ nodeId, onClose }: { nodeId: string; onClose:
               ))}
               <Button
                 size="small"
-                disabled={busy || !points.length}
+                disabled={Boolean(busy) || !points.length}
                 onClick={() => {
-                  setPoints([]);
+                  updatePoints([]);
                   setSelected(null);
                 }}
               >
                 {t('videoSplit.clear')}
               </Button>
             </div>
+            {sceneNotice && <Alert showIcon type={sceneNotice.type} message={sceneNotice.message} />}
             <div
               ref={barRef}
               className="video-split-bar"
@@ -256,13 +314,13 @@ export function VideoSplitDialog({ nodeId, onClose }: { nodeId: string; onClose:
               aria-valuenow={playheadMs}
               tabIndex={0}
               onPointerDown={(event) => {
-                if (event.target instanceof Element && event.target.closest('[data-split-point]')) return;
+                if (busy || (event.target instanceof Element && event.target.closest('[data-split-point]'))) return;
                 const ms = msFromPointer(event.clientX);
                 addPointAt(ms);
                 seek(ms);
               }}
               onKeyDown={(event) => {
-                if (event.key !== 'Enter' && event.key !== ' ') return;
+                if (busy || (event.key !== 'Enter' && event.key !== ' ')) return;
                 event.preventDefault();
                 addPointAt(playheadMs);
               }}
@@ -278,12 +336,16 @@ export function VideoSplitDialog({ nodeId, onClose }: { nodeId: string; onClose:
                   aria-label={t('videoSplit.pointLabel', { index: index + 1, time: formatInlineVideoTrimPoint(point) })}
                   onPointerDown={(event) => {
                     event.stopPropagation();
+                    if (busy) return;
+                    cutRevision.current++;
                     dragRef.current = { index, pointerId: event.pointerId };
                     setSelected(index);
                     seek(point);
                   }}
                   onClick={(event) => event.stopPropagation()}
-                  onDoubleClick={() => setPoints((current) => removeInlineVideoSplitPoint(current, index))}
+                  onDoubleClick={() => {
+                    if (!busy) updatePoints((current) => removeInlineVideoSplitPoint(current, index));
+                  }}
                 />
               ))}
             </div>
@@ -321,14 +383,19 @@ export function VideoSplitDialog({ nodeId, onClose }: { nodeId: string; onClose:
                       ? editing.value
                       : formatInlineVideoTrimPoint(points[activeIndex] ?? 0)
                   }
-                  onChange={(event) => setEditing({ index: activeIndex, value: event.target.value })}
+                  disabled={Boolean(busy)}
+                  onChange={(event) => {
+                    cutRevision.current++;
+                    setEditing({ index: activeIndex, value: event.target.value });
+                  }}
                   onBlur={(event) => commitEdit(activeIndex, event.target.value)}
                   onPressEnter={(event) => commitEdit(activeIndex, event.currentTarget.value)}
                 />
                 <Button
                   size="small"
+                  disabled={Boolean(busy)}
                   onClick={() => {
-                    setPoints((current) => removeInlineVideoSplitPoint(current, activeIndex));
+                    updatePoints((current) => removeInlineVideoSplitPoint(current, activeIndex));
                     setSelected(null);
                   }}
                 >
@@ -336,6 +403,13 @@ export function VideoSplitDialog({ nodeId, onClose }: { nodeId: string; onClose:
                 </Button>
               </div>
             )}
+            <Checkbox
+              disabled={Boolean(busy)}
+              checked={createClips}
+              onChange={(event) => setCreateClips(event.target.checked)}
+            >
+              {t('videoSplit.storyboardWithClips')}
+            </Checkbox>
             {hasAudio && <span className="video-split-hint">{t('videoSplit.audioKept')}</span>}
           </div>
         </div>

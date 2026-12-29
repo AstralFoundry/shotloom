@@ -4,6 +4,16 @@ import { copyFile, mkdir, readFile, readdir, realpath, rm, stat, writeFile } fro
 import { basename, dirname, extname, join, sep } from 'node:path';
 import { localizedError } from './errors';
 import { backupDatabase } from './db';
+import { isLocalFilePath } from '../../shared/localFilePath';
+
+/** Resolve a regular local file without ever passing the input to the remote resolver. */
+export async function requireLocalFilePath(input: unknown): Promise<string> {
+  if (isLocalFilePath(input, process.platform)) {
+    const path = await realpath(input).catch(() => '');
+    if (isLocalFilePath(path, process.platform) && (await stat(path).catch(() => null))?.isFile()) return path;
+  }
+  throw new Error(localizedError('native.error.eb35c63468', {}, '媒体文件不存在'));
+}
 
 /** 文件路径上有产品语义的公共工具，对应 src-tauri/src/commands/common.rs。 */
 

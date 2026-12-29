@@ -5,7 +5,12 @@ import { Handle, Position, useStoreApi, useUpdateNodeInternals } from '@xyflow/r
 import { createPortal } from 'react-dom';
 import { App, Button, Dropdown, InputNumber, Modal, Select, Tooltip } from 'antd';
 import { IconSymbol } from '../components/IconSymbol';
-import { StoryboardAssetChips, StoryboardAssetPicker } from './StoryboardAssetPicker';
+import {
+  StoryboardAssetChips,
+  StoryboardAssetPicker,
+  StoryboardSourcePreview,
+  storyboardSourceRangeLabel,
+} from './StoryboardAssetPicker';
 import { CanvasNodeLabelRootContext, type WorkflowNodeRenderer } from './WorkflowCanvas';
 import { store, touchProject } from '../../store/projectStore';
 import { getDomainRevision, subscribeDomain } from '../../store/domainReactivity';
@@ -98,7 +103,9 @@ export const StoryboardScriptNode: WorkflowNodeRenderer = memo(({ node, selected
   const [editorOpen, setEditorOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [assetShotId, setAssetShotId] = useState<string | null>(null);
+  const [sourceShotId, setSourceShotId] = useState('');
   const shots = storyboardShots(data);
+  const sourceRange = shots.find((shot) => shot.id === sourceShotId)?.sourceRange;
   const summary = storyboardShotSummary(shots);
   const rowsRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLDivElement>(null);
@@ -515,7 +522,7 @@ export const StoryboardScriptNode: WorkflowNodeRenderer = memo(({ node, selected
                         className="nodrag"
                         variant="borderless"
                         controls={false}
-                        min={1}
+                        min={shot.sourceRange ? 0.001 : 1}
                         max={60}
                         value={shot.durationSeconds}
                         aria-label={t('canvas.storyboard.column.duration')}
@@ -544,6 +551,20 @@ export const StoryboardScriptNode: WorkflowNodeRenderer = memo(({ node, selected
                       />
                     </span>
                     <span role="cell" className="storyboard-assets-cell">
+                      {shot.sourceRange ? (
+                        <Tooltip title={storyboardSourceRangeLabel(shot.sourceRange)}>
+                          <Button
+                            size="small"
+                            className="nodrag"
+                            aria-label={`${t('canvas.storyboard.previewSource')} · ${storyboardSourceRangeLabel(shot.sourceRange)}`}
+                            icon={<IconSymbol name="play" />}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setSourceShotId(shot.id);
+                            }}
+                          />
+                        </Tooltip>
+                      ) : null}
                       <StoryboardAssetChips nodeId={String(node.id)} shot={shot} />
                       <Button
                         className="storyboard-asset-add nodrag"
@@ -735,6 +756,9 @@ export const StoryboardScriptNode: WorkflowNodeRenderer = memo(({ node, selected
           </div>
         ) : null}
       </Modal>
+      {sourceRange ? (
+        <StoryboardSourcePreview key={sourceShotId} range={sourceRange} onClose={() => setSourceShotId('')} />
+      ) : null}
       {mergeOpen ? <StoryboardMergeDialog nodeId={String(node.id)} onClose={() => setMergeOpen(false)} /> : null}
       {assetShot ? (
         <StoryboardAssetPicker

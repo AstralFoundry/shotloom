@@ -1311,6 +1311,7 @@ export interface MessageParameters {
   "tool.feedback.canvas.invalidBatchReferences": Record<"value0", string | number>;
   "canvas.storyboard.assetPickerTitle": Record<"index", string | number>;
   "tool.feedback.canvas.invalidStoryboardReferences": Record<"value0", string | number>;
+  "tool.feedback.canvas.duplicateStoryboardShotIds": Record<"value0", string | number>;
   "canvas.batch.mentionToken": Record<"index", string | number>;
   "canvas.batch.referenceIndex": Record<"index", string | number>;
   "canvas.storyboard.showingShots": Record<"shown" | "total", string | number>;
@@ -1398,6 +1399,11 @@ export interface MessageParameters {
   "videoSplit.playSegment": Record<"index", string | number>;
   "videoSplit.editPoint": Record<"index", string | number>;
   "videoSplit.confirm": Record<"count", string | number>;
+  "videoSplit.detectFailed": Record<"error", string | number>;
+  "videoSplit.sceneCutsLimited": Record<"count", string | number>;
+  "videoSplit.storyboardTitle": Record<"name", string | number>;
+  "videoSplit.storyboardDone": Record<"count", string | number>;
+  "canvas.storyboard.sourceRange": Record<"start" | "end", string | number>;
   "timeline.beatAlign.done": Record<"trimmed" | "faded", string | number>;
   "timeline.beatAlign.failed": Record<"error", string | number>;
   "videoCompile.splitHint": Record<"count" | "seconds", string | number>;

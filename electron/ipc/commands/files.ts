@@ -11,6 +11,7 @@ import {
   copyFileResult,
   fileChecksum,
   readArrayBufferBase64,
+  requireLocalFilePath,
   requireSafeOpenTarget,
   uniqueFilePath,
   writeBase64,
@@ -102,7 +103,11 @@ defineCommand('file_copy', async (args) =>
 defineCommand('file_path_exists', async (args) => exists(String(args.path ?? '')));
 
 defineCommand('file_checksum', async (args) =>
-  fileChecksum(await resolveMediaSource(String(args.path ?? ''), appDataDir)),
+  fileChecksum(
+    args.localOnly === true
+      ? await requireLocalFilePath(args.path)
+      : await resolveMediaSource(String(args.path ?? ''), appDataDir),
+  ),
 );
 
 defineCommand('file_resolve_unique_path', (args) =>

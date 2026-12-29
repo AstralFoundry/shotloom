@@ -5,6 +5,7 @@ import { VIDEO_REVERSE_JSON_EXAMPLE } from '@/domain/graph/VideoReverseFacts';
 import { isVideoReversePromptState, type VideoReversePromptState } from '@/domain/graph/VideoReversePromptState';
 import { t } from '@/i18n';
 import { desktopApi } from '@/services/desktopApi';
+import { videoReviewSourceIdentity } from '@/services/videoStoryboardFacts';
 import { registerImportedMaterial } from '@/store/assetStore';
 import { addCanvasEdge } from '@/store/canvasGraphStore';
 import { recordCanvasHistory } from '@/store/canvasHistoryStore';
@@ -51,14 +52,15 @@ export function videoReviewSource(nodeId: string) {
   // Prefer the exact file the review was built from; the source node may have
   // gained new outputs since, and switching outputs must not retarget the review.
   const binding = (project.edges || []).find(
-    (edge: any) => edge.target === nodeId && edge.data?.derivation === 'video-review-source',
+    (edge) => edge.source === source.id && edge.target === nodeId && edge.data?.derivation === 'video-review-source',
   );
-  const bound = String(binding?.data?.sourceMediaPath || '');
-  const path = bound || mediaSourcePath(selectedNodeMedia(source, project));
+  const path = String(binding?.data?.sourceMediaPath || '');
   return path ? { id: source.id, title: source.title || '', path, verified: true } : null;
 }
 
-export type CreateVideoReversePromptOptions = Partial<Omit<VideoReversePromptState, 'sourceNodeId'>>;
+export type CreateVideoReversePromptOptions = Partial<
+  Omit<VideoReversePromptState, 'sourceNodeId' | 'source' | 'facts'>
+>;
 
 export type VideoReverseAnalysisCandidate = {
   model: string;
@@ -111,8 +113,9 @@ export async function createVideoReversePromptNode(
   const source = project.nodes.find(
     (node: any) => node.id === nodeId && node.type === 'videoGeneration' && !node.archived,
   );
-  const path = mediaSourcePath(selectedNodeMedia(source, project));
-  if (!source || !path) return showToast(t('videoReverse.noVideo'));
+  const media = selectedNodeMedia(source, project);
+  const path = mediaSourcePath(media);
+  if (!source || !media || !path) return showToast(t('videoReverse.noVideo'));
   if (!projectDir) return showToast(t('videoReverse.noProject'));
 
   const candidates = videoReverseAnalysisCandidates();
@@ -128,12 +131,22 @@ export async function createVideoReversePromptNode(
   if (!chosen || !mode) return showToast(t('imageReverse.error.noModel'));
   const choice = { model: chosenModel, mode };
 
-  const sourceIsCurrent = () =>
-    store.project === project &&
-    store.projectDir === projectDir &&
-    project.nodes.includes(source) &&
-    !source.archived &&
-    mediaSourcePath(selectedNodeMedia(source, project)) === path;
+  const identity = videoReviewSourceIdentity(project, source, media);
+  const sourceIsCurrent = () => {
+    if (
+      store.project !== project ||
+      store.projectDir !== projectDir ||
+      !project.nodes.includes(source) ||
+      source.archived
+    )
+      return false;
+    const current = selectedNodeMedia(source, project);
+    return Boolean(
+      current &&
+        mediaSourcePath(current) === path &&
+        JSON.stringify(videoReviewSourceIdentity(project, source, current)) === JSON.stringify(identity),
+    );
+  };
 
   const temporaryPaths: string[] = [];
   try {
@@ -208,6 +221,7 @@ export async function createVideoReversePromptNode(
     const outputMode = normalizeVideoReverseOutputMode(input.outputMode);
     const state: VideoReversePromptState = {
       sourceNodeId: source.id,
+      source: { ...identity, evidenceNodeId: evidence.id, evidenceMaterialId: material.id },
       ...(choice.model ? { reviewModel: choice.model } : {}),
       outputMode,
       targetModel: input.targetModel || '',
@@ -230,7 +244,7 @@ export async function createVideoReversePromptNode(
         duration: Number(duration.toFixed(3)),
         times: frames.map(({ seconds }) => seconds).join(', '),
         audioNotes,
-      })}${choice.mode.maxVideos > 0 && choice.mode.slots.includes('inputVideo') ? `\n${t('videoReverse.videoInputNote')}` : ''}\n${t('videoReview.prompt')}\n${JSON.stringify(VIDEO_REVERSE_JSON_EXAMPLE)}`,
+      })}\n${t('videoReview.prompt')}\n${JSON.stringify(VIDEO_REVERSE_JSON_EXAMPLE)}`,
     });
     addCanvasEdge(project, source.id, evidence.id, {
       touch: false,
@@ -254,21 +268,8 @@ export async function createVideoReversePromptNode(
       kind: 'derived-output',
       edge: { data: { skipTaskInput: true, derivation: 'video-review-source', sourceMediaPath: path } },
     });
-    if (choice.mode.maxVideos > 0 && choice.mode.slots.includes('inputVideo')) {
-      // Video-capable review model: send the original clip as the model's video input.
-      addCanvasEdge(project, source.id, analysis.id, {
-        touch: false,
-        kind: 'typed-input',
-        edge: {
-          data: {
-            inputRole: 'inputVideo',
-            inputSlot: 'inputVideo',
-            required: false,
-            creationSource: 'video-reverse-prompt',
-          },
-        },
-      });
-    }
+    // The source edge is provenance only. Generation inputs do not support pinning a
+    // specific video output, so send the fixed contact sheet instead of a mutable video slot.
     if (audio) {
       addCanvasEdge(project, source.id, audio.id, {
         touch: false,
@@ -293,7 +294,11 @@ export async function createVideoReversePromptNode(
     if (!audio) showToast(audioNotes);
     // BeefTV runs the analysis right after "开始反推"; the result node shows a
     // loading state until the model returns the structured facts.
-    runNode(analysis);
+    const task = runNode(analysis);
+    if (task?.id && state.source) {
+      state.source.taskId = String(task.id);
+      touchProject();
+    }
     showToast(t('videoReverse.ready'));
   } catch (error) {
     await Promise.all(temporaryPaths.map((path) => desktopApi.file.trash(path, projectDir).catch(() => undefined)));

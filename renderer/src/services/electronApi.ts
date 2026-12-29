@@ -28,6 +28,7 @@ import { createChatCompletionStreamAccumulator, parseChatCompletionSseLine } fro
 import { createAgentProtocolAccumulator, normalizeAgentProtocolResponse } from '@/utils/agentProtocolStream.ts';
 import { resourceFileDialogFilters } from '@/utils/resourceFileTypes.ts';
 import type { JsonObject } from './agentTypes';
+import type { VideoSceneCutsResult } from '../../../shared/videoFrameSampling.ts';
 
 // ---------------------------------------------------------------------------
 // 类型契约只描述 IPC 实际读写的字段，不做运行时转换。
@@ -402,7 +403,7 @@ const command = (channel: CommandChannel, ...args: unknown[]): Promise<unknown> 
     case 'file:crop-image':
       return invoke('file_crop_image', { source: args[0], target: args[1], crop: args[2] });
     case 'file:probe-media':
-      return invoke('file_probe_media', { source: args[0] });
+      return invoke('file_probe_media', { source: args[0], ...(args[1] === true ? { localOnly: true } : {}) });
     case 'file:has-audio':
       return invoke('file_has_audio', { source: args[0] });
     case 'file:separate-audio':
@@ -416,7 +417,7 @@ const command = (channel: CommandChannel, ...args: unknown[]): Promise<unknown> 
     case 'file:concat-videos':
       return invoke('file_concat_videos', { sources: args[0], target: args[1] });
     case 'file:split-video':
-      return invoke('file_split_video', { source: args[0], ranges: args[1], targets: args[2] });
+      return invoke('file_split_video', { source: args[0], ranges: args[1], directory: args[2], names: args[3] });
     case 'file:write':
       return invoke('file_write', { path: args[0], data: args[1], append: Boolean(args[2]) });
     case 'file:copy':
@@ -448,7 +449,7 @@ const command = (channel: CommandChannel, ...args: unknown[]): Promise<unknown> 
     case 'file:path-exists':
       return invoke('file_path_exists', { path: args[0] });
     case 'file:checksum':
-      return invoke('file_checksum', { path: args[0] });
+      return invoke('file_checksum', { path: args[0], ...(args[1] === true ? { localOnly: true } : {}) });
     case 'file:resolve-unique-path':
       return invoke('file_resolve_unique_path', { directory: args[0], name: args[1] });
     case 'objectStorage:test':
@@ -1146,8 +1147,18 @@ export function createElectronApi(browserFallback: BrowserFallback): BrowserFall
           ...(options?.maxFrames ? { maxFrames: options.maxFrames } : {}),
           ...(options?.sceneThreshold ? { sceneThreshold: options.sceneThreshold } : {}),
         }),
+      detectVideoSceneCuts: (source: string, options?: { localOnly?: boolean }) =>
+        invoke<VideoSceneCutsResult>('file_detect_video_scene_cuts', {
+          source,
+          ...(options?.localOnly ? { localOnly: true } : {}),
+        }),
       extractAnalysisAudio: (source: string) => invoke<string>('file_extract_analysis_audio', { source }),
-      checksum: (path: string) => command('file:checksum', path),
+      checksum: (path: string, options?: { localOnly?: boolean }) =>
+        commandJson<{ checksum: string; checksumAlgorithm: string; size: number }>(
+          'file:checksum',
+          path,
+          options?.localOnly,
+        ),
       getGlobalAssetRoot: () => command('file:global-asset-root'),
       trash: (path: string, projectDirectory?: string) => command('file:trash', path, projectDirectory),
       pathExists: (path: string) => command('file:path-exists', path),
@@ -1231,17 +1242,16 @@ export function createElectronApi(browserFallback: BrowserFallback): BrowserFall
         names: string[],
       ) => {
         if (!ranges.length) throw new Error(t('ui.electronApi.text.f6df00df'));
-        const targets: string[] = [];
-        for (let index = 0; index < ranges.length; index += 1) {
-          targets.push(await uniqueProjectAssetPath(names[index] || `segment-${index + 1}.mp4`));
-        }
-        return command('file:split-video', source, ranges, targets);
+        const assetRoot = projectAssetRoot();
+        if (!assetRoot) throw new Error(t('ui.electronApi.text.c090e133'));
+        return command('file:split-video', source, ranges, assetRoot, names);
       },
       probeMedia: (
         source: string | null | undefined,
+        options?: { localOnly?: boolean },
       ): Promise<{ duration: number | null; width: number | null; height: number | null }> =>
         source
-          ? commandJson('file:probe-media', source)
+          ? commandJson('file:probe-media', source, options?.localOnly)
           : Promise.resolve({ duration: null, width: null, height: null }),
       exportResourcePackage: async (payload: ResourcePackagePayload = {}) => {
         const target = await resourcePackageTarget(payload.name || 'resources');

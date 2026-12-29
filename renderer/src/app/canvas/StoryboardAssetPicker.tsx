@@ -1,10 +1,11 @@
 import { useSyncExternalStore, useState } from 'react';
-import { Button, Input, Modal, Select, Tooltip } from 'antd';
+import { Alert, Button, Input, Modal, Select, Tooltip } from 'antd';
 import {
   STORYBOARD_ASSET_ROLES,
   type StoryboardAssetBinding,
   type StoryboardAssetRole,
   type StoryboardShot,
+  type StoryboardSourceRange,
 } from '@/domain/graph/StoryboardScript';
 import { t } from '@/i18n';
 import {
@@ -14,7 +15,9 @@ import {
   storyboardAssetMedia,
   storyboardProjectAssets,
   storyboardShotAssetBindings,
+  storyboardSourceVideo,
 } from '@/services/storyboardScriptService';
+import { mediaSourceUrl } from '@/services/mediaPoster';
 import { getDomainRevision, subscribeDomain } from '@/store/domainReactivity';
 import { store } from '@/store/projectStore';
 import { mediaSourcePath, selectedNodeMedia } from '@/utils/nodeMedia';
@@ -67,6 +70,65 @@ export function StoryboardAssetPreview({ node, onClose }: { node: AssetNode; onC
         {url && type === 'image' ? <img src={url} alt={String(node.title || '')} /> : null}
         {url && type === 'video' ? <video src={url} controls onError={retryBuffered} /> : null}
         {url && type === 'audio' ? <audio src={url} controls onError={retryBuffered} /> : null}
+      </div>
+    </Modal>
+  );
+}
+
+function formatSourceTime(ms: number): string {
+  const minutes = Math.floor(ms / 60_000);
+  const seconds = Math.floor((ms % 60_000) / 1000);
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${String(ms % 1000).padStart(3, '0')}`;
+}
+
+export function storyboardSourceRangeLabel(range: StoryboardSourceRange): string {
+  return t('canvas.storyboard.sourceRange', {
+    start: formatSourceTime(range.startMs),
+    end: formatSourceTime(range.endMs),
+  });
+}
+
+export function StoryboardSourcePreview({ range, onClose }: { range: StoryboardSourceRange; onClose: () => void }) {
+  useSyncExternalStore(subscribeDomain, getDomainRevision);
+  const source = storyboardSourceVideo(range);
+  const url = source ? mediaSourceUrl({ sourceFile: mediaSourcePath(source.media) }) : '';
+  const [failedUrl, setFailedUrl] = useState('');
+  const start = range.startMs / 1000;
+  const end = range.endMs / 1000;
+  const label = storyboardSourceRangeLabel(range);
+  return (
+    <Modal open centered title={source?.title ? `${source.title} · ${label}` : label} onCancel={onClose} footer={null}>
+      <div className="storyboard-asset-preview" onClick={(event) => event.stopPropagation()}>
+        {!url || failedUrl === url ? (
+          <Alert type="warning" title={t('canvas.storyboard.sourceUnavailable')} />
+        ) : (
+          <video
+            key={url}
+            src={url}
+            controls
+            playsInline
+            preload="metadata"
+            aria-label={label}
+            onLoadedMetadata={(event) => {
+              const video = event.currentTarget;
+              if (start >= video.duration) setFailedUrl(url);
+              else video.currentTime = start;
+            }}
+            onPlay={(event) => {
+              const video = event.currentTarget;
+              if (video.currentTime < start || video.currentTime >= end) video.currentTime = start;
+            }}
+            onTimeUpdate={(event) => {
+              const video = event.currentTarget;
+              if (video.currentTime < start) video.currentTime = start;
+              else if (video.currentTime >= end) {
+                video.pause();
+                if (video.currentTime > end) video.currentTime = end;
+              }
+            }}
+            onError={() => setFailedUrl(url)}
+          />
+        )}
       </div>
     </Modal>
   );

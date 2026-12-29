@@ -5,29 +5,37 @@ import { registerImportedMaterial } from '../../../store/assetStore.ts';
 import { addCanvasEdge } from '../../../store/canvasGraphStore.ts';
 import { recordCanvasHistory } from '../../../store/canvasHistoryStore.ts';
 import { addNode, setSelectedNodeIds } from '../../../store/nodeStore.ts';
-import { store, touchProject } from '../../../store/projectStore.ts';
+import { touchProject } from '../../../store/projectStore.ts';
 import { showToast } from '../../../store/notificationStore';
 import { inlineVideoSegmentPrompt, type InlineVideoTrimRange } from '../../../domain/graph/InlineVideoSplit';
-import { selectedNodeLocalMedia } from './canvasMediaSelection';
+import {
+  assertCurrentVideoSplitSource,
+  buildVideoSplitStoryboard,
+  isCurrentVideoSplitSource,
+  safeVideoSplitStem,
+  type VideoSplitSource,
+} from '../../../services/videoStoryboardSplitService';
 
-function safeStem(node: any, path: string) {
-  return String(node?.title || path.split(/[\\/]/).pop() || 'video')
-    .replace(/\.[a-z0-9]{1,10}$/i, '')
-    .replace(/[\\/:*?"<>|]/g, '-');
+export { isCurrentVideoSplitSource, videoSplitSource } from '../../../services/videoStoryboardSplitService';
+
+export async function detectVideoSplitPoints(source: VideoSplitSource) {
+  assertCurrentVideoSplitSource(source);
+  const result = await desktopApi.file.detectVideoSceneCuts(source.path);
+  assertCurrentVideoSplitSource(source);
+  return result;
 }
 
 /** Probe a video node's real duration (ms) for the inline split editor. */
-export async function probeVideoNodeDuration(id: string): Promise<{ durationMs: number; hasAudio: boolean }> {
-  const source: any = (store.project.nodes || []).find((item: any) => item.id === id && !item.archived);
-  const path = selectedNodeLocalMedia(store.project, source).sourcePath;
-  if (!source || source.type !== 'videoGeneration' || !path) throw new Error(t('videoSplit.noVideo'));
-  const info = await desktopApi.file.probeMedia(path);
+export async function probeVideoNodeDuration(
+  source: VideoSplitSource,
+): Promise<{ durationMs: number; hasAudio: boolean }> {
+  assertCurrentVideoSplitSource(source);
+  const info = await desktopApi.file.probeMedia(source.path);
   const duration = Number(info?.duration);
   if (!Number.isFinite(duration) || duration <= 0) throw new Error(t('videoSplit.noDuration'));
-  return {
-    durationMs: Math.round(duration * 1000),
-    hasAudio: Boolean(await desktopApi.file.hasAudio(path).catch(() => false)),
-  };
+  const hasAudio = Boolean(await desktopApi.file.hasAudio(source.path).catch(() => false));
+  assertCurrentVideoSplitSource(source);
+  return { durationMs: Math.round(duration * 1000), hasAudio };
 }
 
 /**
@@ -35,44 +43,50 @@ export async function probeVideoNodeDuration(id: string): Promise<{ durationMs: 
  * video node linked back to the source; the segment length is also stored as
  * `sourceDurationMs` so the timeline can later snap back to the original beat.
  */
-export async function splitVideoNode(id: string, ranges: InlineVideoTrimRange[]): Promise<string[]> {
-  const { project, projectDir } = store;
-  const source: any = (project.nodes || []).find((item: any) => item.id === id && !item.archived);
-  const path = selectedNodeLocalMedia(project, source).sourcePath;
-  if (!source || source.type !== 'videoGeneration' || !path) throw new Error(t('videoSplit.noVideo'));
+export async function splitVideoNode(
+  selection: VideoSplitSource,
+  ranges: InlineVideoTrimRange[],
+  { storyboard = false, createClips = true } = {},
+): Promise<string[]> {
+  assertCurrentVideoSplitSource(selection);
+  const { project, projectDir, node: source, path } = selection;
   if (!ranges.length) throw new Error(t('videoSplit.noRange'));
-  const stem = safeStem(source, path);
+  const stem = safeVideoSplitStem(selection);
   const names = ranges.map((_range, index) => `${stem}-seg-${String(index + 1).padStart(2, '0')}.mp4`);
-  const result: any = await desktopApi.file.splitVideoToProject(
-    path,
-    ranges.map((range) => ({ startMs: range.startMs, endMs: range.endMs })),
-    names,
-  );
-  const segments: any[] = Array.isArray(result?.segments) ? result.segments : [];
-  if (segments.length !== ranges.length) throw new Error(t('videoSplit.failed'));
-  if (
-    store.project !== project ||
-    store.projectDir !== projectDir ||
-    !project.nodes.includes(source) ||
-    source.archived
-  ) {
-    await Promise.all(
-      segments.map((segment) =>
-        desktopApi.file.trash(String(segment.filePath || segment.path || ''), projectDir).catch(() => undefined),
-      ),
+  let segments: any[] = [];
+  if (createClips) {
+    const result = await desktopApi.file.splitVideoToProject(
+      path,
+      ranges.map((range) => ({ startMs: range.startMs, endMs: range.endMs })),
+      names,
     );
-    throw new Error(t('videoReverse.sourceChanged'));
+    segments = Array.isArray(result?.segments) ? result.segments : [];
+    const paths = segments.map((segment) => String(segment?.filePath || segment?.path || ''));
+    const valid =
+      paths.length === ranges.length &&
+      paths.every((file) => file && file !== path) &&
+      new Set(paths).size === paths.length &&
+      segments.every(
+        (segment, index) => segment.startMs === ranges[index]?.startMs && segment.endMs === ranges[index]?.endMs,
+      );
+    if (!valid || !isCurrentVideoSplitSource(selection)) {
+      await Promise.all(
+        [...new Set(paths.filter((file) => file && file !== path))].map((file) =>
+          desktopApi.file.trash(file, projectDir).catch(() => undefined),
+        ),
+      );
+      assertCurrentVideoSplitSource(selection);
+      throw new Error(t('videoSplit.failed'));
+    }
   }
-  recordCanvasHistory(t('videoSplit.label'));
+  recordCanvasHistory(t(storyboard ? 'videoSplit.createStoryboard' : 'videoSplit.label'));
   const sourceSize = canvasNodeDimensions(source);
   const originX = Math.round((Number(source.x) || 0) + sourceSize.width + 96);
   const originY = Math.round(Number(source.y) || 0);
   const ids: string[] = [];
-  for (let index = 0; index < ranges.length; index += 1) {
+  for (const [index, segment] of segments.entries()) {
     const range = ranges[index]!;
-    const segment = segments[index]!;
-    const filePath = String(segment.filePath || segment.path || '');
-    if (!filePath) continue;
+    const filePath = String(segment.filePath || segment.path);
     const name = String(segment.name || segment.fileName || names[index] || `segment-${index + 1}.mp4`);
     const registered = registerImportedMaterial(
       { ...segment, name, filePath, path: filePath, type: 'video/mp4', mimeType: 'video/mp4' },
@@ -82,13 +96,13 @@ export async function splitVideoNode(id: string, ranges: InlineVideoTrimRange[])
         sourceType: 'video-split',
         nodeType: 'videoGeneration',
         assetTag: t('videoSplit.label'),
+        reuseExisting: false,
       },
     );
-    if (!registered.material) continue;
-    const node: any = addNode('videoGeneration', { select: false });
+    const node: any = addNode('videoGeneration', { select: false, touch: false });
     const dimensions = { width: segment.width || sourceSize.width, height: segment.height || sourceSize.height };
     Object.assign(node, {
-      title: ranges.length > 1 ? `${stem} · 片段 ${index + 1}` : `${stem} · 剪辑片段`,
+      title: `${stem} · ${t('videoSplit.segment', { index: index + 1 })}`,
       prompt: inlineVideoSegmentPrompt(source.title || stem, range, index, ranges.length),
       x: originX,
       y: originY + index * (Math.round(sourceSize.height) + 64),
@@ -129,10 +143,18 @@ export async function splitVideoNode(id: string, ranges: InlineVideoTrimRange[])
     });
     ids.push(node.id);
   }
-  if (!ids.length) throw new Error(t('videoSplit.failed'));
-  setSelectedNodeIds(ids);
+  if (storyboard) {
+    const table = buildVideoSplitStoryboard(
+      selection,
+      ranges,
+      { x: originX + (ids.length ? sourceSize.width + 96 : 0), y: originY },
+      ids,
+    );
+    setSelectedNodeIds([table.id]);
+  } else {
+    setSelectedNodeIds(ids);
+  }
   touchProject();
-  showToast(t('videoSplit.done', { count: ids.length }));
   return ids;
 }
 

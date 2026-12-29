@@ -69,6 +69,24 @@ export function formatInlineVideoTrimDuration(ms: number): string {
 
 /** Keeps split points strictly inside the clip and at least one min-segment apart. */
 export function normalizeInlineVideoSplitPoints(pointsMs: readonly number[], durationMs: number): number[] {
+  return collectInlineVideoSplitPoints(pointsMs, durationMs, INLINE_VIDEO_SPLIT_MAX_POINTS);
+}
+
+export function planInlineVideoSceneCuts(pointsMs: readonly number[], durationMs: number) {
+  const candidates = collectInlineVideoSplitPoints(pointsMs, durationMs, Infinity);
+  const limit = INLINE_VIDEO_SPLIT_MAX_POINTS;
+  const truncated = candidates.length > limit;
+  // Keep candidates from the whole clip, not just the first busy sequence.
+  const points = truncated
+    ? Array.from(
+        { length: limit },
+        (_, index) => candidates[Math.round((index * (candidates.length - 1)) / (limit - 1))]!,
+      )
+    : candidates;
+  return { points, truncated };
+}
+
+function collectInlineVideoSplitPoints(pointsMs: readonly number[], durationMs: number, maxPoints: number): number[] {
   const duration = Math.round(durationMs);
   if (!Number.isFinite(duration) || duration < INLINE_VIDEO_SPLIT_MIN_SEGMENT_MS * 2) return [];
   const minPoint = INLINE_VIDEO_SPLIT_MIN_SEGMENT_MS;
@@ -80,12 +98,36 @@ export function normalizeInlineVideoSplitPoints(pointsMs: readonly number[], dur
     .sort((left, right) => left - right);
   const kept: number[] = [];
   for (const point of sorted) {
-    if (kept.length >= INLINE_VIDEO_SPLIT_MAX_POINTS) break;
+    if (kept.length >= maxPoints) break;
     const previous = kept[kept.length - 1];
     if (previous !== undefined && point - previous < INLINE_VIDEO_SPLIT_MIN_SEGMENT_MS) continue;
     kept.push(point);
   }
   return kept;
+}
+
+/** Strict write validation. Unlike timeline editing, this never snaps, sorts or drops user cuts. */
+export function strictInlineVideoSplitRanges(
+  pointsMs: readonly number[],
+  durationMs: number,
+): InlineVideoTrimRange[] | null {
+  if (
+    !Number.isSafeInteger(durationMs) ||
+    !Array.isArray(pointsMs) ||
+    pointsMs.length > INLINE_VIDEO_SPLIT_MAX_POINTS
+  ) {
+    return null;
+  }
+  const ranges: InlineVideoTrimRange[] = [];
+  let startMs = 0;
+  for (const endMs of [...pointsMs, durationMs]) {
+    if (!Number.isSafeInteger(endMs) || endMs - startMs < INLINE_VIDEO_SPLIT_MIN_SEGMENT_MS || endMs > durationMs) {
+      return null;
+    }
+    ranges.push({ startMs, endMs });
+    startMs = endMs;
+  }
+  return ranges;
 }
 
 export function inlineVideoSplitRanges(pointsMs: readonly number[], durationMs: number): InlineVideoTrimRange[] {

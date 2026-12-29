@@ -165,7 +165,11 @@ export function addCanvasEdge(
   return { ok: true, edge, existed: false };
 }
 
-export function remapImportedNodeReferences(nodes: any[], idMap?: Map<string, string>): any[] {
+export function remapImportedNodeReferences(
+  nodes: any[],
+  idMap?: Map<string, string>,
+  materialIdMap?: Map<string, string>,
+): any[] {
   return nodes
     .filter((node) => node.type !== 'group')
     .map((node) => {
@@ -174,7 +178,7 @@ export function remapImportedNodeReferences(nodes: any[], idMap?: Map<string, st
       if (!idMap) return node;
       if (isStoryboardScriptNode(node)) {
         node.storyboardShots = normalizeStoryboardShots(node.storyboardShots).map((shot) => {
-          const { assetRoles, actionBoardNodeId, ...row } = shot;
+          const { assetRoles, actionBoardNodeId, sourceRange, ...row } = shot;
           const copiedBoard = idMap.get(actionBoardNodeId || '');
           const referenceNodeIds = row.referenceNodeIds.flatMap((id) => {
             const copied = idMap.get(id);
@@ -186,8 +190,29 @@ export function remapImportedNodeReferences(nodes: any[], idMap?: Map<string, st
               return copied && role ? [[copied, role]] : [];
             }),
           );
+          const copiedSource = sourceRange && idMap.get(sourceRange.nodeId);
+          const materialId = sourceRange?.materialId;
+          const outputId = sourceRange?.outputId;
+          const outputMaterialId = outputId?.startsWith('material:') ? outputId.slice('material:'.length) : '';
+          const copiedMaterial = materialId && materialIdMap?.get(materialId);
+          const copiedOutputMaterial = outputMaterialId && materialIdMap?.get(outputMaterialId);
+          const copiedOutput = outputId && idMap.get(outputId);
           return {
             ...row,
+            ...(sourceRange
+              ? {
+                  sourceRange: {
+                    ...sourceRange,
+                    nodeId: copiedSource || sourceRange.nodeId,
+                    ...(copiedMaterial ? { materialId: copiedMaterial } : {}),
+                    ...(copiedOutputMaterial
+                      ? { outputId: `material:${copiedOutputMaterial}` }
+                      : copiedOutput
+                        ? { outputId: copiedOutput }
+                        : {}),
+                  },
+                }
+              : {}),
             referenceNodeIds,
             assetRoles: copiedRoles,
             imageNodeId: idMap.get(row.imageNodeId) || '',

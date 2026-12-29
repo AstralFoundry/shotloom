@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test, { before, after } from 'node:test';
 import { createRendererEnv } from './helpers/rendererSsr.mjs';
 
-let env, tools, projects, normalization, settings, identity, sessions;
+let env, tools, projects, normalization, settings, identity, sessions, history;
 before(async () => {
   env = await createRendererEnv({ storage: new Map(), withWindow: true });
   projects = await env.load('store/projectStore');
@@ -11,6 +11,7 @@ before(async () => {
   identity = await env.load('services/agentProjectIdentity');
   sessions = await env.load('services/harnessSessionStore');
   tools = await env.load('services/harnessProductTools');
+  history = await env.load('store/canvasHistoryStore');
 });
 after(async () => {
   await env?.dispose();
@@ -121,8 +122,10 @@ test('画布 Agent 可以创建、读取并更新分镜脚本与批量表节点'
   assert.equal(batchUpdate.result.globalPrompt, '统一冷色');
 });
 
-test('分镜行同样拒绝不存在的参考图，并回滚创建', async () => {
+test('分镜创建先验证引用、模型和稳定 ID，失败不污染画布、选择或历史', async () => {
   const binding = fixture();
+  const beforeProject = JSON.stringify(projects.store.project);
+  const beforeSelection = JSON.stringify([projects.store.selectedNodeId, projects.store.selectedNodeIds]);
   const created = await tools.executeProductRequest(
     request(
       binding,
@@ -136,11 +139,164 @@ test('分镜行同样拒绝不存在的参考图，并回滚创建', async () =>
     ),
   );
   assert.equal(created.result.success, false);
+  assert.equal(created.result.applied, false);
   assert.match(created.result.error, /missing-image/);
-  assert.equal(
-    projects.store.project.nodes.some((node) => node.canvasView === 'storyboard-script'),
-    false,
+  for (const input of [{ model: 'unknown-text-model' }, { shots: [{ id: 'same' }, { id: ' same ' }] }]) {
+    const invalid = await writeStoryboard(binding, { action: 'create', ...input });
+    assert.equal(invalid.success, false);
+    assert.equal(invalid.applied, false);
+  }
+  assert.equal(JSON.stringify(projects.store.project), beforeProject);
+  assert.equal(JSON.stringify([projects.store.selectedNodeId, projects.store.selectedNodeIds]), beforeSelection);
+});
+
+async function writeStoryboard(binding, input) {
+  return (await tools.executeProductRequest(request(binding, 'canvas_storyboard', input, { approvedByHarness: true })))
+    .result;
+}
+
+async function sourceBackedStoryboard(binding) {
+  const project = projects.store.project;
+  project.nodes.push(
+    { id: 'motion-video', type: 'resource', resourceType: 'video', filePath: '/private/source.mp4' },
+    { id: 'prop-image', type: 'imageGeneration', uploadedFile: { path: '/private/prop.png', resourceType: 'image' } },
+    { id: 'action-board', type: 'imageGeneration' },
   );
+  const created = await writeStoryboard(binding, {
+    action: 'create',
+    title: '分镜',
+    source: '原始剧情',
+    shotCount: 2,
+    shotDuration: 5,
+    extraRequirement: '原始要求',
+    shots: [{ id: 'pinned', durationSeconds: 5, plot: ' 已写剧情 ', referenceNodeIds: ['motion-video', 'prop-image'] }],
+  });
+  assert.equal(created.success, true);
+  const nodeId = created.nodeId;
+  const node = project.nodes.find((item) => item.id === nodeId);
+  const sourceRange = {
+    nodeId: 'motion-video',
+    outputId: 'output-1',
+    materialId: 'material-1',
+    startMs: 85,
+    endMs: 3280,
+  };
+  Object.assign(node.storyboardShots[0], {
+    sourceRange,
+    assetRoles: { 'motion-video': 'motion', 'prop-image': 'prop' },
+    actionBoardNodeId: 'action-board',
+    imageNodeId: 'kept-image',
+    videoNodeId: 'kept-video',
+    status: 'failed',
+    error: 'kept error',
+    sound: '   ',
+  });
+  return { project, node, nodeId, sourceRange };
+}
+
+test('分镜读回执提供真实来源与素材，整表更新先校验再保留同 ID 行的真实数据', async () => {
+  const binding = fixture();
+  const { project, node, nodeId, sourceRange } = await sourceBackedStoryboard(binding);
+  const read = (await tools.executeProductRequest(request(binding, 'canvas_get_storyboard', { nodeId }))).result;
+  assert.deepEqual(read.rows[0].sourceRange, sourceRange);
+  assert.equal(read.rows[0].durationSeconds, 5);
+  assert.deepEqual(read.rows[0].assetRoles, { 'motion-video': 'motion', 'prop-image': 'prop' });
+  assert.equal(read.rows[0].actionBoardNodeId, 'action-board');
+  assert.doesNotMatch(JSON.stringify(read), /\/private\//);
+
+  const beforeProject = JSON.stringify(project);
+  const invalid = await writeStoryboard(binding, {
+    action: 'update',
+    nodeId,
+    title: '不能写入',
+    source: '不能写入',
+    extraRequirement: '不能写入',
+    shotCount: 3,
+    shotDuration: 6,
+    shots: [{ id: 'pinned', referenceNodeIds: ['missing'] }],
+  });
+  assert.equal(invalid.applied, false);
+  assert.equal(JSON.stringify(project), beforeProject);
+
+  const updated = await writeStoryboard(binding, {
+    action: 'update',
+    nodeId,
+    shots: [{ id: 'pinned', plot: '改写剧情' }],
+  });
+  assert.equal(updated.applied, true);
+  assert.equal(updated.rows[0].plot, '改写剧情');
+  assert.deepEqual(updated.rows[0].sourceRange, sourceRange);
+  assert.equal(updated.rows[0].durationSeconds, 5);
+  assert.deepEqual(updated.rows[0].referenceNodeIds, ['motion-video', 'prop-image']);
+  assert.deepEqual(updated.rows[0].assetRoles, { 'motion-video': 'motion', 'prop-image': 'prop' });
+  assert.equal(updated.rows[0].actionBoardNodeId, 'action-board');
+  assert.equal(updated.rows[0].imageNodeId, 'kept-image');
+  assert.equal(updated.rows[0].videoNodeId, 'kept-video');
+  assert.equal(updated.rows[0].status, 'failed');
+  assert.equal(node.storyboardShots[0].error, 'kept error');
+
+  const changedAssets = await writeStoryboard(binding, {
+    action: 'update',
+    nodeId,
+    shots: [{ id: 'pinned', referenceNodeIds: ['motion-video'], durationSeconds: 7 }],
+  });
+  assert.equal(changedAssets.applied, true);
+  assert.deepEqual(changedAssets.rows[0].referenceNodeIds, ['motion-video']);
+  assert.deepEqual(changedAssets.rows[0].assetRoles, { 'motion-video': 'motion' });
+  assert.deepEqual(changedAssets.rows[0].sourceRange, sourceRange);
+  assert.equal(changedAssets.rows[0].durationSeconds, 7);
+});
+
+test('分镜补空由真实 Harness 审批，只填文本空白，一次撤销且重试不写入', async () => {
+  const binding = fixture();
+  const { project, node, nodeId } = await sourceBackedStoryboard(binding);
+  project.edges.push({
+    id: 'asset-edge',
+    source: 'motion-video',
+    target: nodeId,
+    targetHandle: 'storyboard-in:pinned',
+  });
+  await tools.executeProductRequest(request(binding, 'canvas_list_nodes'));
+  const originalRow = JSON.parse(JSON.stringify(node.storyboardShots[0]));
+  const originalEdges = JSON.parse(JSON.stringify(project.edges));
+  const input = {
+    action: 'fill_missing',
+    nodeId,
+    patches: [
+      { shotId: 'missing', motion: '未定位' },
+      { shotId: 'pinned', plot: '不能覆盖', dialogue: ' 原句。 ', sound: '室内声', motion: '  ' },
+    ],
+  };
+  const before = JSON.stringify(project);
+  const denied = await tools.executeProductRequest(request(binding, 'canvas_storyboard', input));
+  assert.equal(denied.code, 'APPROVAL_REQUIRED');
+  assert.equal(JSON.stringify(project), before);
+
+  const historyCount = project.canvasHistory.length;
+  const filled = await writeStoryboard(binding, input);
+  assert.equal(filled.applied, true);
+  assert.deepEqual(filled.updated, [{ shotId: 'pinned', fields: ['dialogue', 'sound'] }]);
+  assert.deepEqual(filled.skipped.map((item) => item.reason).sort(), ['empty_value', 'missing_shot', 'not_empty']);
+  assert.deepEqual(node.storyboardShots[0], { ...originalRow, dialogue: ' 原句。 ', sound: '室内声' });
+  assert.deepEqual(project.edges, originalEdges);
+  assert.equal(project.canvasHistory.length, historyCount + 1);
+
+  const afterFill = JSON.stringify(project);
+  const retry = await writeStoryboard(binding, input);
+  assert.equal(retry.applied, false);
+  assert.deepEqual(retry.updated, []);
+  assert.equal(JSON.stringify(project), afterFill);
+
+  // Undo after the no-op still restores the pre-fill row and preserves its original edges.
+  history.undoCanvas();
+  const current = projects.store.project;
+  assert.deepEqual(current.nodes.find((item) => item.id === nodeId).storyboardShots[0], originalRow);
+  assert.deepEqual(current.edges, originalEdges);
+
+  current.nodes.find((item) => item.id === nodeId).locked = true;
+  const locked = await writeStoryboard(binding, input);
+  assert.equal(locked.applied, false);
+  assert.ok(locked.skipped.every((item) => item.reason === 'locked'));
 });
 
 test('批量表拒绝引用不存在的图片节点，生成工具遵守运行节点开关', async () => {

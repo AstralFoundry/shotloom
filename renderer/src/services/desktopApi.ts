@@ -8,6 +8,7 @@ import { withBuiltInRecipes, withoutBuiltInRecipes } from './builtInRecipes';
 import { defaultGenerationModel } from '@/config/defaultGenerationModels';
 import shotloomDefaults from '@/config/shotloom-defaults.generated.json';
 import { defaultObjectStorageConfig } from '../../../shared/objectStorage.ts';
+import type { VideoSceneCutsResult } from '../../../shared/videoFrameSampling.ts';
 
 // 浏览器替身把项目、素材和设置都存成 localStorage 里的 JSON，结构与桌面实现
 // 一样是松散记录；项目树节点按 kind 区分，形状不固定，只按键值记录传递。
@@ -347,6 +348,7 @@ function createBrowserFallback() {
       // 浏览器预览没有 FFmpeg，读不到真实元数据；调用方按 null 走失败路径。
       probeMedia: async (
         _source: string | null | undefined,
+        _options?: { localOnly?: boolean },
       ): Promise<{ duration: number | null; width: number | null; height: number | null }> => ({
         duration: null,
         width: null,
@@ -381,10 +383,20 @@ function createBrowserFallback() {
       }> => {
         throw new Error(t('errors.aca0018390'));
       },
+      detectVideoSceneCuts: async (
+        _source: string,
+        _options?: { localOnly?: boolean },
+      ): Promise<VideoSceneCutsResult> => {
+        throw new Error(t('videoSplit.detectUnavailable'));
+      },
       extractAnalysisAudio: async (_source: string): Promise<string> => {
         throw new Error(t('errors.aca0018390'));
       },
-      checksum: async () => ({ checksum: '', checksumAlgorithm: 'sha256', size: 0 }),
+      checksum: async (_path?: string, _options?: { localOnly?: boolean }) => ({
+        checksum: '',
+        checksumAlgorithm: 'sha256',
+        size: 0,
+      }),
       getGlobalAssetRoot: async () => 'browser/local-asset-library/blobs',
       trash: async (_path: string, _projectDirectory?: string) => ({
         ok: false,

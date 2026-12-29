@@ -251,8 +251,8 @@ export async function executeProductRequest(request: {
   const operation = (async () => {
     const result = await prepared.definition.execute(prepared.input, callContext);
     assertAgentProject(context.projectKey, context.projectInstanceId, context.projectGeneration);
-    if (effect !== 'read') touchProject();
     const data = result && typeof result === 'object' ? (result as Record<string, unknown>) : {};
+    if (effect !== 'read' && data.applied !== false) touchProject();
     const ids = [...(Array.isArray(data.nodeIds) ? data.nodeIds : []), data.nodeId].filter(
       (id): id is string =>
         typeof id === 'string' && store.project.nodes.some((node: { id: string }) => node.id === id),

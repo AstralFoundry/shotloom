@@ -31,7 +31,7 @@ import {
 
 import { StoryboardMergeDialog } from './StoryboardMergeDialog';
 import { StoryboardShotProduction } from './StoryboardShotProduction';
-import { StoryboardAssetPicker } from './StoryboardAssetPicker';
+import { StoryboardAssetPicker, StoryboardSourcePreview, storyboardSourceRangeLabel } from './StoryboardAssetPicker';
 import { NodeThumb } from './NodeThumb';
 import { selectNode } from '@/store/nodeStore';
 
@@ -172,7 +172,9 @@ export function StoryboardScriptEditor({
   const [visibleColumns, setVisibleColumns] = useState<string[]>(['plot', 'dialogue', 'assets']);
   const [mergeOpen, setMergeOpen] = useState(false);
   const [assetShotId, setAssetShotId] = useState('');
+  const [sourceShotId, setSourceShotId] = useState('');
   const assetShot = shots.find((shot) => shot.id === assetShotId);
+  const sourceRange = shots.find((shot) => shot.id === sourceShotId)?.sourceRange;
   useEffect(() => {
     setQuery('');
     setActiveId('');
@@ -181,6 +183,7 @@ export function StoryboardScriptEditor({
     setDetailTab('story');
     setMobileDetail(false);
     setAssetShotId('');
+    setSourceShotId('');
     setMergeOpen(false);
     setVisibleColumns(
       Array.isArray(node?.storyboardVisibleColumns) ? node.storyboardVisibleColumns : ['plot', 'dialogue', 'assets'],
@@ -192,6 +195,7 @@ export function StoryboardScriptEditor({
       setMobileDetail(false);
       setAiOpen(false);
       setAssetShotId('');
+      setSourceShotId('');
       setMergeOpen(false);
     }
   }, [open]);
@@ -404,6 +408,7 @@ export function StoryboardScriptEditor({
               fullscreen &&
               !aiOpen &&
               !assetShot &&
+              !sourceRange &&
               !mergeOpen &&
               event.currentTarget.contains(event.target as Node) &&
               !(event.target as HTMLElement).closest('[aria-expanded="true"]')
@@ -557,6 +562,11 @@ export function StoryboardScriptEditor({
                                 : outputState(shot, 'image').label}
                             </small>
                           </button>
+                          {shot.sourceRange ? (
+                            <Button type="link" size="small" onClick={() => setSourceShotId(shot.id)}>
+                              {storyboardSourceRangeLabel(shot.sourceRange)}
+                            </Button>
+                          ) : null}
                         </td>
                         {visibleColumns.map((column) => (
                           <td key={column}>
@@ -732,9 +742,9 @@ export function StoryboardScriptEditor({
                         <label className="storyboard-reading-field" data-shot-field="duration">
                           <span>{columnLabel('duration')}</span>
                           <InputNumber
-                            min={0.1}
+                            min={active.sourceRange ? 0.001 : 0.1}
                             max={60}
-                            step={0.1}
+                            step={active.sourceRange ? 0.001 : 0.1}
                             value={active.durationSeconds}
                             disabled={writeDisabled}
                             onChange={(value) => {
@@ -912,6 +922,9 @@ export function StoryboardScriptEditor({
           <p className="storyboard-ai-note">{t('canvas.storyboard.aiNote')}</p>
         </div>
       </Modal>
+      {sourceRange && open ? (
+        <StoryboardSourcePreview key={sourceShotId} range={sourceRange} onClose={() => setSourceShotId('')} />
+      ) : null}
       {mergeOpen && open ? (
         <StoryboardMergeDialog nodeId={nodeId} onClose={() => setMergeOpen(false)} onMerged={onClose} />
       ) : null}

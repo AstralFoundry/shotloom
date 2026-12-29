@@ -9,8 +9,21 @@ import type { VideoReverseFacts } from './VideoReverseFacts.ts';
  * node's text content holds the compiled prompt for the chosen model/mode;
  * switching options recompiles locally from the cached facts (zero-cost).
  */
+export type VideoReverseSource = {
+  outputId?: string;
+  materialId?: string;
+  /** Recorded project asset revision, when the import/archive provides one. */
+  checksum?: string;
+  checksumAlgorithm?: string;
+  /** The exact initial review task. A later re-run may have different inputs. */
+  taskId?: string;
+  evidenceNodeId?: string;
+  evidenceMaterialId?: string;
+};
+
 export type VideoReversePromptState = {
   sourceNodeId: string;
+  source?: VideoReverseSource;
   reviewModel?: string;
   outputMode: VideoReverseOutputMode;
   targetModel: string;

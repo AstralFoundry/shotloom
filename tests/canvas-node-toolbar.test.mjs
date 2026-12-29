@@ -128,7 +128,7 @@ test('取尾帧交给解码器，不按容器时长和固定帧率猜测时间�
   assert.match(toolbar, /captureFrame\('last'\)/);
   assert.doesNotMatch(toolbar, /duration - 1 \/ 30/);
   assert.match(api, /probeMedia:[\s\S]*?file:probe-media/);
-  assert.match(api, /invoke\('file_probe_media', \{ source: args\[0\] \}\)/);
+  assert.match(api, /invoke\('file_probe_media', \{\s*source: args\[0\],/);
   assert.match(mediaCommands, /defineCommand\('file_probe_media'/);
   assert.match(mediaCommands, /["']-show_entries["'],\s+["']format=duration["']/);
   // ffprobe 缺席时退回解析 ffmpeg 打印的流信息，两条路都不解码画面。

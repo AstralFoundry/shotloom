@@ -56,6 +56,8 @@ const canvasWriteTools = [
   'undo_canvas',
   'redo_canvas',
   'canvas_storyboard',
+  'canvas_storyboard_from_video',
+  'canvas_storyboard_fill_cached_facts',
   'canvas_batch_table',
   'canvas_condense_video_prompt',
   'canvas_video_separate_audio',
@@ -91,6 +93,7 @@ export const AGENT_DEFINITIONS: AgentDefinition[] = [
     effects: ['read', 'agent_state_write', 'project_write', 'canvas_write', 'media_generation'],
     tools: [
       ...canvasReadTools,
+      'canvas_detect_video_shots',
       ...canvasWriteTools,
       ...generationTools,
       ...catalogTools,

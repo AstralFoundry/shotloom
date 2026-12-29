@@ -10,6 +10,7 @@ import {
   moveInlineVideoSplitPoint,
   normalizeInlineVideoSplitPoints,
   parseInlineVideoTrimTimeMs,
+  planInlineVideoSceneCuts,
   removeInlineVideoSplitPoint,
   snapInlineVideoSplitPointMs,
 } from '../renderer/src/domain/graph/InlineVideoSplit.ts';
@@ -63,6 +64,18 @@ test('分段纯逻辑：等分切点、时间解析、增删移与磁吸', () =>
   const snap = snapInlineVideoSplitPointMs(14_960, [], 0, 45_000, 900);
   assert.deepEqual(snap, { valueMs: 15_000, snapped: true });
   assert.deepEqual(snapInlineVideoSplitPointMs(22_500, [], 0, 45_000, 900), { valueMs: 22_500, snapped: true });
+});
+
+test('自动切点遵守分段边界，并从全片选取超限候选', () => {
+  const duration = 60_000;
+  const cuts = Array.from({ length: 24 }, (_, i) => (i + 1) * 2_300);
+  const { points, truncated } = planInlineVideoSceneCuts([...cuts, 3, 2_305, 59_995, NaN], duration);
+  assert.equal(truncated, true);
+  assert.equal(points.length, 15);
+  assert.equal(points[0], cuts[0]);
+  assert.equal(points.at(-1), cuts.at(-1));
+  assert.deepEqual(planInlineVideoSceneCuts([2_000, 2_001], 7_000), { points: [2_000], truncated: false });
+  assert.deepEqual(planInlineVideoSceneCuts([], 7_000), { points: [], truncated: false });
 });
 
 test('卡拍衔接规划：按 sourceDurationMs 裁回、闭合空隙、接缝加淡入淡出', () => {
@@ -188,7 +201,6 @@ test('分段命令、编辑器卡拍按钮与上传批处理都接到真实入�
   assert.match(splitActions, /desktopApi\.file\.splitVideoToProject/);
   assert.match(splitActions, /sourceDurationMs:/);
   assert.match(dialog, /buildInlineVideoFixedChunkSplitPoints/);
-  assert.match(dialog, /splitVideoNode\(nodeId, ranges\)/);
   assert.match(layout, /\$beatAlign\.onClick/);
   assert.match(workspace, /planTimelineBeatAlignment\(project, beats\)/);
   assert.match(workspace, /'beatAlign\.onClick'/);
