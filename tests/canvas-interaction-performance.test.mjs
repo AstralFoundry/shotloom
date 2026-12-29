@@ -3,7 +3,7 @@ import test from 'node:test';
 import { readGenerationNodeSource } from './helpers/generationNodeSource.mjs';
 import { readLocalizedSource as readSource, readSource as readRawSource } from './helpers/sourceContract.mjs';
 import { canvasConnectionPath } from '../renderer/src/app/canvas/canvasConnectionPath.ts';
-import { visibleCanvasEdgeIds } from '../renderer/src/app/canvas/canvasEdgeCulling.ts';
+import { createCanvasEdgeQuery } from '../renderer/src/app/canvas/canvasEdgeCulling.ts';
 const canvas =
   readSource('renderer/src/app/canvas/CanvasNodeToolbar.tsx') +
   readSource('renderer/src/app/canvas/WorkflowCanvas.tsx');
@@ -308,17 +308,31 @@ test('视口外的连线不再挂载，选中与高亮连线始终保留', () =>
     { id: 'ab', source: 'a', target: 'b' },
     { id: 'cd', source: 'c', target: 'd' },
     { id: 'ghost', source: 'missing', target: 'b' },
+    { id: 'selected', source: 'c', target: 'd', selected: true },
+    { id: 'highlighted', source: 'd', target: 'c', className: 'canvas-edge-connected-highlight' },
+    // Neither endpoint is in view; the long edge still crosses the viewport.
+    { id: 'crossing', source: 'b', target: 'c' },
   ];
-  const viewport = { x: 0, y: 0, zoom: 1, width: 800, height: 600 };
-  assert.deepEqual([...visibleCanvasEdgeIds(edges, nodes, viewport)].sort(), ['ab', 'ghost']);
-  // Long edge crossing the viewport keeps visible because its endpoint union box intersects.
-  const crossing = [{ id: 'ac', source: 'a', target: 'c' }];
-  assert.deepEqual([...visibleCanvasEdgeIds(crossing, nodes, viewport)], ['ac']);
-  // Zooming out brings distant nodes back without changing the node data.
-  const zoomedOut = { x: 0, y: 0, zoom: 0.2, width: 800, height: 600 };
-  assert.deepEqual([...visibleCanvasEdgeIds(edges, nodes, zoomedOut)].sort(), ['ab', 'cd', 'ghost']);
-  assert.match(canvas, /visibleCanvasEdgeIds\(shown, cullNodes, edgeCullViewport/);
-  assert.match(canvas, /edge\.id === selectedEdgeId \|\| edge\.className === 'canvas-edge-connected-highlight'/);
+  const viewport = { x: -400, y: 0, zoom: 1, width: 800, height: 600 };
+  const isPinned = (edge) => edge.selected === true || edge.className === 'canvas-edge-connected-highlight';
+  const query = createCanvasEdgeQuery(edges, nodes, isPinned);
+  const visible = query(viewport);
+  assert.deepEqual(
+    visible.map((edge) => edge.id),
+    ['ghost', 'selected', 'highlighted', 'crossing'],
+  );
+  assert.equal(query({ ...viewport, x: -410 }), visible);
+  assert.deepEqual(query({ ...viewport, x: 0, zoom: 0.2 }), edges);
+  assert.equal(query({ ...viewport, zoom: 0 }), edges);
+  assert.deepEqual(query(viewport), visible);
+
+  const overscan = createCanvasEdgeQuery(edges, nodes, isPinned, 100);
+  assert.equal(overscan(viewport)[0], edges[0]); // inclusive world-rect boundary
+  assert.notEqual(overscan({ ...viewport, x: -401 })[0], edges[0]);
+  const moved = nodes.map((node) => (node.id === 'c' || node.id === 'd' ? { ...node, x: 600 } : node));
+  assert.ok(createCanvasEdgeQuery(edges, moved, isPinned)(viewport).includes(edges[1]));
+  assert.ok(!query(viewport).includes(edges[1]));
+  assert.match(canvas, /edge\.selected === true \|\| edge\.className === 'canvas-edge-connected-highlight'/);
   assert.match(canvas, /syncEdgeCullViewport\(\);/);
   assert.match(canvas, /root\.dataset\.interacting = 'true'/);
   assert.match(

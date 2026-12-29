@@ -17,65 +17,63 @@ export type CanvasEdgeCullViewport = {
 };
 
 type CullEdge = { id: string; source: string; target: string };
-
-function intersects(
-  a: { left: number; top: number; right: number; bottom: number },
-  b: { left: number; top: number; right: number; bottom: number },
-) {
-  return a.left <= b.right && a.right >= b.left && a.top <= b.bottom && a.bottom >= b.top;
-}
+type Bounds = { left: number; top: number; right: number; bottom: number };
 
 /**
- * Edge culling for large canvases: keep edges whose endpoint node bounds (or
- * the area between them) intersect the visible world rect plus an overscan
- * margin. Uses the union box of both endpoint nodes, which is a conservative
- * bound for the connecting bezier, so visible curves are never dropped.
- *
- * Edges with an unknown endpoint stay visible. Callers must still keep the
- * selected edge mounted regardless of this result.
+ * Build conservative endpoint union boxes once per graph snapshot. Long edges
+ * crossing the viewport stay visible, as do pinned edges and unknown endpoints.
+ * Results keep input order and reuse the previous array if membership is unchanged.
  */
-export function visibleCanvasEdgeIds(
-  edges: readonly CullEdge[],
+export function createCanvasEdgeQuery<T extends CullEdge>(
+  edges: T[],
   nodes: readonly CanvasEdgeCullNode[],
-  viewport: CanvasEdgeCullViewport,
+  isPinned: (edge: T) => boolean,
   overscanPx = 0,
-): Set<string> {
-  const visible = new Set<string>();
-  const zoom = Number(viewport.zoom);
-  if (!Number.isFinite(zoom) || zoom <= 0 || !Number.isFinite(viewport.width)) {
-    for (const edge of edges) visible.add(edge.id);
-    return visible;
-  }
-  const margin = Math.max(0, overscanPx) / zoom;
-  const world = {
-    left: -viewport.x / zoom - margin,
-    top: -viewport.y / zoom - margin,
-    right: (viewport.width - viewport.x) / zoom + margin,
-    bottom: (viewport.height - viewport.y) / zoom + margin,
-  };
-  const bounds = new Map<string, { left: number; top: number; right: number; bottom: number }>();
+): (viewport: CanvasEdgeCullViewport) => T[] {
+  const nodeBounds = new Map<string, Bounds>();
   for (const node of nodes) {
-    bounds.set(node.id, {
+    nodeBounds.set(node.id, {
       left: node.x,
       top: node.y,
       right: node.x + Math.max(0, node.width),
       bottom: node.y + Math.max(0, node.height),
     });
   }
-  for (const edge of edges) {
-    const source = bounds.get(edge.source);
-    const target = bounds.get(edge.target);
-    if (!source || !target) {
-      visible.add(edge.id);
-      continue;
-    }
-    const union = {
+  const edgeBounds = edges.map((edge) => {
+    if (isPinned(edge)) return null;
+    const source = nodeBounds.get(edge.source);
+    const target = nodeBounds.get(edge.target);
+    if (!source || !target) return null;
+    return {
       left: Math.min(source.left, target.left),
       top: Math.min(source.top, target.top),
       right: Math.max(source.right, target.right),
       bottom: Math.max(source.bottom, target.bottom),
     };
-    if (intersects(union, world)) visible.add(edge.id);
-  }
-  return visible;
+  });
+  let previous = edges;
+  return (viewport) => {
+    const zoom = Number(viewport.zoom);
+    if (!Number.isFinite(zoom) || zoom <= 0 || !Number.isFinite(viewport.width)) return (previous = edges);
+    const margin = Math.max(0, overscanPx) / zoom;
+    const left = -viewport.x / zoom - margin;
+    const top = -viewport.y / zoom - margin;
+    const right = (viewport.width - viewport.x) / zoom + margin;
+    const bottom = (viewport.height - viewport.y) / zoom + margin;
+    let next: T[] | undefined;
+    let count = 0;
+    for (let i = 0; i < edgeBounds.length; i++) {
+      const bounds = edgeBounds[i];
+      if (bounds && !(bounds.left <= right && bounds.right >= left && bounds.top <= bottom && bounds.bottom >= top))
+        continue;
+      const edge = edges[i]!; // edgeBounds was built from this same ordered edge array.
+      // Allocate only on the first differing edge; the shared prefix is unchanged.
+      if (!next && edge !== previous[count]) next = previous.slice(0, count);
+      if (next) next.push(edge);
+      count++;
+    }
+    if (next) previous = next;
+    else if (count !== previous.length) previous = previous.slice(0, count);
+    return previous;
+  };
 }

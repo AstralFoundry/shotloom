@@ -8,7 +8,7 @@ import { isStoryboardScriptNode } from '@/domain/graph/StoryboardScript';
 import { canvasInputIndex } from './canvasInputIndex';
 import { createCanvasWheelZoom, zoomViewportAt } from './canvasWheelZoom';
 import { CanvasConnectionDraft, canvasEdgeTypes } from './CanvasConnection';
-import { visibleCanvasEdgeIds, type CanvasEdgeCullViewport } from './canvasEdgeCulling';
+import { createCanvasEdgeQuery, type CanvasEdgeCullViewport } from './canvasEdgeCulling';
 import { CANVAS_WHEEL_IDLE_MS, createCanvasWheelOwnership, createCanvasWheelPan } from './canvasWheelPan';
 import { CircleDashed, Search, Map as MapIcon, CircleHelp, ListTree, Library } from 'lucide-react';
 import { Button, Dropdown, Popover, Slider } from 'antd';
@@ -1119,24 +1119,34 @@ export function WorkflowCanvas({
     }
     return result;
   }, [edges, ids, visibleById, selectedEdgeId]);
-  const displayedEdges = useMemo(() => {
-    const shown = flowEdges.filter((edge) => canvasEdgeVisible(edge, appearance.edges));
-    if (!edgeCullViewport) return shown;
-    const cullNodes = visible.map((node) => {
-      const dimensions = nodeDimensions(node);
-      return {
+  const shownEdges = useMemo(
+    () => flowEdges.filter((edge) => canvasEdgeVisible(edge, appearance.edges)),
+    [flowEdges, appearance.edges],
+  );
+  const cullNodes = useMemo(
+    () =>
+      visible.map((node) => ({
         id: node.id,
         x: Number(node.x) || 0,
         y: Number(node.y) || 0,
-        width: dimensions.width,
-        height: dimensions.height,
-      };
-    });
-    const keep = visibleCanvasEdgeIds(shown, cullNodes, edgeCullViewport, CANVAS_EDGE_CULL_OVERSCAN_PX);
-    return shown.filter(
-      (edge) => keep.has(edge.id) || edge.id === selectedEdgeId || edge.className === 'canvas-edge-connected-highlight',
-    );
-  }, [flowEdges, appearance.edges, edgeCullViewport, visible, selectedEdgeId]);
+        ...nodeDimensions(node),
+      })),
+    [visible],
+  );
+  const queryDisplayedEdges = useMemo(
+    () =>
+      createCanvasEdgeQuery(
+        shownEdges,
+        cullNodes,
+        (edge) => edge.selected === true || edge.className === 'canvas-edge-connected-highlight',
+        CANVAS_EDGE_CULL_OVERSCAN_PX,
+      ),
+    [shownEdges, cullNodes],
+  );
+  const displayedEdges = useMemo(
+    () => (edgeCullViewport ? queryDisplayedEdges(edgeCullViewport) : shownEdges),
+    [edgeCullViewport, queryDisplayedEdges, shownEdges],
+  );
 
   const onNodesChange = useCallback(
     (changes: NodeChange<FlowNode>[]) => {
