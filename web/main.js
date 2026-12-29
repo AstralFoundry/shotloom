@@ -67,7 +67,20 @@
   }
 
   document.querySelectorAll('.lang-btn').forEach((btn) => {
-    btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.lang;
+      if (next === currentLang) return;
+      if (reducedMotion.matches) {
+        applyLanguage(next);
+        return;
+      }
+      // Brief fade so the language swap reads as a state change instead of a jump.
+      doc.classList.add('lang-swap');
+      window.setTimeout(() => {
+        applyLanguage(next);
+        requestAnimationFrame(() => doc.classList.remove('lang-swap'));
+      }, 90);
+    });
   });
 
   /* ------------------------------------------------------------------ *
@@ -82,10 +95,17 @@
       header.removeAttribute('data-menu-open');
       navToggle.setAttribute('aria-expanded', 'false');
       navToggle.setAttribute('aria-label', currentLang === 'en' ? 'Open navigation' : '打开导航');
+      if (wasOpen && !reducedMotion.matches) {
+        header.setAttribute('data-menu-closing', '');
+        window.setTimeout(() => {
+          header.removeAttribute('data-menu-closing');
+        }, 140);
+      }
       if (wasOpen && restoreFocus) navToggle.focus();
     };
     navToggle.addEventListener('click', () => {
       const open = !header.hasAttribute('data-menu-open');
+      header.removeAttribute('data-menu-closing');
       header.toggleAttribute('data-menu-open', open);
       navToggle.setAttribute('aria-expanded', String(open));
       navToggle.setAttribute(
@@ -262,6 +282,7 @@
   const dialog = document.querySelector('[data-lightbox-dialog]');
   if (dialog && typeof dialog.showModal === 'function') {
     const image = dialog.querySelector('[data-lightbox-image]');
+    const video = dialog.querySelector('[data-lightbox-video]');
     const caption = dialog.querySelector('[data-lightbox-caption]');
     const closeBtn = dialog.querySelector('[data-lightbox-close]');
     const prevBtn = dialog.querySelector('[data-lightbox-prev]');
@@ -276,7 +297,7 @@
       const src = img ? img.getAttribute('src') || img.dataset.srcZh || '' : flagged || '';
       const zh = trigger.dataset.captionZh || img?.dataset.altZh || img?.alt || '';
       const en = trigger.dataset.captionEn || img?.dataset.altEn || zh;
-      return { src, zh, en };
+      return { src, video: trigger.dataset.video || '', zh, en };
     };
 
     const captionText = (item) => (currentLang === 'en' ? item.en : item.zh);
@@ -284,8 +305,26 @@
     const render = () => {
       const item = group[index];
       if (!item) return;
-      if (image.getAttribute('src') !== item.src) image.setAttribute('src', item.src);
-      image.alt = captionText(item);
+      const isVideo = Boolean(item.video && video);
+      if (image) {
+        image.hidden = isVideo;
+        if (!isVideo) {
+          if (image.getAttribute('src') !== item.src) image.setAttribute('src', item.src);
+          image.alt = captionText(item);
+        }
+      }
+      if (video) {
+        video.hidden = !isVideo;
+        if (isVideo && video.getAttribute('src') !== item.video) {
+          video.setAttribute('src', item.video);
+          try {
+            video.load();
+            void video.play().catch(() => {});
+          } catch (error) {}
+        } else if (!isVideo && !video.paused) {
+          video.pause();
+        }
+      }
       caption.textContent = `${captionText(item)} · ${String(index + 1).padStart(2, '0')} / ${String(group.length).padStart(2, '0')}`;
       const single = group.length < 2;
       if (prevBtn) prevBtn.hidden = single;
@@ -295,7 +334,7 @@
     const collect = (container) =>
       Array.from(container.querySelectorAll('[data-gallery-item]'))
         .map(itemOf)
-        .filter((entry) => entry.src);
+        .filter((entry) => entry.src || entry.video);
 
     const open = (trigger) => {
       scope = trigger.closest('[data-gallery]') || document;
@@ -309,8 +348,21 @@
       if (!dialog.open) dialog.showModal();
     };
 
+    let closeTimer = 0;
     const close = () => {
-      if (dialog.open) dialog.close();
+      if (!dialog.open || dialog.hasAttribute('data-closing')) return;
+      if (reducedMotion.matches) {
+        if (video && !video.paused) video.pause();
+        dialog.close();
+        return;
+      }
+      dialog.setAttribute('data-closing', '');
+      closeTimer = window.setTimeout(() => {
+        closeTimer = 0;
+        dialog.removeAttribute('data-closing');
+        if (video && !video.paused) video.pause();
+        dialog.close();
+      }, 140);
     };
 
     const step = (delta) => {
@@ -326,6 +378,10 @@
     closeBtn?.addEventListener('click', close);
     prevBtn?.addEventListener('click', () => step(-1));
     nextBtn?.addEventListener('click', () => step(1));
+    dialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      close();
+    });
 
     dialog.addEventListener('click', (event) => {
       if (event.target === dialog) close();

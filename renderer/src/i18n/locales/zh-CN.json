@@ -11437,5 +11437,11 @@
   "native.remoteMedia.timeout": "下载远端媒体超时，请检查网络与素材地址",
   "native.remoteMedia.network": "无法下载远端媒体：{error}",
   "native.remoteMedia.status": "远端媒体无法访问（HTTP {status}）",
-  "native.remoteMedia.empty": "远端媒体响应为空"
+  "native.remoteMedia.empty": "远端媒体响应为空",
+  "canvas.creative.taskReadFailed": "读取后台任务失败：{error}",
+  "canvas.creative.taskSourceUnavailable": "{name}：源节点不可用或任务多次中断，请重新提交",
+  "canvas.creative.taskRestoreFailed": "后台任务恢复失败：{error}",
+  "canvas.creative.taskCleanupFailed": "任务记录清理失败：{error}",
+  "canvas.creative.taskSectionFailed": "无法在画布上显示任务分组：{error}",
+  "canvas.creative.layoutOutdated": "{id}：请更新创作插件，当前布局缺少交互配置。"
 }

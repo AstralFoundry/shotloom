@@ -779,6 +779,10 @@ body.annotation-editor-open .screenshots-textarea {
 }
 .react-workflow-canvas .react-flow__background { opacity: 0; }
 .react-workflow-canvas .react-flow__container { background: transparent; }
+/* While panning, zooming or dragging, pause edge flow and card transitions so
+   the compositor only moves the viewport transform. Set by WorkflowCanvas. */
+.react-workflow-canvas[data-interacting="true"] .canvas-connection-beam { animation: none; }
+.react-workflow-canvas[data-interacting="true"] :is(.canvas-section, .canvas-node-semantic-frame) { transition: none; }
 
 /* View tools share the reference canvas's lower-left pill; creation stays centered. */
 .canvas-corner-controls {

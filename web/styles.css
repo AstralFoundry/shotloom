@@ -30,10 +30,46 @@
   --panel-padding: 48px;
   --control-radius: 8px;
 
-  --fast: 200ms;
-  --reveal: 400ms;
-  --stage: 1000ms;
-  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Motion tokens (mirrors BeefTV's Celadon scale):
+     fastest for state, ~180ms for selection, ~220ms for panels, 400ms for reveals. */
+  --duration-instant: 80ms;
+  --duration-fast: 150ms;
+  --duration-state: 180ms;
+  --duration-overlay-in: 210ms;
+  --duration-overlay-out: 130ms;
+  --duration-panel: 240ms;
+  --duration-reveal: 400ms;
+  --duration-stage: 1000ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.64, 0, 0.78, 0);
+  --ease-in-out: cubic-bezier(0.64, 0, 0.36, 1);
+  --ease-product: cubic-bezier(0.16, 1, 0.3, 1);
+  --press-scale: 0.982;
+
+  --fast: var(--duration-fast);
+  --reveal: var(--duration-reveal);
+  --stage: var(--duration-stage);
+  --ease: var(--ease-product);
+}
+
+.no-motion {
+  --duration-instant: 1ms;
+  --duration-fast: 1ms;
+  --duration-state: 0ms;
+  --duration-overlay-in: 1ms;
+  --duration-overlay-out: 1ms;
+  --duration-panel: 1ms;
+  --duration-reveal: 1ms;
+  --duration-stage: 1ms;
+}
+
+/* Language swap: fade the page briefly while copy changes (state duration). */
+body {
+  transition: opacity var(--duration-state) var(--ease-out);
+}
+
+html.lang-swap body {
+  opacity: 0.55;
 }
 
 *,
@@ -93,6 +129,13 @@ button {
   outline: 2px solid #f1f1f1;
   outline-offset: 3px;
   border-radius: 4px;
+}
+
+/* Tactile press feedback, matching BeefTV's 0.982 scale on interactive controls. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.no-motion) :is(.ui-btn, .header-download, .download-btn, .feature-link, .lightbox-close, .lightbox-nav):active {
+    transform: scale(var(--press-scale));
+  }
 }
 
 .shell {
@@ -235,7 +278,8 @@ button {
   color: var(--text);
   transition:
     background var(--fast),
-    border-color var(--fast);
+    border-color var(--fast),
+    transform var(--duration-fast) var(--ease-out);
 }
 
 .header-download:hover {
@@ -261,7 +305,8 @@ button {
   transition:
     background var(--fast),
     border-color var(--fast),
-    color var(--fast);
+    color var(--fast),
+    transform var(--duration-fast) var(--ease-out);
 }
 
 .ui-btn:hover {
@@ -544,7 +589,9 @@ button {
   padding-block: 8px;
   font-size: 14px;
   color: var(--text);
-  transition: color var(--fast);
+  transition:
+    color var(--fast),
+    transform var(--duration-fast) var(--ease-out);
 }
 
 .feature-link:hover {
@@ -571,6 +618,101 @@ button {
   aspect-ratio: 16 / 9.6;
   object-fit: cover;
   object-position: top center;
+}
+
+/* --------------------------------------------------------------------------
+   Showcase wall
+   -------------------------------------------------------------------------- */
+
+.showcase-wall {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.showcase-card {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  cursor: zoom-in;
+  transition:
+    border-color var(--duration-state) var(--ease-out),
+    transform var(--duration-panel) var(--ease-out);
+}
+
+.showcase-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--duration-panel) var(--ease-out);
+}
+
+.showcase-card:hover img,
+.showcase-card:focus-visible img {
+  transform: scale(1.03);
+}
+
+.showcase-card:hover,
+.showcase-card:focus-visible {
+  border-color: var(--line-strong);
+}
+
+.showcase-card-film {
+  grid-column: span 2;
+  grid-row: span 2;
+  aspect-ratio: auto;
+  cursor: pointer;
+}
+
+.showcase-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(5, 5, 5, 0.6);
+  color: var(--text);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transform: translate(-50%, -50%);
+  transition:
+    background var(--duration-state) var(--ease-out),
+    transform var(--duration-state) var(--ease-out);
+}
+
+.showcase-play svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+  margin-left: 3px;
+}
+
+.showcase-card-film:hover .showcase-play,
+.showcase-card-film:focus-visible .showcase-play {
+  background: rgba(20, 20, 20, 0.8);
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+.showcase-tag {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(5, 5, 5, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-size: 13px;
+  color: var(--text);
 }
 
 /* --------------------------------------------------------------------------
@@ -787,7 +929,8 @@ button {
   transition:
     background var(--fast),
     border-color var(--fast),
-    color var(--fast);
+    color var(--fast),
+    transform var(--duration-fast) var(--ease-out);
 }
 
 .download-btn:hover {
@@ -1046,6 +1189,62 @@ button {
   overflow: hidden;
 }
 
+.lightbox[open] {
+  animation: lightbox-panel-in var(--duration-overlay-in) var(--ease-out) both;
+}
+
+.lightbox[open]::backdrop {
+  animation: lightbox-backdrop-in var(--duration-overlay-in) var(--ease-out) both;
+}
+
+.lightbox[data-closing] {
+  animation: lightbox-panel-out var(--duration-overlay-out) var(--ease-in) both;
+}
+
+.lightbox[data-closing]::backdrop {
+  animation: lightbox-backdrop-out var(--duration-overlay-out) var(--ease-in) both;
+}
+
+@keyframes lightbox-panel-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes lightbox-panel-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.988);
+  }
+}
+
+@keyframes lightbox-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lightbox-backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 .lightbox::backdrop {
   background: rgba(0, 0, 0, 0.86);
   backdrop-filter: blur(10px);
@@ -1062,6 +1261,17 @@ button {
   max-height: 78vh;
   object-fit: contain;
   background: #000;
+}
+
+.lightbox-media video {
+  width: 100%;
+  max-height: 78vh;
+  display: block;
+  background: #000;
+}
+
+.lightbox-media [hidden] {
+  display: none;
 }
 
 .lightbox-figure figcaption {
@@ -1226,6 +1436,35 @@ button {
 
   .site-header[data-menu-open] .nav {
     display: flex;
+    animation: mobile-nav-in var(--duration-panel) var(--ease-out) both;
+  }
+
+  .site-header[data-menu-closing] .nav {
+    display: flex;
+    animation: mobile-nav-out var(--duration-overlay-out) var(--ease-in) both;
+    pointer-events: none;
+  }
+
+  @keyframes mobile-nav-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, -8px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes mobile-nav-out {
+    from {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      opacity: 0;
+      transform: translate3d(0, -6px, 0);
+    }
   }
 
   .nav-link,
@@ -1247,6 +1486,16 @@ button {
 
   .principles {
     gap: 28px;
+  }
+
+  .showcase-wall {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .showcase-card-film {
+    grid-column: span 2;
+    grid-row: span 1;
+    aspect-ratio: 16 / 9;
   }
 
   .stats {

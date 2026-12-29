@@ -8,6 +8,7 @@ import { isStoryboardScriptNode } from '@/domain/graph/StoryboardScript';
 import { canvasInputIndex } from './canvasInputIndex';
 import { createCanvasWheelZoom, zoomViewportAt } from './canvasWheelZoom';
 import { CanvasConnectionDraft, canvasEdgeTypes } from './CanvasConnection';
+import { visibleCanvasEdgeIds, type CanvasEdgeCullViewport } from './canvasEdgeCulling';
 import { CANVAS_WHEEL_IDLE_MS, createCanvasWheelOwnership, createCanvasWheelPan } from './canvasWheelPan';
 import { CircleDashed, Search, Map as MapIcon, CircleHelp, ListTree, Library } from 'lucide-react';
 import { Button, Dropdown, Popover, Slider } from 'antd';
@@ -372,6 +373,10 @@ function CanvasNodeContent({
 const MIN_CANVAS_ZOOM = 0.1;
 const MAX_CANVAS_ZOOM = 4;
 const MEDIA_PREVIEW_ZOOM_SETTLE_MS = 220;
+/** How long the canvas stays flagged as interacting after the last pan/zoom frame. */
+const CANVAS_INTERACTION_IDLE_MS = 140;
+/** Overscan around the viewport so edge culling does not flicker at the screen edge. */
+const CANVAS_EDGE_CULL_OVERSCAN_PX = 320;
 /** 空画布示意图的三张幽灵节点：portX 决定连接桩落在卡片左边还是右边。 */
 const CANVAS_EMPTY_NODES = [
   { x: 4, y: 40, portX: 52 },
@@ -952,6 +957,11 @@ export function WorkflowCanvas({
   const [initialFlowNodes] = useState(() => toFlowNodes(nodes, edges, flowNodeCache.current));
   const [flowNodes, setFlowNodes, applyFlowNodeChanges] = useNodesState<FlowNode>(initialFlowNodes);
   const [instance, setInstance] = useState<ReactFlowInstance<FlowNode, Edge<WorkflowEdgeData>> | null>(null);
+  // Edges outside the visible world rect are unmounted until the camera
+  // settles; pan/zoom frames only move the viewport transform. The interaction
+  // flag lives on the DOM node so it never triggers a React render.
+  const [edgeCullViewport, setEdgeCullViewport] = useState<CanvasEdgeCullViewport | null>(null);
+  const interactingTimer = useRef<number | null>(null);
   const appearance = useSyncExternalStore(subscribeDomain, () => settingsStore.canvasAppearance);
   const updateAppearance = async (patch: Partial<CanvasAppearance>) => {
     try {
@@ -986,6 +996,22 @@ export function WorkflowCanvas({
   const previewZoomTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const viewportAnimationFrame = useRef<number | null>(null);
   const canvasRoot = useRef<HTMLElement>(null);
+  const markCanvasInteracting = useCallback(() => {
+    const root = canvasRoot.current;
+    if (!root) return;
+    root.dataset.interacting = 'true';
+    if (interactingTimer.current !== null) window.clearTimeout(interactingTimer.current);
+    interactingTimer.current = window.setTimeout(() => {
+      interactingTimer.current = null;
+      root.removeAttribute('data-interacting');
+    }, CANVAS_INTERACTION_IDLE_MS);
+  }, []);
+  useEffect(
+    () => () => {
+      if (interactingTimer.current !== null) window.clearTimeout(interactingTimer.current);
+    },
+    [],
+  );
   useEffect(() => {
     const root = canvasRoot.current;
     const dock = root?.querySelector<HTMLElement>('.bottom-mode-switch');
@@ -1093,10 +1119,24 @@ export function WorkflowCanvas({
     }
     return result;
   }, [edges, ids, visibleById, selectedEdgeId]);
-  const displayedEdges = useMemo(
-    () => flowEdges.filter((edge) => canvasEdgeVisible(edge, appearance.edges)),
-    [flowEdges, appearance.edges],
-  );
+  const displayedEdges = useMemo(() => {
+    const shown = flowEdges.filter((edge) => canvasEdgeVisible(edge, appearance.edges));
+    if (!edgeCullViewport) return shown;
+    const cullNodes = visible.map((node) => {
+      const dimensions = nodeDimensions(node);
+      return {
+        id: node.id,
+        x: Number(node.x) || 0,
+        y: Number(node.y) || 0,
+        width: dimensions.width,
+        height: dimensions.height,
+      };
+    });
+    const keep = visibleCanvasEdgeIds(shown, cullNodes, edgeCullViewport, CANVAS_EDGE_CULL_OVERSCAN_PX);
+    return shown.filter(
+      (edge) => keep.has(edge.id) || edge.id === selectedEdgeId || edge.className === 'canvas-edge-connected-highlight',
+    );
+  }, [flowEdges, appearance.edges, edgeCullViewport, visible, selectedEdgeId]);
 
   const onNodesChange = useCallback(
     (changes: NodeChange<FlowNode>[]) => {
@@ -1160,6 +1200,7 @@ export function WorkflowCanvas({
   }, []);
   const onNodeDragStart: OnNodeDrag<FlowNode> = useCallback(
     (_event, node, draggedNodes) => {
+      markCanvasInteracting();
       if (sectionFeedbackTimer.current) clearTimeout(sectionFeedbackTimer.current);
       const activeNodes = draggedNodes.length ? draggedNodes : [node];
       showSectionFeedback(previewSectionDrop(activeNodes));
@@ -1185,10 +1226,11 @@ export function WorkflowCanvas({
         members,
       };
     },
-    [visible, previewSectionDrop, showSectionFeedback],
+    [visible, previewSectionDrop, showSectionFeedback, markCanvasInteracting],
   );
   const onNodeDrag: OnNodeDrag<FlowNode> = useCallback(
     (_event, node, draggedNodes) => {
+      markCanvasInteracting();
       if (sectionIndex.sections.length)
         showSectionFeedback(previewSectionDrop(draggedNodes.length ? draggedNodes : [node]));
       const drag = sectionDrag.current;
@@ -1202,7 +1244,7 @@ export function WorkflowCanvas({
         }),
       );
     },
-    [setFlowNodes, previewSectionDrop, sectionIndex.sections.length, showSectionFeedback],
+    [setFlowNodes, previewSectionDrop, sectionIndex.sections.length, showSectionFeedback, markCanvasInteracting],
   );
   const onNodeDragStop: OnNodeDrag<FlowNode> = useCallback(
     (_event, node, draggedNodes) => {
@@ -1287,11 +1329,40 @@ export function WorkflowCanvas({
     },
     [controller],
   );
+  const syncEdgeCullViewport = useCallback(() => {
+    const root = canvasRoot.current;
+    if (!root || !instance) return;
+    const rect = root.getBoundingClientRect();
+    const next = instance.getViewport();
+    setEdgeCullViewport((current) =>
+      current &&
+      current.x === next.x &&
+      current.y === next.y &&
+      current.zoom === next.zoom &&
+      current.width === rect.width &&
+      current.height === rect.height
+        ? current
+        : { x: next.x, y: next.y, zoom: next.zoom, width: rect.width, height: rect.height },
+    );
+  }, [instance]);
+  useEffect(() => {
+    if (!instance) return;
+    const root = canvasRoot.current;
+    if (!root) return;
+    const frame = requestAnimationFrame(syncEdgeCullViewport);
+    const observer = new ResizeObserver(syncEdgeCullViewport);
+    observer.observe(root);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [instance, syncEdgeCullViewport]);
   const onMoveEnd: OnMoveEnd = useCallback(
     (event, next) => {
       if (event) scheduleViewportSave(next);
+      syncEdgeCullViewport();
     },
-    [scheduleViewportSave],
+    [scheduleViewportSave, syncEdgeCullViewport],
   );
   const cancelViewportAnimation = useCallback(() => {
     if (viewportAnimationFrame.current !== null) cancelAnimationFrame(viewportAnimationFrame.current);
@@ -1333,9 +1404,10 @@ export function WorkflowCanvas({
   const onCameraMove = useCallback(
     (_event: unknown, next: Viewport) => {
       controller.onViewportActivity?.();
+      markCanvasInteracting();
       positionCanvasPattern(patternLayer.current, next);
     },
-    [controller],
+    [controller, markCanvasInteracting],
   );
 
   // Keep the world and viewport subscribers on the same coordinates throughout the gesture.
@@ -1826,8 +1898,14 @@ export function WorkflowCanvas({
                             onNodeDragStop={onNodeDragStop}
                             elevateNodesOnSelect={false}
                             onConnect={(connection) => void controller.connect(connection)}
-                            onConnectStart={() => setConnectDragging(true)}
-                            onConnectEnd={() => setConnectDragging(false)}
+                            onConnectStart={() => {
+                              setConnectDragging(true);
+                              markCanvasInteracting();
+                            }}
+                            onConnectEnd={() => {
+                              setConnectDragging(false);
+                              markCanvasInteracting();
+                            }}
                             onEdgeClick={(_event, edge) => controller.selectEdge(edge.id)}
                             onPaneClick={() => {
                               menuLayer.current?.close();

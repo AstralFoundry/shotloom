@@ -11437,5 +11437,11 @@
   "native.remoteMedia.timeout": "Timed out downloading remote media. Check the network and media URL",
   "native.remoteMedia.network": "Unable to download remote media: {error}",
   "native.remoteMedia.status": "Remote media is not accessible (HTTP {status})",
-  "native.remoteMedia.empty": "Remote media response was empty"
+  "native.remoteMedia.empty": "Remote media response was empty",
+  "canvas.creative.taskReadFailed": "Could not read background tasks: {error}",
+  "canvas.creative.taskSourceUnavailable": "{name}: the source node is unavailable or the task was interrupted repeatedly. Please submit again.",
+  "canvas.creative.taskRestoreFailed": "Could not restore background tasks: {error}",
+  "canvas.creative.taskCleanupFailed": "Could not clear task records: {error}",
+  "canvas.creative.taskSectionFailed": "Could not show the task group on the canvas: {error}",
+  "canvas.creative.layoutOutdated": "{id}: please update the creative plugin. Its layout is missing interaction configuration."
 }

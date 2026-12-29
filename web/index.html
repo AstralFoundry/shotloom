@@ -275,6 +275,123 @@
         </article>
       </section>
 
+      <!-- ============================== SHOWCASE ============================== -->
+      <section class="section shell" id="showcase" aria-labelledby="showcase-title">
+        <div class="section-heading" data-enter>
+          <h2 id="showcase-title">
+            <span data-en="Made in Shotloom,">在 Shotloom 里，</span><br />
+            <span data-en="frame by frame.">一格一格做成短片。</span>
+          </h2>
+          <p
+            data-en="An Invitation is a four-second short made in Shotloom: a miniature snail delivers a letter to a red postbox. Every frame below comes straight from the edit."
+          >
+            《一封邀请》是在 Shotloom 里完成的一支 4 秒短片：一只迷你蜗牛把信送到红色邮筒。下面的每一格都直接取自成片。
+          </p>
+        </div>
+
+        <div class="showcase-wall" data-gallery="showcase" data-enter>
+          <button
+            class="showcase-card showcase-card-film"
+            type="button"
+            data-lightbox
+            data-gallery-item
+            data-video="./assets/film.mp4"
+            data-caption-zh="成片《一封邀请》· 4 秒 · 24fps"
+            data-caption-en="An Invitation · 4s · 24fps"
+          >
+            <img
+              src="./assets/film-poster.jpg"
+              width="854"
+              height="480"
+              loading="lazy"
+              alt="成片《一封邀请》"
+              data-alt-zh="成片《一封邀请》"
+              data-alt-en="An Invitation, the finished film"
+            />
+            <span class="showcase-play" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="m9 5 11 7-11 7Z" /></svg>
+            </span>
+            <span class="showcase-tag" data-en="Play the film">播放成片</span>
+          </button>
+
+          <button
+            class="showcase-card"
+            type="button"
+            data-lightbox
+            data-gallery-item
+            data-caption-zh="第 1 格：蜗牛驮着信，停在邮筒前"
+            data-caption-en="Frame 1: the snail arrives with its letter"
+          >
+            <img
+              src="./assets/showcase-01.jpg"
+              width="854"
+              height="480"
+              loading="lazy"
+              alt="第 1 格：蜗牛驮着信，停在邮筒前"
+              data-alt-zh="第 1 格：蜗牛驮着信，停在邮筒前"
+              data-alt-en="Frame 1: the snail arrives with its letter"
+            />
+          </button>
+
+          <button
+            class="showcase-card"
+            type="button"
+            data-lightbox
+            data-gallery-item
+            data-caption-zh="第 2 格：把信递向投信口"
+            data-caption-en="Frame 2: the letter reaches the slot"
+          >
+            <img
+              src="./assets/showcase-02.jpg"
+              width="854"
+              height="480"
+              loading="lazy"
+              alt="第 2 格：把信递向投信口"
+              data-alt-zh="第 2 格：把信递向投信口"
+              data-alt-en="Frame 2: the letter reaches the slot"
+            />
+          </button>
+
+          <button
+            class="showcase-card"
+            type="button"
+            data-lightbox
+            data-gallery-item
+            data-caption-zh="第 3 格：信送进去了"
+            data-caption-en="Frame 3: the letter is posted"
+          >
+            <img
+              src="./assets/showcase-03.jpg"
+              width="854"
+              height="480"
+              loading="lazy"
+              alt="第 3 格：信送进去了"
+              data-alt-zh="第 3 格：信送进去了"
+              data-alt-en="Frame 3: the letter is posted"
+            />
+          </button>
+
+          <button
+            class="showcase-card"
+            type="button"
+            data-lightbox
+            data-gallery-item
+            data-caption-zh="第 4 格：蜗牛回头，画面收尾"
+            data-caption-en="Frame 4: the snail turns back as the shot ends"
+          >
+            <img
+              src="./assets/showcase-04.jpg"
+              width="854"
+              height="480"
+              loading="lazy"
+              alt="第 4 格：蜗牛回头，画面收尾"
+              data-alt-zh="第 4 格：蜗牛回头，画面收尾"
+              data-alt-en="Frame 4: the snail turns back as the shot ends"
+            />
+          </button>
+        </div>
+      </section>
+
       <!-- ============================== PRINCIPLES + STATS ============================== -->
       <section class="section shell" id="principles" aria-labelledby="principles-title">
         <div class="section-heading" data-enter>
@@ -568,6 +685,7 @@
         </button>
         <div class="lightbox-media">
           <img src="./assets/canvas-zh.jpg" alt="" data-lightbox-image />
+          <video data-lightbox-video controls playsinline preload="metadata" hidden></video>
         </div>
         <figcaption data-lightbox-caption></figcaption>
       </figure>

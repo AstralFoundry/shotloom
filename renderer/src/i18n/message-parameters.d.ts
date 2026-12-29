@@ -1379,4 +1379,10 @@ export interface MessageParameters {
   "settings.objectStorage.syncDone": Record<"count", string | number>;
   "native.remoteMedia.network": Record<"error", string | number>;
   "native.remoteMedia.status": Record<"status", string | number>;
+  "canvas.creative.taskReadFailed": Record<"error", string | number>;
+  "canvas.creative.taskSourceUnavailable": Record<"name", string | number>;
+  "canvas.creative.taskRestoreFailed": Record<"error", string | number>;
+  "canvas.creative.taskCleanupFailed": Record<"error", string | number>;
+  "canvas.creative.taskSectionFailed": Record<"error", string | number>;
+  "canvas.creative.layoutOutdated": Record<"id", string | number>;
 }
