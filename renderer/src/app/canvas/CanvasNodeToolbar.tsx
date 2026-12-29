@@ -670,7 +670,7 @@ export function CanvasNodeToolbar({
           onClick: () => {
             window.dispatchEvent(
               new CustomEvent('shotloom:ask-assistant', {
-                detail: { nodeId: node.id, prompt: t('videoReverse.cloneAssistantPrompt') },
+                detail: { nodeId: node.id, text: t('videoReverse.cloneAssistantPrompt') },
               }),
             );
           },

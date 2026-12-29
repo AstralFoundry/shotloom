@@ -1,6 +1,7 @@
 import { t } from '@/i18n';
 import { canvasNodeDimensions } from '../../../services/agentLayoutService';
 import { desktopApi } from '../../../services/desktopApi.ts';
+import { separateCanvasVideoAudio } from '../../../services/canvasVideoAudioService.ts';
 import {
   addMaterialToAssetLibrary,
   ensureMaterialStoredInProjectAssets,
@@ -455,107 +456,8 @@ export async function captureVideoFrame(
 }
 
 export async function extractAudio(id: string) {
-  const source = (store.project.nodes || []).find((item: any) => item.id === id && !item.archived);
-  const { sourcePath: path } = selectedNodeLocalMedia(store.project, source);
-  if (!source || source.type !== 'videoGeneration' || !path) {
-    return showToast(t('ui.canvasMediaActions.text.0072ae07'));
-  }
-  const stem = String(source.title || path.split(/[\\/]/).pop() || t('ui.canvasMediaActions.text.fa4e33b6'))
-    .replace(/\.[a-z0-9]{1,10}$/i, '')
-    .replace(/[\\/:*?"<>|]/g, '-');
   try {
-    const separated: any = await desktopApi.file.separateAudioToProject(
-      path,
-      t('ui.canvasMediaActions.text.460faab6', { value0: stem }),
-      t('ui.canvasMediaActions.text.33fd2792', { value0: stem }),
-    );
-    const audioFile = separated?.audio;
-    const videoFile = separated?.video;
-    if ((!audioFile?.filePath && !audioFile?.path) || (!videoFile?.filePath && !videoFile?.path)) {
-      throw new Error(t('ui.canvasMediaActions.text.ee712175'));
-    }
-    const registeredAudio = registerImportedMaterial(
-      { ...audioFile, type: 'audio/mp4', mimeType: 'audio/mp4' },
-      {
-        resourceType: 'audio',
-        source: 'audio-separation',
-        sourceType: 'audio-separation',
-        nodeType: 'audioGeneration',
-        assetTag: t('ui.canvasMediaActions.assetTag.54fbe1e0'),
-      },
-    );
-    const registeredVideo = registerImportedMaterial(
-      { ...videoFile, type: 'video/mp4', mimeType: 'video/mp4' },
-      {
-        resourceType: 'video',
-        source: 'audio-separation',
-        sourceType: 'audio-separation',
-        nodeType: 'videoGeneration',
-        assetTag: t('ui.canvasMediaActions.assetTag.54fbe1e0'),
-      },
-    );
-    if (!registeredAudio.material || !registeredVideo.material) {
-      throw new Error(t('ui.canvasMediaActions.text.3c9c8010'));
-    }
-    recordCanvasHistory(t('ui.canvasMediaActions.text.282214c9'));
-    const sourceDimensions = canvasNodeDimensions(source);
-    const derivedX = Math.round((Number(source.x) || 0) + sourceDimensions.width + 80);
-    const silentVideo: any = addNode('videoGeneration');
-    silentVideo.title = t('ui.canvasMediaActions.text.625d7a03', { value0: stem });
-    silentVideo.prompt = '';
-    silentVideo.x = derivedX;
-    silentVideo.y = Math.round(Number(source.y) || 0);
-    silentVideo.materialId = registeredVideo.material.id;
-    silentVideo.assetId = registeredVideo.asset?.id || '';
-    silentVideo.resourceType = 'video';
-    silentVideo.sourceType = 'audio-separation';
-    silentVideo.generatedFrom = { nodeId: source.id, type: 'audio-separation' };
-    silentVideo.uploadedFile = {
-      name: videoFile.name || t('ui.canvasMediaActions.text.33fd2792', { value0: stem }),
-      path: videoFile.filePath || videoFile.path,
-      filePath: videoFile.filePath || videoFile.path,
-      type: 'video/mp4',
-      size: videoFile.size || 0,
-      materialId: silentVideo.materialId,
-      assetId: silentVideo.assetId,
-      resourceType: 'video',
-      source: 'audio-separation',
-    };
-    registeredVideo.material.nodeId = silentVideo.id;
-    const audio: any = addNode('audioGeneration');
-    audio.title = t('ui.canvasMediaActions.text.35872501', { value0: stem });
-    audio.prompt = '';
-    audio.x = derivedX;
-    audio.y = Math.round(silentVideo.y + canvasNodeDimensions(silentVideo).height + 48);
-    audio.materialId = registeredAudio.material.id;
-    audio.assetId = registeredAudio.asset?.id || '';
-    audio.resourceType = 'audio';
-    audio.sourceType = 'audio-separation';
-    audio.generatedFrom = { nodeId: source.id, type: 'audio-separation' };
-    audio.uploadedFile = {
-      name: audioFile.name || t('ui.canvasMediaActions.text.460faab6', { value0: stem }),
-      path: audioFile.filePath || audioFile.path,
-      filePath: audioFile.filePath || audioFile.path,
-      type: 'audio/mp4',
-      size: audioFile.size || 0,
-      materialId: audio.materialId,
-      assetId: audio.assetId,
-      resourceType: 'audio',
-      source: 'audio-separation',
-    };
-    registeredAudio.material.nodeId = audio.id;
-    addCanvasEdge(store.project, source.id, silentVideo.id, {
-      touch: false,
-      kind: 'derived-output',
-      edge: { data: { skipTaskInput: true, derivation: 'audio-separation' } },
-    });
-    addCanvasEdge(store.project, source.id, audio.id, {
-      touch: false,
-      kind: 'derived-output',
-      edge: { data: { skipTaskInput: true, derivation: 'audio-separation' } },
-    });
-    setSelectedNodeIds([silentVideo.id, audio.id]);
-    touchProject();
+    await separateCanvasVideoAudio(id);
     showToast(t('ui.canvasMediaActions.text.29239d77'));
   } catch (cause) {
     showToast(cause instanceof Error ? cause.message : t('ui.canvasMediaActions.text.e5e53a6c'));

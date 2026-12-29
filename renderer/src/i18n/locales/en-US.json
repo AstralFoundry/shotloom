@@ -11471,5 +11471,7 @@
   "videoReverse.compiledPreview": "Reverse-engineered prompt",
   "videoReverse.cloneAssistant": "Viral remix (Agent)",
   "videoReverse.cloneAssistantTitle": "Video remix: viral clone (Agent)",
-  "videoReverse.cloneAssistantPrompt": "Please use the video recreation workflow to remix this clip: first analyze the original shots and sound rhythm; I want to replace [original subject or scene] with [new character/product/style]. Propose a low-cost 480p preview first, then run it."
+  "videoReverse.cloneAssistantPrompt": "Please use the video recreation workflow to remix this clip: first analyze the original shots and sound rhythm; I want to replace [original subject or scene] with [new character/product/style]. Propose a low-cost 480p preview first, then run it.",
+  "tool.title.canvas_video_separate_audio": "Separate video audio",
+  "tool.feedback.canvas.audioSeparated": "Muted video and separate audio node created"
 }

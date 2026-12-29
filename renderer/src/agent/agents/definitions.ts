@@ -58,6 +58,7 @@ const canvasWriteTools = [
   'canvas_storyboard',
   'canvas_batch_table',
   'canvas_condense_video_prompt',
+  'canvas_video_separate_audio',
 ];
 const generationTools = [
   'canvas_start_generation',

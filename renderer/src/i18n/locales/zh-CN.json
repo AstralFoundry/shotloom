@@ -11471,5 +11471,7 @@
   "videoReverse.compiledPreview": "反推提示词",
   "videoReverse.cloneAssistant": "爆款复刻（助手）",
   "videoReverse.cloneAssistantTitle": "视频二创：爆款复刻（助手）",
-  "videoReverse.cloneAssistantPrompt": "请使用视频复刻工作流帮我复刻这条视频：先拆解原片镜头与声音节奏；我想把【原主体或场景】替换为【填写新角色/新商品/新画风】，先给低成本 480p 试样方案再开跑。"
+  "videoReverse.cloneAssistantPrompt": "请使用视频复刻工作流帮我复刻这条视频：先拆解原片镜头与声音节奏；我想把【原主体或场景】替换为【填写新角色/新商品/新画风】，先给低成本 480p 试样方案再开跑。",
+  "tool.title.canvas_video_separate_audio": "分离视频音轨",
+  "tool.feedback.canvas.audioSeparated": "已生成无声视频与独立音频节点"
 }

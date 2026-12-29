@@ -98,16 +98,18 @@ test('媒体节点工具栏提供真实入库与音频分离', () => {
     /\.canvas-node-asset-scope-menu--portal \{[\s\S]*?z-index:\s*calc\(var\(--layer-canvas-composer\) \+ 1\)/,
   );
   assert.match(styles, /\.react-workflow-canvas \{[\s\S]*?isolation:\s*isolate/);
+  const videoAudio = readSource('renderer/src/services/canvasVideoAudioService.ts');
+  assert.match(adapter, /async\s+function\s+extractAudio\(id:\s+string\)[\s\S]*?separateCanvasVideoAudio\(id\)/);
   assert.match(
-    adapter,
-    /async\s+function\s+extractAudio\(id:\s+string\)[\s\S]*?separateAudioToProject[\s\S]*?addNode\(["']videoGeneration["']\)[\s\S]*?addNode\(["']audioGeneration["']\)/,
+    videoAudio,
+    /export async function separateCanvasVideoAudio\([\s\S]*?separateAudioToProject[\s\S]*?addNode\(["']videoGeneration["']\)[\s\S]*?addNode\(["']audioGeneration["']\)/,
   );
   assert.match(
-    adapter,
+    videoAudio,
     /sourceDimensions = canvasNodeDimensions\(source\)[\s\S]*?silentVideo\.y \+ canvasNodeDimensions\(silentVideo\)\.height \+ 48/,
   );
   assert.match(
-    adapter,
+    videoAudio,
     /addCanvasEdge\(store\.project, source\.id, silentVideo\.id[\s\S]*?addCanvasEdge\(store\.project, source\.id, audio\.id/,
   );
   assert.match(api, /separateAudioToProject:[\s\S]*?file:separate-audio/);
@@ -599,9 +601,10 @@ test('视频节点提供爆款复刻（助手）入口，打开画布助手并�
   assert.match(toolRegistry, /id: 'video-clone-assistant',[\s\S]*?label: "爆款复刻（助手）"/);
   assert.match(
     toolbar,
-    /case 'video-clone-assistant':[\s\S]*?CustomEvent\('shotloom:ask-assistant'[\s\S]*?nodeId: node\.id/,
+    /case 'video-clone-assistant':[\s\S]*?CustomEvent\('shotloom:ask-assistant'[\s\S]*?detail: \{ nodeId: node\.id, text: .+? \}/,
   );
   assert.match(creationView, /addEventListener\('shotloom:ask-assistant'/);
+  assert.match(creationView, /typeof detail\.text !== 'string'/);
   assert.match(creationView, /openAgentPanel\(\)/);
   assert.match(creationView, /CustomEvent\('shotloom:assistant-draft'/);
   assert.match(chatPanel, /addEventListener\('shotloom:assistant-draft'/);
