@@ -795,6 +795,7 @@ export function ensureStoryboardShotNode(
     if (kind === 'video') {
       existing.outputSpec = { ...(existing.outputSpec || {}), duration: shot.durationSeconds };
       existing.config = { ...(existing.config || {}), duration: shot.durationSeconds };
+      existing.sourceDurationMs = Math.round(shot.durationSeconds * 1000);
       ensureGenerationConfig(existing);
     }
     existing.title ||= title;
@@ -813,6 +814,7 @@ export function ensureStoryboardShotNode(
     }
     output.outputSpec = { ...(output.outputSpec || {}), duration: shot.durationSeconds };
     output.config = { ...(output.config || {}), duration: shot.durationSeconds };
+    output.sourceDurationMs = Math.round(shot.durationSeconds * 1000);
     ensureGenerationConfig(output);
   }
   output.artifactType = 'storyboard';

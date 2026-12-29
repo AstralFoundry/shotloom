@@ -41,6 +41,7 @@ import { mediaSourcePath as mediaFilePath, selectedNodeMedia } from '../../utils
 import { copyTextNodeVersion, renameTextNodeVersion } from '../adapters/canvasAdapter';
 import { CanvasToolbarCustomizeDialog } from './CanvasToolbarCustomizeDialog';
 import { VideoReverseResultDialog } from './VideoReverseResultDialog';
+import { VideoSplitDialog } from './VideoSplitDialog';
 import { ImageLayersDialog } from './ImageLayersDialog';
 import { isVideoReverseSchema } from '@/domain/graph/VideoReverseFacts';
 import { EntityCardModal } from '../components/EntityCardModal';
@@ -318,6 +319,7 @@ export function CanvasNodeToolbar({
   const [audioSplitRunning, setAudioSplitRunning] = useState(false);
   const [videoReversePreparing, setVideoReversePreparing] = useState(false);
   const [videoReverseResult, setVideoReverseResult] = useState<string | null>(null);
+  const [videoSplitOpen, setVideoSplitOpen] = useState(false);
   const [dragReleaseSettling, setDragReleaseSettling] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [layerSource, setLayerSource] = useState('');
@@ -664,6 +666,11 @@ export function CanvasNodeToolbar({
         return {
           title: t('imageReverse.tool.title'),
           onClick: () => actions.createReversePromptNode(node.id),
+        };
+      case 'video-split':
+        return {
+          title: t('videoSplit.tool.title'),
+          onClick: () => setVideoSplitOpen(true),
         };
       case 'video-reverse-prompt':
         return desktopBridge()
@@ -1067,6 +1074,9 @@ export function CanvasNodeToolbar({
       )}
       {videoReverseResult === node.id && (
         <VideoReverseResultDialog nodeId={node.id} content={textContent} onClose={() => setVideoReverseResult(null)} />
+      )}
+      {videoSplitOpen && !nodeChromeHidden && node.type === 'videoGeneration' && (
+        <VideoSplitDialog nodeId={node.id} onClose={() => setVideoSplitOpen(false)} />
       )}
       {layerSource && <ImageLayersDialog path={layerSource} nodeId={node.id} onClose={() => setLayerSource('')} />}
       {entityCardOpen && (

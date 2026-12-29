@@ -12,6 +12,13 @@ import { useOpenReelBridge } from './openReel/useOpenReelBridge';
 import { useAgentPetSurface } from '../agent-chat/AgentPetWorkspace';
 import { OpenReelAgentPanel } from './openReel/OpenReelAgentPanel';
 import type { VideoEditorWorkspaceProps } from './openReel/types';
+import {
+  planTimelineBeatAlignment,
+  sourceBeatSecondsByAsset,
+  type BeatAlignProject,
+} from '@/domain/graph/TimelineBeatAlign';
+import { store as projectStore } from '@/store/projectStore';
+import { showToast } from '@/store/notificationStore';
 
 export type { VideoEditorAsset } from './videoEditorTypes';
 export type { VideoEditorController } from './openReel/types';
@@ -161,6 +168,56 @@ function WorkspaceSession({
     else void bridge.handleExport(intent).catch(() => {});
   }, [bridge, controller, intent]);
 
+  const alignToBeats = useCallback(async () => {
+    if (!bridge.loaded || bridge.exporting) return;
+    try {
+      const state = await bridge.requestState(true);
+      const native = (state?.native || null) as Record<string, any> | null;
+      if (!native) {
+        showToast(t('timeline.beatAlign.unavailable'));
+        return;
+      }
+      const items = (native.mediaLibrary?.items || []) as Array<Record<string, any>>;
+      const assetByMedia = new Map(items.map((item) => [String(item.id || ''), String(item.shotloomAssetId || '')]));
+      const tracks = (native.timeline?.tracks || []) as Array<Record<string, any>>;
+      const project: BeatAlignProject = {
+        tracks: tracks
+          .filter((track) => track.type === 'video' || track.type === 'image')
+          .map((track) => ({
+            id: String(track.id || ''),
+            type: String(track.type),
+            locked: track.locked === true,
+            clips: ((track.clips || []) as Array<Record<string, any>>).map((clip) => ({
+              id: String(clip.id || ''),
+              type: track.type === 'video' ? 'video' : 'image',
+              assetId: assetByMedia.get(String(clip.mediaId || '')) || '',
+              timelineStart: Number(clip.startTime) || 0,
+              duration: Number(clip.duration) || 0,
+              trimStart: Number(clip.inPoint) || 0,
+              trimEnd: Number(clip.outPoint) || 0,
+              speed: Number(clip.speed) || 1,
+              fadeIn: Number(clip.fade?.fadeIn) || 0,
+              fadeOut: Number(clip.fade?.fadeOut) || 0,
+            })),
+          })),
+      };
+      const assetIds = [
+        ...new Set(project.tracks.flatMap((track) => track.clips.map((clip) => clip.assetId || ''))),
+      ].filter(Boolean);
+      const beats = sourceBeatSecondsByAsset(assetIds, projectStore.project.nodes as Array<Record<string, any>>);
+      const plan = planTimelineBeatAlignment(project, beats);
+      if (!plan.actions.length) {
+        showToast(t('timeline.beatAlign.noop'));
+        return;
+      }
+      const result = await bridge.executeActions(plan.actions, { description: t('timeline.beatAlign.title') });
+      if (!result.success) throw new Error(result.error || t('timeline.beatAlign.title'));
+      showToast(t('timeline.beatAlign.done', { trimmed: plan.trimmedCount, faded: plan.fadedCount }));
+    } catch (cause) {
+      showToast(t('timeline.beatAlign.failed', { error: cause instanceof Error ? cause.message : String(cause) }));
+    }
+  }, [bridge]);
+
   const exportLabel = useMemo(() => {
     if (!bridge.exporting) return t('ui.VideoEditorWorkspace.text.4616dc6f');
     return t('ui.VideoEditorWorkspace.text.db87887a', { value0: Math.round(bridge.progress * 100) });
@@ -190,6 +247,10 @@ function WorkspaceSession({
       'ov-openreel-icon2.title': t('ui.BottomModeBar.title.1238f0d3'),
       'ov-openreel-icon2.disabled': !bridge.canRedo || bridge.exporting,
       'ov-openreel-icon2.onClick': () => bridge.redo(),
+      'beatAlign.onClick': () => void alignToBeats(),
+      'beatAlign.disabled': !bridge.loaded || bridge.exporting,
+      'beatAlign.title': t('timeline.beatAlign.tooltip'),
+      'beatAlign.aria-label': t('timeline.beatAlign.title'),
       'button.onClick': () => bridge.openMediaPicker(),
       'button.disabled': !bridge.loaded || bridge.exporting,
       'button.content1': t('ui.AssetPickerDialog.arialabel.9d557f2a'),

@@ -93,6 +93,8 @@ import {
 } from './canvas/canvasMediaActions';
 import { buildCanvasViewData } from './canvas/canvasViewData';
 import { createUploadedNode } from './canvas/canvasUploadActions';
+import { planBatchUploadLayout, type BatchUploadItem } from '../../domain/graph/BatchUploadLayout';
+import { inferMediaType } from '../../utils/mediaType';
 import { applyImageRecipe } from './canvas/imageRecipeActions';
 import { applyMaskEdit } from './canvas/imageMaskActions';
 import { applyEmotionEdit } from './canvas/imageEmotionActions';
@@ -1875,7 +1877,29 @@ export const canvasCommands = {
     if (!entries.length) return [];
     const failures: Array<{ file: File; error: string }> = [];
     recordCanvasHistory(t('ui.canvasAdapter.text.d3ac5ec3'));
-    for (const { file, index } of entries) {
+    // One layout for the whole batch: files are grouped by media type and packed
+    // into compact rows so a big drop reads as tidy shelves instead of a diagonal.
+    const kinds = entries.map(({ file }) => inferMediaType({ name: file.name, type: file.type }));
+    const sizes: BatchUploadItem[] = entries.map((_, index) => {
+      const kind = kinds[index];
+      const nodeType =
+        kind === 'video'
+          ? 'videoGeneration'
+          : kind === 'audio'
+            ? 'audioGeneration'
+            : kind === 'text'
+              ? 'textGeneration'
+              : 'imageGeneration';
+      const dimensions = defaultCanvasNodeDimensions(nodeType);
+      return {
+        kind: kind === 'image' || kind === 'video' || kind === 'audio' || kind === 'text' ? kind : 'image',
+        ...dimensions,
+      };
+    });
+    const placements = planBatchUploadLayout(sizes, position);
+    const createdIds: string[] = [];
+    for (let i = 0; i < entries.length; i += 1) {
+      const { file, index } = entries[i]!;
       if (store.project !== project) throw new Error(t('assets.browser.projectChanged'));
       try {
         const source =
@@ -1886,14 +1910,17 @@ export const canvasCommands = {
         if (!source.path) throw new Error(t('canvas.insert.fileUnavailable'));
         const node = await createUploadedNode(
           source,
-          canvasInsertPosition(position, index),
+          placements[i] ?? canvasInsertPosition(position, index),
           desktopApi.platform !== 'browser',
         );
         if (!node) throw new Error(t('canvas.insert.fileUnavailable'));
+        createdIds.push(String((node as { id?: string }).id || ''));
       } catch (error) {
         failures.push({ file, error: error instanceof Error ? error.message : String(error) });
       }
     }
+    if (createdIds.filter(Boolean).length > 1) setSelectedNodeIds(createdIds.filter(Boolean));
+    touchProject();
     return failures;
   },
   fitView() {

@@ -187,6 +187,7 @@ export async function createReviewProduction(
     });
     if (duration && Number.isFinite(duration) && duration > 0) {
       video.outputSpec = { duration };
+      video.sourceDurationMs = Math.round(duration * 1000);
       ensureGenerationConfig(video);
     }
     if (image) {
@@ -377,7 +378,10 @@ export function createVideoReverseCloneGroup(
       canvasSectionId: section.id,
     });
     const part = compiled.parts[index];
-    if (part) video.outputSpec = { duration: Math.max(4, Math.round(part.endSec - part.startSec) || 10) };
+    if (part) {
+      video.outputSpec = { duration: Math.max(4, Math.round(part.endSec - part.startSec) || 10) };
+      video.sourceDurationMs = Math.round((part.endSec - part.startSec) * 1000);
+    }
     ensureGenerationConfig(video);
     derived(video.id);
     for (const anchorId of anchors) {

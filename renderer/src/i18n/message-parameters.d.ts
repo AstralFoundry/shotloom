@@ -1391,4 +1391,15 @@ export interface MessageParameters {
   "videoCompile.anchorEntityPrompt": Record<"detail", string | number>;
   "videoCompile.anchorLocationPrompt": Record<"detail", string | number>;
   "videoCompile.partTitle": Record<"index", string | number>;
+  "videoSplit.titleNamed": Record<"name", string | number>;
+  "videoSplit.failedWith": Record<"error", string | number>;
+  "videoSplit.done": Record<"count", string | number>;
+  "videoSplit.presetEqual": Record<"seconds", string | number>;
+  "videoSplit.pointLabel": Record<"index" | "time", string | number>;
+  "videoSplit.segment": Record<"index", string | number>;
+  "videoSplit.playSegment": Record<"index", string | number>;
+  "videoSplit.editPoint": Record<"index", string | number>;
+  "videoSplit.confirm": Record<"count", string | number>;
+  "timeline.beatAlign.done": Record<"trimmed" | "faded", string | number>;
+  "timeline.beatAlign.failed": Record<"error", string | number>;
 }

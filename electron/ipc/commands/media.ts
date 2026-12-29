@@ -10,6 +10,12 @@ import { defineCommand } from '../registry';
 import { localizedError, errorMessage } from '../../core/errors';
 import { appDataDir } from '../../core/paths';
 import { resolveMediaSource } from '../../core/remoteMedia';
+import {
+  normalizeSampleMaxFrames,
+  normalizeSceneThreshold,
+  parseSceneCutsFromShowinfo,
+  planVideoFrameTimestamps,
+} from '../../../shared/videoFrameSampling.ts';
 import { deleteLocalFileWithinRoots, fileResult, uniqueFilePath } from '../../core/files';
 import {
   cancelMediaTask,
@@ -199,6 +205,28 @@ defineCommand('file_image_layers', async (args) => {
   return { width, height, labels: stdout.subarray(8).toString('base64') };
 });
 
+/** 长视频的镜头切换时间点：ffmpeg scene 过滤 + showinfo；失败时退回空数组（只用等比帧）。 */
+async function detectSceneCuts(ffmpeg: string, source: string, duration: number, threshold: number): Promise<number[]> {
+  if (!(duration > 15)) return [];
+  const result = await captureMediaProcess(ffmpeg, [
+    '-hide_banner',
+    '-loglevel',
+    'info',
+    '-protocol_whitelist',
+    'file',
+    '-i',
+    source,
+    '-an',
+    '-vf',
+    `select='gt(scene,${threshold.toFixed(2)})',showinfo`,
+    '-f',
+    'null',
+    '-',
+  ]).catch(() => null);
+  if (!result?.ok) return [];
+  return parseSceneCutsFromShowinfo(result.stderr, duration);
+}
+
 defineCommand('file_sample_video_frames', async (args) => {
   const source = await resolveMediaSource(String(args.source ?? ''), appDataDir);
   if (!isFile(source)) throw new Error(localizedError('native.error.f867756ee1', {}, '视频文件不存在'));
@@ -207,10 +235,11 @@ defineCommand('file_sample_video_frames', async (args) => {
     throw new Error(localizedError('native.error.76ed3ab41a', {}, '无法读取媒体信息'));
   }
   const ffmpeg = await resolveMediaTool('ffmpeg');
-  const sampleCount = Math.min(12, Math.max(2, Math.ceil(duration * 2)));
+  const maxFrames = normalizeSampleMaxFrames(args.maxFrames);
+  const sceneCuts = await detectSceneCuts(ffmpeg, source, duration, normalizeSceneThreshold(args.sceneThreshold));
+  const timestamps = planVideoFrameTimestamps(duration, { maxFrames, sceneCuts });
   const frames: Array<{ seconds: number; dataUrl: string }> = [];
-  for (let index = 0; index < sampleCount; index++) {
-    const seconds = (duration * index) / sampleCount;
+  for (const seconds of timestamps) {
     const result = await captureMediaProcess(ffmpeg, [
       '-hide_banner',
       '-loglevel',
@@ -243,7 +272,7 @@ defineCommand('file_sample_video_frames', async (args) => {
     }
   }
   if (!frames.length) throw outputDetailError('', 'native.error.22c399361b', '视频截帧失败');
-  return { duration, frames };
+  return { duration, frames, sceneCuts: sceneCuts.length };
 });
 
 // ---------------------------------------------------------------------------
@@ -411,6 +440,105 @@ defineCommand('file_capture_video_frame', async (args) => {
     throw outputDetailError(output.stderr, 'native.error.22c399361b', '视频截帧失败');
   }
   return fileResult(target);
+});
+
+// ---------------------------------------------------------------------------
+// 视频分段（按切点切成多段，供画布内联分段 / 复刻分段使用）
+// ---------------------------------------------------------------------------
+
+interface SplitRange {
+  startMs: number;
+  endMs: number;
+}
+
+function readSplitRanges(value: unknown): SplitRange[] {
+  if (!Array.isArray(value)) return [];
+  const ranges: SplitRange[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object') continue;
+    const startMs = Number((item as { startMs?: unknown }).startMs);
+    const endMs = Number((item as { endMs?: unknown }).endMs);
+    if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || startMs < 0 || endMs <= startMs) continue;
+    ranges.push({ startMs: Math.round(startMs), endMs: Math.round(endMs) });
+  }
+  return ranges;
+}
+
+/**
+ * Cuts one source video into segments. Re-encoding uses libx264 so cuts land
+ * on the requested millisecond (stream copy snaps to keyframes); the audio
+ * track is re-encoded when the source has one, dropped otherwise.
+ */
+defineCommand('file_split_video', async (args) => {
+  const source = await resolveMediaSource(String(args.source ?? ''), appDataDir);
+  if (!isFile(source)) throw new Error(localizedError('native.error.f867756ee1', {}, '视频文件不存在'));
+  const ranges = readSplitRanges(args.ranges);
+  const targets = Array.isArray(args.targets) ? args.targets.map((item) => String(item ?? '')) : [];
+  if (!ranges.length || ranges.length !== targets.length) {
+    throw new Error(localizedError('native.error.3f51b31f6e', {}, '截帧时间无效'));
+  }
+  if (targets.some((target) => !target)) {
+    throw new Error(localizedError('native.error.62e34b89ae', {}, '缺少拼接输出路径'));
+  }
+  for (const target of targets) {
+    try {
+      await mkdir(dirname(target), { recursive: true });
+    } catch (error) {
+      throw detailError('native.error.0c0d67e058', '无法创建拼接目录', errorMessage(error));
+    }
+  }
+  const ffmpeg = await resolveMediaTool('ffmpeg');
+  const info = await probeVideo(ffmpeg, source);
+  const outputs: Array<Record<string, unknown>> = [];
+  for (let index = 0; index < ranges.length; index += 1) {
+    const range = ranges[index]!;
+    const target = targets[index]!;
+    const durationSec = (range.endMs - range.startMs) / 1000;
+    const command = [
+      '-hide_banner',
+      '-loglevel',
+      'error',
+      '-y',
+      '-ss',
+      (range.startMs / 1000).toFixed(6),
+      '-i',
+      source,
+      '-t',
+      durationSec.toFixed(6),
+      '-map',
+      '0:v:0',
+    ];
+    if (info.hasAudio) command.push('-map', '0:a:0?', '-c:a', 'aac', '-b:a', '192k');
+    else command.push('-an');
+    command.push(
+      '-c:v',
+      'libx264',
+      '-preset',
+      'veryfast',
+      '-crf',
+      '18',
+      '-pix_fmt',
+      'yuv420p',
+      '-movflags',
+      '+faststart',
+      target,
+    );
+    const result = await captureMediaProcess(ffmpeg, command).catch(
+      mediaProcessFailure('native.error.bec71471c7', '无法启动视频截帧'),
+    );
+    if (!result.ok || !isFile(target)) {
+      await rm(target, { force: true }).catch(() => undefined);
+      throw outputDetailError(result.stderr, 'native.error.22c399361b', '视频截帧失败');
+    }
+    outputs.push({
+      ...(await fileResult(target)),
+      startMs: range.startMs,
+      endMs: range.endMs,
+      width: info.width,
+      height: info.height,
+    });
+  }
+  return { segments: outputs, hasAudio: info.hasAudio };
 });
 
 // ---------------------------------------------------------------------------

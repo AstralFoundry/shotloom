@@ -341,6 +341,9 @@ function createBrowserFallback() {
       newMediaTaskId: () => '',
       cancelMediaTask: async () => false,
       concatVideos: async () => null,
+      splitVideoToProject: async () => {
+        throw new Error(t('errors.e786f06a66'));
+      },
       // 浏览器预览没有 FFmpeg，读不到真实元数据；调用方按 null 走失败路径。
       probeMedia: async (
         _source: string | null | undefined,
@@ -370,9 +373,11 @@ function createBrowserFallback() {
       imageLayers: async (_source: string): Promise<{ width: number; height: number; labels: string } | null> => null,
       sampleVideoFrames: async (
         _source: string,
+        _options?: { maxFrames?: number; sceneThreshold?: number },
       ): Promise<{
         duration: number;
         frames: Array<{ seconds: number; dataUrl: string }>;
+        sceneCuts?: number;
       }> => {
         throw new Error(t('errors.aca0018390'));
       },

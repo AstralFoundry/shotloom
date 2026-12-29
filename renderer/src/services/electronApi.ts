@@ -82,6 +82,7 @@ type CommandChannel =
   | 'file:separate-audio'
   | 'file:capture-video-frame'
   | 'file:concat-videos'
+  | 'file:split-video'
   | 'file:write'
   | 'file:copy'
   | 'file:export-video-project'
@@ -414,6 +415,8 @@ const command = (channel: CommandChannel, ...args: unknown[]): Promise<unknown> 
       return invoke('file_capture_video_frame', { source: args[0], target: args[1], seconds: args[2] });
     case 'file:concat-videos':
       return invoke('file_concat_videos', { sources: args[0], target: args[1] });
+    case 'file:split-video':
+      return invoke('file_split_video', { source: args[0], ranges: args[1], targets: args[2] });
     case 'file:write':
       return invoke('file_write', { path: args[0], data: args[1], append: Boolean(args[2]) });
     case 'file:copy':
@@ -1133,11 +1136,16 @@ export function createElectronApi(browserFallback: BrowserFallback): BrowserFall
         command('file:capture-video-frame', source, await uniqueProjectAssetPath(preferredName), seconds),
       imageLayers: (source: string) =>
         invoke<{ width: number; height: number; labels: string } | null>('file_image_layers', { source }),
-      sampleVideoFrames: (source: string) =>
+      sampleVideoFrames: (source: string, options?: { maxFrames?: number; sceneThreshold?: number }) =>
         invoke<{
           duration: number;
           frames: Array<{ seconds: number; dataUrl: string }>;
-        }>('file_sample_video_frames', { source }),
+          sceneCuts?: number;
+        }>('file_sample_video_frames', {
+          source,
+          ...(options?.maxFrames ? { maxFrames: options.maxFrames } : {}),
+          ...(options?.sceneThreshold ? { sceneThreshold: options.sceneThreshold } : {}),
+        }),
       extractAnalysisAudio: (source: string) => invoke<string>('file_extract_analysis_audio', { source }),
       checksum: (path: string) => command('file:checksum', path),
       getGlobalAssetRoot: () => command('file:global-asset-root'),
@@ -1216,6 +1224,18 @@ export function createElectronApi(browserFallback: BrowserFallback): BrowserFall
           sources.map((item: unknown) => String(item)),
           await uniqueProjectAssetPath(String(asRecord(options).name || 'merged.mp4')),
         );
+      },
+      splitVideoToProject: async (
+        source: string,
+        ranges: Array<{ startMs: number; endMs: number }>,
+        names: string[],
+      ) => {
+        if (!ranges.length) throw new Error(t('ui.electronApi.text.f6df00df'));
+        const targets: string[] = [];
+        for (let index = 0; index < ranges.length; index += 1) {
+          targets.push(await uniqueProjectAssetPath(names[index] || `segment-${index + 1}.mp4`));
+        }
+        return command('file:split-video', source, ranges, targets);
       },
       probeMedia: (
         source: string | null | undefined,
