@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="zh-CN" data-lang="zh">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shotloom，新一代 AI 影像工作台</title>
+    <meta
+      name="description"
+      content="Shotloom 是面向 AI 影像创作的桌面工作台：无限画布、AI 生成、3D 预演和视频剪辑放进同一个项目。"
+    />
+    <meta name="theme-color" content="#050505" />
+    <meta property="og:title" content="Shotloom，新一代 AI 影像工作台" />
+    <meta property="og:description" content="与 Agent 一起，把灵感变成画面。" />
+    <meta property="og:image" content="./assets/canvas-zh.jpg" />
+    <link rel="icon" type="image/png" href="./assets/logo.png" />
+    <link rel="apple-touch-icon" href="./assets/logo.png" />
+    <link rel="preload" as="image" href="./assets/film-poster.jpg" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script>
+      document.documentElement.classList.add('js');
+      try {
+        var savedLang = localStorage.getItem('shotloom-web-lang');
+        if (savedLang === 'en' || savedLang === 'zh') document.documentElement.dataset.lang = savedLang;
+      } catch (error) {}
+    </script>
+  </head>
+  <body id="top">
+    <a class="skip-link" href="#main" data-en="Skip to main content">跳到主要内容</a>
+
+    <header class="site-header" data-header>
+      <a class="brand" href="#top" aria-label="Shotloom 首页" data-en-aria="Shotloom home">
+        <img src="./assets/logo.png" width="30" height="30" alt="" />
+        <span>Shotloom</span>
+      </a>
+
+      <nav class="nav" id="home-nav" aria-label="主导航" data-en-aria="Main navigation">
+        <a class="nav-link" href="#features" data-en="Product">产品介绍</a>
+        <a class="nav-link" href="#principles" data-en="Why Shotloom">为什么选择</a>
+        <a class="nav-link" href="#workflow" data-en="Workflow">制作流程</a>
+        <a class="nav-link" href="#download" data-en="Download">下载</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="lang-switch" role="group" aria-label="界面语言" data-en-aria="Interface language">
+          <button class="lang-btn" type="button" data-lang="zh" aria-pressed="false">中</button>
+          <span aria-hidden="true">/</span>
+          <button class="lang-btn" type="button" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+        <a
+          class="header-link"
+          href="https://github.com/AstralFoundry/shotloom"
+          target="_blank"
+          rel="noreferrer"
+          data-en="GitHub"
+          >GitHub</a
+        >
+        <a
+          class="header-download"
+          href="https://github.com/AstralFoundry/shotloom/releases"
+          target="_blank"
+          rel="noreferrer"
+          data-en="Download"
+          >下载</a
+        >
+        <a
+          class="ui-btn ui-btn-primary ui-btn-small"
+          href="https://github.com/AstralFoundry/shotloom/releases"
+          target="_blank"
+          rel="noreferrer"
+          data-en="Get started"
+          >开始使用</a
+        >
+        <button
+          class="nav-toggle"
+          type="button"
+          aria-label="打开导航"
+          data-en-aria="Open navigation"
+          aria-expanded="false"
+          aria-controls="home-nav"
+          data-nav-toggle
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 8h16M4 16h16" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- ============================== HERO ============================== -->
+      <section class="hero shell" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <h1 id="hero-title" data-enter>
+            <span data-en="Shotloom,">Shotloom，</span><br />
+            <span data-en="the new AI filmmaking studio.">新一代 AI 影像工作台</span>
+          </h1>
+          <p class="hero-lead" data-enter>
+            <span data-en="A desktop workspace for AI filmmaking. Turn ideas into moving images with Agents.">
+              面向 AI 影像创作的桌面工作台，与 Agent 一起把灵感变成画面。
+            </span>
+            <br />
+            <span data-en="Briefs, storyboards, media and edits stay in one project — ready to revise and build on.">
+              让简报、分镜、素材和剪辑留在同一个项目里，随时可以继续编辑和迭代。
+            </span>
+            <br />
+            <span data-en="Local-first, open to plugins, Chinese and English.">本地优先、插件开放、中英文界面。</span>
+          </p>
+          <div class="hero-actions" data-enter>
+            <a
+              class="ui-btn ui-btn-primary"
+              href="https://github.com/AstralFoundry/shotloom/releases"
+              target="_blank"
+              rel="noreferrer"
+              data-en="Download for desktop"
+              >下载桌面版</a
+            >
+            <a class="ui-btn ui-btn-secondary" href="#demo" data-en="Watch the demo">看演示短片</a>
+            <a
+              class="ui-btn ui-btn-secondary"
+              href="https://github.com/AstralFoundry/shotloom"
+              target="_blank"
+              rel="noreferrer"
+              data-en="View source on GitHub"
+              >在 GitHub 查看源码</a
+            >
+          </div>
+        </div>
+
+        <div class="hero-stage" id="demo" data-enter>
+          <figure class="demo-player" data-demo data-state="idle">
+            <video
+              id="demo-video"
+              src="./assets/film.mp4"
+              poster="./assets/film-poster.jpg"
+              muted
+              loop
+              playsinline
+              preload="metadata"
+              aria-label="Shotloom 演示短片《一封邀请》"
+              data-en-aria="Shotloom demo film, An Invitation"
+            ></video>
+            <button class="demo-start" type="button" data-demo-play aria-label="播放演示短片" data-en-aria="Play demo film">
+              <span class="play-circle" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="m9 5 11 7-11 7Z" /></svg>
+              </span>
+            </button>
+            <div class="demo-toolbar" role="group" aria-label="演示短片控制" data-en-aria="Demo film controls">
+              <button type="button" data-demo-toggle data-en="Play">播放</button>
+              <button type="button" data-demo-sound aria-pressed="false" data-en="Sound on">开启声音</button>
+              <button type="button" data-demo-fullscreen data-en="Fullscreen">全屏</button>
+            </div>
+            <figcaption class="demo-caption">
+              <span class="demo-dot" aria-hidden="true"></span>
+              <span data-en="Demo project: An Invitation · 4s · 24fps">演示项目《一封邀请》· 4 秒 · 24fps</span>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- ============================== FEATURES ============================== -->
+      <section class="section shell" id="features" aria-labelledby="features-title" data-gallery="features">
+        <div class="section-heading" data-enter>
+          <h2 id="features-title">
+            <span data-en="From an idea,">从一个想法，</span><br />
+            <span data-en="to a project you can keep building.">到可继续创作的工程。</span>
+          </h2>
+        </div>
+
+        <article class="feature" id="feature-agent">
+          <div class="feature-copy" data-enter>
+            <h3>
+              <span data-en="Build the story into a canvas,">与 Agent 一起，</span><br />
+              <span data-en="with an Agent.">把故事搭成画布。</span>
+            </h3>
+            <p
+              data-en="Describe the goal, confirm the plan, then let the Agent move storyboards, characters, scenes and shots forward. Every result returns to the canvas for review and edits."
+            >
+              描述目标，确认方案，再让 Agent 推进分镜、角色、场景与镜头。每个产物都能回到画布中，继续检查和编辑。
+            </p>
+            <div class="feature-links">
+              <button class="feature-link" type="button" data-lightbox data-gallery-item
+                data-caption-zh="无限画布：参考、简报与生成节点连成一条创作线"
+                data-caption-en="Infinite canvas: references, brief and nodes in one line of work"
+                data-src-zh="./assets/canvas-zh.jpg"
+                data-src-en="./assets/canvas-en.jpg">
+                <span data-en="See the canvas">查看画布界面</span>
+              </button>
+            </div>
+          </div>
+          <figure class="visual">
+            <img
+              src="./assets/canvas-zh.jpg"
+              data-src-zh="./assets/canvas-zh.jpg"
+              data-src-en="./assets/canvas-en.jpg"
+              width="1600"
+              height="912"
+              loading="lazy"
+              alt="无限画布：参考、简报与生成节点"
+              data-alt-zh="无限画布：参考、简报与生成节点"
+              data-alt-en="Infinite canvas with references, brief and generation nodes"
+            />
+          </figure>
+        </article>
+
+        <article class="feature feature-reverse" id="feature-skills">
+          <div class="feature-copy" data-enter>
+            <h3>
+              <span data-en="Use skills,">用技能库，</span><br />
+              <span data-en="so good methods are always at hand.">让好方法随时可用。</span>
+            </h3>
+            <p
+              data-en="Keep proven methods as skills: storyboard scripts, character boards, keyframe video, e-commerce and editing. Enable them per Agent, import or export your own, or create new ones."
+            >
+              把常用的制作方法存成技能：剧本分镜、角色板、关键帧视频、电商与剪辑。按 Agent 启用，也能导入、导出和新建。
+            </p>
+            <div class="feature-links">
+              <button class="feature-link" type="button" data-lightbox data-gallery-item
+                data-caption-zh="技能库：内置技能、启用状态和各自所属的 Agent"
+                data-caption-en="Skill library: built-in skills, toggles and the Agent each one belongs to"
+                data-src-zh="./assets/skills-zh.jpg"
+                data-src-en="./assets/skills-en.jpg">
+                <span data-en="See the skill library">查看技能库</span>
+              </button>
+            </div>
+          </div>
+          <figure class="visual">
+            <img
+              src="./assets/skills-zh.jpg"
+              data-src-zh="./assets/skills-zh.jpg"
+              data-src-en="./assets/skills-en.jpg"
+              width="1600"
+              height="912"
+              loading="lazy"
+              alt="技能库"
+              data-alt-zh="技能库"
+              data-alt-en="Skill library"
+            />
+          </figure>
+        </article>
+
+        <article class="feature" id="feature-editor">
+          <div class="feature-copy" data-enter>
+            <h3>
+              <span data-en="From media to final cut,">从素材到成片，</span><br />
+              <span data-en="all in the same project.">都在同一个项目。</span>
+            </h3>
+            <p
+              data-en="Lay media on a multitrack timeline, add captions, transitions and effects, then export. Editing and canvas share one project, so replacing a shot never needs an export round trip."
+            >
+              素材放上多轨时间线，加字幕、转场与效果后直接导出；剪辑和画布同属一个项目，换镜头不用来回导出导入。
+            </p>
+            <div class="feature-links">
+              <button class="feature-link" type="button" data-lightbox data-gallery-item
+                data-caption-zh="剪辑台：多轨时间线、播放器与剪辑工具"
+                data-caption-en="Video editor: multitrack timeline, player and editing tools"
+                data-src-zh="./assets/editor-zh.jpg"
+                data-src-en="./assets/editor-en.jpg">
+                <span data-en="See the editor">查看剪辑台</span>
+              </button>
+            </div>
+          </div>
+          <figure class="visual">
+            <img
+              src="./assets/editor-zh.jpg"
+              data-src-zh="./assets/editor-zh.jpg"
+              data-src-en="./assets/editor-en.jpg"
+              width="1600"
+              height="912"
+              loading="lazy"
+              alt="视频剪辑台"
+              data-alt-zh="视频剪辑台：小蜗牛送信素材与多轨时间线"
+              data-alt-en="Video editor with the snail delivery clip and multitrack timeline"
+            />
+          </figure>
+        </article>
+      </section>
+
+      <!-- ============================== PRINCIPLES + STATS ============================== -->
+      <section class="section shell" id="principles" aria-labelledby="principles-title">
+        <div class="section-heading" data-enter>
+          <h2 id="principles-title">
+            <span data-en="Why choose">为什么选择</span> <span>Shotloom</span>
+          </h2>
+        </div>
+        <div class="principles" data-enter>
+          <article>
+            <h3 data-en="Local-first">本地优先</h3>
+            <p
+              data-en="Projects, canvases and media are saved to your local disk and can be organised and edited without uploading to a cloud first. When you use a cloud model, its input is handled by the provider you chose."
+            >
+              项目、画布与创作素材默认保存在本地磁盘，无需先上传云端即可整理和编辑。使用云端模型时，相关输入按所选服务商处理。
+            </p>
+          </article>
+          <article>
+            <h3 data-en="Open plugins">开放插件</h3>
+            <p
+              data-en="Models and canvas tools both come from provider plugins. Install from npm, a local file or a URL; one plugin shares a connection and API key, and can be disabled or rolled back at any time."
+            >
+              模型与画布工具都由厂商插件提供，可用 npm、本地文件或 URL 安装；一个插件共用连接与 API Key，随时可以停用或回滚。
+            </p>
+          </article>
+          <article>
+            <h3 data-en="Focused workspace">专注创作</h3>
+            <p
+              data-en="The interface keeps only the workspaces you need: infinite canvas, editor and Agents. Switch between Simplified Chinese and English at any time."
+            >
+              界面只保留需要的工具：无限画布、剪辑台与 Agent；支持简体中文和英文随时切换。
+            </p>
+          </article>
+        </div>
+
+        <div class="stats" data-stats data-enter>
+          <article>
+            <span class="stat-number" data-count-to="4">4</span>
+            <span class="stat-label" data-en="Workspaces">工作台</span>
+          </article>
+          <article>
+            <span class="stat-number" data-count-to="30">30</span>
+            <span class="stat-label" data-en="Built-in skills">内置技能</span>
+          </article>
+          <article>
+            <span class="stat-number" data-count-to="17">17</span>
+            <span class="stat-label" data-en="Default provider plugins">默认厂商插件</span>
+          </article>
+          <article>
+            <span class="stat-number" data-count-to="2">2</span>
+            <span class="stat-label" data-en="Interface languages">界面语言</span>
+          </article>
+        </div>
+      </section>
+
+      <!-- ============================== WORKFLOW ============================== -->
+      <section class="section shell" id="workflow" aria-labelledby="workflow-title">
+        <div class="section-heading" data-enter>
+          <h2 id="workflow-title">
+            <span data-en="From the first idea">从第一句想法，</span><br />
+            <span data-en="to the final cut.">到成片。</span>
+          </h2>
+          <p data-en="Every step works by hand, or goes to the matching Agent and skill.">
+            每一步都可以手动完成，也可以交给对应的 Agent 和技能。
+          </p>
+        </div>
+
+        <ol class="workflow">
+          <li data-enter>
+            <span class="workflow-num">01</span>
+            <h3 data-en="Collect ideas">整理想法</h3>
+            <p data-en="Create a project and bring the brief, script and references onto the canvas.">
+              建好项目，把创作简报、剧本和参考素材放进画布。
+            </p>
+          </li>
+          <li data-enter>
+            <span class="workflow-num">02</span>
+            <h3 data-en="Plan the visuals">确定画面</h3>
+            <p
+              data-en="Build character and scene references, plan the shots and the order of the story."
+            >
+              整理角色和场景设定，规划镜头和故事顺序。
+            </p>
+          </li>
+          <li data-enter>
+            <span class="workflow-num">03</span>
+            <h3 data-en="Produce media">制作素材</h3>
+            <p
+              data-en="Generate images, video or sound with the models you connect, compare them on the canvas and keep referencing them."
+            >
+              选择模型生成图片、视频或声音，在画布上比较和继续引用。
+            </p>
+          </li>
+          <li data-enter>
+            <span class="workflow-num">04</span>
+            <h3 data-en="Edit and deliver">剪辑交付</h3>
+            <p data-en="Move media onto the timeline, refine pacing, captions and sound, then export.">
+              把素材放上时间线，调整节奏、字幕和声音，导出成片。
+            </p>
+          </li>
+        </ol>
+      </section>
+
+      <!-- ============================== DOWNLOAD ============================== -->
+      <section class="section download shell" id="download" aria-labelledby="download-title">
+        <div class="download-panel" data-enter>
+          <h2 id="download-title">
+            <span data-en="Try Shotloom locally, today">在本地，立即体验</span> <span>Shotloom</span>
+          </h2>
+          <div class="download-cta">
+            <a
+              class="download-btn download-btn-primary"
+              href="https://github.com/AstralFoundry/shotloom/releases"
+              target="_blank"
+              rel="noreferrer"
+              data-en="Download for Mac / Windows"
+              >下载 Mac / Windows 版</a
+            >
+            <a
+              class="download-btn"
+              href="https://github.com/AstralFoundry/shotloom"
+              target="_blank"
+              rel="noreferrer"
+              data-en="View source"
+              >浏览源码</a
+            >
+          </div>
+
+          <div class="faq">
+            <details>
+              <summary>
+                <span data-en="Other platforms and versions">其他系统与历史版本</span>
+              </summary>
+              <p
+                data-en="Installers for macOS Apple Silicon and Windows x64 are published on GitHub Releases; older versions stay available there. Model access, usage and fees are set by each provider."
+              >
+                macOS Apple Silicon 和 Windows x64 安装包发布在 GitHub Releases，历史版本也保留在那里。模型权限、用量与费用由对应服务商决定。
+              </p>
+            </details>
+
+            <details>
+              <summary>
+                <span data-en="Run from source">从源码运行</span>
+              </summary>
+              <p data-en="Requires Node.js 22.19.0 or later and npm 10 or later.">
+                需要 Node.js ≥ 22.19.0、npm ≥ 10。
+              </p>
+              <div class="terminal">
+                <div class="terminal-bar">
+                  <span class="mono" data-en="TERMINAL">终端</span>
+                  <button
+                    class="copy-btn mono"
+                    type="button"
+                    data-copy-target="#source-commands"
+                    aria-label="复制命令"
+                    data-en-aria="Copy commands"
+                  >
+                    <svg
+                      class="icon-copy"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.7"
+                      aria-hidden="true"
+                    >
+                      <rect x="9" y="9" width="11" height="11" rx="2" />
+                      <path d="M15 5.5V5a2 2 0 0 0-2-2H5.5a2 2 0 0 0-2 2V13a2 2 0 0 0 2 2H6" stroke-linecap="round" />
+                    </svg>
+                    <svg
+                      class="icon-check"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      aria-hidden="true"
+                    >
+                      <path d="m5 12.5 4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    <span data-copy-label data-en="Copy">复制</span>
+                  </button>
+                </div>
+                <pre class="terminal-body"><code id="source-commands"><span class="cmd-line"><span class="cmd-prompt">$</span> git clone https://github.com/AstralFoundry/shotloom.git</span>
+<span class="cmd-line"><span class="cmd-prompt">$</span> cd shotloom && npm ci</span>
+<span class="cmd-line"><span class="cmd-prompt">$</span> npm ci --prefix harness/host</span>
+<span class="cmd-line"><span class="cmd-prompt">$</span> npm ci --ignore-scripts --prefix creative-plugins/director/src</span>
+<span class="cmd-line"><span class="cmd-prompt">$</span> npm run dev</span></code></pre>
+              </div>
+            </details>
+
+            <details>
+              <summary>
+                <span data-en="Models and provider plugins">模型与厂商插件</span>
+              </summary>
+              <p
+                data-en="Enable the provider plugins you need in Plugin center, then enter credentials and endpoints in their settings. You can organise media on the canvas without connecting a model."
+              >
+                在插件中心启用需要的厂商插件，并在设置中填写凭据和接口地址；不接生成模型，也可以先整理素材、搭建画布。
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer shell">
+      <div class="footer-top">
+        <a class="brand brand-footer" href="#top" aria-label="Shotloom 首页" data-en-aria="Shotloom home">
+          <img src="./assets/logo.png" width="38" height="38" alt="" />
+          <span>Shotloom</span>
+        </a>
+        <a class="footer-back-top" href="#top">
+          <span data-en="Back to top">回到顶部</span>
+          <span class="footer-back-icon" aria-hidden="true">↑</span>
+        </a>
+      </div>
+
+      <nav class="footer-links" aria-label="页脚导航" data-en-aria="Footer navigation">
+        <a href="#features" data-en="Product">产品介绍</a>
+        <a href="#download" data-en="Download">下载</a>
+        <a href="https://github.com/AstralFoundry/shotloom" target="_blank" rel="noreferrer" data-en="Source code">源码仓库</a>
+        <a
+          href="https://github.com/AstralFoundry/shotloom/blob/main/docs/creative-plugins.md"
+          target="_blank"
+          rel="noreferrer"
+          data-en="Creative plugins"
+          >创作插件</a
+        >
+        <a
+          href="https://github.com/AstralFoundry/shotloom/blob/main/docs/provider-plugins.md"
+          target="_blank"
+          rel="noreferrer"
+          data-en="Provider plugins"
+          >厂商插件</a
+        >
+        <a
+          href="https://github.com/AstralFoundry/shotloom/blob/main/docs/code-map.md"
+          target="_blank"
+          rel="noreferrer"
+          data-en="Code map"
+          >代码结构</a
+        >
+        <a href="https://github.com/AstralFoundry/shotloom/issues" target="_blank" rel="noreferrer" data-en="Issues">问题与建议</a>
+        <a
+          href="https://github.com/AstralFoundry/shotloom/blob/main/LICENSE"
+          target="_blank"
+          rel="noreferrer"
+          data-en="MIT License"
+          >MIT License</a
+        >
+      </nav>
+
+      <div class="footer-legal">
+        <span>Copyright © <span data-year>2026</span> Shotloom.</span>
+        <a
+          href="https://github.com/AstralFoundry/shotloom/blob/main/THIRD_PARTY_NOTICES.md"
+          target="_blank"
+          rel="noreferrer"
+          data-en="Third-party notices"
+          >第三方声明</a
+        >
+      </div>
+    </footer>
+
+    <dialog class="lightbox" data-lightbox-dialog aria-label="图片预览" data-en-aria="Image preview">
+      <figure class="lightbox-figure">
+        <button
+          class="lightbox-close"
+          type="button"
+          data-lightbox-close
+          aria-label="关闭预览"
+          data-en-aria="Close preview"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" stroke-linecap="round" />
+          </svg>
+        </button>
+        <button
+          class="lightbox-nav prev"
+          type="button"
+          data-lightbox-prev
+          aria-label="上一张"
+          data-en-aria="Previous"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <button class="lightbox-nav next" type="button" data-lightbox-next aria-label="下一张" data-en-aria="Next">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <div class="lightbox-media">
+          <img src="./assets/canvas-zh.jpg" alt="" data-lightbox-image />
+        </div>
+        <figcaption data-lightbox-caption></figcaption>
+      </figure>
+    </dialog>
+
+    <script src="./main.js" defer></script>
+  </body>
+</html>
