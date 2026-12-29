@@ -1385,4 +1385,10 @@ export interface MessageParameters {
   "canvas.creative.taskCleanupFailed": Record<"error", string | number>;
   "canvas.creative.taskSectionFailed": Record<"error", string | number>;
   "canvas.creative.layoutOutdated": Record<"id", string | number>;
+  "videoCompile.groupReady": Record<"count", string | number>;
+  "videoCompile.entityAnchorTitle": Record<"role", string | number>;
+  "videoCompile.locationAnchorTitle": Record<"name", string | number>;
+  "videoCompile.anchorEntityPrompt": Record<"detail", string | number>;
+  "videoCompile.anchorLocationPrompt": Record<"detail", string | number>;
+  "videoCompile.partTitle": Record<"index", string | number>;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   Alert,
   App,
@@ -12,16 +12,26 @@ import {
   Segmented,
   Select,
   Space,
+  Switch,
   Tabs,
 } from 'antd';
 import {
   createReviewProduction,
+  createVideoReverseCloneGroup,
   reviewReferenceOptions,
   type ReviewProduction,
 } from '../adapters/canvas/videoReviewProduction';
 import { focusCanvasNodes } from '../adapters/canvasAdapter';
+import { getModelIdsByType } from '@/domain/catalog/ModelCatalog';
+import {
+  VIDEO_REVERSE_OUTPUT_MODES,
+  compileVideoReverseFacts,
+  precheckVideoReversePrompt,
+  type VideoReverseOutputMode,
+} from '@/domain/graph/VideoReverseCompiler';
 import { parseVideoReverseFacts, reverseShotTime } from '@/domain/graph/VideoReverseFacts';
 import { t } from '@/i18n';
+import { isModelAvailable } from '@/store/settingsStore';
 import {
   captureVideoReviewFrame,
   createStoryboardFromVideoReverse,
@@ -69,8 +79,20 @@ export function VideoReverseResultDialog({
   const [duration, setDuration] = useState(0);
   const [unplayable, setUnplayable] = useState(false);
   const [activeShot, setActiveShot] = useState(0);
+  const [compileTarget, setCompileTarget] = useState('');
+  const [outputMode, setOutputMode] = useState<VideoReverseOutputMode>('video_prompt');
+  const [preserveComposition, setPreserveComposition] = useState(false);
+  const [replacementSubject, setReplacementSubject] = useState('');
+  const [replacementSetting, setReplacementSetting] = useState('');
+  const [includeAudio, setIncludeAudio] = useState(true);
   const player = useRef<HTMLVideoElement>(null);
   useSyncExternalStore(subscribeDomain, getDomainRevision, getDomainRevision);
+  const videoModels = useMemo(() => {
+    const all = getModelIdsByType('videoGeneration');
+    const available = all.filter((model) => isModelAvailable(model));
+    return available.length ? available : all;
+  }, []);
+  const targetModel = compileTarget || videoModels[0] || '';
   const source = videoReviewSource(nodeId);
   const sourceUrl = source ? mediaSourceUrl({ sourceFile: source.path }) : '';
   const playable = Boolean(sourceUrl && !unplayable && Number.isFinite(duration) && duration > 0);
@@ -80,6 +102,19 @@ export function VideoReverseResultDialog({
     setActiveShot(0);
   }, [sourceUrl]);
   const facts = parseVideoReverseFacts(content);
+  const compileOptions = useMemo(
+    () => ({
+      outputMode,
+      targetModel,
+      preserveComposition,
+      replacementSubject,
+      replacementSetting,
+      includeAudio,
+    }),
+    [outputMode, targetModel, preserveComposition, replacementSubject, replacementSetting, includeAudio],
+  );
+  const compiled = facts ? compileVideoReverseFacts(facts, compileOptions) : null;
+  const warnings = facts && compiled ? precheckVideoReversePrompt(facts, compiled, compileOptions) : [];
   const canCapture =
     source?.verified &&
     playable &&
@@ -164,6 +199,28 @@ export function VideoReverseResultDialog({
       void message.success(t('videoReverse.copied'));
     } catch {
       void message.error(t('videoReverse.copyFailed'));
+    }
+  }
+
+  async function copyCompiled() {
+    if (!compiled) return;
+    try {
+      await navigator.clipboard.writeText(compiled.text);
+      void message.success(t('videoCompile.copied'));
+    } catch {
+      void message.error(t('videoReverse.copyFailed'));
+    }
+  }
+
+  function makeCloneGroup() {
+    if (!facts || !compiled || creating) return;
+    try {
+      const ids = createVideoReverseCloneGroup(nodeId, facts, compileOptions);
+      onClose();
+      focusCanvasNodes(ids);
+      void message.success(t('videoCompile.groupReady', { count: ids.length }));
+    } catch (error) {
+      void message.error(error instanceof Error ? error.message : String(error));
     }
   }
 
@@ -448,6 +505,85 @@ export function VideoReverseResultDialog({
                         </>
                       ),
                     },
+                    {
+                      key: 'compile',
+                      label: t('videoCompile.title'),
+                      children: compiled ? (
+                        <div className="video-compile-panel">
+                          <label className="video-compile-field">
+                            <span>{t('videoCompile.targetModel')}</span>
+                            <Select
+                              value={targetModel}
+                              options={videoModels.map((model) => ({ value: model, label: model }))}
+                              onChange={setCompileTarget}
+                              placeholder={t('videoCompile.targetModel')}
+                              getPopupContainer={(trigger) => trigger.parentElement || trigger}
+                              showSearch
+                            />
+                          </label>
+                          <label className="video-compile-field">
+                            <span>{t('videoCompile.outputMode')}</span>
+                            <Select
+                              value={outputMode}
+                              options={VIDEO_REVERSE_OUTPUT_MODES.map((mode) => ({
+                                value: mode,
+                                label: t(`videoCompile.mode.${mode}`),
+                              }))}
+                              onChange={(value) => setOutputMode(value as VideoReverseOutputMode)}
+                              getPopupContainer={(trigger) => trigger.parentElement || trigger}
+                            />
+                          </label>
+                          <div className="video-compile-row">
+                            <label className="video-compile-switch">
+                              <Switch size="small" checked={preserveComposition} onChange={setPreserveComposition} />
+                              <span>{t('videoCompile.preserveComposition')}</span>
+                            </label>
+                            <label className="video-compile-switch">
+                              <Switch size="small" checked={includeAudio} onChange={setIncludeAudio} />
+                              <span>{t('videoCompile.includeAudio')}</span>
+                            </label>
+                          </div>
+                          <Input
+                            aria-label={t('videoCompile.replacementSubject')}
+                            placeholder={t('videoCompile.replacementSubject')}
+                            value={replacementSubject}
+                            onChange={(event) => setReplacementSubject(event.target.value)}
+                          />
+                          <Input
+                            aria-label={t('videoCompile.replacementSetting')}
+                            placeholder={t('videoCompile.replacementSetting')}
+                            value={replacementSetting}
+                            onChange={(event) => setReplacementSetting(event.target.value)}
+                          />
+                          {warnings.length > 0 && (
+                            <div className="video-compile-warnings">
+                              <strong>{t('videoCompile.warnings')}</strong>
+                              {warnings.map((warning) => (
+                                <Alert
+                                  key={warning.code}
+                                  type={warning.severity === 'high' ? 'warning' : 'info'}
+                                  showIcon
+                                  message={warning.message}
+                                  description={warning.fixHint}
+                                />
+                              ))}
+                            </div>
+                          )}
+                          <div className="video-compile-result">
+                            <div className="video-compile-result-head">
+                              <strong>{t('videoCompile.preview')}</strong>
+                              <Button size="small" onClick={() => void copyCompiled()}>
+                                {t('videoCompile.copy')}
+                              </Button>
+                            </div>
+                            <pre tabIndex={0} aria-label={t('videoCompile.preview')}>
+                              {compiled.text}
+                            </pre>
+                          </div>
+                          <span className="video-review-muted">{t('videoCompile.groupNotice')}</span>
+                        </div>
+                      ) : null,
+                    },
                   ]}
                 />
               )}
@@ -516,6 +652,16 @@ export function VideoReverseResultDialog({
               {facts && showJson && (
                 <Button type="text" icon={<IconSymbol name="download" />} onClick={downloadJson}>
                   {t('videoReverse.downloadJson')}
+                </Button>
+              )}
+              {facts && compiled && !showJson && (
+                <Button
+                  type="primary"
+                  disabled={creating || !compiled.text.trim()}
+                  onClick={makeCloneGroup}
+                  title={t('videoCompile.groupNotice')}
+                >
+                  {t('videoCompile.createGroup')}
                 </Button>
               )}
             </Space>

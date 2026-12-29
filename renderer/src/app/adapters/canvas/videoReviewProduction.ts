@@ -3,6 +3,7 @@ import { getGenerationInputModes, getModelIdsByType, resolveModelModeConfig } fr
 import { canvasNodeDimensions, MEDIA_NODE_MAX_HEIGHT, type CanvasSizedNode } from '@/domain/graph/CanvasNodeDimensions';
 import type { GenerationInputMode } from '@/domain/graph/GenerationInputContract';
 import { MAX_STORYBOARD_SHOTS } from '@/domain/graph/StoryboardScript';
+import { compileVideoReverseFacts, type CompileVideoReverseOptions } from '@/domain/graph/VideoReverseCompiler';
 import { storyboardFromVideoFacts, type VideoReverseFacts } from '@/domain/graph/VideoReverseFacts';
 import { t } from '@/i18n';
 import { desktopApi } from '@/services/desktopApi';
@@ -221,4 +222,182 @@ export async function createReviewProduction(
   setSelectedNodeIds(selected);
   touchProject();
   return selected;
+}
+
+function cloneVideoChoice() {
+  const preferred = resolveProjectDefaultModel(store.project.settings, 'videoGeneration');
+  const models = new Set([preferred, ...getModelIdsByType('videoGeneration')]);
+  for (const model of models) {
+    if (!model || !isModelAvailable(model)) continue;
+    const mode = getGenerationInputModes(model).find((item) => item.slots.includes('reference') && item.maxImages > 0);
+    return { model, inputMode: mode?.value };
+  }
+  return null;
+}
+
+/**
+ * "Build the clone group (free)": one click creates draft nodes and edges from the
+ * compiled reverse facts — anchor image drafts (characters / scenes), an optional
+ * locked-composition first-frame draft and the video draft(s). Drafts only carry
+ * prompts and connections; nothing is submitted until the user runs them.
+ */
+export function createVideoReverseCloneGroup(
+  nodeId: string,
+  facts: VideoReverseFacts,
+  compileOptions: CompileVideoReverseOptions = {},
+): string[] {
+  const { project } = store;
+  const review = (project.nodes as CanvasItem[]).find((node) => node.id === nodeId && !node.archived);
+  if (!review) throw new Error(t('videoReverse.sourceChanged'));
+  const compiled = compileVideoReverseFacts(facts, compileOptions);
+  if (!compiled.parts.length && !compiled.videoPrompt.trim()) throw new Error(t('videoCompile.noPrompt'));
+  const choice = cloneVideoChoice();
+  if (!choice) throw new Error(t('videoCompile.noModel'));
+
+  const gapX = 96;
+  const gapY = 64;
+  let originX = Number(review.x || 0) + canvasNodeDimensions(review).width + gapX;
+  let originY = Number(review.y || 0);
+  const bounds = (project.nodes as CanvasItem[])
+    .filter((node) => !node.archived && node.type !== 'canvasSection')
+    .map((node) => ({
+      x: Number(node.x || 0),
+      y: Number(node.y || 0),
+      ...canvasNodeDimensions(node),
+    }))
+    .sort((left, right) => left.y - right.y);
+  for (const box of bounds) {
+    if (
+      box.x + box.width > originX &&
+      box.x < originX + 1800 &&
+      box.y + box.height + 96 > originY &&
+      box.y < originY + 900
+    ) {
+      originY = box.y + box.height + 96;
+    }
+  }
+
+  recordCanvasHistory(t('videoCompile.createGroup'));
+  const section = addNode('canvasSection', { select: false });
+  Object.assign(section, {
+    title: t('videoCompile.createGroup'),
+    canvasSectionAutoLayout: true,
+    x: originX,
+    y: originY,
+    canvasWidth: 1500,
+    canvasHeight: 900,
+  });
+  const derived = (target: string) =>
+    addCanvasEdge(project, nodeId, target, {
+      touch: false,
+      kind: 'derived-output',
+      edge: { data: { skipTaskInput: true, derivation: 'video-review-clone' } },
+    });
+  const padding = 48;
+  const anchors: string[] = [];
+  let anchorX = originX + padding;
+  let anchorY = originY + padding;
+  let rowHeight = 0;
+  const addAnchor = (prompt: string, title: string, role: 'character' | 'scene') => {
+    const node = addNode('imageGeneration', { select: false });
+    const size = canvasNodeDimensions(node);
+    if (anchorX + size.width > originX + 1400) {
+      anchorX = originX + padding;
+      anchorY += rowHeight + gapY;
+      rowHeight = 0;
+    }
+    Object.assign(node, {
+      title,
+      prompt,
+      x: anchorX,
+      y: anchorY,
+      canvasSectionId: section.id,
+      artifactType: role,
+    });
+    derived(node.id);
+    anchors.push(node.id);
+    anchorX += size.width + gapX;
+    rowHeight = Math.max(rowHeight, size.height);
+  };
+  for (const entity of facts.entities) {
+    const detail = [entity.appearance, entity.costumeAndProps].filter(Boolean).join('；') || entity.role;
+    addAnchor(
+      t('videoCompile.anchorEntityPrompt', { detail }),
+      t('videoCompile.entityAnchorTitle', { role: entity.role || entity.id }),
+      'character',
+    );
+  }
+  for (const location of facts.locations) {
+    const detail = [location.name, location.details].filter(Boolean).join('；') || location.id;
+    addAnchor(
+      t('videoCompile.anchorLocationPrompt', { detail }),
+      t('videoCompile.locationAnchorTitle', { name: location.name || location.id }),
+      'scene',
+    );
+  }
+
+  if (anchorY > originY + padding) {
+    anchorX = originX + padding;
+    anchorY += rowHeight + gapY;
+    rowHeight = 0;
+  }
+  let firstFrameId = '';
+  if ((compileOptions.preserveComposition || compiled.outputMode === 'frame_and_video') && compiled.framePrompt) {
+    const frame = addNode('imageGeneration', { select: false });
+    const size = canvasNodeDimensions(frame);
+    Object.assign(frame, {
+      title: t('videoCompile.firstFrameTitle'),
+      prompt: compiled.framePrompt,
+      x: anchorX,
+      y: anchorY,
+      canvasSectionId: section.id,
+    });
+    derived(frame.id);
+    firstFrameId = frame.id;
+    anchorX += size.width + gapX;
+    rowHeight = Math.max(rowHeight, size.height);
+  }
+  anchorY += rowHeight + gapY;
+
+  const prompts =
+    compiled.outputMode === 'video_prompt' ? compiled.parts.map((part) => part.prompt) : [compiled.videoPrompt];
+  const videoIds: string[] = [];
+  let videoX = originX + padding;
+  for (const [index, prompt] of prompts.filter(Boolean).entries()) {
+    const video = addNode('videoGeneration', { select: false });
+    const size = canvasNodeDimensions(video);
+    Object.assign(video, {
+      title: prompts.length > 1 ? t('videoCompile.partTitle', { index: index + 1 }) : t('videoCompile.videoDraftTitle'),
+      prompt,
+      x: videoX,
+      y: anchorY,
+      model: choice.model,
+      ...(choice.inputMode ? { inputMode: choice.inputMode } : {}),
+      config: defaultGenerationConfig('videoGeneration', choice.model),
+      canvasSectionId: section.id,
+    });
+    const part = compiled.parts[index];
+    if (part) video.outputSpec = { duration: Math.max(4, Math.round(part.endSec - part.startSec) || 10) };
+    ensureGenerationConfig(video);
+    derived(video.id);
+    for (const anchorId of anchors) {
+      addCanvasEdge(project, anchorId, video.id, {
+        touch: false,
+        kind: 'typed-input',
+        edge: { data: { inputRole: 'referenceImage', inputSlot: 'reference', required: true } },
+      });
+    }
+    if (firstFrameId) {
+      addCanvasEdge(project, firstFrameId, video.id, {
+        touch: false,
+        kind: 'typed-input',
+        edge: { data: { inputRole: 'referenceImage', inputSlot: 'firstFrame', required: true } },
+      });
+    }
+    videoIds.push(video.id);
+    videoX += size.width + gapX;
+  }
+  setSelectedNodeIds([section.id]);
+  touchProject();
+  return [section.id, ...anchors, ...(firstFrameId ? [firstFrameId] : []), ...videoIds];
 }

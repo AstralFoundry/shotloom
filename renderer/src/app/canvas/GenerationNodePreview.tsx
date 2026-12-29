@@ -12,7 +12,7 @@ import { formatMediaTime, GenerationAudioPreview } from './GenerationAudioPrevie
 import { CanvasPreviewZoomContext, type WorkflowNodeActions, type WorkflowNodeData } from './WorkflowCanvas';
 import { useGenerationLocalPreview } from './generationNodeMedia';
 import type { GenerationNodeState } from './generationNodeState';
-import { parseVideoReverseFacts, VIDEO_REVERSE_SCHEMA } from '@/domain/graph/VideoReverseFacts';
+import { isVideoReverseSchema, parseVideoReverseFacts } from '@/domain/graph/VideoReverseFacts';
 import { Button } from 'antd';
 import { VideoReverseResultDialog } from './VideoReverseResultDialog';
 
@@ -162,7 +162,7 @@ export function GenerationNodePreview({
     }
   }
 
-  if (node.videoReverseSchema === VIDEO_REVERSE_SCHEMA) {
+  if (isVideoReverseSchema(node.videoReverseSchema)) {
     const facts = textContent ? parseVideoReverseFacts(textContent) : null;
     const pending = node.status === 'running' || node.status === 'queued';
     return (

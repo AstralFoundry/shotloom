@@ -1,5 +1,5 @@
 import { clipNodeHeight } from '../../utils/clipNodeLayout.ts';
-import { VIDEO_REVERSE_SCHEMA } from './VideoReverseFacts.ts';
+import { isVideoReverseSchema } from './VideoReverseFacts.ts';
 
 export interface CanvasSizedNode {
   type: string;
@@ -123,7 +123,7 @@ export function canvasNodeDimensions(node: CanvasSizedNode & { canvasSectionColl
   const storedHeight = Number(node.canvasHeight);
   if (
     node.type === 'textGeneration' &&
-    node.videoReverseSchema === VIDEO_REVERSE_SCHEMA &&
+    isVideoReverseSchema(node.videoReverseSchema) &&
     (!node.canvasSizeManuallySet || storedHeight >= storedWidth)
   ) {
     return { ...VIDEO_REVIEW_SIZE };

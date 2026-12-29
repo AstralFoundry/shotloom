@@ -42,7 +42,7 @@ import { copyTextNodeVersion, renameTextNodeVersion } from '../adapters/canvasAd
 import { CanvasToolbarCustomizeDialog } from './CanvasToolbarCustomizeDialog';
 import { VideoReverseResultDialog } from './VideoReverseResultDialog';
 import { ImageLayersDialog } from './ImageLayersDialog';
-import { VIDEO_REVERSE_SCHEMA } from '@/domain/graph/VideoReverseFacts';
+import { isVideoReverseSchema } from '@/domain/graph/VideoReverseFacts';
 import { EntityCardModal } from '../components/EntityCardModal';
 import { findEntityCardAsset, staleEntityCardEdges } from '../../store/entityCardStore';
 import type { WorkflowNodeActions, WorkflowNodeData } from './WorkflowCanvas';
@@ -500,7 +500,7 @@ export function CanvasNodeToolbar({
   }, [dragReleaseSettling, dragging]);
 
   function openTextDetail() {
-    if (node.videoReverseSchema === VIDEO_REVERSE_SCHEMA) {
+    if (isVideoReverseSchema(node.videoReverseSchema)) {
       setVideoReverseResult(node.id);
       return;
     }
@@ -581,10 +581,9 @@ export function CanvasNodeToolbar({
       case 'expand-text':
         return textContent
           ? {
-              title:
-                node.videoReverseSchema === VIDEO_REVERSE_SCHEMA
-                  ? t('videoReview.open')
-                  : t('ui.CanvasNodeToolbar.title.5fbaa77b'),
+              title: isVideoReverseSchema(node.videoReverseSchema)
+                ? t('videoReview.open')
+                : t('ui.CanvasNodeToolbar.title.5fbaa77b'),
               onClick: openTextDetail,
             }
           : null;
