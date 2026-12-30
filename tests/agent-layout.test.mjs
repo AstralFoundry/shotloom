@@ -16,24 +16,6 @@ function node(id, type, extra = {}) {
   return { id, type, title: id, x: -999, y: -999, ...extra };
 }
 
-test('反推结果节点使用紧凑结果尺寸，保留手动设置的尺寸', () => {
-  const review = node('review', 'textGeneration', { videoReversePrompt: { sourceNodeId: 'src' } });
-  assert.deepEqual(canvasNodeDimensions(review), { width: 480, height: 440 });
-  assert.deepEqual(canvasNodeDimensions({ ...review, canvasWidth: 350, canvasHeight: 500 }), {
-    width: 480,
-    height: 440,
-  });
-  assert.deepEqual(
-    canvasNodeDimensions({
-      ...review,
-      canvasWidth: 640,
-      canvasHeight: 240,
-      canvasSizeManuallySet: true,
-    }),
-    { width: 640, height: 240 },
-  );
-});
-
 function project(nodes, edges = []) {
   return { nodes, edges, tasks: [] };
 }

@@ -100,9 +100,9 @@ async function withAgentTools(records: CreativePlugin[]): Promise<CreativePlugin
       )
         return record;
       try {
-        const response = await fetch(`shotloom-plugin://${record.digest}/${path}`);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const catalog: unknown = await response.json();
+        // The app CSP excludes plugin origins from connect-src. Read this declared
+        // asset through the same trusted registry boundary used for plugin layouts.
+        const catalog = await desktopApi.creativePlugins.manage('agentTools', record.digest);
         if (!isCreativeAgentToolCatalog(catalog)) throw new Error('Invalid Agent tool catalog');
         return { ...record, agentTools: catalog };
       } catch {

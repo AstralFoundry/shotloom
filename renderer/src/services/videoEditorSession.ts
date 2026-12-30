@@ -7,6 +7,7 @@ import type {
   OpenReelNativeToolResult,
 } from '@/domain/editor/RuntimeContract';
 import { assertAgentProject, getAgentProjectFenceKey } from './agentProjectIdentity';
+import { subscribeDomain } from '../store/domainReactivity';
 import type { AgentToolContext } from '../agent/core/types';
 
 export const WORKSPACE_VIDEO_EDITOR_ID = 'workspace-video-editor';
@@ -24,6 +25,7 @@ export interface EditorSession {
   canRedo: () => boolean;
   exportProject: (project: VideoEditorProject, requestKey?: string) => Promise<unknown>;
   refreshState: () => Promise<void>;
+  flush: () => Promise<void>;
   native: () => OpenReelNativeState | null;
   actionCatalog: () => OpenReelActionCatalog | null;
   executeActions: (
@@ -35,7 +37,11 @@ export interface EditorSession {
 }
 
 const editors = new Map<string, { session: EditorSession; fenceKey: string }>();
-const listeners = new Set<() => void>();
+const listeners = new Set<(nodeId: string, fenceKey: string, error?: Error) => void>();
+
+export function reportVideoEditorStartupFailure(nodeId: string, fenceKey: string, error: Error) {
+  listeners.forEach((listener) => listener(nodeId, fenceKey, error));
+}
 let launcher: ((nodeId: string) => void) | undefined;
 export function registerVideoEditorLauncher(next: (nodeId: string) => void) {
   launcher = next;
@@ -46,7 +52,7 @@ export function registerVideoEditorLauncher(next: (nodeId: string) => void) {
 export function registerActiveVideoEditor(session: EditorSession) {
   const entry = { session, fenceKey: getAgentProjectFenceKey() };
   editors.set(session.nodeId, entry);
-  listeners.forEach((listener) => listener());
+  listeners.forEach((listener) => listener(session.nodeId, entry.fenceKey));
   return () => {
     if (editors.get(session.nodeId) === entry) editors.delete(session.nodeId);
   };
@@ -58,16 +64,22 @@ export function videoEditorSession(projectKey: string, nodeId: string) {
     : undefined;
 }
 
-/** UI owns mounting; resolve only after the requested runtime is actually ready. */
+/** Prepare a runtime without changing its presentation. */
 export async function prepareVideoEditor(nodeId: string, context: AgentToolContext): Promise<EditorSession> {
   assertAgentProject(context.projectKey, context.projectInstanceId, context.projectGeneration);
+  context.signal.throwIfAborted();
+  const fenceKey = getAgentProjectFenceKey();
   const current = videoEditorSession(context.projectKey, nodeId);
-  if (current) return current;
+  if (current) {
+    launcher?.(nodeId);
+    return current;
+  }
   if (!launcher) throw new Error('Video editor launcher is unavailable');
   return new Promise((resolve, reject) => {
     const finish = (error?: Error, session?: EditorSession) => {
+      unsubscribe();
       clearTimeout(timer);
-      listeners.delete(check);
+      listeners.delete(onRuntime);
       context.signal.removeEventListener('abort', abort);
       if (error) reject(error);
       else resolve(session!);
@@ -81,12 +93,19 @@ export async function prepareVideoEditor(nodeId: string, context: AgentToolConte
         finish(error as Error);
       }
     };
+    const onRuntime = (id: string, fence: string, error?: Error) => {
+      if (id === nodeId && fence === fenceKey) {
+        if (error) finish(error);
+        else check();
+      }
+    };
     const abort = () => finish(new Error('Editor preparation was cancelled'));
     const timer = setTimeout(
       () => finish(new Error('Video editor did not become ready; retry after it finishes loading')),
       45000,
     );
-    listeners.add(check);
+    const unsubscribe = subscribeDomain(check);
+    listeners.add(onRuntime);
     context.signal.addEventListener('abort', abort, { once: true });
     if (context.signal.aborted) {
       abort();

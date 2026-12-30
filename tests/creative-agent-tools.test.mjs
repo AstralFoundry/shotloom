@@ -116,6 +116,12 @@ test('插件 Agent 工具目录替代旧工具，调用活工作区并只下发�
     nodeId: 'node-editor',
   };
   tools.bindProductSession(binding);
+  assert.ok(
+    !tools.productToolCatalog(binding).some((tool) => tool.name === 'editor_probe'),
+    'a frame is not a ready timeline',
+  );
+  const { registerActiveVideoEditor } = await env.load('services/videoEditorSession');
+  context.after(registerActiveVideoEditor({ projectKey: binding.projectKey, nodeId: binding.nodeId }));
   const catalog = tools.productToolCatalog(binding);
   assert.ok(catalog.some((tool) => tool.name === 'editor_probe'));
   assert.ok(!catalog.some((tool) => tool.name === 'editor_locked'));

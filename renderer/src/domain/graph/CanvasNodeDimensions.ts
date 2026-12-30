@@ -1,5 +1,4 @@
 import { clipNodeHeight } from '../../utils/clipNodeLayout.ts';
-import { isVideoReversePromptState } from './VideoReversePromptState.ts';
 
 export interface CanvasSizedNode {
   type: string;
@@ -11,7 +10,6 @@ export interface CanvasSizedNode {
   generatedOutputs?: unknown;
   selectedOutputNodeId?: unknown;
   videoEditProject?: unknown;
-  videoReversePrompt?: unknown;
 }
 
 export const CANVAS_NODE_SIZE_SCALE = 1;
@@ -23,7 +21,6 @@ const MEDIA_PREVIEW_MAX_WIDTH = scaled(720);
 const LEGACY_PREVIEW_WIDTH = scaled(360);
 const MEDIA_NODE_HEIGHT = (MEDIA_NODE_WIDTH * 9) / 16;
 const LEGACY_MEDIA_NODE_WIDTH = scaled(350);
-const VIDEO_REVIEW_SIZE = { width: scaled(480), height: scaled(440) };
 
 export function defaultCanvasNodeDimensions(type: string) {
   if (type === 'canvasSection') return { width: 800, height: 560 };
@@ -121,13 +118,6 @@ export function canvasNodeDimensions(node: CanvasSizedNode & { canvasSectionColl
   if (node.type === 'canvasSection' && node.canvasSectionCollapsed === true) return { ...COLLAPSED_SECTION_SIZE };
   const storedWidth = Number(node.canvasWidth);
   const storedHeight = Number(node.canvasHeight);
-  if (
-    node.type === 'textGeneration' &&
-    isVideoReversePromptState(node.videoReversePrompt) &&
-    (!node.canvasSizeManuallySet || storedHeight >= storedWidth)
-  ) {
-    return { ...VIDEO_REVIEW_SIZE };
-  }
   const hasMedia = Boolean(
     node.uploadedFile ||
       node.selectedOutputNodeId ||

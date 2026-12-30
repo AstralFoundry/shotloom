@@ -41,7 +41,6 @@ import { mediaSourcePath as mediaFilePath, selectedNodeMedia } from '../../utils
 import { copyTextNodeVersion, renameTextNodeVersion } from '../adapters/canvasAdapter';
 import { CanvasToolbarCustomizeDialog } from './CanvasToolbarCustomizeDialog';
 import { VideoSplitDialog } from './VideoSplitDialog';
-import { VideoReversePromptDialog } from './VideoReversePromptDialog';
 import { ImageLayersDialog } from './ImageLayersDialog';
 import { EntityCardModal } from '../components/EntityCardModal';
 import { findEntityCardAsset, staleEntityCardEdges } from '../../store/entityCardStore';
@@ -316,7 +315,6 @@ export function CanvasNodeToolbar({
   };
   const [audioTrackState, setAudioTrackState] = useState<'idle' | 'checking' | 'present' | 'absent'>('idle');
   const [audioSplitRunning, setAudioSplitRunning] = useState(false);
-  const [videoReverseOpen, setVideoReverseOpen] = useState(false);
   const [videoSplitOpen, setVideoSplitOpen] = useState(false);
   const [dragReleaseSettling, setDragReleaseSettling] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
@@ -666,22 +664,15 @@ export function CanvasNodeToolbar({
         };
       case 'video-clone-assistant':
         return {
-          title: t('videoReverse.cloneAssistantTitle'),
+          title: t('videoRecreation.cloneAssistantTitle'),
           onClick: () => {
             window.dispatchEvent(
               new CustomEvent('shotloom:ask-assistant', {
-                detail: { nodeId: node.id, text: t('videoReverse.cloneAssistantPrompt') },
+                detail: { nodeId: node.id, text: t('videoRecreation.cloneAssistantPrompt') },
               }),
             );
           },
         };
-      case 'video-reverse-prompt':
-        return desktopBridge()
-          ? {
-              title: t('videoReverse.title'),
-              onClick: () => setVideoReverseOpen(true),
-            }
-          : null;
       case 'history':
         return {
           title: t('imageHistory.tool.title'),
@@ -1072,13 +1063,6 @@ export function CanvasNodeToolbar({
       )}
       {videoSplitOpen && !nodeChromeHidden && node.type === 'videoGeneration' && (
         <VideoSplitDialog nodeId={node.id} onClose={() => setVideoSplitOpen(false)} />
-      )}
-      {videoReverseOpen && !nodeChromeHidden && node.type === 'videoGeneration' && (
-        <VideoReversePromptDialog
-          nodeId={node.id}
-          onClose={() => setVideoReverseOpen(false)}
-          onConfirm={(options) => actions.createVideoReversePromptNode(node.id, options)}
-        />
       )}
       {layerSource && <ImageLayersDialog path={layerSource} nodeId={node.id} onClose={() => setLayerSource('')} />}
       {entityCardOpen && (

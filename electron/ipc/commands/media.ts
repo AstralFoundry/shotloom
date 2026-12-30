@@ -10,14 +10,7 @@ import { defineCommand } from '../registry';
 import { localizedError, errorMessage } from '../../core/errors';
 import { appDataDir } from '../../core/paths';
 import { resolveMediaSource } from '../../core/remoteMedia';
-import {
-  normalizeSampleMaxFrames,
-  normalizeSceneThreshold,
-  parseSceneCutsFromShowinfo,
-  parseVideoSceneCuts,
-  planVideoFrameTimestamps,
-  VIDEO_SAMPLE_SHORT_SECONDS,
-} from '../../../shared/videoFrameSampling.ts';
+import { normalizeSceneThreshold, parseVideoSceneCuts } from '../../../shared/videoFrameSampling.ts';
 import {
   deleteLocalFileWithinRoots,
   fileResult,
@@ -235,17 +228,18 @@ defineCommand('file_image_layers', async (args) => {
   return { width, height, labels: stdout.subarray(8).toString('base64') };
 });
 
-function scanVideoScenes(ffmpeg: string, source: string, threshold: number, strict = false, directVideo = false) {
+function scanVideoScenes(ffmpeg: string, source: string, threshold: number, localOnly: boolean) {
   return captureMediaProcess(ffmpeg, [
     '-hide_banner',
     '-nostats',
     '-loglevel',
     'info',
-    ...(strict ? ['-xerror'] : []),
-    ...(directVideo ? LOCAL_VIDEO_INPUT : ['-protocol_whitelist', 'file']),
+    '-xerror',
+    ...(localOnly ? LOCAL_VIDEO_INPUT : ['-protocol_whitelist', 'file']),
     '-i',
     source,
-    ...(strict ? ['-map', '0:V:0'] : []),
+    '-map',
+    '0:V:0',
     '-an',
     '-vf',
     `select='gt(scene,${threshold.toFixed(2)})',showinfo`,
@@ -253,13 +247,6 @@ function scanVideoScenes(ffmpeg: string, source: string, threshold: number, stri
     'null',
     '-',
   ]);
-}
-
-/** 反推抽帧仅补充长片的切换画面；扫描失败时仍继续等比抽帧。 */
-async function sampleSceneCuts(ffmpeg: string, source: string, duration: number, threshold: number): Promise<number[]> {
-  if (!(duration > VIDEO_SAMPLE_SHORT_SECONDS)) return [];
-  const result = await scanVideoScenes(ffmpeg, source, threshold).catch(() => null);
-  return result?.ok ? parseSceneCutsFromShowinfo(result.stderr, duration) : [];
 }
 
 defineCommand('file_detect_video_scene_cuts', async (args) => {
@@ -274,59 +261,11 @@ defineCommand('file_detect_video_scene_cuts', async (args) => {
     throw new Error(localizedError('native.error.76ed3ab41a', {}, '无法读取媒体信息'));
   }
   const ffmpeg = await resolveMediaTool('ffmpeg');
-  const result = await scanVideoScenes(ffmpeg, source, normalizeSceneThreshold(undefined), true, localOnly).catch(
+  const result = await scanVideoScenes(ffmpeg, source, normalizeSceneThreshold(undefined), localOnly).catch(
     mediaProcessFailure('native.error.2cb490f7af', '无法读取视频信息'),
   );
   if (!result.ok) throw detailError('native.error.2cb490f7af', '无法读取视频信息', result.stderr.trim() || 'FFmpeg');
   return parseVideoSceneCuts(result.stderr, durationMs);
-});
-
-defineCommand('file_sample_video_frames', async (args) => {
-  const source = await resolveMediaSource(String(args.source ?? ''), appDataDir);
-  if (!isFile(source)) throw new Error(localizedError('native.error.f867756ee1', {}, '视频文件不存在'));
-  const { duration, width, height } = await probeMedia(source, true);
-  if (!(duration > 0 && width > 0 && height > 0)) {
-    throw new Error(localizedError('native.error.76ed3ab41a', {}, '无法读取媒体信息'));
-  }
-  const ffmpeg = await resolveMediaTool('ffmpeg');
-  const maxFrames = normalizeSampleMaxFrames(args.maxFrames);
-  const sceneCuts = await sampleSceneCuts(ffmpeg, source, duration, normalizeSceneThreshold(args.sceneThreshold));
-  const timestamps = planVideoFrameTimestamps(duration, { maxFrames, sceneCuts });
-  const frames: Array<{ seconds: number; dataUrl: string }> = [];
-  for (const seconds of timestamps) {
-    const result = await captureMediaProcess(ffmpeg, [
-      '-hide_banner',
-      '-loglevel',
-      'error',
-      '-protocol_whitelist',
-      'file',
-      '-ss',
-      seconds.toFixed(6),
-      '-i',
-      source,
-      '-map',
-      '0:V:0',
-      '-an',
-      '-vf',
-      'scale=512:512:force_original_aspect_ratio=decrease',
-      '-frames:v',
-      '1',
-      '-c:v',
-      'mjpeg',
-      '-f',
-      'image2pipe',
-      'pipe:1',
-    ]).catch(mediaProcessFailure('native.error.bec71471c7', '无法启动视频截帧'));
-    if (!result.ok) throw outputDetailError(result.stderr, 'native.error.22c399361b', '视频截帧失败');
-    if (result.stdout.length) {
-      frames.push({
-        seconds: Number(seconds.toFixed(3)),
-        dataUrl: `data:image/jpeg;base64,${result.stdout.toString('base64')}`,
-      });
-    }
-  }
-  if (!frames.length) throw outputDetailError('', 'native.error.22c399361b', '视频截帧失败');
-  return { duration, frames, sceneCuts: sceneCuts.length };
 });
 
 // ---------------------------------------------------------------------------
@@ -355,41 +294,6 @@ defineCommand('file_has_audio', async (args) => {
   if (!isFile(source)) throw new Error(localizedError('native.error.f867756ee1', {}, '视频文件不存在'));
   const ffmpeg = await resolveMediaTool('ffmpeg');
   return sourceHasAudio(ffmpeg, source);
-});
-
-defineCommand('file_extract_analysis_audio', async (args) => {
-  const source = await resolveMediaSource(String(args.source ?? ''), appDataDir);
-  if (!isFile(source)) throw new Error(localizedError('native.error.f867756ee1', {}, '视频文件不存在'));
-  const ffmpeg = await resolveMediaTool('ffmpeg');
-  const result = await captureMediaProcess(ffmpeg, [
-    '-hide_banner',
-    '-loglevel',
-    'error',
-    '-protocol_whitelist',
-    'file',
-    '-i',
-    source,
-    '-map',
-    '0:a:0?',
-    '-vn',
-    '-t',
-    '1200',
-    '-ac',
-    '1',
-    '-ar',
-    '24000',
-    '-c:a',
-    'libmp3lame',
-    '-b:a',
-    '48k',
-    '-f',
-    'mp3',
-    'pipe:1',
-  ]).catch(mediaProcessFailure('native.error.06a61c42b4', '无法启动音频分离'));
-  if (!result.ok && !result.stderr.includes('does not contain any stream')) {
-    throw outputDetailError(result.stderr, 'native.error.e5e53a6cbe', '音频分离失败');
-  }
-  return result.ok && result.stdout.length ? `data:audio/mpeg;base64,${result.stdout.toString('base64')}` : '';
 });
 
 defineCommand('file_separate_audio', async (args) => {

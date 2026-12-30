@@ -57,7 +57,6 @@ const canvasWriteTools = [
   'redo_canvas',
   'canvas_storyboard',
   'canvas_storyboard_from_video',
-  'canvas_storyboard_fill_cached_facts',
   'canvas_batch_table',
   'canvas_condense_video_prompt',
   'canvas_video_separate_audio',

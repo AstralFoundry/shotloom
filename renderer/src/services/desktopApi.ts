@@ -373,24 +373,11 @@ function createBrowserFallback() {
         throw new Error(t('errors.aca0018390'));
       },
       imageLayers: async (_source: string): Promise<{ width: number; height: number; labels: string } | null> => null,
-      sampleVideoFrames: async (
-        _source: string,
-        _options?: { maxFrames?: number; sceneThreshold?: number },
-      ): Promise<{
-        duration: number;
-        frames: Array<{ seconds: number; dataUrl: string }>;
-        sceneCuts?: number;
-      }> => {
-        throw new Error(t('errors.aca0018390'));
-      },
       detectVideoSceneCuts: async (
         _source: string,
         _options?: { localOnly?: boolean },
       ): Promise<VideoSceneCutsResult> => {
         throw new Error(t('videoSplit.detectUnavailable'));
-      },
-      extractAnalysisAudio: async (_source: string): Promise<string> => {
-        throw new Error(t('errors.aca0018390'));
       },
       checksum: async (_path?: string, _options?: { localOnly?: boolean }) => ({
         checksum: '',

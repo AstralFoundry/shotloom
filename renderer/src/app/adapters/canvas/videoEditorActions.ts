@@ -42,13 +42,18 @@ export function saveWorkspaceVideoEditorNode(node: Record<string, any>) {
   };
 }
 
-export function openWorkspaceVideoEditor() {
+export function ensureWorkspaceVideoEditor() {
   const node = workspaceVideoEditorNode();
   if (!node.videoEditProject) {
     node.videoEditProject = createVideoEditorProject();
     saveWorkspaceVideoEditorNode(node);
     touchProject({ sessionDelay: 300, coalesceSession: true });
   }
+  return node;
+}
+
+export function openWorkspaceVideoEditor() {
+  ensureWorkspaceVideoEditor();
   if (videoEditorOpener) videoEditorOpener(WORKSPACE_VIDEO_EDITOR_ID, true);
   else showToast(t('ui.videoEditorActions.text.8fcdad5e'));
 }

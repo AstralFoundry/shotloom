@@ -48,6 +48,7 @@ export function isolatedEditor(
     'notify',
     'requestImport',
     'requestExport',
+    'dismissExportMenu',
     'requestExpand',
     'requestActivate',
     'requestClose',

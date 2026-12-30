@@ -359,12 +359,7 @@ export async function pasteStagedWorkflow(position?: { x: number; y: number }) {
   const edges: AnyRecord[] = payload.edges
     .filter((edge: AnyRecord) => idMap.has(edge.source) && idMap.has(edge.target))
     .map((edge: AnyRecord) => {
-      const next: AnyRecord = { ...edge, id: uid(), source: idMap.get(edge.source), target: idMap.get(edge.target) };
-      if (edge.data?.derivation === 'video-review-source') {
-        const path = edge.data.sourceMediaPath;
-        next.data = { ...edge.data, sourceMediaPath: pastedMaterials.bySourcePath.get(path)?.path || path };
-      }
-      return next;
+      return { ...edge, id: uid(), source: idMap.get(edge.source), target: idMap.get(edge.target) };
     });
   const edgeIds = new Map<string, string>();
   payload.edges

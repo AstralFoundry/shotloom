@@ -17,6 +17,7 @@ export interface MessageParameters {
   "plugins.creativeRollback": Record<"version", string | number>;
   "plugins.updateAvailable": Record<"version", string | number>;
   "plugins.updateFound": Record<"count", string | number>;
+  "agent.editorToolsUnavailable": Record<"tools", string | number>;
   "agent.skillRefreshFailed": Record<"error", string | number>;
   "project.copied": Record<"name", string | number>;
   "project.exported": Record<"count", string | number>;
@@ -1217,10 +1218,6 @@ export interface MessageParameters {
   "imageMask.derivedTitle": Record<"name", string | number>;
   "imageEmotion.derivedTitle": Record<"name", string | number>;
   "imageEmotion.livePreview": Record<"label", string | number>;
-  "videoReview.shotCount": Record<"count", string | number>;
-  "videoReverse.failed": Record<"error", string | number>;
-  "videoReverse.prompt": Record<"duration" | "times" | "audioNotes", string | number>;
-  "videoReverse.withAudio": Record<"seconds", string | number>;
   "imageHistory.nodeTitle": Record<"name", string | number>;
   "director.workbench.cameraCount": Record<"count", string | number>;
   "director.group.selected": Record<"count", string | number>;
@@ -1384,12 +1381,6 @@ export interface MessageParameters {
   "canvas.creative.taskCleanupFailed": Record<"error", string | number>;
   "canvas.creative.taskSectionFailed": Record<"error", string | number>;
   "canvas.creative.layoutOutdated": Record<"id", string | number>;
-  "videoCompile.groupReady": Record<"count", string | number>;
-  "videoCompile.entityAnchorTitle": Record<"role", string | number>;
-  "videoCompile.locationAnchorTitle": Record<"name", string | number>;
-  "videoCompile.anchorEntityPrompt": Record<"detail", string | number>;
-  "videoCompile.anchorLocationPrompt": Record<"detail", string | number>;
-  "videoCompile.partTitle": Record<"index", string | number>;
   "videoSplit.titleNamed": Record<"name", string | number>;
   "videoSplit.failedWith": Record<"error", string | number>;
   "videoSplit.done": Record<"count", string | number>;
@@ -1406,8 +1397,4 @@ export interface MessageParameters {
   "canvas.storyboard.sourceRange": Record<"start" | "end", string | number>;
   "timeline.beatAlign.done": Record<"trimmed" | "faded", string | number>;
   "timeline.beatAlign.failed": Record<"error", string | number>;
-  "videoCompile.splitHint": Record<"count" | "seconds", string | number>;
-  "videoCompile.cachedFacts": Record<"count", string | number>;
-  "videoReverse.engine": Record<"model", string | number>;
-  "videoReverse.durationHint": Record<"seconds", string | number>;
 }

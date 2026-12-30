@@ -55,6 +55,7 @@ function WorkspaceSession({
   expanded = true,
   canvasNode = false,
   selected = true,
+  background = false,
   intent,
   title = t('ui.ReactWorkbench.text.3d65ff77'),
   project,
@@ -64,7 +65,7 @@ function WorkspaceSession({
 }: VideoEditorWorkspaceProps) {
   const layout = useCreativeLayout();
   const surface = useWorkbenchSurfaceRoot();
-  const { mount, active } = useEditorMount(surface, canvasNode ? nodeId : undefined, expanded, selected);
+  const { mount, active } = useEditorMount(surface, canvasNode ? nodeId : undefined, expanded, selected, background);
   const [agent, sendAgent] = useCreativeState('agent');
   const agentVisible = agent === 'open';
   const [agentWidth, setAgentWidth] = useState(readStoredAgentWidth);
@@ -76,12 +77,12 @@ function WorkspaceSession({
     project,
     assets,
     controller,
-    active,
+    active: active && !background,
     expanded,
     canvasNode,
   });
   // Inline canvas timelines must not mount a chat Session for every clip node.
-  const hasAgent = Boolean(expanded && agentPanel);
+  const hasAgent = Boolean(!background && expanded && agentPanel && bridge.loaded);
   const agentOpen = hasAgent && agentVisible;
 
   const resizeAgentPanel = useCallback((nextWidth: number) => {
@@ -127,15 +128,22 @@ function WorkspaceSession({
   }, [agentWidth, resizeAgentPanel]);
 
   const toggleAgent = useCallback(() => sendAgent('toggle'), [sendAgent]);
-  const setPetPhase = useAgentPetSurface('editor', expanded && Boolean(surface), {
+  const setPetPhase = useAgentPetSurface('editor', !background && expanded && Boolean(surface), {
     expanded: agentOpen,
     ...(hasAgent && { onToggle: toggleAgent }),
     inset: agentOpen ? agentWidth : 0,
   });
 
   useEffect(() => {
+    if (background) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || bridge.exporting) return;
+      if (bridge.exportAnchor) {
+        event.preventDefault();
+        event.stopPropagation();
+        bridge.closeExportMenu();
+        return;
+      }
       // 选择器打开时 Escape 只关选择器；画布卡片里也能用它退出挑选。
       if (bridge.pickerOpen) {
         event.preventDefault();
@@ -156,17 +164,17 @@ function WorkspaceSession({
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [bridge, expanded]);
+  }, [background, bridge, expanded]);
 
   const consumedIntent = useRef<typeof intent>(undefined);
   useEffect(() => {
-    if (!bridge.loaded || !intent || consumedIntent.current === intent) return;
+    if (background || !bridge.loaded || !intent || consumedIntent.current === intent) return;
     consumedIntent.current = intent;
     controller.consumeIntent?.();
     if (intent.type === 'import') bridge.openMediaPicker();
     else if (intent.type === 'play') bridge.play();
     else void bridge.handleExport(intent).catch(() => {});
-  }, [bridge, controller, intent]);
+  }, [background, bridge, controller, intent]);
 
   const alignToBeats = useCallback(async () => {
     if (!bridge.loaded || bridge.exporting) return;
@@ -315,7 +323,7 @@ function WorkspaceSession({
           )}
         </>
       ),
-      'section.content2': bridge.exportAnchor && (
+      'section.content2': !background && bridge.exportAnchor && (
         <ClipExportMenu
           anchor={bridge.exportAnchor}
           project={bridge.exportProject}
@@ -324,6 +332,7 @@ function WorkspaceSession({
         />
       ),
       'section.content3':
+        !background &&
         bridge.exporting &&
         createPortal(
           layout('VideoEditorWorkspace.clip-export-progress', {
@@ -335,6 +344,7 @@ function WorkspaceSession({
           surface,
         ),
       'section.content4':
+        !background &&
         (bridge.saveError || bridge.loadError) &&
         createPortal(
           layout('VideoEditorWorkspace.clip-persistence-error', {
@@ -366,6 +376,7 @@ function WorkspaceSession({
           surface,
         ),
       'section.content6':
+        !background &&
         bridge.offlineMedia.length > 0 &&
         (selected || expanded) &&
         createPortal(
@@ -389,6 +400,7 @@ function WorkspaceSession({
           surface,
         ),
       'section.content7':
+        !background &&
         bridge.exportRecoveries.length > 0 &&
         createPortal(
           layout('VideoEditorWorkspace.clip-export-recovery', {
@@ -420,7 +432,7 @@ function WorkspaceSession({
       'section.content8': (
         <AssetPickerDialog
           nodeId={nodeId}
-          open={bridge.pickerOpen}
+          open={!background && bridge.pickerOpen}
           project={project}
           busy={bridge.mediaBusy}
           onClose={bridge.closeMediaPicker}

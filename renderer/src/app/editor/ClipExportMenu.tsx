@@ -1,6 +1,7 @@
 import { useCreativeLayout } from '@/app/canvas/CreativeLayout';
 import { t } from '@/i18n';
 import { Dropdown, type MenuProps } from 'antd';
+import { useEffect } from 'react';
 import { showErrorMessage } from '../../store/notificationStore';
 import { clipExportPresets } from './editorMediaPresentation';
 
@@ -20,6 +21,24 @@ export function ClipExportMenu({
   onExport: (options: { target: 'canvas' | 'local'; presetId?: string; format?: 'video' | 'srt' }) => Promise<unknown>;
 }) {
   const layout = useCreativeLayout();
+  useEffect(() => {
+    let timer: number | undefined;
+    const onBlur = () => {
+      // Older editor plugins don't send a dismissal signal. Focus transfer to
+      // their iframe is visible to the host even across origins.
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        let focused = document.activeElement;
+        while (focused?.shadowRoot?.activeElement) focused = focused.shadowRoot.activeElement;
+        if (focused instanceof HTMLIFrameElement) onClose();
+      });
+    };
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('blur', onBlur);
+      window.clearTimeout(timer);
+    };
+  }, [onClose]);
   const run = (options: Parameters<typeof onExport>[0]) => {
     onClose();
     void onExport(options).catch((cause) => {
@@ -62,7 +81,8 @@ export function ClipExportMenu({
   return (
     <Dropdown
       open
-      trigger={[]}
+      autoFocus
+      trigger={['click']}
       placement="bottomRight"
       menu={{ items, onClick }}
       onOpenChange={(open) => {
@@ -70,7 +90,8 @@ export function ClipExportMenu({
       }}
     >
       {layout('ClipExportMenu.clip-export-anchor', {
-        'clip-export-anchor.style': { position: 'fixed', left: anchor.x, top: anchor.y },
+        // Dropdown skips alignment when a fixed anchor has no measurable size.
+        'clip-export-anchor.style': { position: 'fixed', left: anchor.x, top: anchor.y, width: 1, height: 1 },
       })}
     </Dropdown>
   );

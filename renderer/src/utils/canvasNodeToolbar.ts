@@ -70,12 +70,11 @@ export const NODE_TOOLBAR_TOOLS: Record<NodeToolbarScope, NodeToolDefinition[]> 
   video: [
     {
       id: 'video-clone-assistant',
-      label: t('videoReverse.cloneAssistant'),
+      label: t('videoRecreation.cloneAssistant'),
       icon: 'spark',
       interaction: 'side_effect',
       autoPin: true,
     },
-    { id: 'video-reverse-prompt', label: t('videoReverse.label'), icon: 'scan-text', interaction: 'side_effect' },
     { id: 'video-split', label: t('videoSplit.label'), icon: 'scissors', interaction: 'opens_dialog' },
     { id: 'collect-asset', label: t('assets.collection.collect'), icon: 'archive', interaction: 'opens_panel' },
     { id: 'clip', label: t('ui.videoEditorActions.text.801f1d23'), icon: 'scissors', interaction: 'side_effect' },
@@ -137,7 +136,7 @@ export const NODE_TOOLBAR_DEFAULT_PINNED: Record<NodeToolbarScope, string[]> = {
     'collect-asset',
   ],
   audio: ['collect-asset'],
-  video: ['clip', 'video-reverse-prompt', 'extract-frame', 'extract-audio', 'collect-asset'],
+  video: ['clip', 'extract-frame', 'extract-audio', 'collect-asset'],
 };
 
 export const CANVAS_TOOLBAR_LAYOUT_VERSION = 1;

@@ -1,12 +1,10 @@
 import { t } from '@/i18n';
 import { fillStoryboardMissingFields } from '@/services/storyboardFillService';
-import { planVideoStoryboardFacts } from '@/services/videoStoryboardFacts';
 import {
   createStoryboardFromVideoCuts,
   detectVideoSceneCandidates,
   VideoStoryboardSplitError,
 } from '@/services/videoStoryboardSplitService';
-import { store } from '@/store/projectStore';
 import { registerAgentTool } from '../core/toolRegistry';
 import type { AgentToolContext } from '../core/types';
 import type { JsonObject } from '@/services/agentTypes';
@@ -25,7 +23,7 @@ function splitFailure(error: unknown) {
   if (!(error instanceof VideoStoryboardSplitError)) throw error;
   const message = {
     LOCAL_VIDEO_REQUIRED: 'tool.feedback.videoStoryboard.localRequired',
-    VIDEO_SOURCE_CHANGED: 'videoReverse.sourceChanged',
+    VIDEO_SOURCE_CHANGED: 'videoSplit.sourceChanged',
     INVALID_SHOT_CUTS: 'tool.feedback.videoStoryboard.invalidCuts',
     VIDEO_SCAN_FAILED: 'tool.feedback.videoStoryboard.scanFailed',
   } as const;
@@ -108,52 +106,6 @@ export function registerVideoStoryboardTools(helpers: ToolHelpers) {
         assertContext(context);
         return splitFailure(error);
       }
-    },
-  });
-
-  registerAgentTool<JsonObject>({
-    id: 'canvas_storyboard_fill_cached_facts',
-    title: t('tool.title.canvas_storyboard_fill_cached_facts'),
-    icon: 'text',
-    effect: 'canvas_write',
-    description:
-      '仅复用项目中已有、同源且有时码的视频反推结果，为分镜空字段补观察到的画面、景别、机位、动作和主体。保留用户内容和素材绑定，不把台词、声音或生成提示词当作事实补写。无可信结果时返回原因，可用分析节点不唯一时要求指定。不重新分析、上传、绑定参考或启动生成。',
-    inputSchema: {
-      type: 'object',
-      required: ['nodeId'],
-      additionalProperties: false,
-      properties: {
-        nodeId: { type: 'string', description: '要补写的分镜表节点 ID 或别名' },
-        analysisNodeId: { type: 'string', description: '可选的反推结果节点 ID 或别名；多个匹配结果时必须明确选择' },
-      },
-    },
-    summarizeInput: (input) => String(input.nodeId || ''),
-    execute: (input, context) => {
-      assertWriteFence(context);
-      const nodeId = resolveNodeId(input.nodeId);
-      const storyboard = findStoryboard(nodeId);
-      if (!storyboard) return { success: false, applied: false, error: t('tool.feedback.canvas.missingStoryboard') };
-      const plan = planVideoStoryboardFacts(
-        store.project,
-        storyboard,
-        input.analysisNodeId ? resolveNodeId(input.analysisNodeId) : undefined,
-      );
-      if (plan.status !== 'ready') {
-        return {
-          success: false,
-          applied: false,
-          reason: plan.reason,
-          error: t('tool.feedback.videoStoryboard.noCachedFacts'),
-          candidates: plan.candidates,
-          unmatched: plan.unmatched,
-        };
-      }
-      const fill = fillStoryboardMissingFields(
-        storyboard,
-        plan.patches.map(({ shotId, patch }) => ({ shotId, ...patch })),
-      );
-      if (fill.applied) advanceWriteFence(context);
-      return { success: true, nodeId, analysisNodeId: plan.analysisNodeId, unmatched: plan.unmatched, ...fill };
     },
   });
 }

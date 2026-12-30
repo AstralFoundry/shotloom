@@ -66,10 +66,10 @@ export function CanvasContextMenu({
 }: {
   x: number;
   y: number;
-  port?: { side: 'left' | 'right'; allowedTypes: readonly string[] };
+  port?: { side: 'left' | 'right'; allowedTypes: readonly string[]; anchor: HTMLElement };
   compact?: boolean;
   commands: Commands;
-  onClose: () => void;
+  onClose: (reason: 'escape' | 'outside') => void;
   onCreate: (type: string) => void | Promise<void>;
   onOpenPoseLibrary?: (() => void) | undefined;
   onOpenGroupTemplates?: (() => void) | undefined;
@@ -91,6 +91,15 @@ export function CanvasContextMenu({
     target?.focus({ preventScroll: true });
   }, [port]);
   useEffect(() => {
+    const outsidePress = (event: PointerEvent) => {
+      const path = event.composedPath();
+      if (path.some((target) => target === menuRef.current || target === port?.anchor)) return;
+      onClose('outside');
+    };
+    window.addEventListener('pointerdown', outsidePress, true);
+    return () => window.removeEventListener('pointerdown', outsidePress, true);
+  }, [onClose, port]);
+  useEffect(() => {
     if (expanded && focusPalette.current) {
       focusPalette.current = false;
       paletteRef.current?.querySelector('button')?.focus({ preventScroll: true });
@@ -111,7 +120,7 @@ export function CanvasContextMenu({
           if (expanded && paletteRef.current?.contains(document.activeElement)) {
             setExpanded(false);
             addRef.current?.focus({ preventScroll: true });
-          } else onClose();
+          } else onClose('escape');
           return;
         }
         if (!port && event.key === 'ArrowRight' && document.activeElement === addRef.current) {

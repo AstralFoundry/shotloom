@@ -276,7 +276,6 @@ export interface WorkflowNodeActions {
     },
   ) => boolean;
   createReversePromptNode: (id: string) => boolean;
-  createVideoReversePromptNode: (id: string, options?: Record<string, unknown>) => Promise<void>;
 }
 export type WorkflowNodeRenderer = ComponentType<{
   node: WorkflowNodeData;
@@ -846,8 +845,8 @@ const CanvasMenuLayer = memo(
             ),
           assets: () => closeBefore(() => onOpenAssetLibrary?.(position)),
         }}
-        onClose={() => {
-          menu.port?.anchor.focus({ preventScroll: true });
+        onClose={(reason) => {
+          if (reason === 'escape') menu.port?.anchor.focus({ preventScroll: true });
           setMenu(null);
         }}
         onCreate={async (type) => {

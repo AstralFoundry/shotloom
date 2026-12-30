@@ -81,7 +81,7 @@ export function assertCurrentVideoSplitSource(source: VideoSplitSource) {
 }
 
 function sourceChanged() {
-  return new VideoStoryboardSplitError('VIDEO_SOURCE_CHANGED', t('videoReverse.sourceChanged'));
+  return new VideoStoryboardSplitError('VIDEO_SOURCE_CHANGED', t('videoSplit.sourceChanged'));
 }
 
 function localVideoRequired() {

@@ -628,10 +628,19 @@ test('canvas preparation waits for its actual editor and rejects missing targets
   const editor = await env.load('services/videoEditorSession');
   let opened,
     releaseRuntime,
-    bound = 0;
+    bound = 0,
+    startupFailed = true;
   const closeLauncher = editor.registerVideoEditorLauncher((nodeId) => {
     opened = nodeId;
     queueMicrotask(() => {
+      if (startupFailed) {
+        editor.reportVideoEditorStartupFailure(
+          nodeId,
+          identity.getAgentProjectFenceKey(),
+          new Error('fixture failed to load'),
+        );
+        return;
+      }
       releaseRuntime = editor.registerActiveVideoEditor({ projectKey: binding.projectKey, nodeId });
     });
   });
@@ -651,6 +660,12 @@ test('canvas preparation waits for its actual editor and rejects missing targets
     );
     assert.equal(missing.result.success, false);
     assert.equal(opened, undefined);
+    await assert.rejects(
+      tools.executeProductRequest(request(binding, 'canvas_prepare_editor', { nodeId: 'delegated-clip' })),
+      /fixture failed to load/,
+    );
+    assert.equal(bound, 0, 'a failed runtime must not bind an editor child');
+    startupFailed = false;
     const result = await tools.executeProductRequest(
       request(binding, 'canvas_prepare_editor', { nodeId: 'delegated-clip' }),
     );

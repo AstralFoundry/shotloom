@@ -1643,8 +1643,10 @@ test(
   async (t) => {
     const specialist = 'editor';
     const writeTool = 'video_project_import_media';
+    const unlockedTool = 'openreel_get_editor_state';
     const { startDesktopHost } = await import('../dist/desktopHost.js');
     const dataRoot = await mkdtemp(join(tmpdir(), 'shotloom-editor-delegation-'));
+    let refreshEditorCatalog;
     let editorBinding,
       approved = true;
     const writes = [],
@@ -1667,7 +1669,10 @@ test(
       if (request.toolName === `canvas_prepare_${specialist}`) result = { success: true, binding: editorBinding };
       else {
         assert.deepEqual(request.binding, editorBinding, 'child uses the exact native-authorized editor binding');
-        if (request.toolName === writeTool) {
+        if (request.toolName === 'editor_find_tools') {
+          await refreshEditorCatalog();
+          result = { success: true, unlockedCount: 1 };
+        } else if (request.toolName === writeTool) {
           assert.equal(request.approvedByHarness, true);
           writes.push(request);
           result = { success: true, mediaId: 'actual-media', assetId: request.input.assetId };
@@ -1730,15 +1735,30 @@ test(
         else if (this.childCalls === 2) {
           assert.match(JSON.stringify(request.messages), /真实字幕/);
           yield* call(writeTool, { assetId: 'canvas:video-a:output' });
-        } else yield* text('已读取真实字幕并导入 actual-media');
+        } else if (this.childCalls === 3) {
+          assert.ok(!names.includes(unlockedTool));
+          yield* call('editor_find_tools', { query: 'get_editor_state' });
+        } else {
+          assert.ok(names.includes(unlockedTool), 'the running child receives newly unlocked tools');
+          yield* text('已读取真实字幕并导入 actual-media');
+        }
       }
     }
     const adapter = new EditorDelegationAdapter();
     desktop.host.ctx.llm.registerAdapter(['test'], adapter);
-    const editor = await bind(
-      { ...binding, conversationId: 'editor-conversation', agentId: `${specialist}-primary`, nodeId: 'timeline-a' },
-      [tool('canvas_get_node', [`${specialist}-primary`]), tool(writeTool, [`${specialist}-primary`], 'write')],
-    );
+    const editorScope = {
+      ...binding,
+      conversationId: 'editor-conversation',
+      agentId: `${specialist}-primary`,
+      nodeId: 'timeline-a',
+    };
+    const editorTools = [
+      tool('canvas_get_node', [editorScope.agentId]),
+      tool(writeTool, [editorScope.agentId], 'write'),
+      tool('editor_find_tools', [editorScope.agentId]),
+    ];
+    const editor = await bind(editorScope, editorTools);
+    refreshEditorCatalog = () => bind(editorScope, [...editorTools, tool(unlockedTool, [editorScope.agentId])]);
     editorBinding = desktop.host.binding(editor.sessionId);
     const parent = await bind(binding, [tool(`canvas_prepare_${specialist}`, ['canvas-primary'], 'write')]);
     let childAgent;

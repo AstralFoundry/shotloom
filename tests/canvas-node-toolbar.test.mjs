@@ -377,6 +377,12 @@ test('工具栏排布偏好是持久状态，脏值回到默认而不是报错',
   assert.deepEqual(dirty.pinned.video, fresh.pinned.video);
   assert.equal(dirty.showLabels, true);
 
+  const previousVideoPins = normalizeCanvasToolbarCustomization({
+    pinned: { video: ['extract-audio', 'video-reverse-prompt', 'clip'] },
+  });
+  assert.deepEqual(previousVideoPins.pinned.video, ['extract-audio', 'clip']);
+  assert.ok(!fresh.pinned.video.includes('video-reverse-prompt'));
+
   // 跨版本没有可以安全搬运的语义，整体回默认。
   const stale = normalizeCanvasToolbarCustomization({
     layoutVersion: CANVAS_TOOLBAR_LAYOUT_VERSION + 1,

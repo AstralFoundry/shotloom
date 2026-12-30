@@ -33,7 +33,6 @@
 
 - `canvas_get_storyboard`：读取真实行、原片时码、显式素材角色及产出引用；`canvas_storyboard` 可创建或更新表，也可用 `fill_missing` 按行 ID 只填空白文字。
 - `canvas_detect_video_shots` → `canvas_storyboard_from_video`：只读检测本地视频切点，按采用的切点建真实分镜表，不切片、不上传、不运行模型。
-- `canvas_storyboard_fill_cached_facts`：按原片来源及时码匹配已有反推结果，只把可确认的视觉事实补到空字段；不重新分析、不动原片或生成输入。没有匹配时返回原因。
 - `canvas_generate_storyboard`：启动真实的分镜文本拆镜或逐镜图片/视频生成，受「允许 Agent 运行节点」设置约束。
 - `canvas_batch_table`：创建或更新批量表的任务类型、并发、全局提示词、参考列与任务行；`canvas_get_batch_table` 只读读取真实行列。
 - `canvas_video_prompt_draft`：只读读取视频提示词素材稿与客观校验结果；传分镜脚本节点返回该镜头的确定性素材稿（时间码、逐字台词、真实参考标签、上镜承接、字符预算），传已有视频节点返回引用越界、台词缺失、时间码断点、占位符与超长问题。

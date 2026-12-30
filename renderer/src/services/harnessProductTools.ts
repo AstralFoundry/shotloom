@@ -62,7 +62,7 @@ function registerCanvasPrepareEditor() {
     id: 'canvas_prepare_editor',
     title: t('agent.role.editor'),
     description:
-      '为剪辑委派打开并绑定真实剪辑工程。nodeId 指定现有剪辑节点；省略时打开独立剪辑工作台。不表示已完成剪辑；使用 delegate_editor 派发剪辑子 Agent。',
+      '为剪辑委派在后台准备并绑定真实剪辑工程，不打开界面。nodeId 指定现有剪辑节点；省略时使用独立剪辑工程。不表示已完成剪辑；使用 delegate_editor 派发剪辑子 Agent。',
     effect: 'agent_state_write',
     inputSchema: { type: 'object', properties: { nodeId: { type: 'string' } }, additionalProperties: false },
     async execute(input, context) {

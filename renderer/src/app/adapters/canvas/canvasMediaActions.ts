@@ -407,7 +407,7 @@ export async function captureVideoFrame(
     (review && !review.sourceIsCurrent())
   ) {
     if (projectDir) await desktopApi.file.trash(filePath, projectDir).catch(() => undefined);
-    throw new Error(t('videoReverse.sourceChanged'));
+    throw new Error(t('videoSplit.sourceChanged'));
   }
   recordCanvasHistory(t('ui.canvasMediaActions.assetTag.c87869a7'));
   const registered: any = registerImportedMaterial(

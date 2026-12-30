@@ -100,6 +100,10 @@ function connect(event) {
     project,
     ui: group('ui', options.ui),
   };
+  // Pointer events in the plugin frame don't bubble to the host dropdown.
+  if (base.ui.dismissExportMenu) {
+    window.addEventListener('pointerdown', () => void base.ui.dismissExportMenu().catch(() => {}), true);
+  }
   const events = group('events', ['onState', 'onError', 'onStatus', 'onExportProgress']);
   port.onmessage = async ({ data }) => {
     const { id, method, args, error, result } = data;

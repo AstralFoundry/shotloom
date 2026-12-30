@@ -1137,22 +1137,11 @@ export function createElectronApi(browserFallback: BrowserFallback): BrowserFall
         command('file:capture-video-frame', source, await uniqueProjectAssetPath(preferredName), seconds),
       imageLayers: (source: string) =>
         invoke<{ width: number; height: number; labels: string } | null>('file_image_layers', { source }),
-      sampleVideoFrames: (source: string, options?: { maxFrames?: number; sceneThreshold?: number }) =>
-        invoke<{
-          duration: number;
-          frames: Array<{ seconds: number; dataUrl: string }>;
-          sceneCuts?: number;
-        }>('file_sample_video_frames', {
-          source,
-          ...(options?.maxFrames ? { maxFrames: options.maxFrames } : {}),
-          ...(options?.sceneThreshold ? { sceneThreshold: options.sceneThreshold } : {}),
-        }),
       detectVideoSceneCuts: (source: string, options?: { localOnly?: boolean }) =>
         invoke<VideoSceneCutsResult>('file_detect_video_scene_cuts', {
           source,
           ...(options?.localOnly ? { localOnly: true } : {}),
         }),
-      extractAnalysisAudio: (source: string) => invoke<string>('file_extract_analysis_audio', { source }),
       checksum: (path: string, options?: { localOnly?: boolean }) =>
         commandJson<{ checksum: string; checksumAlgorithm: string; size: number }>(
           'file:checksum',

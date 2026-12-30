@@ -40,7 +40,7 @@ let bridgeListening = false;
 export function startHarnessIntegration(): Promise<void> {
   if (startup) return startup;
   registerEditorSessionBinder(async (nodeId) => {
-    const result = await openHarnessPanel(EDITOR_AGENT_ID, nodeId);
+    const result = await openHarnessPanel(EDITOR_AGENT_ID, nodeId, undefined, true);
     const conversation = editorHarnessSession(store.project, nodeId);
     return {
       sessionId: result.sessionId,
@@ -160,12 +160,23 @@ export async function openHarnessPanel(
     agentId: role,
     ...(nodeId ? { nodeId } : {}),
   };
+  const tools = productToolCatalog(binding);
+  if (role === EDITOR_AGENT_ID && background) {
+    const required = [
+      'video_project_get',
+      'video_project_import_media',
+      'video_project_actions',
+      'video_project_export',
+    ];
+    const missing = required.filter((name) => !tools.some((tool) => tool.name === name));
+    if (missing.length) throw new Error(t('agent.editorToolsUnavailable', { tools: missing.join(', ') }));
+  }
   const result = await invoke<{ sessionId: string; tools: string[]; toolTitles: Record<string, string> }>(
     'harness_bind_session',
     {
       config: {
         binding,
-        tools: productToolCatalog(binding),
+        tools,
         skills: availableAgentSkills(role).map((skill) => ({
           id: skill.id,
           description: skill.description,

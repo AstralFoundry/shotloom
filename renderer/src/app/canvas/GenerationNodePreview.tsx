@@ -12,8 +12,6 @@ import { formatMediaTime, GenerationAudioPreview } from './GenerationAudioPrevie
 import { CanvasPreviewZoomContext, type WorkflowNodeActions, type WorkflowNodeData } from './WorkflowCanvas';
 import { useGenerationLocalPreview } from './generationNodeMedia';
 import type { GenerationNodeState } from './generationNodeState';
-import { isVideoReversePromptState } from '@/domain/graph/VideoReversePromptState';
-import { VideoReversePromptBar } from './VideoReversePromptBar';
 
 /**
  * 空文本节点的快捷入口只写入提示词，不触发运行，
@@ -158,16 +156,6 @@ export function GenerationNodePreview({
     } catch (cause) {
       showToast(cause instanceof Error ? cause.message : t('ui.GenerationNodePreview.text.a02b8ed5'));
     }
-  }
-
-  if (isVideoReversePromptState(node.videoReversePrompt)) {
-    return (
-      <div className="work-visual-block nodrag nopan">
-        <div className={`work-node work-node-text${selected ? ' selected' : ''}`}>
-          <VideoReversePromptBar node={node} actions={actions} />
-        </div>
-      </div>
-    );
   }
 
   // Keep the media branch explicit: activeKind === 'image' && previewUrl ? <img /> : activeKind === 'video'.

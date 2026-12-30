@@ -215,14 +215,14 @@ export class DeclarativeAdapter implements ProviderAdapter {
       (audioEntries.length !== (request.protocolAudioRefs || []).length ||
         audioUrls.some((url) => !protocolInlineImage(url)))
     ) {
-      throw new Error(t('videoReverse.audioUnreadable'));
+      throw new Error(t('provider.inputAudioUnreadable'));
     }
     if (
       videoContentFormat === 'google-inline' &&
       (videoEntries.length !== (request.protocolVideoRefs || []).length ||
         videoUrls.some((url) => !protocolInlineImage(url)))
     ) {
-      throw new Error(t('videoReverse.videoUnreadable'));
+      throw new Error(t('provider.inputVideoUnreadable'));
     }
     const imageRoleForSlot = (slot = '') => {
       const fields = request.contract?.requestFields || {};

@@ -99,7 +99,6 @@ import { applyImageRecipe } from './canvas/imageRecipeActions';
 import { applyMaskEdit } from './canvas/imageMaskActions';
 import { applyEmotionEdit } from './canvas/imageEmotionActions';
 import { createImageReversePromptNode } from './canvas/imageReversePromptActions';
-import { createVideoReversePromptNode } from './canvas/videoReversePromptActions';
 import { openWorkspaceVideoEditor, createClipNode } from './canvas/videoEditorActions';
 import { canvasVideoSources, mergeCanvasVideos } from '@/services/canvasVideoMergeService';
 import {
@@ -1544,7 +1543,6 @@ export const nodeActions: WorkflowNodeActions = {
   applyMaskEdit,
   applyEmotionEdit,
   createReversePromptNode: createImageReversePromptNode,
-  createVideoReversePromptNode,
   async replaceResource(id) {
     const picked = await desktopApi.file.pickResource();
     if (!picked) return;

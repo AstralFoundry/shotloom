@@ -66,6 +66,14 @@ export async function registerCreativePlugins(mimeType: (path: string) => string
       return;
     }
     if (operation === 'list') return registry.list();
+    if (operation === 'agentTools') {
+      const record = registry.list().find((item) => item.enabled && item.digest === id);
+      const entry = record?.manifest.entries.agentTools;
+      if (!record || !entry || !record.manifest.permissions.includes('agent.tools'))
+        throw new Error('Missing plugin Agent tool catalog');
+      const data = await registry.asset(record.manifest.id, record.digest, entry);
+      return JSON.parse(data.toString('utf8'));
+    }
     if (operation === 'layout') {
       const record = registry.list().find((item) => item.enabled && item.manifest.id === id);
       if (!record?.manifest.entries.layout) throw new Error('Missing plugin layout');
