@@ -3,7 +3,7 @@
   "kind": "vendor",
   "id": "vendor.starrouter",
   "name": "StarRouter",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "processingViews": {
     "audio.stemSeparation": {
       "title": "AI 音频分轨",
@@ -827,7 +827,8 @@
           "model": "{{model}}",
           "prompt": "{{prompt}}",
           "aspect_ratio": "{{params.aspectRatio}}",
-          "n": "{{params.generationCount}}"
+          "n": "{{params.generationCount}}",
+          "response_format": "url"
         },
         "resultUrlPath": "data.*.url",
         "resultBase64Path": "data.*.b64_json",
@@ -870,6 +871,78 @@
           }
         ],
         "labelKey": "catalog.label.0b835958b8"
+      }
+    },
+    {
+      "id": "starrouter.grok-image.edit",
+      "mode": {
+        "endpoint": {
+          "method": "POST",
+          "path": "/images/edits",
+          "scope": "root"
+        },
+        "auth": {
+          "type": "bearer"
+        },
+        "requestTemplate": {
+          "model": "{{model}}",
+          "prompt": "{{prompt}}",
+          "aspect_ratio": "{{params.aspectRatio}}",
+          "n": "{{params.generationCount}}",
+          "response_format": "url",
+          "images": "{{content}}"
+        },
+        "resultUrlPath": "data.*.url",
+        "resultBase64Path": "data.*.b64_json",
+        "id": "image-to-image",
+        "label": "图片编辑",
+        "inputConstraints": {
+          "images": {
+            "min": 1,
+            "max": 2,
+            "roles": ["referenceImage"],
+            "formats": ["png", "jpeg", "webp"]
+          }
+        },
+        "outputConstraints": {
+          "maxCount": 4,
+          "formats": ["png", "jpg"]
+        },
+        "params": [
+          {
+            "key": "prompt",
+            "label": "提示词",
+            "type": "text",
+            "required": true,
+            "labelKey": "catalog.label.2f0bb12387"
+          },
+          {
+            "key": "aspectRatio",
+            "label": "比例",
+            "type": "select",
+            "default": "1:1",
+            "options": ["1:1", "16:9", "9:16", "4:3", "3:4"],
+            "labelKey": "catalog.label.c27f341ce5"
+          },
+          {
+            "key": "generationCount",
+            "label": "张数",
+            "type": "select",
+            "default": 1,
+            "numeric": true,
+            "options": [1, 2, 4],
+            "labelKey": "catalog.label.33abb92abd"
+          }
+        ],
+        "labelKey": "catalog.label.a038dfa6cd",
+        "inputMode": "reference",
+        "inputSlots": ["reference"],
+        "contentTemplate": {
+          "image": {
+            "type": "image_url",
+            "url": "{{url}}"
+          }
+        }
       }
     },
     {
@@ -1265,7 +1338,7 @@
         "endpoint": {
           "method": "POST",
           "path": "/v1beta/models/{model}:generateContent",
-          "scope": "root"
+          "scope": "origin"
         },
         "auth": {
           "type": "bearer"
@@ -2502,9 +2575,6 @@
           "scope": "root"
         },
         "isAsync": true,
-        "requestFields": {
-          "imageContentRole": "first_frame"
-        },
         "auth": {
           "type": "bearer"
         },
@@ -2513,37 +2583,10 @@
           "prompt": "{{prompt}}",
           "duration": "{{params.duration}}",
           "size": "{{params.resolution}}",
-          "metadata": {
-            "content": "{{content}}",
-            "ratio": "adaptive"
-          }
+          "images": "{{content}}"
         },
         "contentTemplate": {
-          "text": {
-            "type": "text",
-            "text": "{{text}}"
-          },
-          "image": {
-            "type": "image_url",
-            "image_url": {
-              "url": "{{url}}"
-            },
-            "role": "{{role}}"
-          },
-          "video": {
-            "type": "video_url",
-            "video_url": {
-              "url": "{{url}}"
-            },
-            "role": "{{role}}"
-          },
-          "audio": {
-            "type": "audio_url",
-            "audio_url": {
-              "url": "{{url}}"
-            },
-            "role": "{{role}}"
-          }
+          "image": "{{url}}"
         },
         "taskIdPath": "id",
         "statusPath": "status",
@@ -2617,10 +2660,6 @@
           "scope": "root"
         },
         "isAsync": true,
-        "requestFields": {
-          "firstFrameImageContentRole": "first_frame",
-          "lastFrameImageContentRole": "last_frame"
-        },
         "auth": {
           "type": "bearer"
         },
@@ -2629,37 +2668,10 @@
           "prompt": "{{prompt}}",
           "duration": "{{params.duration}}",
           "size": "{{params.resolution}}",
-          "metadata": {
-            "content": "{{content}}",
-            "ratio": "adaptive"
-          }
+          "images": "{{content}}"
         },
         "contentTemplate": {
-          "text": {
-            "type": "text",
-            "text": "{{text}}"
-          },
-          "image": {
-            "type": "image_url",
-            "image_url": {
-              "url": "{{url}}"
-            },
-            "role": "{{role}}"
-          },
-          "video": {
-            "type": "video_url",
-            "video_url": {
-              "url": "{{url}}"
-            },
-            "role": "{{role}}"
-          },
-          "audio": {
-            "type": "audio_url",
-            "audio_url": {
-              "url": "{{url}}"
-            },
-            "role": "{{role}}"
-          }
+          "image": "{{url}}"
         },
         "taskIdPath": "id",
         "statusPath": "status",
@@ -2742,9 +2754,9 @@
           "duration": "{{params.duration}}",
           "size": "{{params.resolution}}",
           "metadata": {
-            "content": "{{content}}",
-            "ratio": "{{params.aspectRatio}}"
-          }
+            "content": "{{content}}"
+          },
+          "ratio": "{{params.aspectRatio}}"
         },
         "contentTemplate": {
           "text": {
@@ -2842,8 +2854,8 @@
             "key": "aspectRatio",
             "label": "比例",
             "type": "select",
-            "default": "adaptive",
-            "options": ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+            "default": "16:9",
+            "options": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
             "labelKey": "catalog.label.c27f341ce5"
           },
           {
@@ -2858,6 +2870,129 @@
         "labelKey": "catalog.label.d108de51ea",
         "inputMode": "reference",
         "inputSlots": ["reference", "inputVideo", "referenceAudio"]
+      }
+    },
+    {
+      "id": "starrouter.minimax-h3.reference",
+      "mode": {
+        "endpoint": {
+          "method": "POST",
+          "path": "/videos",
+          "scope": "root"
+        },
+        "taskEndpoint": {
+          "method": "GET",
+          "path": "/videos/{taskId}",
+          "scope": "root"
+        },
+        "isAsync": true,
+        "auth": {
+          "type": "bearer"
+        },
+        "requestTemplate": {
+          "model": "{{model}}",
+          "prompt": "{{prompt}}",
+          "duration": "{{params.duration}}",
+          "size": "{{params.resolution}}",
+          "metadata": {
+            "content": "{{content}}"
+          },
+          "ratio": "{{params.aspectRatio}}"
+        },
+        "contentTemplate": {
+          "text": {
+            "type": "text",
+            "text": "{{text}}"
+          },
+          "image": {
+            "type": "image_url",
+            "image_url": {
+              "url": "{{url}}"
+            },
+            "role": "{{role}}"
+          },
+          "video": {
+            "type": "video_url",
+            "video_url": {
+              "url": "{{url}}"
+            },
+            "role": "{{role}}"
+          }
+        },
+        "taskIdPath": "id",
+        "statusPath": "status",
+        "errorPath": "error.message",
+        "pollStatusMap": {
+          "queued": "running",
+          "in_progress": "running",
+          "completed": "completed",
+          "failed": "failed",
+          "cancelled": "cancelled"
+        },
+        "resultUrlPath": "metadata.url",
+        "requestFields": {
+          "imageContentRole": "reference_image",
+          "videoContentRole": "reference_video"
+        },
+        "id": "omni-reference-to-video",
+        "label": "全模态参考生视频",
+        "inputConstraints": {
+          "images": {
+            "min": 0,
+            "max": 9,
+            "roles": ["referenceImage"],
+            "formats": ["jpg", "jpeg", "png", "webp", "heic", "heif"]
+          },
+          "videos": {
+            "min": 0,
+            "max": 3,
+            "roles": ["inputVideo"],
+            "formats": ["mp4", "mov"],
+            "maxBytes": 52428800
+          }
+        },
+        "outputConstraints": {
+          "durations": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+          "defaultDuration": 5,
+          "formats": ["mp4"]
+        },
+        "params": [
+          {
+            "key": "prompt",
+            "label": "提示词",
+            "type": "text",
+            "required": true,
+            "labelKey": "catalog.label.2f0bb12387"
+          },
+          {
+            "key": "duration",
+            "label": "时长",
+            "type": "select",
+            "default": 5,
+            "numeric": true,
+            "options": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+            "labelKey": "catalog.label.29d0552d2e"
+          },
+          {
+            "key": "aspectRatio",
+            "label": "比例",
+            "type": "select",
+            "default": "16:9",
+            "options": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+            "labelKey": "catalog.label.c27f341ce5"
+          },
+          {
+            "key": "resolution",
+            "label": "分辨率",
+            "type": "select",
+            "default": "768P",
+            "options": ["768P", "2K"],
+            "labelKey": "catalog.label.cde9b52b23"
+          }
+        ],
+        "labelKey": "catalog.label.d108de51ea",
+        "inputMode": "reference",
+        "inputSlots": ["reference", "inputVideo"]
       }
     },
     {
@@ -3179,7 +3314,10 @@
           "input": "{{prompt}}",
           "voice": "{{params.voice}}",
           "speed": "{{params.speed}}",
-          "output_format": "hex"
+          "response_format": "mp3",
+          "metadata": {
+            "output_format": "hex"
+          }
         },
         "resultBody": {
           "encoding": "binary",
@@ -4908,7 +5046,8 @@
           "defaultMode": "text-to-image",
           "upstreamModel": "grok-imagine-image",
           "protocolModes": {
-            "text-to-image": "openai.images.operation.70de1a8cb92deac6"
+            "text-to-image": "openai.images.operation.70de1a8cb92deac6",
+            "image-to-image": "starrouter.grok-image.edit"
           },
           "modes": [
             {
@@ -4951,19 +5090,25 @@
                 }
               ],
               "labelKey": "catalog.label.0b835958b8"
+            },
+            {
+              "id": "image-to-image",
+              "label": "图片编辑",
+              "labelKey": "catalog.label.a038dfa6cd"
             }
           ]
         },
         {
           "id": "starrouter-grok-imagine-image-quality",
-          "name": "Grok Imagine Image Quality（StarRouter）",
+          "name": "Grok Imagine Image 2.0 Low（StarRouter）",
           "type": "imageGeneration",
           "sortOrder": 24,
           "enabled": true,
           "defaultMode": "text-to-image",
           "upstreamModel": "grok-imagine-image-quality",
           "protocolModes": {
-            "text-to-image": "openai.images.operation.70de1a8cb92deac6"
+            "text-to-image": "openai.images.operation.70de1a8cb92deac6",
+            "image-to-image": "starrouter.grok-image.edit"
           },
           "modes": [
             {
@@ -5006,6 +5151,11 @@
                 }
               ],
               "labelKey": "catalog.label.0b835958b8"
+            },
+            {
+              "id": "image-to-image",
+              "label": "图片编辑",
+              "labelKey": "catalog.label.a038dfa6cd"
             }
           ]
         },
@@ -5849,7 +5999,7 @@
             "text-to-video": "starrouter.video.operation.f6b1a9baa7b53f07",
             "first-frame-to-video": "starrouter.video.operation.6438d66c41af1ebe",
             "first-last-frame-to-video": "starrouter.video.operation.d20213bcb4f236f6",
-            "omni-reference-to-video": "starrouter.video.operation.0d6e7c1e5335f677"
+            "omni-reference-to-video": "starrouter.minimax-h3.reference"
           },
           "modes": [
             {
@@ -6010,16 +6160,6 @@
                   "roles": ["inputVideo"],
                   "formats": ["mp4", "mov"],
                   "maxBytes": 52428800
-                },
-                "audios": {
-                  "min": 0,
-                  "max": 3,
-                  "roles": ["referenceAudio"],
-                  "formats": ["wav", "mp3"],
-                  "maxBytes": 15728640,
-                  "minDuration": 2,
-                  "maxDuration": 15,
-                  "maxTotalDuration": 15
                 }
               },
               "outputConstraints": {
@@ -6048,8 +6188,8 @@
                   "key": "aspectRatio",
                   "label": "比例",
                   "type": "select",
-                  "default": "adaptive",
-                  "options": ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+                  "default": "16:9",
+                  "options": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
                   "labelKey": "catalog.label.c27f341ce5"
                 },
                 {
@@ -6063,7 +6203,7 @@
               ],
               "labelKey": "catalog.label.d108de51ea",
               "inputMode": "reference",
-              "inputSlots": ["reference", "inputVideo", "referenceAudio"]
+              "inputSlots": ["reference", "inputVideo"]
             }
           ]
         },
@@ -6278,8 +6418,8 @@
                   "key": "aspectRatio",
                   "label": "比例",
                   "type": "select",
-                  "default": "adaptive",
-                  "options": ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+                  "default": "16:9",
+                  "options": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
                   "labelKey": "catalog.label.c27f341ce5"
                 },
                 {
@@ -6903,7 +7043,8 @@
         "from": "starrouter.processing",
         "into": "starrouter"
       }
-    ]
+    ],
+    "refreshModelDefaults": true
   },
   "runtime": {
     "entry": "runtime/index.mjs"

@@ -105,7 +105,13 @@ export interface CompiledProviderRequest {
   body?: unknown;
   multipart?: boolean;
   inputImages?:
-    | Array<{ filePath: string; fileName: string; fieldName: string; mimeType?: string | undefined }>
+    | Array<{
+        filePath: string;
+        fileName: string;
+        fieldName: string;
+        url?: string | undefined;
+        mimeType?: string | undefined;
+      }>
     | undefined;
   maskResource?: { filePath: string; fileName: string; mimeType?: string | undefined } | null;
   maskField?: string;

@@ -542,6 +542,8 @@ export interface ModelRuntimeContract {
   headers?: Record<string, string> | undefined;
   /** Explicit API enum conversions, applied only to declared request parameter values. */
   requestValueMaps?: Record<string, Record<string, unknown>> | undefined;
+  /** Conditions from the protocol's parameter definitions, frozen with the request contract. */
+  requestParamConditions?: Record<string, Record<string, unknown>> | undefined;
   requestTemplate?: unknown;
   contentTemplate?: unknown;
   taskIdPath?: string | undefined;
@@ -902,6 +904,9 @@ class ModelCatalog {
 
   private contractFor(model: CatalogModel, mode: CatalogMode): ModelRuntimeContract {
     const cap = this.capabilityFromMode(mode);
+    const parameterConditions = (mode.params || [])
+      .filter((param) => param.visibleWhen)
+      .map((param) => [param.key, param.visibleWhen]);
     const upstream = model.upstreamModel || model.id;
     const segments = upstream.split('/');
     const bindEndpoint = <T extends CatalogEndpoint>(endpoint: T): T => {
@@ -949,6 +954,7 @@ class ModelCatalog {
       outputConstraints: structuredClone(mode.outputConstraints || {}),
       agent: mode.agent ? structuredClone(mode.agent) : undefined,
       ...cap,
+      ...(parameterConditions.length ? { requestParamConditions: Object.fromEntries(parameterConditions) } : {}),
       taskResultEndpoint: mode.taskResultEndpoint ? bindEndpoint(mode.taskResultEndpoint) : undefined,
       cancelEndpoint: mode.cancelEndpoint ? bindEndpoint(mode.cancelEndpoint) : undefined,
     };

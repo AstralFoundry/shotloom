@@ -67,16 +67,19 @@ test('MiniMax 直连和 StarRouter 的首尾帧与多模态参考按各自协议
         );
         for (const modeId of ['first-last-frame-to-video', 'omni-reference-to-video']) {
           const reference = modeId === 'omni-reference-to-video';
+          const withReferenceAudio = reference && !(starrouter && upstream === 'MiniMax-H3');
           const contract = resolveModelRuntimeContract(
             'videoGeneration',
             id,
-            reference ? ['referenceImage', 'inputVideo', 'referenceAudio'] : ['referenceImage', 'referenceImage'],
+            reference
+              ? ['referenceImage', 'inputVideo', ...(withReferenceAudio ? ['referenceAudio'] : [])]
+              : ['referenceImage', 'referenceImage'],
             modeId,
           );
           assert.deepEqual(contract.inputConstraints.images.max, reference ? 9 : 2);
           if (reference) {
             assert.equal(contract.inputConstraints.videos.max, 3);
-            assert.equal(contract.inputConstraints.audios.max, 3);
+            assert.equal(contract.inputConstraints.audios?.max, withReferenceAudio ? 3 : undefined);
           }
           const mode = model.modes.find((item) => item.id === modeId);
           assert.deepEqual(
@@ -96,23 +99,30 @@ test('MiniMax 直连和 StarRouter 的首尾帧与多模态参考按各自协议
               model: id,
               prompt: '镜头推进',
               modelContract: contract,
-              params: { duration: 5, resolution: '768P', aspectRatio: 'adaptive' },
+              params: { duration: 5, resolution: '768P', aspectRatio: starrouter ? '16:9' : 'adaptive' },
               modelInputs: {
                 images,
                 videos: reference ? [{ url: 'https://example.com/ref.mp4', inputSlot: 'inputVideo' }] : [],
-                audios: reference ? [{ url: 'https://example.com/ref.mp3', inputSlot: 'referenceAudio' }] : [],
+                audios: withReferenceAudio ? [{ url: 'https://example.com/ref.mp3', inputSlot: 'referenceAudio' }] : [],
               },
             }),
           );
           assert.equal(task.remoteTaskId, 'h3-task');
           assert.equal(sent.model, upstream);
-          assert.equal(starrouter ? sent.metadata.ratio : sent.ratio, 'adaptive');
           if (starrouter) {
             assert.equal(sent.__endpointPath, '/videos');
             assert.equal(sent.__endpointScope, 'root');
             assert.equal(sent.size, '768P');
             assert.equal(sent.content, undefined);
             assert.equal(contract.taskEndpoint.path, '/videos/{taskId}');
+            assert.equal(sent.ratio, reference ? '16:9' : undefined);
+            assert.deepEqual(sent.images, reference ? undefined : images.map((image) => image.url));
+            if (!reference) {
+              assert.equal(sent.metadata, undefined);
+              continue;
+            }
+          } else {
+            assert.equal(sent.ratio, 'adaptive');
           }
           assert.deepEqual(starrouter ? sent.metadata.content : sent.content, [
             { type: 'text', text: '镜头推进' },
@@ -122,10 +132,10 @@ test('MiniMax 直连和 StarRouter 的首尾帧与多模态参考按各自协议
               role: reference ? 'reference_image' : index === 0 ? 'first_frame' : 'last_frame',
             })),
             ...(reference
-              ? [
-                  { type: 'video_url', video_url: { url: 'https://example.com/ref.mp4' }, role: 'reference_video' },
-                  { type: 'audio_url', audio_url: { url: 'https://example.com/ref.mp3' }, role: 'reference_audio' },
-                ]
+              ? [{ type: 'video_url', video_url: { url: 'https://example.com/ref.mp4' }, role: 'reference_video' }]
+              : []),
+            ...(withReferenceAudio
+              ? [{ type: 'audio_url', audio_url: { url: 'https://example.com/ref.mp3' }, role: 'reference_audio' }]
               : []),
           ]);
         }

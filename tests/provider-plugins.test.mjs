@@ -230,6 +230,20 @@ test('installed packages including optional StarRouter preserve historical model
       assert.deepEqual(manifest.providers, []);
       assert.ok(manifest.protocols.length);
     }
+    const imageContract = (id, modeId) =>
+      catalog.modelCatalog.buildRuntimeContract(
+        registry.registeredModels().find((item) => item.id === id),
+        modeId,
+      );
+    assert.deepEqual(imageContract('starrouter-gemini-3.1-flash-image', 'text-to-image').endpoint, {
+      method: 'POST',
+      path: '/v1beta/models/gemini-3.1-flash-image:generateContent',
+      scope: 'origin',
+    });
+    const grokEdit = imageContract('starrouter-grok-imagine-image', 'image-to-image');
+    assert.equal(grokEdit.endpoint.path, '/images/edits');
+    assert.deepEqual(grokEdit.contentTemplate.image, { type: 'image_url', url: '{{url}}' });
+    assert.equal(grokEdit.requestTemplate.response_format, 'url');
     assert.ok(
       registry.resolvePluginProvider({
         id: 'vendor.openai',

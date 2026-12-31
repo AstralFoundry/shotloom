@@ -108,6 +108,32 @@ test('gateway still enforces the request budget while waiting for response heade
   await rejected;
 });
 
+test('gateway sends multipart fields and image bytes using the transport FormData', async (t) => {
+  const received = Promise.withResolvers();
+  const provider = await listen(t, async (req, res) => {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    received.resolve({ type: req.headers['content-type'], body: Buffer.concat(chunks).toString() });
+    res.end('done');
+  });
+  const result = await api.runGenerationRequest(
+    {
+      ...request('/images/edits'),
+      method: 'POST',
+      formFields: [['model', 'gpt-image-2.6-sunburst']],
+      resources: [
+        { fieldName: 'image', fileName: 'source.png', mimeType: 'image/png', url: 'data:image/png;base64,aW1hZ2U=' },
+      ],
+    },
+    environment('multipart-image-edit', provider),
+  );
+  assert.equal(result.body, 'done');
+  const { type, body } = await received.promise;
+  assert.match(type, /^multipart\/form-data; boundary=/);
+  assert.match(body, /name="model"\r\n\r\ngpt-image-2\.6-sunburst/);
+  assert.match(body, /name="image"; filename="source\.png"\r\nContent-Type: image\/png\r\n\r\nimage/);
+});
+
 test('gateway blocks redirects to forbidden hosts before sending custom credentials', async (t) => {
   let reached = false;
   const target = await listen(t, (_req, res) => {

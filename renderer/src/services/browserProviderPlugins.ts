@@ -1,6 +1,6 @@
 import { withNpmPluginIcons } from '../../../shared/npmPluginIcons';
 import { packagedPluginIcon } from '../../../shared/pluginIcon';
-import { addNewVendorModels, migrateVendorPlugins, vendorInstallState } from '../../../shared/vendorPluginMigration';
+import { updateVendorModels, migrateVendorPlugins, vendorInstallState } from '../../../shared/vendorPluginMigration';
 import { unzipSync, strFromU8 } from 'fflate';
 import { npmSearchUrl } from './npmPluginMarketplace';
 import { providerManifestErrors, provisionPluginConnections } from '../domain/provider/plugins/ProviderPlugins';
@@ -168,7 +168,7 @@ export function createBrowserProviderPlugins({
         state.plugins = state.plugins.filter((plugin) => plugin.manifest.id !== checked.manifest.id);
         if (!existing) provisionPluginConnections(state, checked.manifest);
         else
-          addNewVendorModels(
+          updateVendorModels(
             state.connections,
             checked.manifest,
             [existing, ...existing.history].map((item) => item.manifest),
@@ -198,6 +198,11 @@ export function createBrowserProviderPlugins({
           };
           plugin.history = plugin.history.filter((item) => item !== previous);
           plugin.history.push(current);
+          updateVendorModels(
+            state.connections,
+            previous.manifest,
+            [current, previous, ...plugin.history.filter((item) => item !== current)].map((item) => item.manifest),
+          );
           Object.assign(plugin, previous, { enabled: true });
         } else if (operation === 'enable' || operation === 'remove') {
           plugin.enabled = operation === 'enable' && args.enabled;

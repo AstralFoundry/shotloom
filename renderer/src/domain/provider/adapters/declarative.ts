@@ -121,6 +121,9 @@ export class DeclarativeAdapter implements ProviderAdapter {
   compileRequest(context: CompileContext): CompiledProviderRequest {
     const contract = context.modelContract;
     const params = { ...(context.params || {}) };
+    for (const [key, conditions] of Object.entries(contract.requestParamConditions || {})) {
+      if (Object.entries(conditions).some(([param, expected]) => params[param] !== expected)) delete params[key];
+    }
     for (const [key, values] of Object.entries(contract.requestValueMaps || {})) {
       const value = String(params[key]);
       if (Object.hasOwn(values, value)) params[key] = structuredClone(values[value]);
@@ -164,6 +167,7 @@ export class DeclarativeAdapter implements ProviderAdapter {
         contract.inputFormat === 'multipart'
           ? refs.map((ref) => ({
               filePath: ref.filePath || '',
+              url: ref.remoteUrl || ref.url || ref.previewUrl,
               fileName: ref.fileName || 'input.png',
               fieldName: multipartImageField,
               mimeType: ref.mimeType,

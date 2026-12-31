@@ -161,6 +161,19 @@ test('Images 2.6 两家渠道的生成和编辑传递 GIF 参数，归档保留�
               ['gif', 12, 80, 'medium'],
             );
             assert.equal(task.status, 'completed');
+            await adapter.submit(
+              adapter.compileRequest({
+                taskType: 'imageGeneration',
+                modelContract: contract,
+                prompt: '静态图',
+                params: { ...params, outputFormat: 'png', frameCount: 12, frameDurationMs: 80 },
+                modelInputs: { images: edit ? [{ url: 'https://example.com/ref.png' }] : [] },
+              }),
+            );
+            assert.equal(sent.output_format, 'png');
+            assert.equal(Object.hasOwn(sent, 'frame_count'), false);
+            assert.equal(Object.hasOwn(sent, 'frame_duration_ms'), false);
+            if (edit) assert.equal(sent.__inputImages[0].url, 'https://example.com/ref.png');
             const project = { materials: [] };
             const archived = await archiveGeneratedOutput({
               project,
