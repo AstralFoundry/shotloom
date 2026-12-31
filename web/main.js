@@ -465,6 +465,38 @@
   });
 
   /* ------------------------------------------------------------------ *
+   * 滚动进度 + 吸顶导航状态
+   * ------------------------------------------------------------------ */
+
+  const progressBar = document.querySelector('[data-scroll-progress]');
+
+  function syncScrollChrome() {
+    const max = doc.scrollHeight - doc.clientHeight;
+    const ratio = max > 0 ? Math.min(1, Math.max(0, doc.scrollTop / max)) : 0;
+    if (progressBar) progressBar.style.transform = `scaleX(${ratio})`;
+    if (header) header.toggleAttribute('data-scrolled', doc.scrollTop > 8);
+  }
+
+  window.addEventListener('scroll', syncScrollChrome, { passive: true });
+  window.addEventListener('resize', syncScrollChrome);
+  syncScrollChrome();
+
+  /* ------------------------------------------------------------------ *
+   * 卡片光标聚光（仅在支持 hover 的设备上启用）
+   * ------------------------------------------------------------------ */
+
+  const spotlightTargets = document.querySelectorAll('[data-spotlight]');
+  if (spotlightTargets.length && window.matchMedia('(hover: hover)').matches) {
+    spotlightTargets.forEach((element) => {
+      element.addEventListener('pointermove', (event) => {
+        const rect = element.getBoundingClientRect();
+        element.style.setProperty('--mx', `${event.clientX - rect.left}px`);
+        element.style.setProperty('--my', `${event.clientY - rect.top}px`);
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------------ *
    * 年份与初始化
    * ------------------------------------------------------------------ */
 
