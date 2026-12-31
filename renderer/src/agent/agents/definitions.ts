@@ -77,6 +77,7 @@ const catalogTools = [
   'load_recipe',
   'inspect_skills',
   'save_skill',
+  'skill_script_run',
 ];
 const productionPlanWriteTools = ['plan_write', 'plan_patch_stage', 'plan_update_stage_state'];
 const productionPlanReadTools = ['plan_get_stage_status', 'plan_get_stage_detail'];

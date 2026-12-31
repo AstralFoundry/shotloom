@@ -216,3 +216,7 @@
 @media (max-width: 680px) {
   .skills-drawer .ant-drawer-section { border-radius: 0; }
 }
+.skill-script-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.skill-script-list code { color: var(--muted); font-size: var(--text-body-12); overflow-wrap: anywhere; }
+.skill-script-field small { color: var(--muted); font-size: var(--text-caption-11); }
+

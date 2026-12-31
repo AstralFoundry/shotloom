@@ -1,5 +1,6 @@
 import { catalogLabel, t } from '../i18n/index.ts';
 import { changedBuiltInFields, withBuiltInEntries, withoutBuiltInEntries } from './builtInCatalogStorage.ts';
+import { normalizeSkillScripts, type SkillScriptFile } from '../../../shared/skillScripts';
 
 type AnyRecord = Record<string, any>;
 
@@ -8,6 +9,32 @@ const skillSources = import.meta.glob('../agent/content/skills/*/SKILL.md', {
   import: 'default',
   query: '?raw',
 }) as Record<string, string>;
+
+// 随包技能的 scripts/ 或 script/ 目录：与 SKILL.md 一样由构建期打包，运行时只读加载。
+const scriptSources = {
+  ...import.meta.glob('../agent/content/skills/*/scripts/**/*', {
+    eager: true,
+    import: 'default',
+    query: '?raw',
+  }),
+  ...import.meta.glob('../agent/content/skills/*/script/**/*', {
+    eager: true,
+    import: 'default',
+    query: '?raw',
+  }),
+} as Record<string, string>;
+
+function scriptsForSkill(id: string): SkillScriptFile[] {
+  const scripts = Object.entries(scriptSources)
+    .map(([path, content]) => {
+      const match = /^\.\.\/agent\/content\/skills\/([^/]+)\/((?:scripts|script)\/.*)$/.exec(path);
+      if (!match || match[1] !== id) return null;
+      if (!/\.(?:mjs|cjs|js|py|sh|bash)$/.test(match[2]!)) return null;
+      return { path: match[2]!, content };
+    })
+    .filter((item): item is SkillScriptFile => Boolean(item));
+  return normalizeSkillScripts(scripts);
+}
 
 function skillIdFromPath(path: string): string {
   return path.split('/').at(-2) || '';
@@ -26,13 +53,15 @@ export type BuiltInSkill = {
   instructions: string;
   contracts: string[] | undefined;
   workflow: string | undefined;
+  scripts: SkillScriptFile[];
+  autoRunScripts: boolean;
   metadata: Record<string, unknown>;
   builtIn: true;
   enabled: boolean;
   updatedAt: string;
 };
 
-function parseBuiltInSkill(content: string, manifest: AnyRecord): BuiltInSkill {
+function parseBuiltInSkill(content: string, manifest: AnyRecord, scripts: SkillScriptFile[] = []): BuiltInSkill {
   const frontmatter = String(content || '').match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
   const metadata: AnyRecord = {};
   let currentListKey = '';
@@ -80,6 +109,8 @@ function parseBuiltInSkill(content: string, manifest: AnyRecord): BuiltInSkill {
       .trim(),
     contracts: Array.isArray(metadata.contracts) ? metadata.contracts : undefined,
     workflow: typeof metadata.workflow === 'string' ? metadata.workflow : undefined,
+    scripts,
+    autoRunScripts: false,
     metadata: nativeMetadata,
     builtIn: true,
     enabled: nativeMetadata.defaultEnabled !== false,
@@ -90,7 +121,7 @@ function parseBuiltInSkill(content: string, manifest: AnyRecord): BuiltInSkill {
 export const builtInSkills: BuiltInSkill[] = Object.entries(skillSources)
   .map(([path, content]) => {
     const id = skillIdFromPath(path);
-    return parseBuiltInSkill(content, { id });
+    return parseBuiltInSkill(content, { id }, scriptsForSkill(id));
   })
   .sort((left, right) => left.id.localeCompare(right.id));
 

@@ -239,11 +239,15 @@ export async function executeProductRequest(request: {
   const effect = prepared.definition.resolveEffect?.(prepared.input, callContext) ?? prepared.definition.effect;
   if (effect === 'media_generation' && !context.capabilities.nodeExecution)
     return { success: false, code: 'NODE_EXECUTION_DISABLED', applied: false };
+  const dynamicApproval = prepared.definition.resolveApprovalRequired?.(prepared.input, callContext);
   const approvalRequired =
-    prepared.definition.approvalRequired === true ||
-    (settingsStore.agentApprovalPolicy !== 'never' &&
-      ['project_write', 'canvas_write', 'media_generation'].includes(effect));
-  if (request.phase === 'authorize') return { success: true, approvalRequired };
+    dynamicApproval ??
+    (prepared.definition.approvalRequired === true ||
+      (settingsStore.agentApprovalPolicy !== 'never' &&
+        ['project_write', 'canvas_write', 'media_generation'].includes(effect)));
+  const approvalReason = prepared.definition.approvalReason?.(prepared.input, callContext) || '';
+  if (request.phase === 'authorize')
+    return { success: true, approvalRequired, ...(approvalReason ? { approvalReason } : {}) };
   if (approvalRequired && request.approvedByHarness !== true && request.authorizedByFullAccess !== true)
     return { success: false, code: 'APPROVAL_REQUIRED', applied: false };
   const existing = calls.get(request.requestId);

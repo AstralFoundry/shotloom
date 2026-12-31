@@ -1,0 +1,53 @@
+[
+  { "name": "401 鉴权", "input": { "status": 401, "message": "Unauthorized" }, "category": "auth", "retryable": false },
+  { "name": "权限不足", "input": { "code": "permission_denied", "message": "Forbidden" }, "category": "permission", "retryable": false },
+  { "name": "余额不足", "input": { "message": "账户余额不足，请充值后重试" }, "category": "quota_user", "retryable": false },
+  {
+    "name": "参考图审核",
+    "input": { "message": "InputImageSensitiveContentDetected.PrivacyInformation" },
+    "category": "moderation_reference",
+    "retryable": false
+  },
+  {
+    "name": "输出内容审核",
+    "input": { "message": "Output flagged: content_policy" },
+    "category": "moderation_input",
+    "retryable": false
+  },
+  { "name": "参数错误", "input": { "status": 400, "message": "invalid_request_error" }, "category": "invalid_params", "retryable": false },
+  {
+    "name": "上下文过长",
+    "input": { "message": "This model's maximum context length is 128000 tokens" },
+    "category": "context_too_long",
+    "retryable": false
+  },
+  { "name": "请求过大", "input": { "status": 413, "message": "Request Entity Too Large" }, "category": "input_too_large", "retryable": false },
+  { "name": "模型不存在", "input": { "status": 404, "message": "model not found" }, "category": "model_missing", "retryable": false },
+  { "name": "限流", "input": { "status": 429, "message": "Too Many Requests" }, "category": "throttled", "retryable": true },
+  { "name": "并发超限", "input": { "message": "user_concurrency_limit_reached" }, "category": "concurrency", "retryable": true },
+  { "name": "网关不可用", "input": { "message": "<html>502 Bad Gateway</html>" }, "category": "provider_unavailable", "retryable": true },
+  {
+    "name": "轮询阶段网络失败",
+    "input": { "phase": "poll", "message": "模型网络请求失败：error sending request" },
+    "category": "network",
+    "retryable": true
+  },
+  {
+    "name": "提交阶段网络失败按结果待核对",
+    "input": { "phase": "submit", "message": "模型网络请求失败：error sending request" },
+    "category": "submission_uncertain",
+    "retryable": false
+  },
+  { "name": "生成超时", "input": { "phase": "poll", "message": "生成超时（15000ms）" }, "category": "timeout", "retryable": false },
+  {
+    "name": "提交阶段超时按结果待核对",
+    "input": { "phase": "submit", "message": "生成超时（15000ms）" },
+    "category": "submission_uncertain",
+    "retryable": false
+  },
+  { "name": "用户取消", "input": { "message": "任务已取消" }, "category": "cancelled", "retryable": false },
+  { "name": "结果读取失败", "input": { "message": "生成结果读取失败" }, "category": "download_failed", "retryable": false },
+  { "name": "上游任务失败", "input": { "message": "remote task failed" }, "category": "async_failed", "retryable": false },
+  { "name": "非 JSON 响应", "input": { "message": "Unexpected token < in JSON" }, "category": "malformed_response", "retryable": false },
+  { "name": "无法归类", "input": { "message": "something unexpected happened" }, "category": "unknown", "retryable": false }
+]

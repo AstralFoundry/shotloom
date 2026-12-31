@@ -107,6 +107,7 @@ export function registerProductTools(
             }
           }
           let requiresApproval = tool.approvalRequired === true;
+          let approvalReason = tool.description;
           if (bridge.authorize) {
             try {
               const preflight = await fetch(new URL('/tool', target), {
@@ -125,10 +126,13 @@ export function registerProductTools(
               });
               const body = (await preflight.json()) as {
                 success?: boolean;
-                result?: { success?: boolean; approvalRequired?: boolean };
+                result?: { success?: boolean; approvalRequired?: boolean; approvalReason?: string };
               };
               if (!preflight.ok || body.success === false || body.result?.success !== true) return body;
               requiresApproval = body.result.approvalRequired === true;
+              if (typeof body.result.approvalReason === 'string' && body.result.approvalReason.trim()) {
+                approvalReason = body.result.approvalReason.trim();
+              }
             } catch (error) {
               return { success: false, code: 'BRIDGE_UNAVAILABLE', applied: false, error: String(error) };
             }
@@ -160,7 +164,7 @@ export function registerProductTools(
               agent: approvalAgent,
               callId: exec.callId,
               toolName: tool.name,
-              reason: tool.description,
+              reason: approvalReason,
               signal: exec.signal,
             });
             if (outcome !== 'allowed-once') {

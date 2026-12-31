@@ -29,6 +29,7 @@ import { createAgentProtocolAccumulator, normalizeAgentProtocolResponse } from '
 import { resourceFileDialogFilters } from '@/utils/resourceFileTypes.ts';
 import type { JsonObject } from './agentTypes';
 import type { VideoSceneCutsResult } from '../../../shared/videoFrameSampling.ts';
+import type { SkillScriptRunResult } from '../../../shared/skillScripts.ts';
 
 // ---------------------------------------------------------------------------
 // 类型契约只描述 IPC 实际读写的字段，不做运行时转换。
@@ -97,6 +98,7 @@ type CommandChannel =
   | 'file:path-exists'
   | 'file:checksum'
   | 'file:resolve-unique-path'
+  | 'skills:run-script'
   | 'objectStorage:test'
   | 'objectStorage:upload'
   | 'file:delete-local'
@@ -325,6 +327,8 @@ const command = (channel: CommandChannel, ...args: unknown[]): Promise<unknown> 
       return invoke('storage_get', { name: args[0], fallback: args[1] });
     case 'storage:set':
       return invoke('storage_set', { name: args[0], value: args[1] });
+    case 'skills:run-script':
+      return invoke('skills_run_script', (args[0] || {}) as Record<string, unknown>);
     case 'file:global-asset-root':
       return invoke('file_global_asset_root');
     case 'file:trash':
@@ -1336,6 +1340,14 @@ export function createElectronApi(browserFallback: BrowserFallback): BrowserFall
         withBuiltInSkills(
           await commandJson<GlobalStorageRecord>('storage:set', 'skills', withoutBuiltInSkills(storage)),
         ),
+      runScript: (input: {
+        skillId: string;
+        path: string;
+        content: string;
+        args?: string[];
+        stdin?: string;
+        timeoutMs?: number;
+      }) => commandJson<SkillScriptRunResult>('skills:run-script', input),
     },
     recipes: {
       getGlobal: async () =>

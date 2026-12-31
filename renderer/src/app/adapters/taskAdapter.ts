@@ -1,17 +1,17 @@
-import { t } from '@/i18n';
+import { t, type MessageKey } from '@/i18n';
 import { getModelInfo } from '../../domain/catalog/ModelCatalog';
 import { isActiveTaskStatus } from '../../domain/tasks/TaskStatus';
 import {
   adoptRemoteTask,
   cancelTask,
-  canAdoptRemoteTask,
-  canRetryTask,
   clearTasks,
   failedTaskStatuses,
   isHistoricalModelTask,
   retryTask,
   statusLabel,
+  taskOutcomeFor,
 } from '../../store/taskStore.ts';
+import { GENERATION_ERROR_CATEGORIES } from '../../domain/tasks/GenerationError';
 import { store } from '../../store/projectStore.ts';
 import type { GenerationTask } from '../views/TasksView';
 
@@ -76,17 +76,29 @@ export function splitTaskError(error: string) {
     : { summary: error, detail: '' };
 }
 
+function errorNextStep(task: Record<string, any>): string {
+  if (task.historical || !task.errorCategory) return '';
+  if (!(GENERATION_ERROR_CATEGORIES as readonly string[]).includes(task.errorCategory)) return '';
+  return t(`generationError.nextStep.${task.errorCategory}` as MessageKey);
+}
+
 export function taskViewData(): GenerationTask[] {
-  return (store.project.tasks || []).map((task) => ({
-    ...task,
-    ...(task.model ? { modelLabel: getModelInfo(task.model)?.name || task.model } : {}),
-    locateNodeId: task.sourceNodeIds
-      ? task.sourceNodeIds.find((id) => store.project.nodes.some((node: { id: string }) => node.id === id)) || ''
-      : task.nodeId || '',
-    historical: isHistoricalModelTask(task),
-    canRetry: canRetryTask(task),
-    canAdoptRemote: canAdoptRemoteTask(task),
-  }));
+  return (store.project.tasks || []).map((task) => {
+    const historical = isHistoricalModelTask(task);
+    const outcome = taskOutcomeFor(task);
+    return {
+      ...task,
+      ...(task.model ? { modelLabel: getModelInfo(task.model)?.name || task.model } : {}),
+      locateNodeId: task.sourceNodeIds
+        ? task.sourceNodeIds.find((id) => store.project.nodes.some((node: { id: string }) => node.id === id)) || ''
+        : task.nodeId || '',
+      historical,
+      canRetry: outcome.canRetry,
+      canAdoptRemote: outcome.canAdoptRemote,
+      canRecover: outcome.canRecover,
+      errorNextStep: errorNextStep({ ...task, historical }),
+    };
+  });
 }
 export const taskController = {
   cancel: cancelTask,

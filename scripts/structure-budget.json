@@ -1,0 +1,28 @@
+{
+  "largeFiles": [
+    "electron/core/plugins.ts",
+    "electron/ipc/commands/media.ts",
+    "renderer/src/app/adapters/canvasAdapter.ts",
+    "renderer/src/app/canvas/CanvasNodeToolbar.tsx",
+    "renderer/src/app/canvas/WorkflowCanvas.tsx",
+    "renderer/src/app/editor/openReel/useOpenReelBridge.ts",
+    "renderer/src/domain/catalog/ModelCatalog.ts",
+    "renderer/src/domain/graph/generationPayload.ts",
+    "renderer/src/services/electronApi.ts",
+    "renderer/src/services/storyboardScriptService.ts",
+    "renderer/src/store/projectStore.ts",
+    "renderer/src/store/taskStore.ts"
+  ],
+  "sourceTextTests": 65,
+  "cssImportantCount": 41,
+  "largeFixtures": [
+    "tests/fixtures/legacy-model-catalog/providers/google.json",
+    "tests/fixtures/legacy-model-catalog/providers/kling.json",
+    "tests/fixtures/legacy-model-catalog/providers/minimax.json",
+    "tests/fixtures/legacy-model-catalog/providers/openai.json",
+    "tests/fixtures/legacy-model-catalog/providers/qwen.json",
+    "tests/fixtures/legacy-model-catalog/providers/starrouter.json",
+    "tests/fixtures/legacy-protocol-plugins.json"
+  ],
+  "jsonStringifySearchAllowlist": ["renderer/src/domain/catalog/ModelCatalog.ts"]
+}

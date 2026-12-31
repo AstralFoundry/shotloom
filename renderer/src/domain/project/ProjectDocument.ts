@@ -187,6 +187,9 @@ export interface ProjectTaskRecord {
   requestFingerprint?: string;
   attempt?: number;
   submissionUncertain?: boolean;
+  failurePhase?: 'submit' | 'poll';
+  errorCategory?: string;
+  archiveRecoveryCount?: number;
   timeoutMs?: number;
   lastPollError?: string;
   manualRecoveryAt?: string;

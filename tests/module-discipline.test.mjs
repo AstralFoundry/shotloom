@@ -115,7 +115,9 @@ test('渲染进程源码只允许有类型模块，tsc 不再接受无类型 JS'
   });
   const untyped = readdirSync(new URL('../renderer/src', import.meta.url), { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && /\.(js|jsx|mjs)$/.test(entry.name))
-    .map((entry) => path.join(entry.parentPath ?? entry.path, entry.name).replace(repoRoot, ''));
+    .map((entry) => path.join(entry.parentPath ?? entry.path, entry.name).replace(repoRoot, ''))
+    // 随包技能的 scripts/ 目录是技能包数据资产，不进渲染进程模块图，由技能运行时隔离执行。
+    .filter((file) => !/agent\/content\/skills\/[^/]+\/(?:scripts|script)\//.test(file));
   assert.deepEqual(untyped, []);
 });
 

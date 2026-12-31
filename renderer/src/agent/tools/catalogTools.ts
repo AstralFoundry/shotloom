@@ -13,6 +13,18 @@ import { assetCategories } from '@/domain/asset/assetCategories';
 import { assertAgentProject } from '@/services/agentProjectIdentity';
 import { agentDefinition, AGENT_IDS } from '../agents/definitions.ts';
 import { selectAgentSkills } from '../core/visibility.ts';
+import { desktopApi } from '@/services/desktopApi';
+import {
+  SKILL_SCRIPT_DEFAULT_TIMEOUT_MS,
+  SKILL_SCRIPT_MAX_ARGS,
+  SKILL_SCRIPT_MAX_TIMEOUT_MS,
+  SKILL_SCRIPT_MIN_TIMEOUT_MS,
+  byteLength,
+  clampSkillScriptTimeout,
+  normalizeSkillScriptPath,
+  skillScriptRunner,
+  validateSkillScriptRunLimits,
+} from '../../../../shared/skillScripts.ts';
 
 // 素材分类的 id 与别名都可以作为查询条件：界面写 id，别名沿用素材库既有的归属口径。
 const assetCategoryChoices = assetCategories.flatMap((category) => [category.id, ...(category.aliases || [])]);
@@ -30,6 +42,8 @@ export interface StoredSkill {
   enabled?: boolean;
   builtIn?: boolean;
   agentIds?: string[];
+  scripts?: Array<{ path: string; content: string }>;
+  autoRunScripts?: boolean;
 }
 
 interface StoredRecipe {
@@ -52,6 +66,52 @@ interface StoredRecipe {
 export function availableAgentSkills(agentId: string): StoredSkill[] {
   const enabled = (skillsStore.skills as StoredSkill[]).filter((skill) => skill.enabled !== false);
   return selectAgentSkills(agentDefinition(agentId), enabled);
+}
+
+function skillScriptSummary(skill: StoredSkill) {
+  return (skill.scripts || []).map((script) => ({
+    path: script.path,
+    runner: skillScriptRunner(script.path),
+    bytes: byteLength(script.content),
+  }));
+}
+
+function skillForScript(input: JsonObject, context?: { agentId?: string }) {
+  const skillId = String(input.skillId || '').trim();
+  if (!skillId) return { skillId, skill: undefined as StoredSkill | undefined };
+  const skills = context?.agentId ? availableAgentSkills(context.agentId) : (skillsStore.skills as StoredSkill[]);
+  return { skillId, skill: skills.find((skill) => skill.id === skillId) };
+}
+
+function skillScriptApprovalRequired(input: JsonObject, context: { agentId?: string }) {
+  return skillForScript(input, context).skill?.autoRunScripts !== true;
+}
+
+function skillScriptApprovalReason(input: JsonObject, context: { agentId?: string }) {
+  const { skillId, skill } = skillForScript(input, context);
+  const path = String(input.path || '');
+  let runner = 'script';
+  try {
+    runner = skillScriptRunner(path);
+  } catch {
+    /* 非法路径由执行阶段返回结构化错误，确认原因保持原始输入。 */
+  }
+  const args = Array.isArray(input.args) ? input.args.length : 0;
+  let timeoutMs = SKILL_SCRIPT_DEFAULT_TIMEOUT_MS;
+  try {
+    timeoutMs = clampSkillScriptTimeout(input.timeoutMs);
+  } catch {
+    /* 非法超时在确认阶段保持默认说明，执行阶段再返回错误。 */
+  }
+  const available = (skill?.scripts || [])
+    .map((script) => script.path)
+    .filter(Boolean)
+    .join('、');
+  return (
+    `运行技能脚本：${skillId || '未知技能'}/${path || '未指定脚本'}（${runner}，参数 ${args} 个，超时 ${Math.round(timeoutMs / 1000)} 秒）。` +
+    `脚本会在独立临时目录执行并在结束后清理，不继承模型密钥或工程凭据；产物写入 SHOTLOOM_OUTPUT_DIR。` +
+    (available ? `该技能携带脚本：${available}。` : '')
+  );
 }
 
 function availableRecipes(): StoredRecipe[] {
@@ -79,6 +139,8 @@ export function registerCatalogTools(): void {
           enabled: skill.enabled,
           builtIn: skill.builtIn === true,
           updatedAt: skill.updatedAt,
+          scripts: skillScriptSummary(skill),
+          ...(skill.autoRunScripts === true ? { autoRunScripts: true } : {}),
           ...(input.skillId ? { instructions: skill.instructions } : {}),
         })),
     }),
@@ -103,6 +165,17 @@ export function registerCatalogTools(): void {
         category: { type: 'string' },
         expectedUpdatedAt: { type: 'string' },
         agentIds: { type: 'array', minItems: 1, items: { type: 'string', enum: [...AGENT_IDS] } },
+        scripts: {
+          type: 'array',
+          description:
+            '可选：随技能携带的脚本（scripts/ 或 script/ 下的 .js/.mjs/.cjs/.py/.sh/.bash），运行时仍需用户确认。',
+          items: {
+            type: 'object',
+            required: ['path', 'content'],
+            properties: { path: { type: 'string' }, content: { type: 'string' } },
+            additionalProperties: false,
+          },
+        },
       },
       additionalProperties: false,
     },
@@ -142,6 +215,151 @@ export function registerCatalogTools(): void {
       };
     },
   });
+  registerAgentTool({
+    id: 'skill_script_run',
+    title: t('tool.title.skill_script_run'),
+    icon: 'file',
+    effect: 'agent_state_write',
+    activity: 'skill',
+    approvalRequired: true,
+    resolveApprovalRequired: skillScriptApprovalRequired,
+    approvalReason: skillScriptApprovalReason,
+    description:
+      '在用户确认后运行已启用技能自带的脚本（scripts/ 或 script/ 下的 .js/.mjs/.cjs/.py/.sh/.bash）。先用 inspect_skills 或已加载 SKILL.md 确认 skillId 与脚本路径；禁止用它运行任意代码或绕过审批。脚本在独立临时目录执行，结束后清理，不继承模型密钥或工程凭据；参数与标准输入合计不超过 64 KiB，单次默认 300 秒、最长 1800 秒，stdout/stderr 各保留 64 KiB。写到 SHOTLOOM_OUTPUT_DIR 的产物会尽量保存到当前工程素材目录。返回真实退出码与输出，不代表任务已成功交付。',
+    inputSchema: {
+      type: 'object',
+      required: ['skillId', 'path'],
+      properties: {
+        skillId: { type: 'string' },
+        path: { type: 'string' },
+        args: { type: 'array', maxItems: SKILL_SCRIPT_MAX_ARGS, items: { type: 'string' } },
+        stdin: { type: 'string' },
+        timeoutMs: {
+          type: 'integer',
+          minimum: SKILL_SCRIPT_MIN_TIMEOUT_MS,
+          maximum: SKILL_SCRIPT_MAX_TIMEOUT_MS,
+        },
+      },
+      additionalProperties: false,
+    },
+    summarizeInput: (input) => `${String(input.skillId || '')}/${String(input.path || '')}`,
+    async execute(input, context) {
+      const skillId = String(input.skillId || '').trim();
+      const skill = availableAgentSkills(String(context.agentId || '')).find((item) => item.id === skillId);
+      if (!skill) {
+        return {
+          success: false,
+          applied: false,
+          code: 'SKILL_NOT_AVAILABLE',
+          error: `技能 ${skillId || '（空）'} 不存在、未启用或不属于当前 Agent`,
+          recovery: '先用 inspect_skills 确认可用技能与脚本路径。',
+        };
+      }
+      let scriptPath: string;
+      try {
+        scriptPath = normalizeSkillScriptPath(input.path);
+      } catch (error) {
+        return {
+          success: false,
+          applied: false,
+          code: 'INVALID_SCRIPT_PATH',
+          error: error instanceof Error ? error.message : String(error),
+          recovery: '脚本路径只能位于 scripts/ 或 script/ 目录下。',
+        };
+      }
+      const scripts = skill.scripts || [];
+      const script = scripts.find((item) => item.path === scriptPath);
+      if (!script) {
+        return {
+          success: false,
+          applied: false,
+          code: 'SKILL_SCRIPT_NOT_FOUND',
+          error: `技能 ${skillId} 没有脚本 ${scriptPath}`,
+          scripts: scripts.map((item) => item.path),
+          recovery: '使用 inspect_skills 查看该技能携带的脚本路径。',
+        };
+      }
+      let limits: { args: string[]; stdin: string; timeoutMs: number };
+      try {
+        limits = validateSkillScriptRunLimits({
+          args: input.args,
+          stdin: input.stdin,
+          timeoutMs: input.timeoutMs,
+        });
+      } catch (error) {
+        return {
+          success: false,
+          applied: false,
+          code: 'INVALID_SCRIPT_REQUEST',
+          error: error instanceof Error ? error.message : String(error),
+          recovery: '调整参数、标准输入或超时时间后重试。',
+        };
+      }
+      if (desktopApi.platform === 'browser') {
+        return { success: false, applied: false, code: 'DESKTOP_REQUIRED', error: t('browser.unsupported.skills') };
+      }
+      try {
+        const run = await desktopApi.skills.runScript({
+          skillId,
+          path: scriptPath,
+          content: script.content,
+          ...(limits.args.length ? { args: limits.args } : {}),
+          ...(limits.stdin ? { stdin: limits.stdin } : {}),
+          timeoutMs: limits.timeoutMs,
+        });
+        const outputFiles: Array<Record<string, unknown>> = [];
+        for (const output of run.outputs || []) {
+          let savedPath = '';
+          if (output.base64 && projectStore.projectDir) {
+            const dataUrl = `data:${output.mimeType || 'application/octet-stream'};base64,${output.base64}`;
+            try {
+              const saved = (await desktopApi.file.saveDataUrlToProject(
+                dataUrl,
+                String(output.name || 'skill-output')
+                  .split('/')
+                  .pop() || 'skill-output',
+              )) as { path?: string } | null;
+              savedPath = String(saved?.path || '');
+            } catch {
+              /* 归档失败保留输出元数据，不谎称已保存。 */
+            }
+          }
+          outputFiles.push({
+            name: output.name,
+            size: output.size,
+            ...(output.mimeType ? { mimeType: output.mimeType } : {}),
+            ...(output.truncated ? { truncated: true } : {}),
+            ...(savedPath ? { savedPath } : {}),
+          });
+        }
+        return {
+          success: run.success,
+          applied: false,
+          skillId,
+          path: scriptPath,
+          runner: run.runner,
+          exitCode: run.exitCode,
+          timedOut: run.timedOut,
+          durationMs: run.durationMs,
+          stdout: run.stdout,
+          stderr: run.stderr,
+          ...(run.stdoutTruncated ? { stdoutTruncated: true } : {}),
+          ...(run.stderrTruncated ? { stderrTruncated: true } : {}),
+          outputFiles,
+          ...(run.error ? { error: run.error } : {}),
+        };
+      } catch (error) {
+        return {
+          success: false,
+          applied: false,
+          code: 'SCRIPT_RUN_FAILED',
+          error: error instanceof Error ? error.message : String(error),
+          recovery: '检查运行器是否安装、参数是否合法后再决定是否重试。',
+        };
+      }
+    },
+  });
+
   registerAgentTool({
     id: 'inspect_runtime_capabilities',
     icon: 'shield',

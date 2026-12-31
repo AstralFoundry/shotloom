@@ -3,6 +3,7 @@ import { reactive } from '@/store/domainReactivity';
 import { desktopApi } from '@/services/desktopApi';
 import { getBuiltInSkill } from '@/services/builtInSkills';
 import { uid } from '@/utils/format';
+import { normalizeSkillScripts, type SkillScriptFile } from '../../../shared/skillScripts';
 
 // 技能条目来自 DeepSeek 原生 SKILL.md 与用户目录；必填字段与 upsertSkill 的规范化输出一致，
 // 索引签名容忍磁盘上的历史扩展字段。
@@ -19,6 +20,8 @@ export interface SkillRecord {
   contracts?: string[];
   workflow?: string;
   agentIds?: string[];
+  scripts?: SkillScriptFile[];
+  autoRunScripts?: boolean;
   enabled: boolean;
   builtIn?: boolean;
   updatedAt: string;
@@ -84,6 +87,13 @@ export async function upsertSkill(input: AnyRecord) {
     ...(Array.isArray(input.agentIds)
       ? { agentIds: [...new Set(input.agentIds.map(String).filter(Boolean))] as string[] }
       : {}),
+    ...(input.scripts !== undefined
+      ? { scripts: normalizeSkillScripts(input.scripts) }
+      : existing?.scripts?.length
+        ? { scripts: normalizeSkillScripts(existing.scripts) }
+        : {}),
+    autoRunScripts:
+      input.autoRunScripts === undefined ? existing?.autoRunScripts === true : input.autoRunScripts === true,
     enabled: input.enabled !== false,
     builtIn: existing?.builtIn === true,
     updatedAt: new Date().toISOString(),

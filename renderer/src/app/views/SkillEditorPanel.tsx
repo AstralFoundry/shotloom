@@ -15,6 +15,8 @@ export interface SkillDraft {
   metadata?: Record<string, unknown>;
   instructions: string;
   agentIds?: string[];
+  scripts?: Array<{ path: string; content: string }>;
+  autoRunScripts?: boolean;
   [key: string]: unknown;
 }
 
@@ -177,6 +179,27 @@ export function SkillEditorPanel({ draft, isNew, modifiedFields, dirty, controll
             })}
           </div>
         </fieldset>
+        {Array.isArray(draft.scripts) && draft.scripts.length > 0 && (
+          <fieldset className="skill-field skill-script-field">
+            <legend>{t('skills.scripts.title')}</legend>
+            <ul className="skill-script-list">
+              {draft.scripts.map((script) => (
+                <li key={script.path}>
+                  <code>{script.path}</code>
+                </li>
+              ))}
+            </ul>
+            <label className="skill-editor-enabled">
+              <Switch
+                size="small"
+                checked={draft.autoRunScripts === true}
+                onChange={(checked) => patch({ autoRunScripts: checked })}
+              />
+              {t('skills.scripts.autoRun')}
+            </label>
+            <small>{t('skills.scripts.autoRunHint')}</small>
+          </fieldset>
+        )}
         <label className="skill-field skill-instruction-field">
           <span>
             {t('ui.SkillEditorPanel.text.a448699a')}

@@ -267,6 +267,7 @@
 .task-record-note { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .task-record-note.is-error { color: var(--bad); }
 .task-record-note.is-stale { color: var(--muted); }
+.task-record-next { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .task-record-source { flex-shrink: 0; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .task-record-source:hover { color: var(--text); }
 .task-record-meta em,.task-record-meta time { flex-shrink: 0; font-style: normal; }

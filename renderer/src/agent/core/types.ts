@@ -120,6 +120,13 @@ export interface AgentToolDefinition<TInput extends JsonObject = JsonObject, TRe
    */
   approvalRequired?: boolean;
   /**
+   * 按输入动态决定是否需要用户确认；返回 undefined 时沿用 approvalRequired 与 effect 规则。
+   * 用于个别工具按技能级开关决定是否逐次确认，不放宽其他写入工具的审批。
+   */
+  resolveApprovalRequired?: (input: TInput, context: AgentToolContext) => boolean;
+  /** 给用户的确认原因（显示在审批卡上）；缺省使用工具 description。 */
+  approvalReason?: (input: TInput, context: AgentToolContext) => string;
+  /**
    * execute 的时长上限；缺省用 DEFAULT_AGENT_TOOL_TIMEOUT_MS，0 表示不设上限。
    * 等待用户输入或等待真实渲染完成的工具必须显式声明 0：它们的耗时由用户和厂商决定，
    * 不是本地卡死，不能被当成超时。

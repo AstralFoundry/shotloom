@@ -9,6 +9,7 @@ import { defaultGenerationModel } from '@/config/defaultGenerationModels';
 import shotloomDefaults from '@/config/shotloom-defaults.generated.json';
 import { defaultObjectStorageConfig } from '../../../shared/objectStorage.ts';
 import type { VideoSceneCutsResult } from '../../../shared/videoFrameSampling.ts';
+import type { SkillScriptRunResult } from '../../../shared/skillScripts.ts';
 
 // 浏览器替身把项目、素材和设置都存成 localStorage 里的 JSON，结构与桌面实现
 // 一样是松散记录；项目树节点按 kind 区分，形状不固定，只按键值记录传递。
@@ -463,6 +464,16 @@ function createBrowserFallback() {
       setGlobal: async (storage: AnyRecord) => {
         localStorage.setItem('shotloom-global-skills', JSON.stringify(withoutBuiltInSkills(storage)));
         return storage;
+      },
+      runScript: async (_input: {
+        skillId: string;
+        path: string;
+        content: string;
+        args?: string[];
+        stdin?: string;
+        timeoutMs?: number;
+      }): Promise<SkillScriptRunResult> => {
+        throw new Error(t('browser.unsupported.skills'));
       },
     },
     recipes: {
