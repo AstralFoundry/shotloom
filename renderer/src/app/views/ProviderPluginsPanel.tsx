@@ -4,6 +4,7 @@ import { CreativeIcon, formatSize } from './CreativePluginsPanel';
 import { Button, Checkbox, Empty, Input, Modal, Select, Segmented, Switch } from 'antd';
 import { useState, useSyncExternalStore } from 'react';
 import { t, catalogLabel } from '@/i18n';
+import { normalizeProviderBaseUrl } from '../../../../shared/providerBaseUrl';
 import { IconSymbol, type IconName } from '../components/IconSymbol';
 import { ProviderBrandIcon } from '../components/ProviderBrandIcon';
 import { SearchInput } from '../components/SearchInput';
@@ -664,10 +665,11 @@ export function ProviderPluginsPanel({
                 disabled={busy || !editing.name.trim()}
                 onClick={() =>
                   void run(async () => {
+                    const normalizedBaseUrl = normalizeProviderBaseUrl(baseUrl);
                     await saveProviderConnection({
                       ...editing,
                       name: editing.name.trim(),
-                      baseUrl,
+                      baseUrl: normalizedBaseUrl,
                       pluginId: editing.pluginId,
                       presetId: editing.presetId,
                     });
@@ -677,7 +679,7 @@ export function ProviderPluginsPanel({
                         [editing.id]: {
                           ...settingsStore.providerConfigs[editing.id],
                           apiKey,
-                          baseUrl,
+                          baseUrl: normalizedBaseUrl,
                           cacheRetention: cacheRetention === 'auto' ? undefined : cacheRetention,
                         },
                       },
@@ -750,7 +752,11 @@ export function ProviderPluginsPanel({
                         </label>
                         <label>
                           {t('plugins.endpoint')}
-                          <Input value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} />
+                          <Input
+                            value={baseUrl}
+                            onChange={(event) => setBaseUrl(event.target.value)}
+                            onBlur={() => setBaseUrl(normalizeProviderBaseUrl(baseUrl))}
+                          />
                         </label>
                         <label className="provider-plugin-key-field">
                           API Key

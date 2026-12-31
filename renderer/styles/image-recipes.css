@@ -914,3 +914,14 @@
   font-size: var(--text-caption-11);
   line-height: 1.5;
 }
+.image-color-grade-body { display: grid; gap: 12px; }
+.image-color-grade-preview { display: flex; align-items: center; justify-content: center; min-height: 220px; padding: 8px; border-radius: var(--radius-md); background: var(--surface-2); overflow: hidden; }
+.image-color-grade-preview img { max-width: 100%; max-height: 300px; display: block; object-fit: contain; }
+.image-color-grade-preview span { color: var(--muted); font-size: var(--text-body-12); }
+.image-color-grade-field { display: grid; gap: 4px; color: var(--text); font-size: var(--text-body-12); }
+.image-color-grade-field > span { display: flex; justify-content: space-between; gap: 8px; }
+.image-color-grade-field em { color: var(--muted); font-style: normal; font-variant-numeric: tabular-nums; }
+.image-color-grade-field .ant-select { max-width: 200px; }
+.image-color-grade-error { margin: 0; color: var(--bad); font-size: var(--text-body-12); }
+.image-color-grade-footer { display: flex; justify-content: flex-end; gap: 8px; }
+

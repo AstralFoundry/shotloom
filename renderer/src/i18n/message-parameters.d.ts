@@ -1397,4 +1397,10 @@ export interface MessageParameters {
   "canvas.storyboard.sourceRange": Record<"start" | "end", string | number>;
   "timeline.beatAlign.done": Record<"trimmed" | "faded", string | number>;
   "timeline.beatAlign.failed": Record<"error", string | number>;
+  "settings.localStorage.hint": Record<"minutes", string | number>;
+  "settings.localStorage.protected": Record<"count", string | number>;
+  "settings.localStorage.cleanConfirm": Record<"size", string | number>;
+  "settings.localStorage.cleaned": Record<"size" | "count", string | number>;
+  "settings.localStorage.error": Record<"error", string | number>;
+  "imageColorGrade.derivedTitle": Record<"name", string | number>;
 }

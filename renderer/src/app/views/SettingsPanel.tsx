@@ -13,6 +13,7 @@ import {
 } from './ObjectStorageSettings';
 import type { ObjectStoragePublicConfig } from '../../../../shared/objectStorage';
 import type { ObjectStorageSyncState as ObjectStorageSyncSnapshot } from '../../store/objectStorageSyncStore';
+import { LocalStorageSettings } from './LocalStorageSettings';
 
 export interface SettingsModel {
   id: string;
@@ -335,13 +336,16 @@ export function SettingsPanel({ data, controller }: { data: SettingsData; contro
             </>
           )}
           {tab === 'storage' && (
-            <ObjectStorageSettings
-              value={data.objectStorage}
-              sync={data.objectStorageSync}
-              onSave={(next) => controller.saveObjectStorage(next)}
-              onTest={(next) => controller.testObjectStorage(next)}
-              onRetrySync={() => controller.retryObjectStorageSync?.()}
-            />
+            <>
+              <LocalStorageSettings />
+              <ObjectStorageSettings
+                value={data.objectStorage}
+                sync={data.objectStorageSync}
+                onSave={(next) => controller.saveObjectStorage(next)}
+                onTest={(next) => controller.testObjectStorage(next)}
+                onRetrySync={() => controller.retryObjectStorageSync?.()}
+              />
+            </>
           )}
           {tab === 'canvas' && (
             <section className="settings-section">

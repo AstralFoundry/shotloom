@@ -10,6 +10,8 @@ import shotloomDefaults from '@/config/shotloom-defaults.generated.json';
 import { defaultObjectStorageConfig } from '../../../shared/objectStorage.ts';
 import type { VideoSceneCutsResult } from '../../../shared/videoFrameSampling.ts';
 import type { SkillScriptRunResult } from '../../../shared/skillScripts.ts';
+import type { StorageCleanupPreview, StorageCleanupResult, StorageUsage } from '../../../shared/storageCleanup.ts';
+import { STORAGE_PROTECTION_WINDOW_MS } from '../../../shared/storageCleanup.ts';
 
 // 浏览器替身把项目、素材和设置都存成 localStorage 里的 JSON，结构与桌面实现
 // 一样是松散记录；项目树节点按 kind 区分，形状不固定，只按键值记录传递。
@@ -366,6 +368,9 @@ function createBrowserFallback() {
       cropImageToProject: async () => {
         throw new Error(t('errors.b7e90e14ec'));
       },
+      colorGradeImageToProject: async () => {
+        throw new Error(t('errors.b7e90e14ec'));
+      },
       hasAudio: async () => false,
       separateAudioToProject: async () => {
         throw new Error(t('errors.1f1c3baaa7'));
@@ -475,6 +480,25 @@ function createBrowserFallback() {
       }): Promise<SkillScriptRunResult> => {
         throw new Error(t('browser.unsupported.skills'));
       },
+    },
+    storage: {
+      usage: async (): Promise<StorageUsage> => ({
+        dataDir: '',
+        totalBytes: 0,
+        diskFreeBytes: null,
+        diskTotalBytes: null,
+        directories: [],
+      }),
+      cleanupPreview: async (): Promise<StorageCleanupPreview> => ({
+        protectionWindowMs: STORAGE_PROTECTION_WINDOW_MS,
+        categories: [],
+      }),
+      cleanup: async (_categories: string[]): Promise<StorageCleanupResult> => ({
+        removedFiles: 0,
+        freedBytes: 0,
+        skippedProtected: 0,
+        categories: [],
+      }),
     },
     recipes: {
       getGlobal: async () =>

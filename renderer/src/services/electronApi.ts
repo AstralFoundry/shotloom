@@ -30,6 +30,7 @@ import { resourceFileDialogFilters } from '@/utils/resourceFileTypes.ts';
 import type { JsonObject } from './agentTypes';
 import type { VideoSceneCutsResult } from '../../../shared/videoFrameSampling.ts';
 import type { SkillScriptRunResult } from '../../../shared/skillScripts.ts';
+import type { StorageCleanupPreview, StorageCleanupResult, StorageUsage } from '../../../shared/storageCleanup.ts';
 
 // ---------------------------------------------------------------------------
 // 类型契约只描述 IPC 实际读写的字段，不做运行时转换。
@@ -79,6 +80,7 @@ type CommandChannel =
   | 'file:read-image-preview'
   | 'file:apply-colored-pencil'
   | 'file:crop-image'
+  | 'file:color-grade-image'
   | 'file:probe-media'
   | 'file:has-audio'
   | 'file:separate-audio'
@@ -99,6 +101,9 @@ type CommandChannel =
   | 'file:checksum'
   | 'file:resolve-unique-path'
   | 'skills:run-script'
+  | 'storage:usage'
+  | 'storage:cleanup-preview'
+  | 'storage:cleanup'
   | 'objectStorage:test'
   | 'objectStorage:upload'
   | 'file:delete-local'
@@ -329,6 +334,12 @@ const command = (channel: CommandChannel, ...args: unknown[]): Promise<unknown> 
       return invoke('storage_set', { name: args[0], value: args[1] });
     case 'skills:run-script':
       return invoke('skills_run_script', (args[0] || {}) as Record<string, unknown>);
+    case 'storage:usage':
+      return invoke('storage_usage');
+    case 'storage:cleanup-preview':
+      return invoke('storage_cleanup_preview');
+    case 'storage:cleanup':
+      return invoke('storage_cleanup', { categories: args[0] || [] });
     case 'file:global-asset-root':
       return invoke('file_global_asset_root');
     case 'file:trash':
@@ -424,6 +435,8 @@ const command = (channel: CommandChannel, ...args: unknown[]): Promise<unknown> 
       return invoke('file_split_video', { source: args[0], ranges: args[1], directory: args[2], names: args[3] });
     case 'file:write':
       return invoke('file_write', { path: args[0], data: args[1], append: Boolean(args[2]) });
+    case 'file:color-grade-image':
+      return invoke('file_color_grade_image', { source: args[0], target: args[1], options: args[2] });
     case 'file:copy':
       return invoke('file_copy', { source: args[0], target: args[1] });
     case 'file:export-video-project':
@@ -1125,6 +1138,8 @@ export function createElectronApi(browserFallback: BrowserFallback): BrowserFall
         command('file:apply-colored-pencil', source, await uniqueProjectAssetPath(preferredName)),
       cropImageToProject: async (source: string, preferredName = 'cropped-image.png', crop?: unknown) =>
         command('file:crop-image', source, await uniqueProjectAssetPath(preferredName), crop),
+      colorGradeImageToProject: async (source: string, preferredName = 'color-graded.png', options?: unknown) =>
+        command('file:color-grade-image', source, await uniqueProjectAssetPath(preferredName), options),
       hasAudio: (source: string) => command('file:has-audio', source),
       separateAudioToProject: async (
         source: string,
@@ -1348,6 +1363,11 @@ export function createElectronApi(browserFallback: BrowserFallback): BrowserFall
         stdin?: string;
         timeoutMs?: number;
       }) => commandJson<SkillScriptRunResult>('skills:run-script', input),
+    },
+    storage: {
+      usage: () => commandJson<StorageUsage>('storage:usage'),
+      cleanupPreview: () => commandJson<StorageCleanupPreview>('storage:cleanup-preview'),
+      cleanup: (categories: string[]) => commandJson<StorageCleanupResult>('storage:cleanup', categories),
     },
     recipes: {
       getGlobal: async () =>

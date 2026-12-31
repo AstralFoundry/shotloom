@@ -256,6 +256,11 @@ export interface WorkflowNodeActions {
   ) => Promise<{ nodeId: string } | null>;
   notify: (message: string) => void;
   applyColoredPencil: (id: string) => void | Promise<void>;
+  applyColorGrade?: (
+    id: string,
+    options: { brightness: number; contrast: number; saturation: number; hue: number },
+    presetId?: string,
+  ) => boolean | Promise<boolean>;
   applyImageRecipe: (id: string, kind: 'angle' | 'lighting', params: unknown) => boolean;
   applyMaskEdit: (
     id: string,

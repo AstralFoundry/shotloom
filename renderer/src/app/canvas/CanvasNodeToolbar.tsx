@@ -41,6 +41,7 @@ import { mediaSourcePath as mediaFilePath, selectedNodeMedia } from '../../utils
 import { copyTextNodeVersion, renameTextNodeVersion } from '../adapters/canvasAdapter';
 import { CanvasToolbarCustomizeDialog } from './CanvasToolbarCustomizeDialog';
 import { VideoSplitDialog } from './VideoSplitDialog';
+import { ImageColorGradeDialog } from './ImageColorGradeDialog';
 import { ImageLayersDialog } from './ImageLayersDialog';
 import { EntityCardModal } from '../components/EntityCardModal';
 import { findEntityCardAsset, staleEntityCardEdges } from '../../store/entityCardStore';
@@ -316,6 +317,7 @@ export function CanvasNodeToolbar({
   const [audioTrackState, setAudioTrackState] = useState<'idle' | 'checking' | 'present' | 'absent'>('idle');
   const [audioSplitRunning, setAudioSplitRunning] = useState(false);
   const [videoSplitOpen, setVideoSplitOpen] = useState(false);
+  const [colorGradeOpen, setColorGradeOpen] = useState(false);
   const [dragReleaseSettling, setDragReleaseSettling] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [layerSource, setLayerSource] = useState('');
@@ -652,6 +654,13 @@ export function CanvasNodeToolbar({
           pressed: imageEmotionOpen,
           onClick: onImageEmotionOpen,
         };
+      case 'color-grade':
+        return isLocalImage
+          ? {
+              title: t('imageColorGrade.tool.label'),
+              onClick: () => setColorGradeOpen(true),
+            }
+          : null;
       case 'reverse-prompt':
         return {
           title: t('imageReverse.tool.title'),
@@ -1065,6 +1074,13 @@ export function CanvasNodeToolbar({
         <VideoSplitDialog nodeId={node.id} onClose={() => setVideoSplitOpen(false)} />
       )}
       {layerSource && <ImageLayersDialog path={layerSource} nodeId={node.id} onClose={() => setLayerSource('')} />}
+      {colorGradeOpen && isLocalImage && (
+        <ImageColorGradeDialog
+          path={localMediaPath}
+          onClose={() => setColorGradeOpen(false)}
+          onApply={(options, presetId) => actions.applyColorGrade?.(node.id, options, presetId) ?? false}
+        />
+      )}
       {entityCardOpen && (
         <EntityCardModal
           open

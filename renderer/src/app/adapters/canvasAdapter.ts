@@ -11,6 +11,8 @@ import { findMaterialCanvasTarget } from './canvas/canvasMediaSelection';
 import type { Connection } from '@xyflow/react';
 import { canvasNodeDimensions, layoutAgentNodes } from '../../services/agentLayoutService';
 import { createColoredPencilImageNode } from '../../services/coloredPencilNodeService';
+import { imageSourcePath } from '../../services/coloredPencilNodeService';
+import { createColorGradedImageNode } from '../../services/imageColorGradeNodeService';
 // Canonical edge persistence: addCanvasEdge(store.project, connection.source, connection.target).
 import { desktopApi } from '../../services/desktopApi.ts';
 import { saveBrowserFile } from '../../services/browserFileStorage';
@@ -1797,6 +1799,29 @@ export const nodeActions: WorkflowNodeActions = {
         t('ui.canvasAdapter.text.67880af4', { value0: result.node.title || t('ui.canvasAdapter.text.caaf5b56') }),
       );
     }
+  },
+  async applyColorGrade(id, options, presetId) {
+    const node = store.project.nodes.find((item: WorkflowNodeData) => item.id === id);
+    if (!node) return false;
+    if (!imageSourcePath(store.project, node)) {
+      showToast(t('media.noLocalSource'));
+      return false;
+    }
+    recordCanvasHistory(t('imageColorGrade.history'));
+    const result = await createColorGradedImageNode(store.project, node, {
+      ...options,
+      ...(presetId ? { presetId } : {}),
+    });
+    touchProject();
+    if (!result.ok) {
+      showToast(result.error || t('imageColorGrade.failed'));
+      return false;
+    }
+    if (result.node) {
+      setSelectedNodeIds([result.node.id]);
+      showSuccessToast(t('imageColorGrade.applied'));
+    }
+    return true;
   },
 };
 

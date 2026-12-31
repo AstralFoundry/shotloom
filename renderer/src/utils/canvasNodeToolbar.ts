@@ -63,6 +63,7 @@ export const NODE_TOOLBAR_TOOLS: Record<NodeToolbarScope, NodeToolDefinition[]> 
     { id: 'lighting', label: t('imageRecipe.tool.lighting.label'), icon: 'sun', interaction: 'opens_panel' },
     { id: 'mask-edit', label: t('imageMask.tool.label'), icon: 'brush', interaction: 'opens_mode' },
     { id: 'emotion', label: t('imageEmotion.tool.label'), icon: 'smile', interaction: 'opens_mode' },
+    { id: 'color-grade', label: t('imageColorGrade.tool.label'), icon: 'sliders', interaction: 'opens_dialog' },
     { id: 'reverse-prompt', label: t('imageReverse.tool.label'), icon: 'scan-text', interaction: 'instant' },
     { id: 'history', label: t('imageHistory.tool.label'), icon: 'clock', interaction: 'opens_dialog' },
   ],

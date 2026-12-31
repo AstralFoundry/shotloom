@@ -11,6 +11,8 @@ import { localizedError, errorMessage } from '../../core/errors';
 import { appDataDir } from '../../core/paths';
 import { resolveMediaSource } from '../../core/remoteMedia';
 import { normalizeSceneThreshold, parseVideoSceneCuts } from '../../../shared/videoFrameSampling.ts';
+import { normalizeImageColorGrade } from '../../../shared/imageColorGrade.ts';
+import { applyImageColorGradeRgba } from '../../core/imageColorGrade';
 import {
   deleteLocalFileWithinRoots,
   fileResult,
@@ -1187,6 +1189,50 @@ defineCommand('file_apply_colored_pencil', async (args) => {
   const processed = coloredPencilFilter(display.width, display.height, decoded);
   const png = await encodeRgbaPng(display.width, display.height, processed).catch((error) => {
     throw detailError('native.error.08f1bbaf68', '无法保存彩铅图片', errorMessage(error));
+  });
+  await writeFile(target, png);
+  return fileResult(target);
+});
+
+defineCommand('file_color_grade_image', async (args) => {
+  const source = await resolveMediaSource(String(args.source ?? ''), appDataDir);
+  const target = String(args.target ?? '');
+  if (!isFile(source)) {
+    throw new Error(localizedError('native.error.47b4239aa3', {}, '调色处理的原图文件不存在'));
+  }
+  try {
+    await mkdir(dirname(target), { recursive: true });
+  } catch (error) {
+    throw new Error(errorMessage(error));
+  }
+  const orientation = await readExifOrientation(source);
+  let size;
+  try {
+    size = await probeImageSize(source);
+  } catch (error) {
+    throw await imageFailureError(
+      source,
+      error,
+      ['native.error.6c57cdcf0e', '无法读取调色原图'],
+      ['native.error.28e1b58cb3', '无法解码调色原图'],
+    );
+  }
+  const display = orientedImageSize(size.width, size.height, orientation);
+  let decoded;
+  try {
+    decoded = await decodeImageRgba(source, imageOrientationFilters(orientation), display.width, display.height);
+  } catch (error) {
+    throw await imageFailureError(
+      source,
+      error,
+      ['native.error.6c57cdcf0e', '无法读取调色原图'],
+      ['native.error.28e1b58cb3', '无法解码调色原图'],
+    );
+  }
+  const options = normalizeImageColorGrade(args.options);
+  const processed = applyImageColorGradeRgba(display.width, display.height, decoded, options);
+  const png = await encodeRgbaPng(display.width, display.height, processed).catch((error) => {
+    throw detailError('native.error.08f1bbaf68', '无法保存调色图片', errorMessage(error));
   });
   await writeFile(target, png);
   return fileResult(target);

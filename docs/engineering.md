@@ -109,3 +109,10 @@ Electron 使用 Drizzle 表模型和领域 CRUD（`core/schema.ts`、`core/stora
 
 任务结论与错误归类统一在 `renderer/src/domain/tasks/TaskOutcome.ts` 与 `GenerationError.ts`：能否重试、能否按厂商任务 ID 找回、能否直接恢复由 `deriveTaskOutcome` 单点计算；失败类目随任务保存到 `errorCategory`，新任务用结构化 `failurePhase` 判定失败阶段，错误文案只用于旧任务兼容。
 
+## 文档与交付约定
+
+- 根 `README.md` 是中文准稿，`README.en.md` 保持同步；只保留定位、功能概览、快速开始与文档入口，专题细节放 `docs/`。
+- README 的「最近更新」只保留最近三个正式版本，从新到旧；每版只写用户能直接感知的核心功能，最多三行并保留版本链接。
+- 面向用户的教程与核心特性交付需同时提供：真实成片或完整演示、脱敏且不重叠的完整界面截图，以及可导入的同款示例工程（或等效的可复现步骤）；无法提供时如实说明缺哪一项。
+- 公开文档、截图与示例不得包含本机路径、密钥、真实账号或内部日志编号；`node scripts/audit-public-docs.mjs` 与 `node scripts/repo-hygiene-scan.mjs` 会在 `npm run check` 中拦截。
+
