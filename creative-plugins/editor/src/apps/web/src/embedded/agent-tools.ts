@@ -332,7 +332,7 @@ export async function invokeEditorAgentTool(
       return {
         success: result.success,
         applied: result.success && input.validateOnly !== true,
-        validated: true,
+        validated: result.success,
         appliedCount: input.validateOnly === true ? 0 : result.results.filter(item => item.success).length,
         results: result.results,
         error: result.error,

@@ -762,6 +762,22 @@ export function createEmbeddedRuntime(options: ClipStudioRuntimeOptions): ClipSt
     events.onState(next);
     return next;
   };
+  const actionErrorText = (error: unknown, fallback: string): string => {
+    if (typeof error === "string" && error.trim()) return error.trim();
+    if (error && typeof error === "object") {
+      const record = error as { code?: unknown; message?: unknown; details?: { errors?: unknown[] } };
+      const message = typeof record.message === "string" ? record.message.trim() : "";
+      const paths = Array.isArray(record.details?.errors)
+        ? record.details.errors.flatMap(entry => {
+            const detail = entry && typeof entry === "object" ? (entry as { path?: unknown }).path : undefined;
+            return typeof detail === "string" && detail ? [detail] : [];
+          })
+        : [];
+      if (message) return paths.length ? `${message}（${paths.join("、")}）` : message;
+      if (typeof record.code === "string" && record.code) return record.code;
+    }
+    return fallback;
+  };
   const execute = async (actions: ClipStudioAction[], options2: { validateOnly?: boolean; description?: string } = {}): Promise<OpenReelActionResult> => {
     await ready;
     const session = new EditingSession();
@@ -772,14 +788,14 @@ export function createEmbeddedRuntime(options: ClipStudioRuntimeOptions): ClipSt
         const action = { type: String(input.type || ""), id: crypto.randomUUID(), timestamp: Date.now(), params: input.params || {} };
         const result = await session.applyAction(action);
         results.push({ type: action.type, success: result.success, error: result.error });
-        if (!result.success) { await session.rollbackTransaction(); return { success: false, validateOnly: Boolean(options2.validateOnly), results, error: String(result.error || shotloomMessage('editor.runtime.actionFailed')), state: await state() }; }
+        if (!result.success) { await session.rollbackTransaction(); return { success: false, validateOnly: Boolean(options2.validateOnly), results, error: actionErrorText(result.error, shotloomMessage('editor.runtime.actionFailed')), state: await state() }; }
       }
       if (options2.validateOnly) await session.rollbackTransaction();
       else await session.commitTransaction({ id: crypto.randomUUID() }, options2.description || shotloomMessage('editor.runtime.editOperation'));
       return { success: true, validateOnly: Boolean(options2.validateOnly), results, state: await state() };
     } catch (error) {
       try { await session.rollbackTransaction(); } catch {}
-      return { success: false, validateOnly: Boolean(options2.validateOnly), results, error: error instanceof Error ? error.message : String(error), state: await state() };
+      return { success: false, validateOnly: Boolean(options2.validateOnly), results, error: actionErrorText(error, error instanceof Error ? error.message : shotloomMessage('editor.runtime.actionFailed')), state: await state() };
     }
   };
   let controller: ClipStudioRuntimeController;

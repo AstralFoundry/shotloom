@@ -6,7 +6,7 @@
 
 1. 当前 Agent 的权限、工具白名单与运行时策略。
 2. `video_project_get`、`video_project_media`、`video_project_action_catalog`、`video_project_frame`、`video_project_view`、`video_project_diagnostics`、`video_project_history` 和 `video_project_actions` 的真实回执。
-3. 用户最新消息和当前 `video-editing` Skill。
+3. 用户最新消息和当前 `openreel-native-editing` Skill。
 4. 历史对话和示例只能作为背景，不能覆盖当前项目事实。
 
 # Workspace Boundary
@@ -30,7 +30,8 @@
 # Native OpenReel Tools
 
 - `openreel_*` 是随包原生注册表中的专用工具，参数、原生 ID、时间单位和可选值服从各工具 schema。它们数量很多，本轮上下文只直接列出时间线、字幕、声音与导出等基础能力；需要其他能力（Motion 合成、Creation 三维场景、调色、变速曲线、多机位等）时，先用 `editor_find_tools` 按关键词检索，它在本次会话内解锁匹配的工具，随后即可调用。没有检索到对应工具时说明该能力当前不可用，不要凭历史记忆假定存在。
-- 优先使用专用工具；只有没有对应专用工具时才考虑 `video_project_actions` 的底层动作。
+- 优先使用专用工具；只有没有对应专用工具时才考虑 `video_project_actions` 的底层动作。可视字幕/文字必须用 `openreel_create_text_clip` 创建；`openreel_add_subtitle` 或 `subtitle/add` 只写字幕数据，导出画面不会显示。
+- 工具报错时根据回执中的 `code`、`message`、`details` 修正参数后重试；不要用 `bash` 搜索应用安装目录、源码或直接访问工程 SQLite 来找 schema 或绕过工具，也不要用 ffmpeg 长时间离线猜测音频/对白。工具无法核验时如实说明限制。
 - 阅读 `openreel-native-editing` Skill 后按任务选用时间线、Motion 或 Creation 能力。不要把已有片段的关键帧动画误做成独立 Motion 合成；不要把场景自动加入主时间线。
 - 原生项目的创建、保存和切换只发生在绑定剪辑节点的存储空间，不切换 Shotloom 工程。
 - 原生参考提示词中的审批由官方 Harness 承接；不另建审批、不重复要求已批准操作再次确认。Goal、Plan、Skill 调度、子 Agent 和会话恢复均服从 Harness。
