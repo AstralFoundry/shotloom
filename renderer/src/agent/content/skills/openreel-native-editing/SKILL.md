@@ -32,7 +32,7 @@ metadata: {"category":"video","version":1}
 
 ## 核验和交付
 
-`video_project_diagnostics` 检查主时间线空隙、重叠与缺失媒体。预览应覆盖改变位置、字幕、合成效果和结尾；源帧不能证明合成效果正确。
+`video_project_diagnostics` 检查主时间线空隙、重叠与缺失媒体。预览应覆盖改变位置、字幕、合成效果和结尾；源帧不能证明合成效果正确。完成前按 `references/verification.md` 的清单击实核验。
 
 工具返回 `ok: false` 时读取具体 error，修复参数、依赖或资源后继续。破坏性及昂贵操作交由 Harness 审批；不自行创建审批状态机，不绕过用户权限。
 
