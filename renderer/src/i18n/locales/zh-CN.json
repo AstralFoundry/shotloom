@@ -3243,7 +3243,6 @@
   "skill.description.stamp-photo-motion": "将照片重绘为插画并与原图合成邮票边框内外双风格画面，再以固定镜头制作自然动效。",
   "skill.description.storyboard-keyframes": "把已确认的分镜脚本可视化，按用户选择出呈现整片全貌的多宫格故事板，或细看关键镜头的单帧画面。",
   "skill.description.talking-head": "制作真人或数字人口播、主播讲解、商品测评、UGC 种草和带货视频，通过身份、台词、空间、分镜、逐镜视频及声音保持内容稳定。",
-  "skill.description.video-editing": "在 Shotloom 剪辑工作区中，依据真实合成画面和时间线完成裁切、节奏、转场、字幕、调色、速度、声音与导出核验。仅用于剪辑现有项目，不用于画布视频生成。",
   "skill.description.video-production": "统筹短片、MV、预告和品牌影像制作，组织真实画布节点与输入依赖，并按任务范围推进生成和核验。",
   "skill.description.video-recreation": "根据你的选择，帮你逐帧拆解视频、生成提示词、复刻上传视频。",
   "skill.description.visual-prompt-craft": "为 Shotloom 场景、道具和分镜图片编写可直接送入模型的具体提示词。",

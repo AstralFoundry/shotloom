@@ -3243,7 +3243,6 @@
   "skill.description.stamp-photo-motion": "Redraw a photograph as an illustration and combine it with the original across a postage-stamp border, then animate it naturally with a fixed camera.",
   "skill.description.storyboard-keyframes": "Visualize an approved shot script as either a multi-panel overview of the full film or detailed single-frame images of key shots, according to the user's choice.",
   "skill.description.talking-head": "Produce human or digital-presenter narration, explanations, product reviews, UGC recommendations, and sales videos, maintaining consistency through identity, dialogue, space, storyboards, individual shots, and sound.",
-  "skill.description.video-editing": "Edit the current Shotloom project using actual composited frames and timeline state: trimming, pacing, transitions, subtitles, grading, speed, sound, and export verification. Does not generate canvas videos.",
   "skill.description.video-production": "Coordinate short films, music videos, trailers, and brand productions, organizing real canvas nodes and input dependencies and progressing through generation and verification within the task scope.",
   "skill.description.video-recreation": "Help analyze a video frame by frame, generate prompts, and recreate an uploaded video according to your choices.",
   "skill.description.visual-prompt-craft": "Write concrete, model-ready prompts for Shotloom location, prop, and storyboard images.",

@@ -123,7 +123,7 @@ export const AGENT_DEFINITIONS: AgentDefinition[] = [
       'inspect_runtime_capabilities',
       'inspect_model_catalog',
     ],
-    skills: ['video-editing', 'openreel-native-editing'],
+    skills: ['openreel-native-editing'],
   },
   {
     id: TEXT_AGENT_ID,

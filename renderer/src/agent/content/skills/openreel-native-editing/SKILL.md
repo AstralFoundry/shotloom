@@ -18,6 +18,10 @@ metadata: {"category":"video","version":1}
 
 已有片段的剪点、速度、变换、关键帧、音量、特效和转场使用对应原生专用工具。时间单位默认为秒，具体工具 schema 另有说明时服从 schema。先读取目标 ID，修改后读回；批处理部分失败时修正失败项，不重复已成功的操作。
 
+- 可视字幕和文字叠层使用 `openreel_create_text_clip`（会自动创建文字轨并渲染）；`openreel_add_subtitle` 或底层 `subtitle/add` 只写入字幕数据，不会出现在导出画面里。修改文字用 `openreel_update_text_clip`。
+- `video_project_actions` 只用于没有对应原生专用工具的场景。底层 `clip/split` 的 `time` 是时间线绝对秒；`clip/trim` 只改素材入出点；`transition/add` 需要 `transitionType` 与正数 `duration`。
+- 工具报错时读取回执里的 `code`、`message` 和 `details` 直接修正参数，不要用 `bash` 搜索应用安装目录、源码 bundle 或直接读写工程 SQLite 来猜 schema/状态；也不要反复用外部 ffmpeg 脚本代替工具做长时间分析。工具无法核验音频/对白时如实说明限制。
+
 只有独立图形合成需求才使用 Motion：创建 composition，添加 layer，编辑关键帧、效果、mask、parent、camera 和 light。图层属性与效果枚举从读取工具获得。用户要把合成放入视频时再调用 `openreel_insert_motion_into_editor`。
 
 可编辑三维场景优先用 `openreel_create_creation_3d_scene`，保存 semantic objects、materials 和 render binding，随后按真实 object ID 编辑。需要同步渲染绑定时使用 `openreel_sync_creation_scene_to_motion`，用 `openreel_render_creation_preview` 回看。不要只构造一段说明文字便声称建好了场景。
