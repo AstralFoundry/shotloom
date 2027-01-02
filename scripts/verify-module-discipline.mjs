@@ -220,7 +220,13 @@ for (const name of readdirSync(root)) {
   if (!SOURCE_EXTENSIONS.has(path.extname(name)) || ROOT_SOURCE_ENTRIES.has(name)) continue;
   violations.push(`src/${name} 直接放在源根目录（只能属于某个分层目录）`);
 }
-const sourceFiles = [...sources(root), ...(existsSync(previsVendorRoot) ? sources(previsVendorRoot) : [])];
+// 随包技能 scripts/ 下的脚本是技能包数据资产（由技能运行时在临时目录执行），
+// 不被渲染进程导入，不进入源码分层与类型检查；SKILL.md 等资料同样属于技能内容。
+const isSkillPackagedAsset = (file) =>
+  /^agent\/content\/skills\/[^/]+\/(?:scripts|script)\//.test(relativeToRoot(file));
+const sourceFiles = [...sources(root), ...(existsSync(previsVendorRoot) ? sources(previsVendorRoot) : [])].filter(
+  (file) => !isSkillPackagedAsset(file),
+);
 for (const file of sourceFiles) {
   if (!UNTYPED_SOURCE_EXTENSIONS.has(path.extname(file))) continue;
   violations.push(`${relativeToRoot(file)} 是无类型 JS（renderer/src 只允许 .ts/.tsx，tsc 不检查 JS 文件）`);

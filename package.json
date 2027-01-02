@@ -35,7 +35,7 @@
     "build:desktop": "node scripts/electron-package.mjs",
     "build:electron": "node scripts/build-electron.mjs",
     "dist:electron": "node scripts/electron-package.mjs",
-    "check": "npm run config:check && npm run typecheck && npm run typecheck:electron && npm run check:i18n && npm run check:storage && npm run check:layers && npm run check:styles && npm run check:ui && npm run check:tests && npm run check:format && npm test",
+    "check": "npm run config:check && npm run typecheck && npm run typecheck:electron && npm run check:i18n && npm run check:storage && npm run check:layers && npm run check:styles && npm run check:ui && npm run check:tests && npm run check:budget && npm run check:hygiene && npm run check:docs && npm run check:format && npm test",
     "format": "prettier --write .",
     "check:format": "prettier --check .",
     "test": "node --test tests/*.test.mjs",
@@ -53,7 +53,10 @@
     "verify:product": "npm run prepare:screenshots && npm run check && npm run harness:test && npm run build && npm run harness:verify-package",
     "release:version": "node scripts/desktop-release.mjs version",
     "prepare:plugins": "node scripts/prepare-provider-plugins.mjs",
-    "typecheck:electron": "tsc --noEmit -p tsconfig.electron.json"
+    "typecheck:electron": "tsc --noEmit -p tsconfig.electron.json",
+    "check:budget": "node scripts/structure-budget.mjs",
+    "check:hygiene": "node scripts/repo-hygiene-scan.mjs",
+    "check:docs": "node scripts/audit-public-docs.mjs"
   },
   "devDependencies": {
     "@dagrejs/dagre": "^3.1.3",

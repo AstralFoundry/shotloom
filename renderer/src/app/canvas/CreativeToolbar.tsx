@@ -11,6 +11,7 @@ import { createCreativeHostSession } from '../../services/creativePluginHost';
 import { mediaSourcePath as localMediaPath, selectedNodeMedia } from '../../utils/nodeMedia';
 import { useWorkbenchSurfaceRoot } from '../layout/workbenchSurface';
 import { IconSymbol } from '../components/IconSymbol';
+import { t } from '@/i18n';
 import type { WorkflowNodeActions } from './WorkflowCanvas';
 
 type Props = {
@@ -31,7 +32,9 @@ export function CanvasCreativeToolbar({ actions }: Pick<Props, 'actions'>) {
   useSyncExternalStore(subscribeDomain, getDomainRevision, getDomainRevision);
   useEffect(() => {
     if (creativePlugins.ready) {
-      void restoreCreativeTasks(actions).catch((error) => actions.notify(`读取后台任务失败：${String(error)}`));
+      void restoreCreativeTasks(actions).catch((error) =>
+        actions.notify(t('canvas.creative.taskReadFailed', { error: String(error) })),
+      );
     }
   }, [store.project, store.projectDir, creativePlugins.ready, creativePlugins.records]);
   if (!creativeToolbar('canvas').length) return null;

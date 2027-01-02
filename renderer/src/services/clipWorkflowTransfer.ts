@@ -1,3 +1,4 @@
+import { storyboardSourceMaterialIds } from '../domain/graph/StoryboardScript';
 import { t } from '../i18n/index.ts';
 import { store } from '../store/projectStore';
 import { uid } from '../utils/format';
@@ -18,6 +19,11 @@ export async function copyClipWorkflowResources(nodes: RecordValue[], resources:
       .filter(Boolean),
   );
   const next = copy(resources);
+  const storyboardMaterialIds = new Set(nodes.flatMap((node) => storyboardSourceMaterialIds(node.storyboardShots)));
+  for (const resource of next) {
+    const path = resource.path || resource.filePath || resource.localPath;
+    if (path && resource.stagedPath && storyboardMaterialIds.has(resource.id)) required.add(path);
+  }
   for (const path of required) {
     const resource = next.find((item) => [item.path, item.filePath, item.localPath].includes(path));
     if (!directory || !resource?.stagedPath) throw new Error(t('errors.ceede8d685', { value0: path }));

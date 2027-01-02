@@ -25,6 +25,92 @@ function seed() {
     });
 }
 
+test('从视频切点建表保留精确时码，无需切片或生成，且能一次撤销', async () => {
+  seed();
+  const { videoSplitSource, splitVideoNode } = await env.load('app/adapters/canvas/videoSplitActions');
+  const { undoCanvas } = await env.load('store/canvasHistoryStore');
+  const source = {
+    id: 'source',
+    type: 'videoGeneration',
+    title: 'Reference',
+    generatedOutputs: [{ id: 'selected', filePath: '/reference.mp4', materialId: 'original' }],
+    selectedOutputNodeId: 'selected',
+  };
+  store.project.nodes.push(source);
+  const ranges = [
+    { startMs: 0, endMs: 1_257 },
+    { startMs: 1_257, endMs: 3_945 },
+  ];
+  assert.deepEqual(
+    await splitVideoNode(videoSplitSource('source'), ranges, { storyboard: true, createClips: false }),
+    [],
+  );
+  const table = store.project.nodes.find((node) => node.canvasView === 'storyboard-script');
+  assert.ok(table);
+  const saved = script.storyboardShots(JSON.parse(JSON.stringify(table)));
+  assert.deepEqual(
+    saved.map(({ sourceRange }) => sourceRange),
+    ranges.map((range) => ({ nodeId: 'source', outputId: 'selected', materialId: 'original', ...range })),
+  );
+  assert.ok(saved.every((shot) => !shot.plot && !shot.videoPrompt && !shot.videoNodeId));
+  assert.equal(store.project.materials.length, 0);
+  assert.equal(store.project.tasks.length, 0);
+  undoCanvas();
+  assert.ok(!store.project.nodes.some((node) => node.id === table.id));
+  assert.ok(store.project.nodes.some((node) => node.id === source.id));
+});
+
+test('迟返回的切片不绑定到改选的视频输出，匹配的片段只作本行参考', async () => {
+  seed();
+  const { videoSplitSource, splitVideoNode } = await env.load('app/adapters/canvas/videoSplitActions');
+  const { desktopApi } = await env.load('services/desktopApi');
+  const source = {
+    id: 'source',
+    type: 'videoGeneration',
+    title: 'Reference',
+    generatedOutputs: [
+      { id: 'a', filePath: '/reference.mp4' },
+      { id: 'b', filePath: '/other.mp4' },
+    ],
+    selectedOutputNodeId: 'a',
+  };
+  store.project.nodes.push(source);
+  const ranges = [
+    { startMs: 0, endMs: 1_257 },
+    { startMs: 1_257, endMs: 3_945 },
+  ];
+  const segments = ranges.map((range, i) => ({ ...range, filePath: `/new-${i}.mp4` }));
+  const { splitVideoToProject: originalSplit, trash: originalTrash } = desktopApi.file;
+  const removed = [];
+  try {
+    desktopApi.file.trash = async (file) => {
+      removed.push(file);
+    };
+    desktopApi.file.splitVideoToProject = async () => {
+      source.selectedOutputNodeId = 'b';
+      return { segments };
+    };
+    await assert.rejects(splitVideoNode(videoSplitSource('source'), ranges, { storyboard: true }));
+    assert.deepEqual(
+      removed.sort(),
+      segments.map((segment) => segment.filePath),
+    );
+    assert.equal(store.project.nodes.length, 4);
+    desktopApi.file.splitVideoToProject = async () => ({ segments });
+    const ids = await splitVideoNode(videoSplitSource('source'), ranges, { storyboard: true });
+    const shots = script.storyboardShots(store.project.nodes.find((node) => node.canvasView === 'storyboard-script'));
+    assert.deepEqual(
+      shots.map((shot) => shot.referenceNodeIds),
+      ids.map((id) => [id]),
+    );
+    assert.ok(shots.every((shot, i) => shot.assetRoles[ids[i]] === 'motion' && !shot.videoNodeId));
+    assert.equal(store.project.tasks.length, 0);
+  } finally {
+    desktopApi.file.splitVideoToProject = originalSplit;
+    desktopApi.file.trash = originalTrash;
+  }
+});
+
 test('批量表在提交失败时仍保存行与产出身份，重复提交复用节点，已删除引用不能启动', async () => {
   seed();
   assert.ok(getAvailableModelIdsByType('imageGeneration').length);

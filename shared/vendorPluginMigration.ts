@@ -1,7 +1,10 @@
+import { jsonEqual } from './jsonEqual';
+
 /** Package-declared upgrade mappings. No vendor names or transport rules live in the host. */
 export interface VendorMigration {
   bindings: Array<{ pluginId: string; operations: Record<string, string> }>;
   mergeConnections?: Array<{ from: string; into: string }>;
+  refreshModelDefaults?: boolean;
 }
 type Model = { id: string; enabled?: boolean; protocolPlugin?: string; protocolModes?: Record<string, string> };
 type Connection = {
@@ -32,15 +35,18 @@ export type VendorMigrationSettings = {
   providerConfigs?: Record<string, { apiKey?: string; baseUrl?: string }>;
 };
 
-export function addNewVendorModels(
+export function updateVendorModels(
   connections: Connection[],
   manifest: Plugin['manifest'],
   previousManifests: Plugin['manifest'][],
 ): void {
   if (manifest.kind !== 'vendor' || !previousManifests.length) return;
+  const refreshDefaults =
+    manifest.vendorMigration?.refreshModelDefaults || previousManifests[0]?.vendorMigration?.refreshModelDefaults;
   for (const seed of manifest.defaultConnections || []) {
     const connection = connections.find((item) => item.id === seed.id && item.pluginId === manifest.id);
     if (!connection?.models) continue;
+    const previousDefaults = previousManifests[0]?.defaultConnections?.find((item) => item.id === seed.id)?.models;
     const knownModels = new Set(
       previousManifests.flatMap(
         (previous) =>
@@ -50,8 +56,20 @@ export function addNewVendorModels(
       ),
     );
     for (const model of seed.models || []) {
-      if (!knownModels.has(model.id) && !connection.models.some((saved) => saved.id === model.id)) {
-        connection.models.push(structuredClone(model));
+      const saved = connection.models.find((item) => item.id === model.id);
+      if (!saved) {
+        if (!knownModels.has(model.id)) connection.models.push(structuredClone(model));
+        continue;
+      }
+      const previous = previousDefaults?.find((item) => item.id === model.id);
+      if (!refreshDefaults || !previous) continue;
+      const savedFields = saved as Record<string, unknown>;
+      const previousFields = previous as Record<string, unknown>;
+      const nextFields = model as Record<string, unknown>;
+      for (const key of new Set([...Object.keys(previous), ...Object.keys(model)])) {
+        if (key === 'enabled' || !jsonEqual(savedFields[key], previousFields[key])) continue;
+        if (!Object.hasOwn(nextFields, key)) delete savedFields[key];
+        else if (!jsonEqual(savedFields[key], nextFields[key])) savedFields[key] = structuredClone(nextFields[key]);
       }
     }
   }
@@ -225,6 +243,8 @@ export function vendorMigrationErrors(input: unknown): string[] {
   const safe = (id: unknown) => typeof id === 'string' && /^[a-z0-9][a-z0-9._-]{0,95}$/.test(id);
   if (!value || typeof value !== 'object' || !Array.isArray(value.bindings))
     return ['Invalid vendor migration bindings'];
+  if (value.refreshModelDefaults !== undefined && typeof value.refreshModelDefaults !== 'boolean')
+    return ['Invalid vendor model defaults refresh'];
   const ids = new Set<string>();
   const operations = Array.isArray(manifest.protocols) ? (manifest.protocols as Array<{ id: string }>) : [];
   for (const binding of value.bindings) {

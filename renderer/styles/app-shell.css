@@ -243,27 +243,26 @@ label.button {
 
 .sidebar-brand {
   min-width: 0;
-  min-height: 54px;
-  margin: 0 2.5px 12px;
-  padding: 3px 0 11px;
+  min-height: 40px;
+  margin: 0 6px 14px;
+  padding: 0;
   display: flex;
   align-items: center;
   gap: 10px;
-  border-bottom: .5px solid var(--line);
 }
 .sidebar-brand img {
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
-  border-radius: var(--radius);
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: var(--radius-sm);
   object-fit: cover;
   box-shadow: none;
 }
 .sidebar-brand-logo {
   position: relative;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
 }
 .sidebar-brand-logo img {
   display: block;
@@ -289,22 +288,15 @@ label.button {
 .sidebar-brand-copy {
   min-width: 0;
   display: grid;
-  gap: 2px;
   overflow: hidden;
   white-space: nowrap;
 }
 .sidebar-brand-copy strong {
   overflow: hidden;
   color: var(--type-primary);
-  font-size: var(--text-body-14);
+  font-size: var(--text-body-15);
   font-weight: 600;
   letter-spacing: var(--tracking-tight);
-  text-overflow: ellipsis;
-}
-.sidebar-brand-copy small {
-  overflow: hidden;
-  color: var(--faint);
-  font-size: var(--text-caption-10);
   text-overflow: ellipsis;
 }
 
@@ -321,7 +313,7 @@ label.button {
   height: 36px;
   border: 0;
   border-radius: var(--radius);
-  padding: 0 10.5px;
+  padding: 0 12px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -347,7 +339,7 @@ html[data-theme-transition] *::after { transition: none !important; }
 }
 
 .sidebar-shell.collapsed .sidebar {
-  padding: 46px 7px 8px;
+  padding: 46px 12px 8px;
   overflow-x: hidden;
   opacity: 1;
   transform: none;
@@ -355,15 +347,13 @@ html[data-theme-transition] *::after { transition: none !important; }
 }
 .sidebar-shell.collapsed .sidebar-brand {
   width: 40px;
-  min-height: 54px;
-  margin: 0 0 12px 3.5px;
-  padding: 3px 0 11px;
+  min-height: 40px;
+  margin: 0 0 14px;
+  padding: 0;
   justify-content: center;
   gap: 0;
 }
-/* 收起时只隐藏品牌文字，保留它在品牌行里的高度占位。文字版两行内容比
-   min-height 高 6.5px；直接 display:none 会让品牌行在开合动画结束的瞬间
-   缩回 54px，下面的导航图标因此整体上跳。 */
+/* 收起时只隐藏品牌文字并保留固定行高，避免开合动画末尾品牌行高度变化带动下方图标跳动。 */
 .sidebar-shell.collapsed .sidebar-brand-copy {
   visibility: hidden;
   width: 0;
@@ -417,14 +407,14 @@ html[data-theme-transition] *::after { transition: none !important; }
 .sidebar-shell.collapsed .side-item.nested {
   width: 40px;
   height: 36px;
-  margin-left: 3.5px;
+  margin-left: 0;
   padding: 0;
   justify-content: center;
   gap: 0;
 }
-.sidebar-shell.collapsed .side-item span { display: none; }
+.sidebar-shell.collapsed .side-item > span:not(.project-cover-sheet) { display: none; }
 .sidebar-shell.collapsed .sidebar-footer { padding-top: 8px; }
-.sidebar-shell.collapsed .sidebar-footer button { width: 40px; height: 36px; margin-left: 3.5px; padding: 0; justify-content: center; }
+.sidebar-shell.collapsed .sidebar-footer button { width: 40px; height: 36px; margin-left: 0; padding: 0; justify-content: center; }
 .sidebar-shell.collapsed .sidebar-footer span { display: none; }
 
 .side-list {
@@ -432,34 +422,12 @@ html[data-theme-transition] *::after { transition: none !important; }
   gap: 2px;
 }
 
-.sidebar-back-list {
-  margin-bottom: 8px;
-  border-bottom: .5px solid var(--line);
-  padding-bottom: 8px;
-}
-
-.sidebar-back-item {
-  color: var(--muted);
-  font-weight: 500;
-}
-
-.sidebar-back-item svg {
-  width: var(--icon-md);
-  height: var(--icon-md);
-  flex: 0 0 var(--icon-md);
-}
-
-.sidebar-shell.collapsed .sidebar-back-list {
-  margin-bottom: 8px;
-  padding-bottom: 8px;
-}
-
 .side-item {
   width: 100%;
   height: 36px;
   border: 0;
   border-radius: var(--radius);
-  padding: 0 10.5px;
+  padding: 0 12px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -510,8 +478,58 @@ html[data-theme-transition] *::after { transition: none !important; }
 }
 
 .side-item.nested {
-  padding-left: 10.5px;
+  padding-left: 12px;
   font-weight: 500;
+}
+
+/* 最近工程：项目标题和未分组分组标签只在展开态出现，条目与导航共用行高。 */
+.side-projects {
+  min-width: 0;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: .5px solid var(--line);
+  display: grid;
+  gap: 2px;
+}
+
+.side-projects-title {
+  padding: 0 12px 2px;
+  color: var(--muted);
+  font-size: var(--text-body-12);
+  line-height: var(--text-body-12--line-height);
+  font-weight: 600;
+}
+
+.side-projects-group {
+  padding: 2px 12px;
+  color: var(--faint);
+  font-size: var(--text-caption-11);
+  line-height: var(--text-caption-11--line-height);
+}
+
+.side-project-item .project-cover-sheet.compact {
+  position: relative;
+  inset: auto;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--wash-inset);
+  box-shadow: none;
+  transform: none;
+}
+
+.side-project-item .project-cover-sheet.compact::before,
+.side-project-item .project-cover-sheet.compact::after { content: none; }
+
+.side-project-item .project-cover-sheet.compact > svg {
+  width: 14px;
+  height: 14px;
+}
+
+.side-project-item .project-cover-sheet.compact > img {
+  border-radius: var(--radius-sm);
 }
 
 .content {

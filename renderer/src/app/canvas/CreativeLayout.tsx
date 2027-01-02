@@ -12,6 +12,7 @@ import { Spin } from 'antd';
 import { desktopApi } from '../../services/desktopApi';
 import { creativeEntry } from '../../store/creativePluginStore';
 import { IconSymbol, type IconName } from '../components/IconSymbol';
+import { t } from '@/i18n';
 
 type Part = string | { tag: string; props?: Record<string, string | boolean>; children?: Part[] };
 type Machine = { initial: string; events: Record<string, string | Record<string, string>> };
@@ -84,7 +85,7 @@ export function CreativeLayout({ id, children }: { id: string; children: ReactNo
   }, [source, layout]);
   if (!source || error) return <span role="alert">{error || `${id}: layout unavailable`}</span>;
   if (!layout) return <Spin />;
-  if (!layout.templates?.$states) return <span role="alert">{id}: 请更新创作插件，当前布局缺少交互配置。</span>;
+  if (!layout.templates?.$states) return <span role="alert">{t('canvas.creative.layoutOutdated', { id })}</span>;
   return <LayoutContext.Provider value={layout.templates}>{children}</LayoutContext.Provider>;
 }
 

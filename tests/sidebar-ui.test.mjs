@@ -18,10 +18,11 @@ const reactMigrationStyles = ['canvas.css', 'project-materials.css', 'media-over
   .map((name) => readSource(`../renderer/styles/${name}`))
   .join('\n');
 
-test('项目侧栏提供返回上一层入口并恢复当前画布的父文件夹', () => {
-  assert.match(sidebar, /className="side-item sidebar-back-item"/);
+test('项目侧栏提供项目库入口并恢复当前画布的父文件夹', () => {
+  assert.match(sidebar, /className=\{`side-item\$\{route === 'projects' \? ' active' : ''\}`\}/);
   assert.match(sidebar, /navigate\(["']projects["']\)/);
-  assert.match(sidebar, /返回上一层/);
+  assert.match(sidebar, /项目库/);
+  assert.doesNotMatch(sidebar, /sidebar-back-item|返回上一层|项目画布|项目任务|workspaceNavigation/);
   assert.match(projectLibrary, /function findProjectFolderPath\(/);
   assert.match(projectLibrary, /initialFolderPath: findProjectFolderPath\(entries, store\.filePath\)/);
 });
@@ -31,21 +32,20 @@ test('悬停抽屉只改变宽度和文字，不改变工具图标几何尺寸',
   assert.match(styles, /\.side-item svg \{[\s\S]*?flex:\s*0 0 var\(--icon-md\)/);
   assert.doesNotMatch(styles, /\.sidebar-shell\.collapsed \.side-item svg/);
   assert.doesNotMatch(sidebar, /className="side-title"/);
-  assert.match(styles, /\.sidebar-shell\.collapsed \.sidebar \{[\s\S]*?padding:\s*46px 7px 8px/);
+  assert.match(styles, /\.sidebar-shell\.collapsed \.sidebar \{[\s\S]*?padding:\s*46px 12px 8px/);
   assert.match(styles, /\.sidebar-shell\.collapsed \.sidebar-footer button \{ width: 40px; height: 36px/);
+  assert.match(styles, /\.sidebar-brand \{[^}]*min-height:\s*40px[^}]*margin:\s*0 6px 14px[^}]*padding:\s*0/);
   assert.match(
     styles,
-    /\.sidebar-brand \{[^}]*min-height:\s*54px[^}]*margin:\s*0 2\.5px 12px[^}]*padding:\s*3px 0 11px/,
+    /\.sidebar-shell\.collapsed \.sidebar-brand \{[^}]*min-height:\s*40px[^}]*margin:\s*0 0 14px[^}]*padding:\s*0/,
   );
-  assert.match(
-    styles,
-    /\.sidebar-shell\.collapsed \.sidebar-brand \{[^}]*min-height:\s*54px[^}]*margin:\s*0 0 12px 3\.5px[^}]*padding:\s*3px 0 11px/,
-  );
+  // 收起前后按钮左边缘和图标位置一致，避免收起动画末尾发生横向位移。
+  assert.match(styles, /\.side-item \{[^}]*padding:\s*0 12px/);
+  assert.match(styles, /\.sidebar-shell\.collapsed \.side-item,[\s\S]*?margin-left:\s*0;/);
 });
 
 test('侧栏收起时品牌行高度不变，导航图标不会在动画末尾上跳', () => {
-  // 品牌文字两行比品牌行的 min-height 高 6.5px；收起时若直接 display:none，
-  // 品牌行会在收起动画结束的瞬间缩回 54px，下面的图标和分隔线整体上移。
+  // 品牌行固定最小高度，收起时只隐藏文字但保留占位，避免导航图标在动画末尾上移。
   assert.doesNotMatch(styles, /\.sidebar-shell\.collapsed \.sidebar-brand-copy \{[^}]*display:\s*none/);
   assert.match(styles, /\.sidebar-shell\.collapsed \.sidebar-brand-copy \{[^}]*visibility:\s*hidden;[^}]*width:\s*0/);
   assert.match(styles, /\.sidebar-shell\.collapsed \.sidebar-brand \{[^}]*justify-content:\s*center;[^}]*gap:\s*0/);
@@ -120,9 +120,9 @@ test('侧栏使用 Shotloom 自有 Logo 和正确产品名', () => {
   assert.match(sidebar, /className="sidebar-brand"/);
   assert.match(sidebar, /shotloom-logo\.png/);
   assert.match(sidebar, /<strong>Shotloom<\/strong>/);
-  assert.match(sidebar, /<small>AI 创作工作台<\/small>/);
+  assert.doesNotMatch(sidebar, /AI 创作工作台|<small>/);
   assert.match(styles, /\.sidebar-brand img/);
-  assert.match(styles, /\.sidebar-brand img \{[^}]*width:\s*32px[^}]*height:\s*32px[^}]*flex:\s*0 0 32px/);
+  assert.match(styles, /\.sidebar-brand img \{[^}]*width:\s*28px[^}]*height:\s*28px[^}]*flex:\s*0 0 28px/);
   assert.doesNotMatch(styles, /\.sidebar-shell\.collapsed \.sidebar-brand img/);
   assert.match(styles, /\.sidebar-shell\.collapsed \.sidebar-brand-copy \{[^}]*visibility:\s*hidden[^}]*width:\s*0/);
   assert.equal(sourceExists('renderer/public/shotloom-logo.png'), true);
@@ -212,4 +212,21 @@ test('厂商配置统一在插件中心，设置中不再保留旧页面和保�
   assert.match(pluginCenter, /allProviderPlugins\(\)/);
   assert.match(pluginCenter, /providerConfigs:\s+\{\s+\.\.\.settingsStore\.providerConfigs,\s+\[editing\.id\]/);
   assert.match(pluginCenter, /setProviderPluginEnabled/);
+});
+
+test('侧栏常驻最近工程列表并按未分组展示封面', () => {
+  assert.match(sidebar, /useSyncExternalStore\(subscribeDomain, getDomainRevision, getDomainRevision\)/);
+  assert.match(sidebar, /const projects = sidebarProjects\(store\.recentProjects\)/);
+  assert.match(sidebar, /await projectLibraryController\.openProject\(filePath\)/);
+  assert.match(sidebar, /className="side-projects" aria-label="项目"/);
+  assert.match(sidebar, /className="side-projects-title">项目</);
+  assert.match(sidebar, /className="side-projects-group">未分组</);
+  assert.match(sidebar, /<ProjectCover source=\{item\.coverSource \|\| ''\}[^>]*compact \/>/);
+  assert.match(sidebar, /aria-current=\{current \? 'true' : undefined\}/);
+  assert.match(sidebar, /\{!iconRail && projectNavigation\}/);
+  assert.match(styles, /\.side-project-item \.project-cover-sheet\.compact \{[^}]*width:\s*24px/);
+  assert.match(
+    styles,
+    /\.sidebar-shell\.collapsed \.side-item > span:not\(\.project-cover-sheet\) \{ display: none; \}/,
+  );
 });

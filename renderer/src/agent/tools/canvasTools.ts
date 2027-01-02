@@ -24,6 +24,7 @@ import { buildAgentActionSchema, flattenAgentActionSchema, normalizeAgentActions
 import { canvasWriteFenceConflict, canvasWriteFenceFingerprint } from '@/utils/canvasMutationFingerprint.ts';
 import { desktopApi } from '@/services/desktopApi';
 import { videoContactSheet } from '@/utils/videoContactSheet';
+import { separateCanvasVideoAudio } from '@/services/canvasVideoAudioService';
 import type { AgentSectionInput } from '@/services/agentCanvasSections';
 
 function imageDataUrl(bytes: ArrayBuffer) {
@@ -432,6 +433,52 @@ export function registerCanvasTools(): void {
         summary: formatToolCount('images', images.length),
         previews: images.map((item: any) => ({ path: String(item.path), label: String(item.filename || '') })),
       };
+    },
+  });
+
+  registerAgentTool<JsonObject>({
+    id: 'canvas_video_separate_audio',
+    icon: 'waveform',
+    title: t('tool.title.canvas_video_separate_audio'),
+    description:
+      '把一个画布视频节点的音轨分离为独立音频节点和去掉音轨的无声视频节点（本地 FFmpeg，免费，不需要模型）。返回新增的无声视频节点、音频节点及文件路径。若源视频没有音轨会返回明确错误；此时不要原样重试，按真实回执自行决定下一步。',
+    effect: 'canvas_write',
+    inputSchema: {
+      type: 'object',
+      required: ['nodeId'],
+      properties: {
+        nodeId: { type: 'string', description: '画布视频节点 ID 或稳定别名' },
+        audioTitle: { type: 'string', description: '可选：独立音频节点标题' },
+        mutedVideoTitle: { type: 'string', description: '可选：无声视频节点标题' },
+      },
+      additionalProperties: false,
+    },
+    summarizeInput: (input) => nodeSummaryLabel(input.nodeId),
+    summarizeResult: (result: any) =>
+      result?.success ? { summary: t('tool.feedback.canvas.audioSeparated') } : undefined,
+    async execute(input, context) {
+      assertCanvasWriteFence(context);
+      const raw = String(input.nodeId || '').trim();
+      const aliasMap = agentNodeAliasMaps(projectStore.project.nodes || []).aliasMap;
+      const nodeId = String(aliasMap[raw.toUpperCase()] || raw);
+      const node = (projectStore.project.nodes || []).find((item: any) => String(item.id) === nodeId && !item.archived);
+      if (!node || node.type !== 'videoGeneration') {
+        return { success: false, error: t('tool.feedback.canvas.missingVideoNode') };
+      }
+      try {
+        const result = await separateCanvasVideoAudio(nodeId, {
+          ...(typeof input.audioTitle === 'string' && input.audioTitle.trim()
+            ? { audioTitle: input.audioTitle.trim() }
+            : {}),
+          ...(typeof input.mutedVideoTitle === 'string' && input.mutedVideoTitle.trim()
+            ? { mutedVideoTitle: input.mutedVideoTitle.trim() }
+            : {}),
+        });
+        advanceCanvasWriteFence(context);
+        return result;
+      } catch (error) {
+        return { success: false, error: error instanceof Error ? error.message : String(error) };
+      }
     },
   });
 

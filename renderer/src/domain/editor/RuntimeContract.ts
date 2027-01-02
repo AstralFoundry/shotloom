@@ -156,6 +156,7 @@ export type ClipStudioHost = {
     notify: (message: string, level?: 'info' | 'success' | 'error') => Promise<void> | void;
     requestImport: () => Promise<void> | void;
     requestExport: (options: ClipStudioExportOptions) => Promise<void> | void;
+    dismissExportMenu?: () => void;
     requestExpand: () => void;
     requestActivate: () => void;
     requestClose: () => void;

@@ -6,6 +6,8 @@ import { isActiveTaskStatus } from '@/domain/tasks/TaskStatus';
 import { canvasNodeDimensions, defaultCanvasNodeDimensions } from '@/domain/graph/CanvasNodeDimensions';
 import { recordCanvasHistory } from '@/store/canvasHistoryStore';
 import { createSubmissionId, resolveSubmission, submissionFingerprint } from '@/domain/tasks/Submission';
+import { deriveTaskOutcome } from '@/domain/tasks/TaskOutcome';
+import { classifyGenerationError } from '@/domain/tasks/GenerationError';
 // task/node/remote 回执保留扩展字段；任务状态的公共定义由领域模块维护。
 import { store, touchProject, flushProjectCheckpoint } from '@/store/projectStore';
 import { desktopApi } from '@/services/desktopApi';
@@ -109,21 +111,23 @@ export function isHistoricalModelTask(task: AnyRecord | null | undefined) {
 }
 
 const REMOTE_TASK_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/;
-const SUBMIT_STAGE_ERROR_PATTERN =
-  /模型网络请求失败|error sending request|远程模型提交失败|提交失败|超时|timeout|timed out|remote model submission failed|model network request failed/i;
+
+function currentModelForTask(task: AnyRecord | null | undefined) {
+  const node = task?.nodeId ? store.project.nodes.find((item: AnyRecord) => item.id === task.nodeId) : undefined;
+  return node?.model || '';
+}
 
 /**
  * 失败任务是否可以用厂商任务 ID 找回。
  * 只针对提交阶段没拿到 remoteTaskId 的远程任务；已有 remoteTaskId 的任务走正常轮询/恢复。
  */
+/** 任务结论单一入口：界面与任务中心都从这里读取能否重试/找回/恢复。 */
+export function taskOutcomeFor(task: AnyRecord | null | undefined) {
+  return deriveTaskOutcome(task, { currentModel: currentModelForTask(task) });
+}
+
 export function canAdoptRemoteTask(task: AnyRecord | null | undefined) {
-  return Boolean(
-    task &&
-      failedTaskStatuses.has(task.status) &&
-      !task.remoteTaskId &&
-      !isHistoricalModelTask(task) &&
-      (task.submissionUncertain === true || SUBMIT_STAGE_ERROR_PATTERN.test(String(task.error || ''))),
-  );
+  return taskOutcomeFor(task).canAdoptRemote;
 }
 
 /**
@@ -180,6 +184,10 @@ function finishTaskFailure(node: AnyRecord, task: AnyRecord, status: string, err
   node.progress = Math.max(0, Math.min(99, node.progress || task.progress || 0));
   task.status = status;
   task.error = error;
+  task.errorCategory = classifyGenerationError({
+    message: error,
+    ...(task.failurePhase === 'submit' ? { phase: 'submit' as const } : {}),
+  }).category;
   task.progress = node.progress;
   task.completedAt = new Date().toISOString();
   task.result = {
@@ -307,8 +315,9 @@ async function finishRemoteTaskIfTerminal(
           archivedFiles,
           resultNodes,
           archiveError: outputError,
-          raw: remote.raw,
+          raw: compactGeneratedOutput(remote.raw),
         };
+        task.failurePhase = 'poll';
         finishTaskFailure(node, task, 'failed', outputError);
         return true;
       }
@@ -323,8 +332,9 @@ async function finishRemoteTaskIfTerminal(
         archivedFiles,
         resultNodes,
         archiveError,
-        raw: remote.raw,
+        raw: compactGeneratedOutput(remote.raw),
       };
+      task.failurePhase = 'poll';
       finishTaskFailure(node, task, 'failed', archiveError);
       return true;
     }
@@ -340,12 +350,13 @@ async function finishRemoteTaskIfTerminal(
     return true;
   }
   if (['failed', 'timeout', 'cancelled', 'error'].includes(remote.status)) {
+    task.failurePhase = 'poll';
     finishTaskFailure(node, task, remote.status, remote.error || t('ui.taskStore.text.c0c8405a'));
     task.result = {
       ...(task.result || {}),
       remoteTaskId: task.remoteTaskId || remote.remoteTaskId,
       output: task.result?.output,
-      raw: remote.raw,
+      raw: compactGeneratedOutput(remote.raw),
     };
     return true;
   }
@@ -364,6 +375,7 @@ function attachRemoteTaskPolling(
     timeout: window.setTimeout(
       () => {
         if (isActiveTaskStatus(task.status)) {
+          task.failurePhase = task.remoteTaskId ? 'poll' : 'submit';
           finishTaskFailure(
             node,
             task,
@@ -410,6 +422,7 @@ function attachRemoteTaskPolling(
       active.pollFailureCount = Number(active.pollFailureCount || 0) + 1;
       task.lastPollError = formatRemoteTaskError(error) || t('ui.taskStore.text.a35c88be');
       if (active.pollFailureCount >= 3) {
+        task.failurePhase = 'poll';
         finishTaskFailure(node, task, 'error', t('ui.taskStore.text.ca2687ad', { value0: task.lastPollError }));
       } else {
         touchProject();
@@ -523,6 +536,7 @@ export function resumeRemoteTasks() {
     if (remainingTaskTimeoutMs(task) <= 0) {
       const active = activeTaskTimers.get(node.id);
       if (!task.remoteTaskId) {
+        task.failurePhase = 'submit';
         finishTaskFailure(
           node,
           task,
@@ -570,6 +584,7 @@ async function startRemoteTask(node: AnyRecord, task: AnyRecord, requestPayload:
     taskId: task.id,
     timeout: window.setTimeout(() => {
       if (isActiveTaskStatus(task.status)) {
+        task.failurePhase = task.remoteTaskId ? 'poll' : 'submit';
         finishTaskFailure(node, task, 'timeout', t('ui.taskStore.text.3afed47e', { value0: task.timeoutMs }));
       }
     }, task.timeoutMs),
@@ -597,6 +612,7 @@ async function startRemoteTask(node: AnyRecord, task: AnyRecord, requestPayload:
     if (store.project !== owningProject) return;
     const active = activeTaskTimers.get(node.id);
     if (!active || active.taskId !== task.id) return;
+    task.failurePhase = task.remoteTaskId || task.result?.output ? 'poll' : 'submit';
     finishTaskFailure(node, task, 'error', formatRemoteTaskError(error) || t('ui.taskStore.text.fee54fe0'));
   }
 }
@@ -1035,12 +1051,7 @@ export async function adoptRemoteTask(taskId: string, remoteTaskId: string) {
  * @returns {boolean}
  */
 export function canRetryTask(task: AnyRecord | null | undefined) {
-  if (task?.requestPayload?.processingContract)
-    return failedTaskStatuses.has(task.status) && Boolean(task.remoteTaskId || task.result?.archiveError);
-  if (!task || task.submissionUncertain === true || !failedTaskStatuses.has(task.status) || isHistoricalModelTask(task))
-    return false;
-  const maxRetries = normalizedInteger(task.maxRetries, 2);
-  return Number(task.retryCount || 0) < maxRetries;
+  return taskOutcomeFor(task).canRetry;
 }
 
 /**

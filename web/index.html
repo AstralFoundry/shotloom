@@ -8,7 +8,7 @@
       name="description"
       content="Shotloom 是面向 AI 影像创作的桌面工作台：无限画布、AI 生成、3D 预演和视频剪辑放进同一个项目。"
     />
-    <meta name="theme-color" content="#050505" />
+    <meta name="theme-color" content="#000000" />
     <meta property="og:title" content="Shotloom，新一代 AI 影像工作台" />
     <meta property="og:description" content="与 Agent 一起，把灵感变成画面。" />
     <meta property="og:image" content="./assets/canvas-zh.jpg" />
@@ -25,64 +25,54 @@
     </script>
   </head>
   <body id="top">
+    <div class="page-grain" aria-hidden="true"></div>
+    <div class="scroll-progress" data-scroll-progress aria-hidden="true"></div>
+
     <a class="skip-link" href="#main" data-en="Skip to main content">跳到主要内容</a>
 
     <header class="site-header" data-header>
-      <a class="brand" href="#top" aria-label="Shotloom 首页" data-en-aria="Shotloom home">
-        <img src="./assets/logo.png" width="30" height="30" alt="" />
-        <span>Shotloom</span>
-      </a>
+      <div class="header-inner">
+        <a class="brand" href="#top" aria-label="Shotloom 首页" data-en-aria="Shotloom home">
+          <img src="./assets/logo.png" width="28" height="28" alt="" />
+          <span>Shotloom</span>
+        </a>
 
-      <nav class="nav" id="home-nav" aria-label="主导航" data-en-aria="Main navigation">
-        <a class="nav-link" href="#features" data-en="Product">产品介绍</a>
-        <a class="nav-link" href="#principles" data-en="Why Shotloom">为什么选择</a>
-        <a class="nav-link" href="#workflow" data-en="Workflow">制作流程</a>
-        <a class="nav-link" href="#download" data-en="Download">下载</a>
-      </nav>
+        <nav class="nav" id="home-nav" aria-label="主导航" data-en-aria="Main navigation">
+          <a class="nav-link" href="#features" data-en="Product">产品介绍</a>
+          <a class="nav-link" href="#principles" data-en="Why Shotloom">为什么选择</a>
+          <a class="nav-link" href="#workflow" data-en="Workflow">制作流程</a>
+          <a class="nav-link" href="#download" data-en="Download">下载</a>
+        </nav>
 
-      <div class="header-actions">
-        <div class="lang-switch" role="group" aria-label="界面语言" data-en-aria="Interface language">
-          <button class="lang-btn" type="button" data-lang="zh" aria-pressed="false">中</button>
-          <span aria-hidden="true">/</span>
-          <button class="lang-btn" type="button" data-lang="en" aria-pressed="false">EN</button>
+        <div class="header-actions">
+          <div class="lang-switch" role="group" aria-label="界面语言" data-en-aria="Interface language">
+            <button class="lang-btn" type="button" data-lang="zh" aria-pressed="false">中</button>
+            <span aria-hidden="true">/</span>
+            <button class="lang-btn" type="button" data-lang="en" aria-pressed="false">EN</button>
+          </div>
+          <a class="header-link" href="https://github.com/AstralFoundry/shotloom" target="_blank" rel="noreferrer" data-en="GitHub">GitHub</a>
+          <a
+            class="ui-btn ui-btn-primary ui-btn-small"
+            href="https://github.com/AstralFoundry/shotloom/releases"
+            target="_blank"
+            rel="noreferrer"
+            data-en="Download"
+            >下载</a
+          >
+          <button
+            class="nav-toggle"
+            type="button"
+            aria-label="打开导航"
+            data-en-aria="Open navigation"
+            aria-expanded="false"
+            aria-controls="home-nav"
+            data-nav-toggle
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 8h16M4 16h16" />
+            </svg>
+          </button>
         </div>
-        <a
-          class="header-link"
-          href="https://github.com/AstralFoundry/shotloom"
-          target="_blank"
-          rel="noreferrer"
-          data-en="GitHub"
-          >GitHub</a
-        >
-        <a
-          class="header-download"
-          href="https://github.com/AstralFoundry/shotloom/releases"
-          target="_blank"
-          rel="noreferrer"
-          data-en="Download"
-          >下载</a
-        >
-        <a
-          class="ui-btn ui-btn-primary ui-btn-small"
-          href="https://github.com/AstralFoundry/shotloom/releases"
-          target="_blank"
-          rel="noreferrer"
-          data-en="Get started"
-          >开始使用</a
-        >
-        <button
-          class="nav-toggle"
-          type="button"
-          aria-label="打开导航"
-          data-en-aria="Open navigation"
-          aria-expanded="false"
-          aria-controls="home-nav"
-          data-nav-toggle
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 8h16M4 16h16" />
-          </svg>
-        </button>
       </div>
     </header>
 
@@ -90,6 +80,10 @@
       <!-- ============================== HERO ============================== -->
       <section class="hero shell" aria-labelledby="hero-title">
         <div class="hero-copy">
+          <p class="hero-eyebrow" data-enter>
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            <span data-en="Local-first AI filmmaking workspace">本地优先的 AI 影像工作台</span>
+          </p>
           <h1 id="hero-title" data-enter>
             <span data-en="Shotloom,">Shotloom，</span><br />
             <span data-en="the new AI filmmaking studio.">新一代 AI 影像工作台</span>
@@ -160,14 +154,16 @@
       <!-- ============================== FEATURES ============================== -->
       <section class="section shell" id="features" aria-labelledby="features-title" data-gallery="features">
         <div class="section-heading" data-enter>
+          <span class="section-kicker" data-en="Product">产品介绍</span>
           <h2 id="features-title">
             <span data-en="From an idea,">从一个想法，</span><br />
             <span data-en="to a project you can keep building.">到可继续创作的工程。</span>
           </h2>
         </div>
 
-        <article class="feature" id="feature-agent">
+        <article class="feature" id="feature-agent" data-spotlight>
           <div class="feature-copy" data-enter>
+            <span class="feature-index" aria-hidden="true">01</span>
             <h3>
               <span data-en="Build the story into a canvas,">与 Agent 一起，</span><br />
               <span data-en="with an Agent.">把故事搭成画布。</span>
@@ -202,8 +198,9 @@
           </figure>
         </article>
 
-        <article class="feature feature-reverse" id="feature-skills">
+        <article class="feature feature-reverse" id="feature-skills" data-spotlight>
           <div class="feature-copy" data-enter>
+            <span class="feature-index" aria-hidden="true">02</span>
             <h3>
               <span data-en="Use skills,">用技能库，</span><br />
               <span data-en="so good methods are always at hand.">让好方法随时可用。</span>
@@ -238,8 +235,9 @@
           </figure>
         </article>
 
-        <article class="feature" id="feature-editor">
+        <article class="feature" id="feature-editor" data-spotlight>
           <div class="feature-copy" data-enter>
+            <span class="feature-index" aria-hidden="true">03</span>
             <h3>
               <span data-en="From media to final cut,">从素材到成片，</span><br />
               <span data-en="all in the same project.">都在同一个项目。</span>
@@ -275,9 +273,128 @@
         </article>
       </section>
 
+      <!-- ============================== SHOWCASE ============================== -->
+      <section class="section shell" id="showcase" aria-labelledby="showcase-title">
+        <div class="section-heading" data-enter>
+          <span class="section-kicker" data-en="Showcase">成片展示</span>
+          <h2 id="showcase-title">
+            <span data-en="Made in Shotloom,">在 Shotloom 里，</span><br />
+            <span data-en="frame by frame.">一格一格做成短片。</span>
+          </h2>
+          <p
+            data-en="An Invitation is a four-second short made in Shotloom: a miniature snail delivers a letter to a red postbox. Every frame below comes straight from the edit."
+          >
+            《一封邀请》是在 Shotloom 里完成的一支 4 秒短片：一只迷你蜗牛把信送到红色邮筒。下面的每一格都直接取自成片。
+          </p>
+        </div>
+
+        <div class="showcase-wall" data-gallery="showcase" data-enter>
+          <button
+            class="showcase-card showcase-card-film"
+            type="button"
+            data-lightbox
+            data-gallery-item
+            data-video="./assets/film.mp4"
+            data-caption-zh="成片《一封邀请》· 4 秒 · 24fps"
+            data-caption-en="An Invitation · 4s · 24fps"
+          >
+            <img
+              src="./assets/film-poster.jpg"
+              width="854"
+              height="480"
+              loading="lazy"
+              alt="成片《一封邀请》"
+              data-alt-zh="成片《一封邀请》"
+              data-alt-en="An Invitation, the finished film"
+            />
+            <span class="showcase-play" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="m9 5 11 7-11 7Z" /></svg>
+            </span>
+            <span class="showcase-tag" data-en="Play the film">播放成片</span>
+          </button>
+
+          <button
+            class="showcase-card"
+            type="button"
+            data-lightbox
+            data-gallery-item
+            data-caption-zh="第 1 格：蜗牛驮着信，停在邮筒前"
+            data-caption-en="Frame 1: the snail arrives with its letter"
+          >
+            <img
+              src="./assets/showcase-01.jpg"
+              width="854"
+              height="480"
+              loading="lazy"
+              alt="第 1 格：蜗牛驮着信，停在邮筒前"
+              data-alt-zh="第 1 格：蜗牛驮着信，停在邮筒前"
+              data-alt-en="Frame 1: the snail arrives with its letter"
+            />
+          </button>
+
+          <button
+            class="showcase-card"
+            type="button"
+            data-lightbox
+            data-gallery-item
+            data-caption-zh="第 2 格：信递到邮筒口"
+            data-caption-en="Frame 2: the letter reaches the postbox"
+          >
+            <img
+              src="./assets/showcase-02.jpg"
+              width="854"
+              height="480"
+              loading="lazy"
+              alt="第 2 格：信递到邮筒口"
+              data-alt-zh="第 2 格：信递到邮筒口"
+              data-alt-en="Frame 2: the letter reaches the postbox"
+            />
+          </button>
+
+          <button
+            class="showcase-card"
+            type="button"
+            data-lightbox
+            data-gallery-item
+            data-caption-zh="第 3 格：信送进去了"
+            data-caption-en="Frame 3: the letter is posted"
+          >
+            <img
+              src="./assets/showcase-03.jpg"
+              width="854"
+              height="480"
+              loading="lazy"
+              alt="第 3 格：信送进去了"
+              data-alt-zh="第 3 格：信送进去了"
+              data-alt-en="Frame 3: the letter is posted"
+            />
+          </button>
+
+          <button
+            class="showcase-card"
+            type="button"
+            data-lightbox
+            data-gallery-item
+            data-caption-zh="第 4 格：蜗牛回头，画面收尾"
+            data-caption-en="Frame 4: the snail turns back as the shot ends"
+          >
+            <img
+              src="./assets/showcase-04.jpg"
+              width="854"
+              height="480"
+              loading="lazy"
+              alt="第 4 格：蜗牛回头，画面收尾"
+              data-alt-zh="第 4 格：蜗牛回头，画面收尾"
+              data-alt-en="Frame 4: the snail turns back as the shot ends"
+            />
+          </button>
+        </div>
+      </section>
+
       <!-- ============================== PRINCIPLES + STATS ============================== -->
       <section class="section shell" id="principles" aria-labelledby="principles-title">
         <div class="section-heading" data-enter>
+          <span class="section-kicker" data-en="Principles">设计理念</span>
           <h2 id="principles-title">
             <span data-en="Why choose">为什么选择</span> <span>Shotloom</span>
           </h2>
@@ -332,6 +449,7 @@
       <!-- ============================== WORKFLOW ============================== -->
       <section class="section shell" id="workflow" aria-labelledby="workflow-title">
         <div class="section-heading" data-enter>
+          <span class="section-kicker" data-en="Workflow">制作流程</span>
           <h2 id="workflow-title">
             <span data-en="From the first idea">从第一句想法，</span><br />
             <span data-en="to the final cut.">到成片。</span>
@@ -352,9 +470,7 @@
           <li data-enter>
             <span class="workflow-num">02</span>
             <h3 data-en="Plan the visuals">确定画面</h3>
-            <p
-              data-en="Build character and scene references, plan the shots and the order of the story."
-            >
+            <p data-en="Build character and scene references, plan the shots and the order of the story.">
               整理角色和场景设定，规划镜头和故事顺序。
             </p>
           </li>
@@ -380,6 +496,7 @@
       <!-- ============================== DOWNLOAD ============================== -->
       <section class="section download shell" id="download" aria-labelledby="download-title">
         <div class="download-panel" data-enter>
+          <span class="section-kicker" data-en="Get started">开始使用</span>
           <h2 id="download-title">
             <span data-en="Try Shotloom locally, today">在本地，立即体验</span> <span>Shotloom</span>
           </h2>
@@ -516,11 +633,7 @@
           >代码结构</a
         >
         <a href="https://github.com/AstralFoundry/shotloom/issues" target="_blank" rel="noreferrer" data-en="Issues">问题与建议</a>
-        <a
-          href="https://github.com/AstralFoundry/shotloom/blob/main/LICENSE"
-          target="_blank"
-          rel="noreferrer"
-          data-en="MIT License"
+        <a href="https://github.com/AstralFoundry/shotloom/blob/main/LICENSE" target="_blank" rel="noreferrer" data-en="MIT License"
           >MIT License</a
         >
       </nav>
@@ -568,6 +681,7 @@
         </button>
         <div class="lightbox-media">
           <img src="./assets/canvas-zh.jpg" alt="" data-lightbox-image />
+          <video data-lightbox-video controls playsinline preload="metadata" hidden></video>
         </div>
         <figcaption data-lightbox-caption></figcaption>
       </figure>

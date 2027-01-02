@@ -83,9 +83,10 @@ export function findSmartReferences(prompt: string, targets: SmartReferenceTarge
       // 该素材已经被引用过，就不再重复转换。
       if (target.alias && text.includes(`@${target.alias}`)) continue;
       if (overlaps(spans, start, end)) continue;
-      // 「约2秒」这类没有种类前缀的数字不会进入这里；这里再排掉紧贴标识符的写法。
+      // 「约2秒」这类没有种类前缀的数字不会进入这里；这里再排掉紧贴标识符的写法，
+      // 以及已经写成 @图片1 这类标准引用的片段。
       const before = text[start - 1] || '';
-      if (/[A-Za-z0-9_]/.test(before)) continue;
+      if (before === '@' || /[A-Za-z0-9_]/.test(before)) continue;
       const after = text[end] || '';
       if (/[A-Za-z0-9_]/.test(after)) continue;
       raw.push({ start, end, text: match[0], target });

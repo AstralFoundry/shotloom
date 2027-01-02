@@ -255,3 +255,59 @@ test('background autosave waits for the canvas to settle and publishes the save 
     desktopApi.project.save = originalSave;
   }
 });
+
+test('落盘前取得的临时工程身份会在写入 filePath 后切换为稳定的文件路径键', async () => {
+  const { createProject } = await env.load('store/projectNormalization');
+  const { getAgentProjectIdentity } = await env.load('services/agentProjectIdentity');
+  const previous = { project: store.project, projectDir: store.projectDir, filePath: store.filePath };
+  try {
+    store.project = createProject('identity probe');
+    store.projectDir = null;
+    store.filePath = null;
+    const provisional = getAgentProjectIdentity();
+    assert.equal(provisional.projectKey, store.project.id);
+    assert.equal(getAgentProjectIdentity().fenceKey, provisional.fenceKey, '创建期间身份保持稳定');
+    store.projectDir = '/projects/identity-probe';
+    store.filePath = '/projects/identity-probe/project.sqlite';
+    const persisted = getAgentProjectIdentity();
+    assert.equal(persisted.projectKey, store.filePath);
+    assert.notEqual(persisted.fenceKey, provisional.fenceKey);
+    assert.equal(getAgentProjectIdentity().projectKey, store.filePath);
+  } finally {
+    store.project = previous.project;
+    store.projectDir = previous.projectDir;
+    store.filePath = previous.filePath;
+  }
+});
+
+test('读取已有工程时折叠已完成任务里的大块供应商内部 Base64，保留归档失败的恢复数据', async () => {
+  const { createProject, normalizeProject } = await env.load('store/projectNormalization');
+  const huge = 'A'.repeat(5000);
+  const project = createProject('task payload compaction');
+  project.tasks = [
+    {
+      id: 'done-task',
+      nodeId: 'missing-node',
+      type: 'imageGeneration',
+      status: 'completed',
+      result: {
+        output: { raw: { data: [{ encrypted_edit_state: huge }] } },
+        raw: { data: [{ encrypted_edit_state: huge }] },
+      },
+    },
+    {
+      id: 'pending-archive',
+      nodeId: 'missing-node',
+      type: 'imageGeneration',
+      status: 'completed',
+      result: {
+        output: { raw: { data: [{ encrypted_edit_state: huge }] } },
+        archiveError: 'disk full',
+      },
+    },
+  ];
+  const normalized = normalizeProject(project);
+  assert.ok(JSON.stringify(normalized.tasks[0].result).length < 1000);
+  assert.equal(normalized.tasks[1].result.output.raw.data[0].encrypted_edit_state.length, 5000);
+  assert.equal(normalized.tasks[1].result.archiveError, 'disk full');
+});

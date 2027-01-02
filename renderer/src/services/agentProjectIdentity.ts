@@ -8,7 +8,7 @@ export interface AgentProjectIdentity {
   fenceKey: string;
 }
 
-const ephemeralProjectIdentities = new WeakMap<object, AgentProjectIdentity>();
+const ephemeralProjectIdentities = new WeakMap<object, { identity: AgentProjectIdentity; persisted: boolean }>();
 let ephemeralProjectSequence = 0;
 let projectGeneration = 0;
 
@@ -22,9 +22,13 @@ export function getAgentProjectIdentity(): AgentProjectIdentity {
   if (!store.project || typeof store.project !== 'object') {
     return { projectKey: 'no-project', instanceId: 'none', generation: 0, fenceKey: 'no-project:none:0' };
   }
-  const cached = ephemeralProjectIdentities.get(store.project);
-  if (cached) return cached;
-  const persisted = store.filePath || store.projectDir || store.project?.id;
+  const project = store.project;
+  // 新工程落盘前只有 projectDir/project.id；身份缓存不能在此时固化，
+  // 否则 filePath 写入后会话可能绑到临时键，重启后按 filePath 重算即与绑定不符。
+  const persistedPath = store.filePath;
+  const cached = ephemeralProjectIdentities.get(project);
+  if (cached && (cached.persisted || !persistedPath)) return cached.identity;
+  const persisted = persistedPath || store.projectDir || project?.id;
   const projectKey = persisted ? String(persisted) : `untitled:${++ephemeralProjectSequence}`;
   const identity = {
     projectKey,
@@ -33,7 +37,7 @@ export function getAgentProjectIdentity(): AgentProjectIdentity {
     fenceKey: '',
   };
   identity.fenceKey = `${identity.projectKey}:${identity.instanceId}:${identity.generation}`;
-  ephemeralProjectIdentities.set(store.project, identity);
+  ephemeralProjectIdentities.set(project, { identity, persisted: Boolean(persistedPath) });
   return identity;
 }
 

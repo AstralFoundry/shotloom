@@ -143,8 +143,8 @@
 /* 右键/更多菜单的定位锚点：只提供坐标，弹层与键盘交互由 antd Dropdown 负责。 */
 .project-menu-anchor {
   position: absolute;
-  width: 0;
-  height: 0;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
   pointer-events: none;
 }
@@ -279,6 +279,19 @@
 }
 
 .project-card-grid .project-tile[aria-busy="true"] .project-tile-menu { visibility: hidden; }
-.project-tile[aria-busy="true"] { cursor:progress; }
-.project-tile:focus-visible { outline:2px solid var(--brand-accent);outline-offset:3px; }
-.project-open-error { margin:0 0 16px;padding:12px 14px;border-radius:var(--radius-sm);background:var(--surface-muted);color:var(--bad);font-size:var(--text-body-14);overflow-wrap:anywhere; }
+.project-tile[aria-busy="true"] {
+  cursor: progress;
+}
+.project-tile:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 3px;
+}
+.project-open-error {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  color: var(--bad);
+  font-size: var(--text-body-14);
+  overflow-wrap: anywhere;
+}

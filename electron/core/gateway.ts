@@ -1,6 +1,7 @@
 import { isIP } from 'node:net';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, sep } from 'node:path';
+import { FormData } from 'undici';
 import { withDatabase } from './db';
 import { errorMessage, localizedError } from './errors';
 import { fileResult, type FileResult } from './files';
@@ -711,6 +712,7 @@ async function buildMultipart(
   environment: GatewayEnvironment,
   baseUrl: string,
 ): Promise<FormData> {
+  // The proxy uses Undici fetch, which serializes its own FormData as multipart.
   const form = new FormData();
   for (const [name, value] of input.formFields) form.append(name, value);
   const home = homeRoot();

@@ -3,7 +3,7 @@ import { ConfigProvider, Segmented } from 'antd';
 import { PanelsLeftBottom, Workflow } from 'lucide-react';
 import { t } from '@/i18n';
 import { CANVAS_AGENT_ID } from '../../agent/agents/definitions';
-import { lazy, Suspense, type KeyboardEvent, type PointerEvent, useEffect, useCallback, useRef, useState } from 'react';
+import { type KeyboardEvent, type PointerEvent, useEffect, useCallback, useRef, useState } from 'react';
 import type { Viewport } from '@xyflow/react';
 import { CanvasHeader } from '../canvas/CanvasHeader';
 import type { ProjectSaveStatus } from '../../store/projectStore';
@@ -27,15 +27,7 @@ import { AssetLibraryModal } from '../components/AssetLibraryBrowser';
 import { useAgentPets } from '../agent-chat/AgentPet';
 import { useAgentPetSurface } from '../agent-chat/AgentPetWorkspace';
 import { HarnessChatPanel } from '../agent-chat/HarnessChatPanel';
-import type { VideoEditorController } from '../editor/VideoEditorWorkspace';
-import type { VideoEditorWorkspaceProps } from '../editor/openReel/types';
 import type { AgentLayoutMode } from '../../services/agentLayoutService';
-
-const VideoEditorWorkspace = lazy(() =>
-  import('../editor/VideoEditorWorkspace').then((module) => ({
-    default: module.VideoEditorWorkspace,
-  })),
-);
 
 type CanvasPoint = { x: number; y: number };
 
@@ -72,7 +64,6 @@ export interface CreationViewController {
   autoLayout: (options?: { mode?: AgentLayoutMode; includeConnected?: boolean }) => boolean;
   exportSelected: () => void;
   mergeVideos: () => void;
-  editor?: VideoEditorController;
 }
 export interface CreationViewData {
   projectName: string;
@@ -85,7 +76,6 @@ export interface CreationViewData {
   viewport: Viewport;
   history: { canUndo: boolean; canRedo: boolean };
   shortcutLabels: { fitView: string; autoLayout: string };
-  editor?: Omit<VideoEditorWorkspaceProps, 'controller' | 'agentPanel'>;
 }
 
 function dispatchCanvasNodeMention(nodeId: string) {
@@ -107,11 +97,33 @@ function CreationCanvas({ data, controller }: { data: CreationViewData; controll
   const { visible: petVisible } = useAgentPets();
   const closeAgentPanel = useCallback(() => setAgentPanelVisible(false), []);
   const [pendingMention, setPendingMention] = useState<string | null>(null);
+  const [pendingDraft, setPendingDraft] = useState<{ text: string; nodeId?: string } | null>(null);
   const openAgentPanel = useCallback(() => {
     if (!agentPanelOpened || !petVisible) setAgentStatus('loading');
     setAgentPanelOpened(true);
     setAgentPanelVisible(true);
   }, [agentPanelOpened, petVisible]);
+  useEffect(() => {
+    const onAskAssistant = (event: Event) => {
+      const detail = (event as CustomEvent<{ text?: unknown; nodeId?: unknown }>).detail;
+      if (!detail || typeof detail.text !== 'string' || !detail.text) return;
+      const nodeId = typeof detail.nodeId === 'string' ? detail.nodeId : '';
+      setPendingDraft({ text: detail.text, ...(nodeId ? { nodeId } : {}) });
+      openAgentPanel();
+    };
+    window.addEventListener('shotloom:ask-assistant', onAskAssistant);
+    return () => window.removeEventListener('shotloom:ask-assistant', onAskAssistant);
+  }, [openAgentPanel]);
+  useEffect(() => {
+    if (!agentPanelVisible || agentStatus !== 'ready' || !pendingDraft) return;
+    // Wait one frame so the mention chip lands before the starter text, mirroring
+    // BeefTV's requestAssistantDraft({ text, nodeIds }).
+    const timer = window.setTimeout(() => {
+      window.dispatchEvent(new CustomEvent('shotloom:assistant-draft', { detail: pendingDraft }));
+      setPendingDraft(null);
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [agentPanelVisible, agentStatus, pendingDraft]);
   function mentionNode(nodeId: string) {
     if (agentPanelVisible && agentStatus === 'ready') dispatchCanvasNodeMention(nodeId);
     else {
@@ -367,16 +379,6 @@ function CreationCanvas({ data, controller }: { data: CreationViewData; controll
         )}
       </main>
       {starting && <CanvasStartup canvasReady={canvasReady} />}
-      {data.editor && controller.editor && (
-        <Suspense fallback={<div className="video-editor-loading">{t('ui.CreationView.text.4f84de9d')}</div>}>
-          <VideoEditorWorkspace
-            key={data.editor.sessionKey || data.editor.nodeId}
-            {...data.editor}
-            controller={controller.editor}
-            agentPanel
-          />
-        </Suspense>
-      )}
     </div>
   );
 }

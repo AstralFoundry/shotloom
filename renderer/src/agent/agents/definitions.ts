@@ -56,8 +56,10 @@ const canvasWriteTools = [
   'undo_canvas',
   'redo_canvas',
   'canvas_storyboard',
+  'canvas_storyboard_from_video',
   'canvas_batch_table',
   'canvas_condense_video_prompt',
+  'canvas_video_separate_audio',
 ];
 const generationTools = [
   'canvas_start_generation',
@@ -75,6 +77,7 @@ const catalogTools = [
   'load_recipe',
   'inspect_skills',
   'save_skill',
+  'skill_script_run',
 ];
 const productionPlanWriteTools = ['plan_write', 'plan_patch_stage', 'plan_update_stage_state'];
 const productionPlanReadTools = ['plan_get_stage_status', 'plan_get_stage_detail'];
@@ -90,6 +93,7 @@ export const AGENT_DEFINITIONS: AgentDefinition[] = [
     effects: ['read', 'agent_state_write', 'project_write', 'canvas_write', 'media_generation'],
     tools: [
       ...canvasReadTools,
+      'canvas_detect_video_shots',
       ...canvasWriteTools,
       ...generationTools,
       ...catalogTools,

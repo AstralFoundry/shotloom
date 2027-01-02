@@ -9,6 +9,7 @@ import { desktopApi } from '../../../services/desktopApi';
 import { creativeBindingEntry, creativeBindingPlugin } from '../../../store/creativePluginStore';
 import { createCreativeHostSession } from '../../../services/creativePluginHost';
 import { registerCreativeSessionFrame } from '../../../services/creativeInvocation';
+import { reportVideoEditorStartupFailure, WORKSPACE_VIDEO_EDITOR_ID } from '../../../services/videoEditorSession';
 import { isolatedEditor } from './isolatedEditor';
 import type {
   ClipStudioHost,
@@ -54,8 +55,13 @@ export function ClipStudioRuntimeHost(props: Props) {
       projectDirectory: () => projectDirectory ?? '',
       assertActive: () => {
         assertAgentProject(owner.projectKey, owner.instanceId, owner.generation);
-        if (cancelled || !store.project.nodes.some((node: { id: string }) => node.id === props.nodeId))
-          throw new Error(t('ui.ClipStudioRuntimeHost.text.7554a1c0'));
+        const exists =
+          props.nodeId === WORKSPACE_VIDEO_EDITOR_ID
+            ? Boolean(store.project.videoEditorSession)
+            : store.project.nodes.some(
+                (node) => node.id === props.nodeId && node.type === 'clipStudio' && !node.archived,
+              );
+        if (cancelled || !exists) throw new Error(t('ui.ClipStudioRuntimeHost.text.7554a1c0'));
       },
     });
     const host: ClipStudioHost = {
@@ -115,7 +121,10 @@ export function ClipStudioRuntimeHost(props: Props) {
       if (cancelled) return;
       props.bindRuntime(runtime);
     })().catch((error: unknown) => {
-      if (!cancelled) props.callbacks.onError(error instanceof Error ? error : new Error(String(error)));
+      if (cancelled) return;
+      const cause = error instanceof Error ? error : new Error(String(error));
+      props.callbacks.onError(cause);
+      reportVideoEditorStartupFailure(props.nodeId, owner.fenceKey, cause);
     });
     return () => {
       cancelled = true;

@@ -14,6 +14,7 @@ import {
   restoreClipWorkflowNodes,
 } from '@/services/clipWorkflowTransfer';
 import { canvasSectionMembers } from '@/domain/graph/CanvasSections.ts';
+import { storyboardSourceMaterialIds } from '@/domain/graph/StoryboardScript';
 
 type AnyRecord = Record<string, any>;
 
@@ -138,6 +139,7 @@ function collectWorkflowMaterials(nodes: AnyRecord[] = []): AnyRecord[] {
     }
     if (node.materialId) nodeMaterialIds.add(node.materialId);
     if (node.uploadedFile?.materialId) nodeMaterialIds.add(node.uploadedFile.materialId);
+    for (const id of storyboardSourceMaterialIds(node.storyboardShots)) nodeMaterialIds.add(id);
     nodeResourceCandidates(node).forEach((path) =>
       addPath(path, {
         materialId: node.materialId || node.uploadedFile?.materialId || '',
@@ -353,16 +355,11 @@ export async function pasteStagedWorkflow(position?: { x: number; y: number }) {
     );
     return next;
   });
-  remapImportedNodeReferences(nodes, idMap);
+  remapImportedNodeReferences(nodes, idMap, pastedMaterials.materialIdMap);
   const edges: AnyRecord[] = payload.edges
     .filter((edge: AnyRecord) => idMap.has(edge.source) && idMap.has(edge.target))
     .map((edge: AnyRecord) => {
-      const next: AnyRecord = { ...edge, id: uid(), source: idMap.get(edge.source), target: idMap.get(edge.target) };
-      if (edge.data?.derivation === 'video-review-source') {
-        const path = edge.data.sourceMediaPath;
-        next.data = { ...edge.data, sourceMediaPath: pastedMaterials.bySourcePath.get(path)?.path || path };
-      }
-      return next;
+      return { ...edge, id: uid(), source: idMap.get(edge.source), target: idMap.get(edge.target) };
     });
   const edgeIds = new Map<string, string>();
   payload.edges

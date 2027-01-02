@@ -28,8 +28,7 @@ test('default packages install into an empty registry and stay uninstalled after
     registry.setProviderPluginSnapshot(snapshot);
     assert.equal(snapshot.plugins.length, 17);
     assert.equal(snapshot.connections.length, 17);
-    assert.equal(registry.registeredModels().length, 69);
-    assert.ok(registry.registeredModels().some((item) => item.id === 'gemini-video-reference-analysis'));
+    assert.equal(registry.registeredModels().length, 68);
     assert.ok(snapshot.plugins.every((item) => item.source.startsWith('distribution:')));
     assert.equal(
       snapshot.plugins.some((item) => item.manifest.id === 'vendor.starrouter'),

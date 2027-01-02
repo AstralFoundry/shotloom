@@ -40,9 +40,9 @@ import { openMediaViewer } from '../store/overlayStore';
 import { mediaSourcePath as mediaFilePath, selectedNodeMedia } from '../../utils/nodeMedia.ts';
 import { copyTextNodeVersion, renameTextNodeVersion } from '../adapters/canvasAdapter';
 import { CanvasToolbarCustomizeDialog } from './CanvasToolbarCustomizeDialog';
-import { VideoReverseResultDialog } from './VideoReverseResultDialog';
+import { VideoSplitDialog } from './VideoSplitDialog';
+import { ImageColorGradeDialog } from './ImageColorGradeDialog';
 import { ImageLayersDialog } from './ImageLayersDialog';
-import { VIDEO_REVERSE_SCHEMA } from '@/domain/graph/VideoReverseFacts';
 import { EntityCardModal } from '../components/EntityCardModal';
 import { findEntityCardAsset, staleEntityCardEdges } from '../../store/entityCardStore';
 import type { WorkflowNodeActions, WorkflowNodeData } from './WorkflowCanvas';
@@ -316,8 +316,8 @@ export function CanvasNodeToolbar({
   };
   const [audioTrackState, setAudioTrackState] = useState<'idle' | 'checking' | 'present' | 'absent'>('idle');
   const [audioSplitRunning, setAudioSplitRunning] = useState(false);
-  const [videoReversePreparing, setVideoReversePreparing] = useState(false);
-  const [videoReverseResult, setVideoReverseResult] = useState<string | null>(null);
+  const [videoSplitOpen, setVideoSplitOpen] = useState(false);
+  const [colorGradeOpen, setColorGradeOpen] = useState(false);
   const [dragReleaseSettling, setDragReleaseSettling] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [layerSource, setLayerSource] = useState('');
@@ -500,10 +500,6 @@ export function CanvasNodeToolbar({
   }, [dragReleaseSettling, dragging]);
 
   function openTextDetail() {
-    if (node.videoReverseSchema === VIDEO_REVERSE_SCHEMA) {
-      setVideoReverseResult(node.id);
-      return;
-    }
     openMediaViewer({
       src: textContent,
       kind: 'text',
@@ -581,10 +577,7 @@ export function CanvasNodeToolbar({
       case 'expand-text':
         return textContent
           ? {
-              title:
-                node.videoReverseSchema === VIDEO_REVERSE_SCHEMA
-                  ? t('videoReview.open')
-                  : t('ui.CanvasNodeToolbar.title.5fbaa77b'),
+              title: t('ui.CanvasNodeToolbar.title.5fbaa77b'),
               onClick: openTextDetail,
             }
           : null;
@@ -661,23 +654,34 @@ export function CanvasNodeToolbar({
           pressed: imageEmotionOpen,
           onClick: onImageEmotionOpen,
         };
+      case 'color-grade':
+        return isLocalImage
+          ? {
+              title: t('imageColorGrade.tool.label'),
+              onClick: () => setColorGradeOpen(true),
+            }
+          : null;
       case 'reverse-prompt':
         return {
           title: t('imageReverse.tool.title'),
           onClick: () => actions.createReversePromptNode(node.id),
         };
-      case 'video-reverse-prompt':
-        return desktopBridge()
-          ? {
-              title: t('videoReverse.title'),
-              disabled: videoReversePreparing,
-              ...(videoReversePreparing ? { label: t('videoReverse.preparing') } : {}),
-              onClick: () => {
-                setVideoReversePreparing(true);
-                void actions.createVideoReversePromptNode(node.id).finally(() => setVideoReversePreparing(false));
-              },
-            }
-          : null;
+      case 'video-split':
+        return {
+          title: t('videoSplit.tool.title'),
+          onClick: () => setVideoSplitOpen(true),
+        };
+      case 'video-clone-assistant':
+        return {
+          title: t('videoRecreation.cloneAssistantTitle'),
+          onClick: () => {
+            window.dispatchEvent(
+              new CustomEvent('shotloom:ask-assistant', {
+                detail: { nodeId: node.id, text: t('videoRecreation.cloneAssistantPrompt') },
+              }),
+            );
+          },
+        };
       case 'history':
         return {
           title: t('imageHistory.tool.title'),
@@ -1066,10 +1070,17 @@ export function CanvasNodeToolbar({
           onClose={() => setPluginActionKey('')}
         />
       )}
-      {videoReverseResult === node.id && (
-        <VideoReverseResultDialog nodeId={node.id} content={textContent} onClose={() => setVideoReverseResult(null)} />
+      {videoSplitOpen && !nodeChromeHidden && node.type === 'videoGeneration' && (
+        <VideoSplitDialog nodeId={node.id} onClose={() => setVideoSplitOpen(false)} />
       )}
       {layerSource && <ImageLayersDialog path={layerSource} nodeId={node.id} onClose={() => setLayerSource('')} />}
+      {colorGradeOpen && isLocalImage && (
+        <ImageColorGradeDialog
+          path={localMediaPath}
+          onClose={() => setColorGradeOpen(false)}
+          onApply={(options, presetId) => actions.applyColorGrade?.(node.id, options, presetId) ?? false}
+        />
+      )}
       {entityCardOpen && (
         <EntityCardModal
           open

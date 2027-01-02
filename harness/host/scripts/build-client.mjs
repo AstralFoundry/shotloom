@@ -147,6 +147,15 @@ for (const [id] of entries) {
   // The standalone carrier has one product reference source. A shared native
   // runtime needs the same named codec scoped to its actual owning Session.
   if (id === '@deepseek-ai/dsh-client-ui-input-trigger') {
+    // Let canvas references start beside CJK prose and inside brackets without
+    // changing offsets or matching the @ inside an email address.
+    const mentionBoundary = String.raw`(?:^|[\s\p{Ps}\p{Pi}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}，。！？、；：])`;
+    for (const token of [String.raw`(@"([^"]*))`, String.raw`(@([^\s]*))`]) {
+      const original = String.raw`/(?:^|\s)${token}$/u.exec(beforeCursor)`;
+      if (source.split(original).length !== 2)
+        throw new Error('Official @ token grammar changed; review inline canvas reference boundaries');
+      source = source.replace(original, () => `/${mentionBoundary}${token}$/u.exec(beforeCursor)`);
+    }
     for (const [before, after, count] of [
       [
         's.trigger === src.trigger && s.name === src.name',

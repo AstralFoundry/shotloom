@@ -1,6 +1,11 @@
 import type { CreativeAgentToolCatalog, CreativeAgentToolDescriptor } from '../../../shared/creativeAgentTools';
 import { isCreativeAgentToolCatalog, isCreativeAgentToolDescriptor } from '../../../shared/creativeAgentTools';
-import { agentDefinition, clearAgentToolGrants, setAgentToolGrants } from '../agent/agents/definitions';
+import {
+  agentDefinition,
+  clearAgentToolGrants,
+  EDITOR_AGENT_ID,
+  setAgentToolGrants,
+} from '../agent/agents/definitions';
 import { hasAgentTool, registerAgentTool, unregisterAgentTool } from '../agent/core/toolRegistry';
 import type { AgentToolActivity, AgentToolContext, AgentToolEffect, JsonObject, JsonSchema } from '../agent/core/types';
 import { catalogLabel, t } from '../i18n/index.ts';
@@ -8,6 +13,7 @@ import { creativePlugins } from '../store/creativePluginStore';
 import { store, touchProject } from '../store/projectStore';
 import { recordCanvasHistory } from '../store/canvasHistoryStore';
 import { assertAgentProject } from './agentProjectIdentity';
+import { videoEditorSession } from './videoEditorSession';
 import { boundHarnessNodeId } from './harnessSessionStore';
 import { omitModelBinaryPayloads } from './agentCanvasContext';
 import { desktopApi } from './desktopApi';
@@ -225,6 +231,7 @@ function toolDefinition(pluginId: string, descriptor: CreativeAgentToolDescripto
         ) as PluginSession | undefined;
         const nodeId = session ? boundHarnessNodeId(session as never) : '';
         if (!nodeId || !hasCreativeSessionFrame(pluginId, nodeId)) return false;
+        if (descriptor.agent === EDITOR_AGENT_ID && !videoEditorSession(context.projectKey, nodeId)) return false;
       }
       return true;
     },
@@ -261,6 +268,18 @@ function toolDefinition(pluginId: string, descriptor: CreativeAgentToolDescripto
         timeoutMs: descriptor.timeoutMs ?? 30000,
       });
       let result = envelope.result;
+      if (descriptor.transport === 'session' && descriptor.agent === EDITOR_AGENT_ID && effect === 'project_write') {
+        const reply = result as { success?: boolean; applied?: boolean } | null;
+        const condition = descriptor.readOnlyWhen;
+        if (
+          reply?.success !== false &&
+          reply?.applied !== false &&
+          (!condition || input[condition.input] !== condition.equals)
+        ) {
+          assertAgentProject(context.projectKey, context.projectInstanceId, context.projectGeneration);
+          await videoEditorSession(context.projectKey, nodeId)?.flush();
+        }
+      }
       if (envelope.state !== undefined && statePath) {
         assertAgentProject(context.projectKey, context.projectInstanceId, context.projectGeneration);
         const latest = boundNode(sessionFor(context), descriptor);

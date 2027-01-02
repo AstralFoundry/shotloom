@@ -14,6 +14,8 @@ import './ipc/commands/recovery';
 import './ipc/commands/harness';
 import './ipc/commands/media';
 import './ipc/commands/generation';
+import './ipc/commands/skills';
+import './ipc/commands/storage';
 import './ipc/commands/objectStorage';
 import './ipc/commands/openreel';
 import './ipc/commands/plugins';

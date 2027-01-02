@@ -166,9 +166,17 @@ test('manual update adds HappyWan without reviving removed models or losing sett
     for (const model of next.defaultConnections[0].models) delete model.processingModes;
     const previous = structuredClone(next);
     previous.version = '1.0.1';
+    delete previous.vendorMigration.refreshModelDefaults;
     previous.protocols = previous.protocols.filter((operation) => !operation.id.startsWith('starrouter.happywan.'));
     const models = previous.defaultConnections[0].models;
     previous.defaultConnections[0].models = models.filter((model) => model.id !== 'starrouter-happywan');
+    const qualityId = 'starrouter-grok-imagine-image-quality';
+    for (const model of models.filter((model) => model.id.includes('grok-imagine-image'))) {
+      delete model.protocolModes['image-to-image'];
+      model.modes = model.modes.filter((mode) => mode.id !== 'image-to-image');
+    }
+    const oldQuality = models.find((model) => model.id === qualityId);
+    oldQuality.name = 'Grok Imagine Image Quality（StarRouter）';
     async function install(manifest) {
       const source = JSON.stringify(manifest);
       const { digest } = await bridge.manage('inspect', { source });
@@ -179,11 +187,17 @@ test('manual update adds HappyWan without reviving removed models or losing sett
     connection.baseUrl = 'https://proxy.example/v1';
     const removed = connection.models.shift();
     connection.models[0].enabled = false;
+    connection.models.find((model) => model.id === qualityId).name = '自定义 Grok 名称';
     const saved = structuredClone(connection);
     await bridge.manage('configure', { connections: [connection], registryUrl: '' });
     installed = await install(next);
     const updated = installed.connections[0];
     assert.equal(updated.models.at(-1).id, 'starrouter-happywan');
+    for (const model of saved.models.filter((model) => model.id.includes('grok-imagine-image'))) {
+      const defaults = next.defaultConnections[0].models.find((item) => item.id === model.id);
+      model.protocolModes = defaults.protocolModes;
+      model.modes = defaults.modes;
+    }
     assert.deepEqual({ ...updated, models: updated.models.slice(0, -1) }, saved);
     registry.setProviderPluginSnapshot(installed);
     assert.ok(registry.registeredModels().some((model) => model.upstreamModel === 'happywan'));
@@ -191,7 +205,11 @@ test('manual update adds HappyWan without reviving removed models or losing sett
     registry.setProviderPluginSnapshot(rolledBack);
     assert.ok(registry.registeredModels().length > 0);
     assert.ok(!registry.registeredModels().some((model) => model.upstreamModel === 'happywan'));
-    assert.deepEqual(rolledBack.connections[0], updated);
+    assert.deepEqual(
+      rolledBack.connections[0].models.find((model) => model.id === qualityId).protocolModes,
+      oldQuality.protocolModes,
+    );
+    assert.equal(rolledBack.connections[0].models.find((model) => model.id === qualityId).name, '自定义 Grok 名称');
     installed = await install(next);
     assert.deepEqual(installed.connections[0], updated);
     assert.ok(!installed.connections[0].models.some((model) => model.id === removed.id));

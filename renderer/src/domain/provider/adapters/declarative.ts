@@ -121,6 +121,9 @@ export class DeclarativeAdapter implements ProviderAdapter {
   compileRequest(context: CompileContext): CompiledProviderRequest {
     const contract = context.modelContract;
     const params = { ...(context.params || {}) };
+    for (const [key, conditions] of Object.entries(contract.requestParamConditions || {})) {
+      if (Object.entries(conditions).some(([param, expected]) => params[param] !== expected)) delete params[key];
+    }
     for (const [key, values] of Object.entries(contract.requestValueMaps || {})) {
       const value = String(params[key]);
       if (Object.hasOwn(values, value)) params[key] = structuredClone(values[value]);
@@ -164,6 +167,7 @@ export class DeclarativeAdapter implements ProviderAdapter {
         contract.inputFormat === 'multipart'
           ? refs.map((ref) => ({
               filePath: ref.filePath || '',
+              url: ref.remoteUrl || ref.url || ref.previewUrl,
               fileName: ref.fileName || 'input.png',
               fieldName: multipartImageField,
               mimeType: ref.mimeType,
@@ -190,7 +194,9 @@ export class DeclarativeAdapter implements ProviderAdapter {
       fallbackMimeType: 'image/png',
     });
     const imageUrls = [...new Set(imageEntries.map((entry) => entry.value))];
+    const videoContentFormat = request.contract?.requestFields?.videoContentFormat || '';
     const videoEntries = await collectProtocolResourceEntries(request.protocolVideoRefs || [], {
+      preferDataUrl: videoContentFormat === 'google-inline',
       fallbackMimeType: 'video/mp4',
     });
     const inlineAudio = request.contract?.requestFields?.audioContentFormat === 'inline-data';
@@ -213,7 +219,14 @@ export class DeclarativeAdapter implements ProviderAdapter {
       (audioEntries.length !== (request.protocolAudioRefs || []).length ||
         audioUrls.some((url) => !protocolInlineImage(url)))
     ) {
-      throw new Error(t('videoReverse.audioUnreadable'));
+      throw new Error(t('provider.inputAudioUnreadable'));
+    }
+    if (
+      videoContentFormat === 'google-inline' &&
+      (videoEntries.length !== (request.protocolVideoRefs || []).length ||
+        videoUrls.some((url) => !protocolInlineImage(url)))
+    ) {
+      throw new Error(t('provider.inputVideoUnreadable'));
     }
     const imageRoleForSlot = (slot = '') => {
       const fields = request.contract?.requestFields || {};

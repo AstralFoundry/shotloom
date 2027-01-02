@@ -1,6 +1,7 @@
 import { t } from '@/i18n';
 import { registerAgentTool } from '../core/toolRegistry';
 import type { AgentToolContext, JsonObject } from '../core/types';
+import { registerVideoStoryboardTools } from './videoStoryboardTools';
 import { store, touchProject } from '@/store/projectStore';
 import { addNode, deleteNodeById } from '@/store/nodeStore';
 import { recordCanvasHistory } from '@/store/canvasHistoryStore';
@@ -14,6 +15,7 @@ import {
   STORYBOARD_SCRIPT_SUBTASK,
   STORYBOARD_SCRIPT_VIEW,
   normalizeStoryboardShots,
+  pruneStoryboardRowEdges,
   storyboardShotSummary,
   type StoryboardShot,
 } from '@/domain/graph/StoryboardScript';
@@ -37,9 +39,16 @@ import {
   isStoryboardRunActive,
   runStoryboardScriptGeneration,
   runStoryboardShots,
+  storyboardAssetMedia,
+  storyboardShotAssetBindings,
   storyboardShots,
   storyboardVideoPromptDraftForShot,
 } from '@/services/storyboardScriptService';
+import {
+  fillStoryboardMissingFields,
+  STORYBOARD_FILL_FIELDS,
+  type StoryboardFillPatch,
+} from '@/services/storyboardFillService';
 import { videoPromptValidationForNode } from '@/domain/graph/generationPayload';
 import { condenseVideoPrompt } from '@/services/videoPromptCondenseService';
 import { isBatchTableRunActive, runBatchTable } from '@/services/batchTableService';
@@ -181,8 +190,12 @@ function storyboardResult(node: AnyRecord) {
       characters: shot.characters,
       negativePrompt: shot.negativePrompt,
       referenceNodeIds: shot.referenceNodeIds,
+      assetRoles: shot.assetRoles ?? {},
+      assetBindings: storyboardShotAssetBindings(String(node.id), shot),
       imageNodeId: shot.imageNodeId,
       videoNodeId: shot.videoNodeId,
+      actionBoardNodeId: shot.actionBoardNodeId ?? '',
+      sourceRange: shot.sourceRange ?? null,
       status: shot.status,
     })),
   };
@@ -212,7 +225,17 @@ function batchResult(node: AnyRecord) {
   };
 }
 
+const storyboardTextProperties = Object.fromEntries(STORYBOARD_FILL_FIELDS.map((field) => [field, { type: 'string' }]));
+
 export function registerCanvasSuiteTools(): void {
+  registerVideoStoryboardTools({
+    resolveNodeId,
+    assertContext,
+    assertWriteFence,
+    advanceWriteFence,
+    findStoryboard,
+    storyboardResult,
+  });
   registerAgentTool<JsonObject>({
     id: 'canvas_video_prompt_draft',
     icon: 'film',
@@ -274,7 +297,8 @@ export function registerCanvasSuiteTools(): void {
     id: 'canvas_get_storyboard',
     icon: 'text',
     title: t('tool.title.canvas_get_storyboard'),
-    description: '读取一个分镜脚本节点的真实镜头行、镜号、提示词、台词和产出节点 ID。只读，不修改画布。',
+    description:
+      '读取分镜脚本的真实镜头行、原片时段 sourceRange（毫秒）、可编辑生成时长 durationSeconds（秒）、素材角色及产出节点 ID。只读，不修改画布。',
     effect: 'read',
     inputSchema: {
       type: 'object',
@@ -315,14 +339,25 @@ export function registerCanvasSuiteTools(): void {
     icon: 'text',
     title: t('tool.title.canvas_storyboard'),
     description:
-      '读取、创建或更新分镜脚本节点。分镜行是画布上的真实数据，read 返回 nodeId 和逐镜 ID；update 的 shots 会整表替换镜头行，source 是剧情/创意原文。不会自动提交图片或视频生成，也不猜测未提供的字段。',
+      '创建、更新或补全分镜脚本节点，不提交生成。读取请用 canvas_get_storyboard。update 的 shots 会整表替换镜头行，同 ID 保留来源与产出，省略 referenceNodeIds 时保留素材。fill_missing 的 patches 按稳定 shotId 仅填当前空白文本，不改时码、素材或连线。',
     effect: 'canvas_write',
     inputSchema: {
       type: 'object',
       required: ['action'],
       properties: {
-        action: { type: 'string', enum: ['create', 'update'] },
+        action: { type: 'string', enum: ['create', 'update', 'fill_missing'] },
         nodeId: { type: 'string', description: '真实分镜节点 ID 或稳定别名' },
+        patches: {
+          type: 'array',
+          description: '仅用于 fill_missing；每个补丁包含现有镜头 shotId 和待补空的文本字段。',
+          maxItems: MAX_STORYBOARD_SHOTS,
+          items: {
+            type: 'object',
+            required: ['shotId'],
+            properties: { shotId: { type: 'string' }, ...storyboardTextProperties },
+            additionalProperties: false,
+          },
+        },
         title: { type: 'string' },
         source: { type: 'string', description: '剧情、剧本或创意原文；生成分镜时作为模型输入' },
         model: { type: 'string', description: '可用的文本模型 ID' },
@@ -338,16 +373,7 @@ export function registerCanvasSuiteTools(): void {
               id: { type: 'string' },
               shotNumber: { type: 'number' },
               durationSeconds: { type: 'number' },
-              plot: { type: 'string' },
-              shotSize: { type: 'string' },
-              camera: { type: 'string' },
-              motion: { type: 'string' },
-              imagePrompt: { type: 'string' },
-              videoPrompt: { type: 'string' },
-              dialogue: { type: 'string' },
-              sound: { type: 'string' },
-              characters: { type: 'string' },
-              negativePrompt: { type: 'string' },
+              ...storyboardTextProperties,
               referenceNodeIds: { type: 'array', items: { type: 'string' } },
             },
             additionalProperties: false,
@@ -360,88 +386,67 @@ export function registerCanvasSuiteTools(): void {
     },
     summarizeInput: (input) => `${String(input.action || '')} ${String(input.title || input.nodeId || '')}`.trim(),
     execute: (input, context) => {
-      const action = String(input.action || '');
-      if (action === 'create') {
-        assertWriteFence(context);
-        const node: AnyRecord = addNode('textGeneration');
-        node.title = String(input.title || t('canvas.storyboard.title'));
-        node.titleOverride = node.title;
-        node.canvasView = STORYBOARD_SCRIPT_VIEW;
-        node.artifactType = 'storyboard';
-        node.canvasWidth = 920;
-        node.canvasHeight = 440;
-        if (Number.isFinite(Number(input.x))) node.x = Math.round(Number(input.x));
-        if (Number.isFinite(Number(input.y))) node.y = Math.round(Number(input.y));
-        node.prompt = String(input.source || '');
-        node.config = { ...(node.config || {}), textSubtask: STORYBOARD_SCRIPT_SUBTASK };
-        node.storyboardShotCount = Number(input.shotCount) > 0 ? Number(input.shotCount) : 0;
-        node.storyboardShotDuration = Number(input.shotDuration) > 0 ? Number(input.shotDuration) : 0;
-        node.storyboardExtraRequirement = String(input.extraRequirement || '');
-        node.storyboardShots = Array.isArray(input.shots) ? normalizeStoryboardShots(input.shots) : [];
-        const invalid = validateStoryboardReferences(node);
-        if (invalid) {
-          deleteNodeById(String(node.id));
-          return { success: false, error: invalid };
-        }
-        if (input.model) {
-          if (!isModelForType('textGeneration', String(input.model))) {
-            deleteNodeById(String(node.id));
-            return { success: false, error: t('tool.feedback.canvas.storyboardModel') };
-          }
-          node.model = String(input.model);
-        }
-        touchProject();
-        advanceWriteFence(context);
-        return storyboardResult(node);
-      }
-      if (action !== 'update') return { success: false, error: t('tool.feedback.canvas.unknownOperation') };
-      const node = findStoryboard(resolveNodeId(input.nodeId));
-      if (!node) return { success: false, error: t('tool.feedback.canvas.missingStoryboard') };
-      if (input.model && !isModelForType('textGeneration', String(input.model))) {
-        return { success: false, error: t('tool.feedback.canvas.storyboardModel') };
-      }
       assertWriteFence(context);
-      recordCanvasHistory(t('canvas.storyboard.edit'));
-      const previousShots = node.storyboardShots;
-      const previousTitle = node.title;
-      const previousTitleOverride = node.titleOverride;
-      if (input.title !== undefined) {
-        node.title = String(input.title);
-        node.titleOverride = node.title;
+      const fail = (error: string) => ({ success: false, applied: false, error });
+      const action = String(input.action || '');
+      if (action !== 'create' && action !== 'update' && action !== 'fill_missing')
+        return fail(t('tool.feedback.canvas.unknownOperation'));
+      const node = action === 'create' ? null : findStoryboard(resolveNodeId(input.nodeId));
+      if (action !== 'create' && !node) return fail(t('tool.feedback.canvas.missingStoryboard'));
+      if (action === 'fill_missing' && node) {
+        const patches = (Array.isArray(input.patches) ? input.patches : []) as StoryboardFillPatch[];
+        const receipt = fillStoryboardMissingFields(node, patches);
+        if (receipt.applied) advanceWriteFence(context);
+        return { success: true, nodeId: String(node.id), ...receipt };
       }
-      if (input.source !== undefined) node.prompt = String(input.source);
-      if (input.extraRequirement !== undefined) node.storyboardExtraRequirement = String(input.extraRequirement);
-      if (input.shotCount !== undefined)
-        node.storyboardShotCount =
-          Number(input.shotCount) > 0 ? Math.min(MAX_STORYBOARD_SHOTS, Number(input.shotCount)) : 0;
-      if (input.shotDuration !== undefined)
-        node.storyboardShotDuration = Number(input.shotDuration) > 0 ? Number(input.shotDuration) : 0;
-      if (input.model) node.model = String(input.model);
-      if (Array.isArray(input.shots)) {
-        const previous = new Map(storyboardShots(node).map((shot) => [shot.id, shot]));
-        node.storyboardShots = normalizeStoryboardShots(input.shots).map((shot) => {
-          const old = previous.get(shot.id);
-          return old
-            ? {
-                ...shot,
-                imageNodeId: old.imageNodeId,
-                videoNodeId: old.videoNodeId,
-                status: old.status,
-                error: old.error,
-              }
-            : shot;
+      if (node?.locked) return fail(t('tool.feedback.canvas.storyboardLocked'));
+      if (input.model && !isModelForType('textGeneration', String(input.model)))
+        return fail(t('tool.feedback.canvas.storyboardModel'));
+
+      const previousRows = storyboardShots(node);
+      const candidate = Array.isArray(input.shots)
+        ? prepareStoryboardRows(input.shots as JsonObject[], previousRows)
+        : null;
+      if (candidate && 'error' in candidate) return fail(candidate.error);
+      const rows = candidate?.rows;
+      const patch = storyboardSettingsPatch(input);
+      if (!node) {
+        recordCanvasHistory(t('canvas.storyboard.create'));
+        const created: AnyRecord = addNode('textGeneration', { touch: false });
+        const title = String(input.title || t('canvas.storyboard.title'));
+        Object.assign(created, {
+          prompt: '',
+          storyboardShotCount: 0,
+          storyboardShotDuration: 0,
+          storyboardExtraRequirement: '',
+          ...patch,
+          title,
+          titleOverride: title,
+          canvasView: STORYBOARD_SCRIPT_VIEW,
+          artifactType: 'storyboard',
+          canvasWidth: 920,
+          canvasHeight: 440,
+          config: { ...(created.config || {}), textSubtask: STORYBOARD_SCRIPT_SUBTASK },
+          storyboardShots: rows ?? [],
         });
+        if (Number.isFinite(Number(input.x))) created.x = Math.round(Number(input.x));
+        if (Number.isFinite(Number(input.y))) created.y = Math.round(Number(input.y));
+        advanceWriteFence(context);
+        return { ...storyboardResult(created), applied: true };
       }
-      const invalidShots = validateStoryboardReferences(node);
-      if (invalidShots) {
-        node.storyboardShots = previousShots;
-        node.title = previousTitle;
-        node.titleOverride = previousTitleOverride;
-        return { success: false, error: invalidShots };
+
+      const rowsChanged = rows && JSON.stringify(rows) !== JSON.stringify(previousRows);
+      if (!rowsChanged && Object.entries(patch).every(([key, value]) => node[key] === value)) {
+        return { ...storyboardResult(node), applied: false };
       }
-      touchProject();
+      recordCanvasHistory(t('canvas.storyboard.edit'));
+      Object.assign(node, patch);
+      if (rowsChanged) {
+        node.storyboardShots = rows;
+        pruneStoryboardRowEdges(project(), String(node.id), rows);
+      }
       advanceWriteFence(context);
-      return storyboardResult(node);
+      return { ...storyboardResult(node), applied: true };
     },
   });
 
@@ -658,13 +663,71 @@ function applyBatchPatch(node: AnyRecord, input: JsonObject): void {
   } satisfies BatchTableData;
 }
 
-function validateStoryboardReferences(node: AnyRecord): string {
-  const invalid = storyboardShots(node)
-    .flatMap((shot) => shot.referenceNodeIds)
-    .filter((id) => !isCanvasImageNode(id));
-  return invalid.length
-    ? t('tool.feedback.canvas.invalidStoryboardReferences', { value0: [...new Set(invalid)].join(', ') })
-    : '';
+function storyboardSettingsPatch(input: JsonObject): AnyRecord {
+  const patch: AnyRecord = {};
+  if (input.title !== undefined) patch.title = patch.titleOverride = String(input.title);
+  if (input.source !== undefined) patch.prompt = String(input.source);
+  if (input.extraRequirement !== undefined) patch.storyboardExtraRequirement = String(input.extraRequirement);
+  if (input.shotCount !== undefined)
+    patch.storyboardShotCount = Math.max(0, Math.min(MAX_STORYBOARD_SHOTS, Number(input.shotCount)));
+  if (input.shotDuration !== undefined)
+    patch.storyboardShotDuration = Math.max(0, Math.min(600, Number(input.shotDuration)));
+  if (input.model) patch.model = String(input.model);
+  return patch;
+}
+
+function prepareStoryboardRows(
+  inputRows: JsonObject[],
+  previousRows: StoryboardShot[],
+): { rows: StoryboardShot[] } | { error: string } {
+  const previous = new Map(previousRows.map((row) => [row.id, row]));
+  const nodes = new Map(project().nodes.map((node) => [String(node.id), node]));
+  const invalidReferences = new Set<string>();
+  // 分镜规划常早于素材实际生成：已创建的图片/视频/音频生成节点本身就是有效关联来源，
+  // 等产物落盘后会自动成为可引用素材，不能因为暂时没有输出就拒绝关联。
+  const isReferenceSource = (node: AnyRecord) =>
+    !node.archived &&
+    (Boolean(storyboardAssetMedia(node)) ||
+      ['imageGeneration', 'videoGeneration', 'audioGeneration'].includes(String(node.type)));
+  const rows = normalizeStoryboardShots(
+    inputRows.map((input) => {
+      const old = previous.get(String(input.id ?? '').trim());
+      const referenceNodeIds = Array.isArray(input.referenceNodeIds)
+        ? input.referenceNodeIds.map((id) => {
+            const resolved = resolveNodeId(id);
+            if (!resolved) return '';
+            const node = nodes.get(resolved);
+            if (!node || !isReferenceSource(node)) invalidReferences.add(resolved);
+            return resolved;
+          })
+        : old?.referenceNodeIds;
+      return {
+        ...input,
+        referenceNodeIds,
+        assetRoles: old?.assetRoles,
+        durationSeconds: input.durationSeconds ?? old?.durationSeconds,
+        sourceRange: old?.sourceRange,
+        actionBoardNodeId: old?.actionBoardNodeId,
+        imageNodeId: old?.imageNodeId,
+        videoNodeId: old?.videoNodeId,
+        status: old?.status,
+        error: old?.error,
+      };
+    }),
+  );
+  if (invalidReferences.size)
+    return {
+      error: t('tool.feedback.canvas.invalidStoryboardReferences', { value0: [...invalidReferences].join(', ') }),
+    };
+  const ids = new Set<string>();
+  const duplicateIds = new Set<string>();
+  for (const { id } of rows) {
+    if (ids.has(id)) duplicateIds.add(id);
+    ids.add(id);
+  }
+  return duplicateIds.size
+    ? { error: t('tool.feedback.canvas.duplicateStoryboardShotIds', { value0: [...duplicateIds].join(', ') }) }
+    : { rows };
 }
 
 function validateBatchReferences(node: AnyRecord): string {

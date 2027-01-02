@@ -3,6 +3,7 @@ import test from 'node:test';
 import { readGenerationNodeSource } from './helpers/generationNodeSource.mjs';
 import { readLocalizedSource as readSource, readSource as readRawSource } from './helpers/sourceContract.mjs';
 import { canvasConnectionPath } from '../renderer/src/app/canvas/canvasConnectionPath.ts';
+import { createCanvasEdgeQuery } from '../renderer/src/app/canvas/canvasEdgeCulling.ts';
 const canvas =
   readSource('renderer/src/app/canvas/CanvasNodeToolbar.tsx') +
   readSource('renderer/src/app/canvas/WorkflowCanvas.tsx');
@@ -296,6 +297,49 @@ test('节点与连线使用线性索引和稳定集合', () => {
   assert.match(canvas, /const ids = useMemo\(\(\) => new Set/);
   assert.match(canvas, /\.filter\(\(edge\) => ids\.has\(edge\.source\)/);
 });
+test('视口外的连线不再挂载，选中与高亮连线始终保留', () => {
+  const nodes = [
+    { id: 'a', x: 0, y: 0, width: 100, height: 60 },
+    { id: 'b', x: 200, y: 0, width: 100, height: 60 },
+    { id: 'c', x: 2000, y: 0, width: 100, height: 60 },
+    { id: 'd', x: 3000, y: 0, width: 100, height: 60 },
+  ];
+  const edges = [
+    { id: 'ab', source: 'a', target: 'b' },
+    { id: 'cd', source: 'c', target: 'd' },
+    { id: 'ghost', source: 'missing', target: 'b' },
+    { id: 'selected', source: 'c', target: 'd', selected: true },
+    { id: 'highlighted', source: 'd', target: 'c', className: 'canvas-edge-connected-highlight' },
+    // Neither endpoint is in view; the long edge still crosses the viewport.
+    { id: 'crossing', source: 'b', target: 'c' },
+  ];
+  const viewport = { x: -400, y: 0, zoom: 1, width: 800, height: 600 };
+  const isPinned = (edge) => edge.selected === true || edge.className === 'canvas-edge-connected-highlight';
+  const query = createCanvasEdgeQuery(edges, nodes, isPinned);
+  const visible = query(viewport);
+  assert.deepEqual(
+    visible.map((edge) => edge.id),
+    ['ghost', 'selected', 'highlighted', 'crossing'],
+  );
+  assert.equal(query({ ...viewport, x: -410 }), visible);
+  assert.deepEqual(query({ ...viewport, x: 0, zoom: 0.2 }), edges);
+  assert.equal(query({ ...viewport, zoom: 0 }), edges);
+  assert.deepEqual(query(viewport), visible);
+
+  const overscan = createCanvasEdgeQuery(edges, nodes, isPinned, 100);
+  assert.equal(overscan(viewport)[0], edges[0]); // inclusive world-rect boundary
+  assert.notEqual(overscan({ ...viewport, x: -401 })[0], edges[0]);
+  const moved = nodes.map((node) => (node.id === 'c' || node.id === 'd' ? { ...node, x: 600 } : node));
+  assert.ok(createCanvasEdgeQuery(edges, moved, isPinned)(viewport).includes(edges[1]));
+  assert.ok(!query(viewport).includes(edges[1]));
+  assert.match(canvas, /edge\.selected === true \|\| edge\.className === 'canvas-edge-connected-highlight'/);
+  assert.match(canvas, /syncEdgeCullViewport\(\);/);
+  assert.match(canvas, /root\.dataset\.interacting = 'true'/);
+  assert.match(
+    styles,
+    /\.react-workflow-canvas\[data-interacting="true"\] \.canvas-connection-beam \{ animation: none; \}/,
+  );
+});
 test('画布缩放只更新视口，缩放结束后无需重算节点坐标', () => {
   assert.match(canvas, /position: \{\s*x: Number\(node\.x\) \|\| 0,\s*y: Number\(node\.y\) \|\| 0/);
   assert.match(canvas, /toFlowNodes\(visible, edges, flowNodeCache\.current\),\s*\[edges, visible\]/);
@@ -537,8 +581,11 @@ test('剪辑节点提供可见拖动把手、未选中选择层、预览拖动�
   assert.match(styles, /\.clip-studio-select-overlay \{[\s\S]*?cursor: grab/);
   assert.match(clipWorkspace, /className="clip-studio-drag-overlay"/);
   assert.match(styles, /\.clip-studio-drag-overlay \{[\s\S]*?cursor: grab/);
-  assert.match(canvas, /onConnectStart=\{\(\) => setConnectDragging\(true\)\}/);
-  assert.match(canvas, /onConnectEnd=\{\(\) => setConnectDragging\(false\)\}/);
+  assert.match(
+    canvas,
+    /onConnectStart=\{\(\) => \{[\s\S]*?setConnectDragging\(true\)[\s\S]*?markCanvasInteracting\(\)/,
+  );
+  assert.match(canvas, /onConnectEnd=\{\(\) => \{[\s\S]*?setConnectDragging\(false\)[\s\S]*?markCanvasInteracting\(\)/);
   assert.match(canvas, /data-connecting=\{connectDragging\s+\?\s+["']true["']\s+:\s+undefined\}/);
   assert.match(
     styles,

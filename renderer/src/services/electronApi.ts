@@ -28,6 +28,9 @@ import { createChatCompletionStreamAccumulator, parseChatCompletionSseLine } fro
 import { createAgentProtocolAccumulator, normalizeAgentProtocolResponse } from '@/utils/agentProtocolStream.ts';
 import { resourceFileDialogFilters } from '@/utils/resourceFileTypes.ts';
 import type { JsonObject } from './agentTypes';
+import type { VideoSceneCutsResult } from '../../../shared/videoFrameSampling.ts';
+import type { SkillScriptRunResult } from '../../../shared/skillScripts.ts';
+import type { StorageCleanupPreview, StorageCleanupResult, StorageUsage } from '../../../shared/storageCleanup.ts';
 
 // ---------------------------------------------------------------------------
 // 类型契约只描述 IPC 实际读写的字段，不做运行时转换。
@@ -77,11 +80,13 @@ type CommandChannel =
   | 'file:read-image-preview'
   | 'file:apply-colored-pencil'
   | 'file:crop-image'
+  | 'file:color-grade-image'
   | 'file:probe-media'
   | 'file:has-audio'
   | 'file:separate-audio'
   | 'file:capture-video-frame'
   | 'file:concat-videos'
+  | 'file:split-video'
   | 'file:write'
   | 'file:copy'
   | 'file:export-video-project'
@@ -95,6 +100,10 @@ type CommandChannel =
   | 'file:path-exists'
   | 'file:checksum'
   | 'file:resolve-unique-path'
+  | 'skills:run-script'
+  | 'storage:usage'
+  | 'storage:cleanup-preview'
+  | 'storage:cleanup'
   | 'objectStorage:test'
   | 'objectStorage:upload'
   | 'file:delete-local'
@@ -323,6 +332,14 @@ const command = (channel: CommandChannel, ...args: unknown[]): Promise<unknown> 
       return invoke('storage_get', { name: args[0], fallback: args[1] });
     case 'storage:set':
       return invoke('storage_set', { name: args[0], value: args[1] });
+    case 'skills:run-script':
+      return invoke('skills_run_script', (args[0] || {}) as Record<string, unknown>);
+    case 'storage:usage':
+      return invoke('storage_usage');
+    case 'storage:cleanup-preview':
+      return invoke('storage_cleanup_preview');
+    case 'storage:cleanup':
+      return invoke('storage_cleanup', { categories: args[0] || [] });
     case 'file:global-asset-root':
       return invoke('file_global_asset_root');
     case 'file:trash':
@@ -401,7 +418,7 @@ const command = (channel: CommandChannel, ...args: unknown[]): Promise<unknown> 
     case 'file:crop-image':
       return invoke('file_crop_image', { source: args[0], target: args[1], crop: args[2] });
     case 'file:probe-media':
-      return invoke('file_probe_media', { source: args[0] });
+      return invoke('file_probe_media', { source: args[0], ...(args[1] === true ? { localOnly: true } : {}) });
     case 'file:has-audio':
       return invoke('file_has_audio', { source: args[0] });
     case 'file:separate-audio':
@@ -414,8 +431,12 @@ const command = (channel: CommandChannel, ...args: unknown[]): Promise<unknown> 
       return invoke('file_capture_video_frame', { source: args[0], target: args[1], seconds: args[2] });
     case 'file:concat-videos':
       return invoke('file_concat_videos', { sources: args[0], target: args[1] });
+    case 'file:split-video':
+      return invoke('file_split_video', { source: args[0], ranges: args[1], directory: args[2], names: args[3] });
     case 'file:write':
       return invoke('file_write', { path: args[0], data: args[1], append: Boolean(args[2]) });
+    case 'file:color-grade-image':
+      return invoke('file_color_grade_image', { source: args[0], target: args[1], options: args[2] });
     case 'file:copy':
       return invoke('file_copy', { source: args[0], target: args[1] });
     case 'file:export-video-project':
@@ -445,7 +466,7 @@ const command = (channel: CommandChannel, ...args: unknown[]): Promise<unknown> 
     case 'file:path-exists':
       return invoke('file_path_exists', { path: args[0] });
     case 'file:checksum':
-      return invoke('file_checksum', { path: args[0] });
+      return invoke('file_checksum', { path: args[0], ...(args[1] === true ? { localOnly: true } : {}) });
     case 'file:resolve-unique-path':
       return invoke('file_resolve_unique_path', { directory: args[0], name: args[1] });
     case 'objectStorage:test':
@@ -1117,6 +1138,8 @@ export function createElectronApi(browserFallback: BrowserFallback): BrowserFall
         command('file:apply-colored-pencil', source, await uniqueProjectAssetPath(preferredName)),
       cropImageToProject: async (source: string, preferredName = 'cropped-image.png', crop?: unknown) =>
         command('file:crop-image', source, await uniqueProjectAssetPath(preferredName), crop),
+      colorGradeImageToProject: async (source: string, preferredName = 'color-graded.png', options?: unknown) =>
+        command('file:color-grade-image', source, await uniqueProjectAssetPath(preferredName), options),
       hasAudio: (source: string) => command('file:has-audio', source),
       separateAudioToProject: async (
         source: string,
@@ -1133,13 +1156,17 @@ export function createElectronApi(browserFallback: BrowserFallback): BrowserFall
         command('file:capture-video-frame', source, await uniqueProjectAssetPath(preferredName), seconds),
       imageLayers: (source: string) =>
         invoke<{ width: number; height: number; labels: string } | null>('file_image_layers', { source }),
-      sampleVideoFrames: (source: string) =>
-        invoke<{
-          duration: number;
-          frames: Array<{ seconds: number; dataUrl: string }>;
-        }>('file_sample_video_frames', { source }),
-      extractAnalysisAudio: (source: string) => invoke<string>('file_extract_analysis_audio', { source }),
-      checksum: (path: string) => command('file:checksum', path),
+      detectVideoSceneCuts: (source: string, options?: { localOnly?: boolean }) =>
+        invoke<VideoSceneCutsResult>('file_detect_video_scene_cuts', {
+          source,
+          ...(options?.localOnly ? { localOnly: true } : {}),
+        }),
+      checksum: (path: string, options?: { localOnly?: boolean }) =>
+        commandJson<{ checksum: string; checksumAlgorithm: string; size: number }>(
+          'file:checksum',
+          path,
+          options?.localOnly,
+        ),
       getGlobalAssetRoot: () => command('file:global-asset-root'),
       trash: (path: string, projectDirectory?: string) => command('file:trash', path, projectDirectory),
       pathExists: (path: string) => command('file:path-exists', path),
@@ -1217,11 +1244,22 @@ export function createElectronApi(browserFallback: BrowserFallback): BrowserFall
           await uniqueProjectAssetPath(String(asRecord(options).name || 'merged.mp4')),
         );
       },
+      splitVideoToProject: async (
+        source: string,
+        ranges: Array<{ startMs: number; endMs: number }>,
+        names: string[],
+      ) => {
+        if (!ranges.length) throw new Error(t('ui.electronApi.text.f6df00df'));
+        const assetRoot = projectAssetRoot();
+        if (!assetRoot) throw new Error(t('ui.electronApi.text.c090e133'));
+        return command('file:split-video', source, ranges, assetRoot, names);
+      },
       probeMedia: (
         source: string | null | undefined,
+        options?: { localOnly?: boolean },
       ): Promise<{ duration: number | null; width: number | null; height: number | null }> =>
         source
-          ? commandJson('file:probe-media', source)
+          ? commandJson('file:probe-media', source, options?.localOnly)
           : Promise.resolve({ duration: null, width: null, height: null }),
       exportResourcePackage: async (payload: ResourcePackagePayload = {}) => {
         const target = await resourcePackageTarget(payload.name || 'resources');
@@ -1317,6 +1355,19 @@ export function createElectronApi(browserFallback: BrowserFallback): BrowserFall
         withBuiltInSkills(
           await commandJson<GlobalStorageRecord>('storage:set', 'skills', withoutBuiltInSkills(storage)),
         ),
+      runScript: (input: {
+        skillId: string;
+        path: string;
+        content: string;
+        args?: string[];
+        stdin?: string;
+        timeoutMs?: number;
+      }) => commandJson<SkillScriptRunResult>('skills:run-script', input),
+    },
+    storage: {
+      usage: () => commandJson<StorageUsage>('storage:usage'),
+      cleanupPreview: () => commandJson<StorageCleanupPreview>('storage:cleanup-preview'),
+      cleanup: (categories: string[]) => commandJson<StorageCleanupResult>('storage:cleanup', categories),
     },
     recipes: {
       getGlobal: async () =>

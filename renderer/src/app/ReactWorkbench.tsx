@@ -4,6 +4,7 @@ import { getLocale, LOCALE_STORAGE_KEY } from '@/i18n';
 import { t } from '@/i18n';
 import { editorLocalMedia } from './editor/editorLocalMedia';
 import type { VideoEditorIntent } from './editor/openReel/types';
+import { VideoEditorWorkspace } from './editor/VideoEditorWorkspace';
 import { Modal } from 'antd';
 import { ConfirmHost } from './ui/confirm/ConfirmHost';
 import { useEffect, useReducer, useState, useSyncExternalStore } from 'react';
@@ -41,8 +42,7 @@ import {
   nodeActions,
 } from './adapters/canvasAdapter';
 import {
-  createVideoExportNode,
-  openWorkspaceVideoEditor,
+  ensureWorkspaceVideoEditor,
   registerVideoEditorOpener,
   saveWorkspaceVideoEditorNode,
   WORKSPACE_VIDEO_EDITOR_ID,
@@ -73,7 +73,7 @@ import { TasksView } from './views/TasksView';
 import { showToast, showErrorMessage } from '../store/notificationStore';
 import { registerVideoEditorLauncher } from '../services/videoEditorSession';
 import { flushDirectorSessionDeletes } from '../services/harnessArchive';
-import { getAgentProjectKey } from '../services/agentProjectIdentity';
+import { getAgentProjectFenceKey, getAgentProjectKey } from '../services/agentProjectIdentity';
 import { startHarnessIntegration } from './agent-session/harnessIntegration';
 import { type AppRoute, useAppStore } from './store/appStore';
 import { installMediaPreviewCacheMemoryPressureListener } from '../services/mediaPreviewCache';
@@ -92,7 +92,8 @@ export function ReactWorkbench() {
   const [, refresh] = useReducer((value) => value + 1, 0);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [editorNodeId, setEditorNodeId] = useState('');
+  const [editorFence, setEditorFence] = useState('');
+  const [backgroundEditorFence, setBackgroundEditorFence] = useState('');
   const [editorExpanded, setEditorExpanded] = useState(true);
   const [editorIntent, setEditorIntent] = useState<VideoEditorIntent | undefined>();
   const openingProjectPath = useAppStore((state) => state.openingProjectPath);
@@ -183,14 +184,15 @@ export function ReactWorkbench() {
       ),
     );
     const disposeEditorLauncher = registerVideoEditorLauncher((id) => {
-      if (id === WORKSPACE_VIDEO_EDITOR_ID) openWorkspaceVideoEditor();
-      else {
-        useAppStore.getState().setRoute('creation');
-        focusCanvasNodes([id]);
+      if (id === WORKSPACE_VIDEO_EDITOR_ID) {
+        ensureWorkspaceVideoEditor();
+        setBackgroundEditorFence(getAgentProjectFenceKey());
       }
+      // Clip nodes already own a runtime on the canvas, even when not selected.
     });
     registerVideoEditorOpener((id, expanded, intent) => {
-      setEditorNodeId(id);
+      if (id !== WORKSPACE_VIDEO_EDITOR_ID) return;
+      setEditorFence(getAgentProjectFenceKey());
       setEditorExpanded(expanded);
       if (intent) setEditorIntent(intent);
     });
@@ -238,16 +240,18 @@ export function ReactWorkbench() {
   const resources = ['assets', 'materials'].includes(appRoute) ? resourceLibraryData() : null;
   const canvas = appRoute === 'creation' ? canvasViewData() : null;
   const update = updateDialogData();
-  const isWorkspaceEditor = editorNodeId === WORKSPACE_VIDEO_EDITOR_ID;
-  const editorNode: any = isWorkspaceEditor ? workspaceVideoEditorNode() : null;
+  const projectFence = getAgentProjectFenceKey();
+  const editorVisible = editorFence === projectFence && appRoute === 'creation' && !openingProjectPath;
+  const editorOwner = store.project;
+  const editorNode: any = editorVisible || backgroundEditorFence === projectFence ? workspaceVideoEditorNode() : null;
   // 工作台剪辑会话不落画布节点，改动必须写回项目级槽位才能保存。
   const commitEditorNode = () => {
-    if (isWorkspaceEditor) saveWorkspaceVideoEditorNode(editorNode);
+    if (store.project === editorOwner) saveWorkspaceVideoEditorNode(editorNode);
   };
   const editor = editorNode
     ? {
         nodeId: editorNode.id,
-        sessionKey: `${store.project.id}:${store.projectDir || ''}:${editorNode.id}`,
+        background: !editorVisible,
         expanded: editorExpanded,
         ...(editorIntent ? { intent: editorIntent } : {}),
         title: editorNode.title || t('ui.ReactWorkbench.text.3d65ff77'),
@@ -257,6 +261,7 @@ export function ReactWorkbench() {
   const editorController = editorNode
     ? {
         persist(project: Record<string, unknown>) {
+          if (store.project !== editorOwner) return;
           editorNode.videoEditProject = project;
           editorNode.videoEdit = {
             ...(editorNode.videoEdit || {}),
@@ -266,31 +271,8 @@ export function ReactWorkbench() {
           touchProject({ sessionDelay: 300, coalesceSession: true });
           refresh();
         },
-        async export(project: Record<string, unknown>) {
-          const safeName = String(editorNode.title || 'video').replace(/[\\/:*?"<>|]/g, '-');
-          const result = await desktopApi.file.renderVideoProjectToCanvas(
-            project,
-            t('ui.ReactWorkbench.text.7d1d4e69', { value0: safeName }),
-          );
-          createVideoExportNode(editorNode, result, t('ui.ReactWorkbench.text.39947cb3', { value0: safeName }));
-          const filePath = result.filePath || result.path;
-          editorNode.videoEditProject = {
-            ...project,
-            lastExport: {
-              filePath,
-              duration: result.duration,
-              exportedAt: new Date().toISOString(),
-            },
-          };
-          editorNode.videoEdit = { exportedFile: filePath, dirty: false };
-          commitEditorNode();
-          touchProject();
-          refresh();
-          showToast(t('ui.ReactWorkbench.text.1f9eec56'));
-          return result;
-        },
         close() {
-          setEditorNodeId('');
+          setEditorFence('');
         },
         expand() {
           setEditorExpanded(true);
@@ -372,7 +354,6 @@ export function ReactWorkbench() {
             fitView: canvasActionShortcutLabel(settingsStore.canvasActionShortcuts.fitView),
             autoLayout: canvasActionShortcutLabel(settingsStore.canvasActionShortcuts.autoLayout),
           },
-          ...(editor ? { editor } : {}),
         }}
         controller={{
           canvas: canvasController,
@@ -406,7 +387,6 @@ export function ReactWorkbench() {
           autoLayout: canvasCommands.autoLayout,
           exportSelected: () => void canvasCommands.exportSelectedAssets(),
           mergeVideos: () => void canvasCommands.mergeSelectedVideos(),
-          ...(editorController ? { editor: editorController } : {}),
         }}
       />
     );
@@ -420,6 +400,9 @@ export function ReactWorkbench() {
         onUpdate={() => void updateDialogController.check()}
         onNavigationBlocked={() => showToast(t('project.openFirst'))}
       />
+      {editor && editorController && (
+        <VideoEditorWorkspace key={projectFence} {...editor} controller={editorController} agentPanel />
+      )}
       {searchOpen && <ProjectSearch onClose={() => setSearchOpen(false)} />}
       {settingsOpen && (
         <Modal

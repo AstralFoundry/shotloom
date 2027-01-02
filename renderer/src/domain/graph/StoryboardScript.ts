@@ -51,6 +51,14 @@ export function storyboardOutputMedia(kind: StoryboardOutputKind): 'image' | 'vi
 
 export type StoryboardShotStatus = 'idle' | 'running' | 'completed' | 'failed';
 
+export interface StoryboardSourceRange {
+  nodeId: string;
+  outputId?: string;
+  materialId?: string;
+  startMs: number;
+  endMs: number;
+}
+
 export interface StoryboardShot {
   id: string;
   shotNumber: number;
@@ -71,6 +79,8 @@ export interface StoryboardShot {
   imageNodeId: string;
   videoNodeId: string;
   actionBoardNodeId?: string;
+  /** 原片中的区间，不是生成产出或生成时长。 */
+  sourceRange?: StoryboardSourceRange;
   status: StoryboardShotStatus;
   error: string;
 }
@@ -87,6 +97,7 @@ export interface StoryboardShotPatch {
   sound?: unknown;
   characters?: unknown;
   negativePrompt?: unknown;
+  sourceRange?: unknown;
 }
 
 type UnknownRecord = Record<string, unknown>;
@@ -112,9 +123,39 @@ function editableText(source: UnknownRecord, key: string, aliases: readonly stri
   return typeof value === 'string' ? value : firstText(source, aliases);
 }
 
-function positiveNumber(value: unknown, fallback: number): number {
+function positiveNumber(value: unknown, fallback: number, scale = 10): number {
   const number = Number(String(value ?? '').replace(/\s*s(?:ec(?:onds?)?)?$/i, ''));
-  return Number.isFinite(number) && number > 0 ? Math.round(number * 10) / 10 : fallback;
+  return Number.isFinite(number) && number > 0 ? Math.round(number * scale) / scale : fallback;
+}
+
+export function normalizeStoryboardSourceRange(value: unknown): StoryboardSourceRange | undefined {
+  const source = record(value);
+  if (!source) return undefined;
+  const nodeId = text(source.nodeId);
+  const outputId = text(source.outputId);
+  const materialId = text(source.materialId);
+  const { startMs, endMs } = source;
+  if (
+    !nodeId ||
+    typeof startMs !== 'number' ||
+    typeof endMs !== 'number' ||
+    !Number.isSafeInteger(startMs) ||
+    !Number.isSafeInteger(endMs) ||
+    startMs < 0 ||
+    endMs <= startMs
+  )
+    return undefined;
+  return { nodeId, ...(outputId ? { outputId } : {}), ...(materialId ? { materialId } : {}), startMs, endMs };
+}
+
+export function storyboardSourceMaterialIds(shots: unknown): string[] {
+  if (!Array.isArray(shots)) return [];
+  const prefix = 'material:';
+  return shots.flatMap((shot) => {
+    const range = normalizeStoryboardSourceRange(record(shot)?.sourceRange);
+    const id = range?.materialId || (range?.outputId?.startsWith(prefix) ? range.outputId.slice(prefix.length) : '');
+    return id ? [id] : [];
+  });
 }
 
 function characters(value: unknown): string {
@@ -133,12 +174,12 @@ function characters(value: unknown): string {
 
 /** 镜头行按画布字段建模；未知输入只取真实存在的字段，缺失字段留空。 */
 export function createStoryboardShot(shotNumber: number, patch: StoryboardShotPatch = {}): StoryboardShot {
+  const sourceRange = normalizeStoryboardSourceRange(patch.sourceRange);
   return normalizeStoryboardShot(
     {
-      id: uid(),
+      ...normalizeShotFields({ ...patch }, sourceRange),
+      sourceRange,
       shotNumber,
-      status: 'idle',
-      ...normalizeShotFields(patch as UnknownRecord),
     },
     shotNumber,
   );
@@ -146,6 +187,7 @@ export function createStoryboardShot(shotNumber: number, patch: StoryboardShotPa
 
 function normalizeShotFields(
   source: UnknownRecord,
+  sourceRange?: StoryboardSourceRange,
 ): Omit<
   StoryboardShot,
   | 'id'
@@ -156,10 +198,13 @@ function normalizeShotFields(
   | 'imageNodeId'
   | 'videoNodeId'
   | 'actionBoardNodeId'
+  | 'sourceRange'
   | 'error'
 > {
   return {
-    durationSeconds: positiveNumber(source.durationSeconds, 4),
+    durationSeconds: sourceRange
+      ? positiveNumber(source.durationSeconds, (sourceRange.endMs - sourceRange.startMs) / 1000, 1000)
+      : positiveNumber(source.durationSeconds, 4),
     plot: editableText(source, 'plot', ['plotDescription', 'content', '画面', '画面描述', '镜头内容', 'description']),
     shotSize: editableText(source, 'shotSize', ['景别']),
     camera: editableText(source, 'camera', ['cameraMove', '机位', '运镜']),
@@ -178,6 +223,7 @@ function normalizeStoryboardShot(source: UnknownRecord, fallbackNumber: number):
   const number = Number(source.shotNumber);
   const status = source.status;
   const actionBoardNodeId = text(source.actionBoardNodeId);
+  const sourceRange = normalizeStoryboardSourceRange(source.sourceRange);
   const referenceNodeIds = Array.isArray(source.referenceNodeIds)
     ? [...new Set(source.referenceNodeIds.map((id) => text(id)).filter(Boolean))]
     : [];
@@ -191,7 +237,8 @@ function normalizeStoryboardShot(source: UnknownRecord, fallbackNumber: number):
   return {
     id,
     shotNumber: Number.isFinite(number) && number > 0 ? Math.round(number) : fallbackNumber,
-    ...normalizeShotFields(source),
+    ...normalizeShotFields(source, sourceRange),
+    ...(sourceRange ? { sourceRange } : {}),
     referenceNodeIds,
     ...(Object.keys(assetRoles).length ? { assetRoles } : {}),
     imageNodeId: text(source.imageNodeId),
@@ -204,7 +251,13 @@ function normalizeStoryboardShot(source: UnknownRecord, fallbackNumber: number):
 
 /** 保留已有行 ID、产出节点和错误状态，只更新用户可编辑内容。 */
 export function patchStoryboardShot(shot: StoryboardShot, patch: StoryboardShotPatch): StoryboardShot {
-  return { ...shot, ...normalizeShotFields({ ...shot, ...patch } as UnknownRecord) };
+  const { sourceRange: previousRange, ...row } = shot;
+  const sourceRange = normalizeStoryboardSourceRange(patch.sourceRange ?? previousRange) ?? previousRange;
+  return {
+    ...row,
+    ...normalizeShotFields({ ...row, ...patch }, sourceRange),
+    ...(sourceRange ? { sourceRange } : {}),
+  };
 }
 
 export function renumberStoryboardShots(shots: StoryboardShot[]): StoryboardShot[] {
@@ -253,7 +306,8 @@ export function parseStoryboardScriptResult(value: unknown): StoryboardShot[] | 
   const shots = rows
     .map((item, index) => {
       const entry = record(item);
-      return entry ? normalizeStoryboardShot(entry, index + 1) : null;
+      // Only locally created rows can claim that they point into existing media.
+      return entry ? normalizeStoryboardShot({ ...entry, sourceRange: undefined }, index + 1) : null;
     })
     .filter((shot): shot is StoryboardShot => Boolean(shot))
     .map((shot) => {

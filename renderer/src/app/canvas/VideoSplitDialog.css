@@ -1,0 +1,124 @@
+.video-split-loading {
+  display: grid;
+  place-items: center;
+  min-block-size: 180px;
+}
+
+.video-split-body {
+  display: grid;
+  gap: 16px;
+}
+
+.video-split-monitor {
+  background: var(--overlay-stage);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.video-split-monitor video {
+  display: block;
+  inline-size: 100%;
+  max-block-size: min(42vh, 440px);
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  margin-inline: auto;
+}
+
+.video-split-controls {
+  display: grid;
+  gap: 12px;
+}
+
+.video-split-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-body-12);
+  color: var(--canvas-header-muted);
+}
+
+.video-split-bar {
+  position: relative;
+  block-size: 44px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  cursor: crosshair;
+}
+
+.video-split-playhead {
+  position: absolute;
+  inset-block: 0;
+  inline-size: 2px;
+  background: var(--text);
+  opacity: 0.6;
+  pointer-events: none;
+  transform: translateX(-1px);
+}
+
+.video-split-point {
+  position: absolute;
+  inset-block: -4px;
+  inline-size: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: var(--text);
+  cursor: ew-resize;
+  transform: translateX(-50%);
+}
+
+.video-split-point.is-active {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.video-split-ranges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: var(--text-body-12);
+}
+
+.video-split-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+}
+
+.video-split-range small {
+  color: var(--canvas-header-muted);
+}
+
+.video-split-empty {
+  color: var(--canvas-header-muted);
+}
+
+.video-split-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-body-12);
+}
+
+.video-split-hint {
+  color: var(--canvas-header-muted);
+  font-size: var(--text-body-12);
+}
+
+.video-split-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.video-split-footer .video-split-hint {
+  margin-inline-end: auto;
+}

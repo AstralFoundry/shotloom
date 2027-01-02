@@ -34,8 +34,8 @@ import { desktopApi } from '../../../services/desktopApi';
 import { registerProjectOperationGuard } from '../../../services/projectOperationGuards';
 import { normalizeVideoEditorProject, planEditorMediaPlacement } from '../../../utils/videoEditorProject';
 import { workspaceVideoEditorNode, saveWorkspaceVideoEditorNode } from '../../adapters/canvas/videoEditorActions';
-import { getAgentProjectKey } from '../../../services/agentProjectIdentity';
-import { registerActiveVideoEditor } from '../../../services/videoEditorSession';
+import { getAgentProjectFenceKey, getAgentProjectKey } from '../../../services/agentProjectIdentity';
+import { registerActiveVideoEditor, reportVideoEditorStartupFailure } from '../../../services/videoEditorSession';
 import { registerCreativeNodeCapability, registerCreativeNodeExport } from '../../../services/creativeNodeCapabilities';
 import type { VideoEditorAsset, VideoEditorProject } from '../videoEditorTypes';
 import {
@@ -393,6 +393,7 @@ export function useOpenReelBridge({
     const owner = store.project;
     const directory = store.projectDir;
     const node = canvasNode ? owner.nodes.find((item: any) => item.id === nodeId) : null;
+    const fenceKey = getAgentProjectFenceKey();
     const isCurrent = () =>
       !closedRef.current &&
       runtimeRef.current === runtime &&
@@ -416,10 +417,12 @@ export function useOpenReelBridge({
       if (!native && summaryRef.current.openReelSnapshot) {
         delete summaryRef.current.openReelSnapshot;
       }
+      const state = await runtime.getState();
+      if (!isCurrent()) return;
       loadedRef.current = true;
+      applyState(state);
       setLoaded(true);
       setStatus(t('ui.useOpenReelBridge.text.296a21f6'));
-      applyState(await runtime.getState());
       if (warnings.length) showToast(warnings.join('；'));
     } catch (cause) {
       if (!isCurrent()) return;
@@ -427,6 +430,7 @@ export function useOpenReelBridge({
       setError(cause instanceof Error ? cause.message : String(cause));
       setLoadError(cause instanceof Error ? cause.message : String(cause));
       setStatus(t('ui.useOpenReelBridge.text.43f16fc1'));
+      reportVideoEditorStartupFailure(nodeId, fenceKey, cause instanceof Error ? cause : new Error(String(cause)));
     }
   }, [nodeId, projectDir, canvasNode, applyState]);
 
@@ -1071,6 +1075,7 @@ export function useOpenReelBridge({
       callbacksRef.current.controller.activate?.();
       callbacksRef.current.openExportMenu(options.anchor);
     },
+    dismissExportMenu: () => setExportAnchor(null),
     requestExpand: () => callbacksRef.current.controller.expand?.(),
     requestActivate: () => callbacksRef.current.controller.activate?.(),
     requestClose: () => {
@@ -1108,7 +1113,7 @@ export function useOpenReelBridge({
   }, []);
 
   useEffect(() => {
-    if (!active || !loaded) return;
+    if (!loaded) return;
     const unregisterEditor = registerActiveVideoEditor({
       projectKey: getAgentProjectKey(),
       nodeId,
@@ -1128,6 +1133,7 @@ export function useOpenReelBridge({
         const next = await requestState();
         if (next) applyState(next);
       },
+      flush: flushSnapshot,
       native: () => stateRef.current?.native || null,
       actionCatalog: () => catalogRef.current,
       executeNativeTool: async (name, input) => {
@@ -1170,10 +1176,10 @@ export function useOpenReelBridge({
       unregisterCandidates();
     };
   }, [
-    active,
     loaded,
     applyState,
     executeActions,
+    flushSnapshot,
     handleExport,
     importSpecificAssets,
     nodeId,

@@ -62,7 +62,7 @@ function registerCanvasPrepareEditor() {
     id: 'canvas_prepare_editor',
     title: t('agent.role.editor'),
     description:
-      '为剪辑委派打开并绑定真实剪辑工程。nodeId 指定现有剪辑节点；省略时打开独立剪辑工作台。不表示已完成剪辑；使用 delegate_editor 派发剪辑子 Agent。',
+      '为剪辑委派在后台准备并绑定真实剪辑工程，不打开界面。nodeId 指定现有剪辑节点；省略时使用独立剪辑工程。不表示已完成剪辑；使用 delegate_editor 派发剪辑子 Agent。',
     effect: 'agent_state_write',
     inputSchema: { type: 'object', properties: { nodeId: { type: 'string' } }, additionalProperties: false },
     async execute(input, context) {
@@ -239,11 +239,15 @@ export async function executeProductRequest(request: {
   const effect = prepared.definition.resolveEffect?.(prepared.input, callContext) ?? prepared.definition.effect;
   if (effect === 'media_generation' && !context.capabilities.nodeExecution)
     return { success: false, code: 'NODE_EXECUTION_DISABLED', applied: false };
+  const dynamicApproval = prepared.definition.resolveApprovalRequired?.(prepared.input, callContext);
   const approvalRequired =
-    prepared.definition.approvalRequired === true ||
-    (settingsStore.agentApprovalPolicy !== 'never' &&
-      ['project_write', 'canvas_write', 'media_generation'].includes(effect));
-  if (request.phase === 'authorize') return { success: true, approvalRequired };
+    dynamicApproval ??
+    (prepared.definition.approvalRequired === true ||
+      (settingsStore.agentApprovalPolicy !== 'never' &&
+        ['project_write', 'canvas_write', 'media_generation'].includes(effect)));
+  const approvalReason = prepared.definition.approvalReason?.(prepared.input, callContext) || '';
+  if (request.phase === 'authorize')
+    return { success: true, approvalRequired, ...(approvalReason ? { approvalReason } : {}) };
   if (approvalRequired && request.approvedByHarness !== true && request.authorizedByFullAccess !== true)
     return { success: false, code: 'APPROVAL_REQUIRED', applied: false };
   const existing = calls.get(request.requestId);
@@ -251,8 +255,8 @@ export async function executeProductRequest(request: {
   const operation = (async () => {
     const result = await prepared.definition.execute(prepared.input, callContext);
     assertAgentProject(context.projectKey, context.projectInstanceId, context.projectGeneration);
-    if (effect !== 'read') touchProject();
     const data = result && typeof result === 'object' ? (result as Record<string, unknown>) : {};
+    if (effect !== 'read' && data.applied !== false) touchProject();
     const ids = [...(Array.isArray(data.nodeIds) ? data.nodeIds : []), data.nodeId].filter(
       (id): id is string =>
         typeof id === 'string' && store.project.nodes.some((node: { id: string }) => node.id === id),

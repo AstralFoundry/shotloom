@@ -29,6 +29,8 @@ export interface GenerationTask {
   historical?: boolean;
   canRetry?: boolean;
   canAdoptRemote?: boolean;
+  canRecover?: boolean;
+  errorNextStep?: string;
 }
 
 interface TasksViewProps {
@@ -206,6 +208,11 @@ export function TasksView({
                       >
                         {failure ? failure.summary : task.modelLabel || task.model || typeLabel}
                       </span>
+                      {Boolean(task.errorNextStep) && (
+                        <span className="task-record-next" title={task.errorNextStep}>
+                          {task.errorNextStep}
+                        </span>
+                      )}
                       {Boolean(failure?.detail) && (
                         <button
                           type="button"
@@ -327,11 +334,8 @@ export function TasksView({
                         className="icon-button"
                         title={t('ui.TasksView.title.c5155eb2')}
                         onClick={() => {
-                          // 提交阶段超时时，厂商可能已经受理并生成；盲目重试会重复计费。
-                          if (
-                            task.canAdoptRemote &&
-                            /网络请求失败|error sending request|超时|timeout/i.test(task.error || '')
-                          ) {
+                          // 提交阶段结果未知时，厂商可能已经受理并生成；盲目重试会重复计费。
+                          if (task.canAdoptRemote) {
                             modal.confirm({
                               title: t('ui.TasksView.text.60dd9008'),
                               onOk: () => onRetry(task.id),

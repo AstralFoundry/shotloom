@@ -3,12 +3,11 @@ export type VideoFramePreview = { seconds: number; dataUrl: string };
 /** Compose actual decoded frames; the caption belongs to the frame it describes. */
 export async function videoContactSheet(frames: VideoFramePreview[]): Promise<string> {
   if (!frames.length) throw new Error('No decoded video frames');
-  const dense = frames.length > 16;
-  const columns = Math.min(frames.length, dense ? 6 : 4);
+  const columns = Math.min(frames.length, frames.length > 36 ? 8 : frames.length > 16 ? 6 : 4);
   const rows = Math.ceil(frames.length / columns);
-  const cellWidth = dense ? 216 : frames.length > 8 ? 256 : 320;
+  const cellWidth = frames.length > 36 ? 168 : frames.length > 16 ? 216 : frames.length > 8 ? 256 : 320;
   const imageHeight = Math.round((cellWidth * 9) / 16);
-  const gap = dense ? 4 : 6;
+  const gap = frames.length > 16 ? 4 : 6;
   const canvas = document.createElement('canvas');
   canvas.width = columns * cellWidth + (columns + 1) * gap;
   canvas.height = rows * imageHeight + (rows + 1) * gap;

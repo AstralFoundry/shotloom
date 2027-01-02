@@ -38,7 +38,8 @@ test('技能入口常驻侧栏且与工程入口分开成组', () => {
     /export\s+const\s+applicationItems:\s+NavigationItem\[\]\s+=\s+\[\s*\{\s*id:\s+["']skills["']/,
   );
   assert.match(sidebar, /\{projectScopedNavigation\}\s*\{applicationNavigation\}/);
-  assert.match(sidebar, /route\s+===\s+["']projects["']\s+\|\|\s+route\s+===\s+["']skills["']/);
+  assert.match(sidebar, /const projectScopedNavigation = \(/);
+  assert.match(sidebar, /navigate\(["']projects["']\)/);
   assert.match(sidebar, /className=\{`side-item\$\{route\s+===\s+item\.id\s+\?\s+["']\s+active["']\s+:\s+["']["']\}\`/);
 });
 

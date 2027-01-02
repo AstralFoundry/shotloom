@@ -33,6 +33,17 @@ test('三处右键菜单复用同一个 Dropdown 锚点', () => {
   }
 });
 
+test('按坐标打开的受控下拉菜单保留组件库的点外关闭', () => {
+  for (const source of [
+    contextMenu,
+    readSource('renderer/src/app/views/ProjectsView.tsx'),
+    readSource('renderer/src/app/editor/ClipExportMenu.tsx'),
+  ]) {
+    assert.doesNotMatch(source, /trigger=\{\[\s*\]\}/);
+    assert.match(source, /trigger=\{\[["']click["']\]\}/);
+  }
+});
+
 test('素材重命名与分类选择改用 Modal，不再手写遮罩', () => {
   for (const [name, source] of [
     ['AssetsView', assets],

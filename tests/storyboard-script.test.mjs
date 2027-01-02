@@ -71,6 +71,108 @@ test('镜头行保留去重后的关联参考图，编辑其它字段不会清�
   assert.deepEqual(patched.referenceNodeIds, ['img-1', 'img-2']);
 });
 
+test('原片区间在重开、改行和复制时保留精确毫秒，且独立于分镜时长', async () => {
+  const { createStoryboardShot, patchStoryboardShot, normalizeStoryboardShots, parseStoryboardScriptResult } =
+    await env.load('domain/graph/StoryboardScript');
+  const sourceRange = { nodeId: 'source', outputId: 'material:old', materialId: 'old', startMs: 1023, endMs: 1027 };
+  const shot = createStoryboardShot(1, { sourceRange });
+  assert.equal(shot.durationSeconds, 0.004);
+  const edited = patchStoryboardShot(shot, { plot: 'Edit', durationSeconds: 2 });
+  const [restored] = normalizeStoryboardShots(JSON.parse(JSON.stringify([edited])));
+  assert.deepEqual(restored.sourceRange, sourceRange);
+  assert.equal(restored.durationSeconds, 2);
+  const copy = patchStoryboardShot(createStoryboardShot(2), restored);
+  assert.notEqual(copy.id, restored.id);
+  assert.deepEqual(copy.sourceRange, sourceRange);
+  for (const invalid of [
+    { ...sourceRange, nodeId: '' },
+    { ...sourceRange, startMs: -1 },
+    { ...sourceRange, startMs: sourceRange.endMs },
+    { ...sourceRange, endMs: 1027.25 },
+    { ...sourceRange, endMs: Infinity },
+  ]) {
+    assert.equal(normalizeStoryboardShots([{ sourceRange: invalid }])[0].sourceRange, undefined);
+  }
+  assert.equal(parseStoryboardScriptResult([{ sourceRange }])[0].sourceRange, undefined);
+});
+
+test('画布复制重映射分镜原片和素材标识，单独复制表格保留原片出处', async () => {
+  const { createStoryboardShot } = await env.load('domain/graph/StoryboardScript');
+  const { remapImportedNodeReferences } = await env.load('store/canvasGraphStore');
+  const sourceRange = { nodeId: 'source', outputId: 'material:old', materialId: 'old', startMs: 21, endMs: 1039 };
+  const script = {
+    id: 'new-script',
+    canvasView: 'storyboard-script',
+    storyboardShots: [createStoryboardShot(1, { sourceRange })],
+  };
+  remapImportedNodeReferences([script], new Map());
+  assert.deepEqual(script.storyboardShots[0].sourceRange, sourceRange);
+  remapImportedNodeReferences([script], new Map([['source', 'copy-source']]), new Map([['old', 'copy-material']]));
+  assert.deepEqual(script.storyboardShots[0].sourceRange, {
+    ...sourceRange,
+    nodeId: 'copy-source',
+    outputId: 'material:copy-material',
+    materialId: 'copy-material',
+  });
+});
+
+test('分镜可批量初始化真实镜头而不写入项目更新时间或默认占位行', async () => {
+  const { createStoryboardScriptNode } = await env.load('services/storyboardScriptService');
+  const { createStoryboardShot } = await env.load('domain/graph/StoryboardScript');
+  const { store } = await env.load('store/projectStore');
+  const project = store.project;
+  const nodeCount = project.nodes.length;
+  const updatedAt = project.updatedAt;
+  const selection = store.selectedNodeId;
+  const route = store.route;
+  try {
+    const range = { nodeId: 'original', startMs: 10, endMs: 131 };
+    const shot = createStoryboardShot(8, { sourceRange: range });
+    const options = { history: false, select: false, touch: false };
+    const populated = createStoryboardScriptNode({ x: 13, y: 27 }, { ...options, shots: [shot] });
+    const empty = createStoryboardScriptNode({ x: 20, y: 30 }, { ...options, shots: [] });
+    assert.equal(project.updatedAt, updatedAt);
+    assert.equal(store.selectedNodeId, selection);
+    assert.equal(project.nodes.length, nodeCount + 2);
+    assert.equal(populated.storyboardShots.length, 1);
+    assert.equal(populated.storyboardShots[0].shotNumber, 1);
+    assert.deepEqual(populated.storyboardShots[0].sourceRange, range);
+    assert.deepEqual(empty.storyboardShots, []);
+  } finally {
+    project.nodes.splice(nodeCount);
+    store.route = route;
+  }
+});
+
+test('分镜回看固定原始输出，找不到时不回退到改选的视频', async () => {
+  const { storyboardSourceVideo } = await env.load('services/storyboardScriptService');
+  const original = { id: 'original', materialId: 'original-material', filePath: '/original.mp4' };
+  const other = { id: 'other', materialId: 'other-material', filePath: '/other.mp4' };
+  const source = {
+    id: 'source',
+    type: 'videoGeneration',
+    generatedOutputs: [original, other],
+    selectedOutputNodeId: other.id,
+  };
+  const originalMaterial = { id: 'original-material', filePath: '/original.mp4' };
+  const project = { nodes: [source], materials: [originalMaterial] };
+  const time = { nodeId: source.id, startMs: 121, endMs: 453 };
+  const outputRange = { ...time, outputId: original.id };
+  const materialRange = { ...outputRange, materialId: original.materialId };
+  assert.equal(storyboardSourceVideo(outputRange, project)?.media.filePath, '/original.mp4');
+  assert.equal(storyboardSourceVideo(materialRange, project)?.media.filePath, '/original.mp4');
+  source.generatedOutputs = [other];
+  assert.equal(storyboardSourceVideo(outputRange, project), null);
+  assert.equal(storyboardSourceVideo(materialRange, project)?.media.filePath, '/original.mp4');
+  assert.equal(
+    storyboardSourceVideo({ ...materialRange, outputId: other.id }, project)?.media.filePath,
+    '/original.mp4',
+  );
+  assert.equal(storyboardSourceVideo(time, project), null);
+  project.materials = [];
+  assert.equal(storyboardSourceVideo(materialRange, project), null);
+});
+
 test('单镜提示词优先专用提示词，缺失时退回画面、景别、台词', async () => {
   const { createStoryboardShot, storyboardShotPrompt } = await env.load('domain/graph/StoryboardScript');
   const shot = createStoryboardShot(1, {

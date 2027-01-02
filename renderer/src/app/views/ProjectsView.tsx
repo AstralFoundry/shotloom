@@ -543,7 +543,7 @@ export function ProjectsView({
           onOpenChange={(open) => {
             if (!open) closeMenus();
           }}
-          trigger={[]}
+          trigger={['click']}
           placement="bottomLeft"
           menu={{ items: menuItems, onClick: onMenuClick }}
         >

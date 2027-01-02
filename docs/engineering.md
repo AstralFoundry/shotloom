@@ -54,13 +54,26 @@ Agent 模型请求由官方 `dsh-llm-pi-ai` 适配器序列化。连接级 `prov
 
 `tests/agent-prompt-tool-references.test.mjs` 会校验提示词、契约与 Skill 里引用的工具名是否真实存在。改动提示词时先跑它。
 
+能力与参数对人与 Agent 同权：新增或调整画布节点能力、生成参数、工作区设置或界面入口时，同一变更同步更新对应的 Agent 工具 schema 与 `agent-action-contract.json` 契约、共用 Skill 说明（`renderer/src/agent/content/skills/`）和界面文案/词条，并跑 `tests/agent-prompt-tool-references.test.mjs` 与 `tests/agent-action-schema.test.mjs`。不要让界面能调的参数在 Agent 侧缺失或只能传旧字段，也不要给 Agent 追加界面没有的隐藏开关。
+
+## 技能脚本运行边界
+
+技能可以通过 `scripts/` 或 `script/` 目录携带脚本（`.js/.mjs/.cjs/.py/.sh/.bash`，单个 ≤ 256 KiB、总量 ≤ 1 MiB），
+随 `save_skill` 的 `scripts` 字段、技能 JSON 导入导出或随包技能目录保存；路径、参数与超时上限统一在
+`shared/skillScripts.ts` 校验。Agent 只能通过 `skill_script_run` 运行已启用且属于当前角色的技能脚本：
+每次运行默认先经官方 Harness 审批（确认原因由工具提供路径、运行器、参数数量与超时），技能开启
+`autoRunScripts` 后才跳过逐次确认。执行在 Electron 主进程 `electron/core/skillScripts.ts` 完成：
+独立临时目录、最小环境变量（不继承模型密钥或工程凭据）、`SHOTLOOM_OUTPUT_DIR` 产物回收（最多 20 个文件、
+单个 2 MiB、合计 8 MiB）、stdout/stderr 各保留 64 KiB，结束后清理运行目录。技能脚本文件属于技能包数据资产，
+不进入渲染进程模块图（`scripts/verify-module-discipline.mjs` 按目录豁免无类型 JS 检查）。
+
 ## 厂商插件与内部协议
 
 厂商模型、工具能力、内部请求协议和默认连接只存在于 `plugin-packages/` 下的独立包中。默认发行包位于 `plugin-packages/defaults/<plugin-id>/`；StarRouter 位于 `plugin-packages/vendor.starrouter/`，通过 npm 按需安装，不登记进默认发行索引。每个目录提供 `manifest.json`、npm `package.json`、README，以及可选的 `runtime/`。`scripts/prepare-provider-plugins.mjs` 校验并生成可重复构建的 `.shotloom-plugin` 包与 SHA-256 索引，输出到桌面资源和浏览器静态资源；不要再向 renderer 配置目录增加厂商清单。`shotloom.yml` 的默认模型在构建时对照这些包校验。
 
 正式版不携带厂商插件包、索引或插件源码，不自动安装厂商插件。全新安装的模型目录为空，升级保留用户已安装的插件和连接。只有开发环境读取预置包；代码插件执行仍需桌面宿主和用户信任。已卸载的包不得因重启而恢复。
 
-`vendorMigration` 仅对发行来源生效，合并旧连接与工具条入口；旧包和 `legacyConnections` 保留给已冻结任务，凭据与目录迁移在同一 SQLite 事务内保存。`defaultConnections` 在首次安装时填充预设；手动升级只为同插件的已有默认连接补入此前各已安装版本均未声明的模型，不覆盖连接设置或恢复已删除的模型和连接。回滚时，当前版本不提供协议的模型不会出现在可选列表里，保存的配置仍保留。首次从旧内置目录迁移时，已保存的连接完整优先；旧禁用标记只迁移一次。历史任务通过冻结的操作契约和插件历史版本恢复；旧适配器身份通过包内 `legacyProviders` 的显式元数据兼容，不再加载旧厂商模型目录。历史目录只作为 `tests/fixtures/legacy-model-catalog/` 中的迁移证据，不进入发行包。
+`vendorMigration` 的旧连接与工具条入口合并仅对发行来源生效；旧包和 `legacyConnections` 保留给已冻结任务，凭据与目录迁移在同一 SQLite 事务内保存。`defaultConnections` 在首次安装时填充预设；手动升级为同插件的已有默认连接补入此前各已安装版本均未声明的模型。插件可通过 `vendorMigration.refreshModelDefaults` 在升级和回滚时同步仍等于切换前默认值的模型字段。连接设置、模型启用状态、用户覆盖的字段和删除记录保留。回滚时，当前版本不提供协议的模型不会出现在可选列表里，保存的配置仍保留。首次从旧内置目录迁移时，已保存的连接完整优先；旧禁用标记只迁移一次。历史任务通过冻结的操作契约和插件历史版本恢复；旧适配器身份通过包内 `legacyProviders` 的显式元数据兼容，不再加载旧厂商模型目录。历史目录只作为 `tests/fixtures/legacy-model-catalog/` 中的迁移证据，不进入发行包。
 
 `domain/provider/plugins/ProviderPlugins.ts` 统一装配目录；任务保存实际插件 ID、版本和操作契约。每个厂商包使用 `kind: vendor`，普通模型和画布工具共用连接；模型只引用本包内部操作。连接只能覆盖模型能力参数，不能覆盖传输字段。旧协议包仅供迁移和历史任务恢复，不进入默认界面目录。插件多语言词条由包内 `manifest.i18n.messages` 提供，按插件作用域解析展示字段，不能依赖应用语言表新增厂商词条。Key 只存用户设置。包经 `electron/core/plugins.ts` 检查、解包和持久化，代码由独立 Node 进程执行。代码插件不是权限沙箱，不得宣称隔离了文件或网络权限。
 
@@ -85,3 +98,21 @@ macOS 试包也必须有完整签名：`electron-package.mjs` 使用 `CSC_NAME` 
 ## Electron 数据存储
 
 Electron 使用 Drizzle 表模型和领域 CRUD（`core/schema.ts`、`core/storage.ts`、`core/projectStorage.ts`），与 Harness 保持同一 ORM。业务读写不得拼接 SQL、表名或列名，也不得直接调用原生 prepare/exec。`core/sqliteOrm.ts` 适配 Electron 内置 node:sqlite，负责执行 ORM 生成的参数化查询；`core/db.ts` 管理连接和在线备份；固定的 DDL 与旧版本升级集中在 `core/migrations.ts`。保留既有表名、列名、JSON 编码与数据库版本，兼容 Tauri 数据文件。迁移和项目多表写入必须在同一事务中完成。
+
+## 结构与卫生门禁
+
+`npm run check` 除分层、样式、控件与测试架构检查外，还运行三项只降不升的门禁：
+
+- `check:budget`（`scripts/structure-budget.mjs`）：基线在 `scripts/structure-budget.json`。预算项（存量 >1000 行产品源码文件白名单、读产品源码文本做断言的测试数、renderer 手写 CSS `!important` 总数、tests 下超大 JSON 夹具白名单、`JSON.stringify` 搜索筛选白名单）只许下降，`--update` 只能收紧、不能新增白名单或调高计数；新增 `*-lock.css` / `*-final.css`、绕过 `helpers/sourceContract.mjs` 直接读产品源码同样失败。修完下降后运行 `node scripts/structure-budget.mjs --update` 收紧基线。
+- `check:hygiene`（`scripts/repo-hygiene-scan.mjs`）：扫描 git 跟踪文件中的凭据样式、本机绝对路径与不应入库的 `.env`/私钥文件；`tests/` 与 vendored `creative-plugins/` 的合成数据按目录豁免。
+- `check:docs`（`scripts/audit-public-docs.mjs`）：README 与 `docs/` 下的本地链接/图片必须存在，不泄露本机路径或凭据，并确认 `THIRD_PARTY_NOTICES.md` 存在。
+
+任务结论与错误归类统一在 `renderer/src/domain/tasks/TaskOutcome.ts` 与 `GenerationError.ts`：能否重试、能否按厂商任务 ID 找回、能否直接恢复由 `deriveTaskOutcome` 单点计算；失败类目随任务保存到 `errorCategory`，新任务用结构化 `failurePhase` 判定失败阶段，错误文案只用于旧任务兼容。
+
+## 文档与交付约定
+
+- 根 `README.md` 是中文准稿，`README.en.md` 保持同步；只保留定位、功能概览、快速开始与文档入口，专题细节放 `docs/`。
+- README 的「最近更新」只保留最近三个正式版本，从新到旧；每版只写用户能直接感知的核心功能，最多三行并保留版本链接。
+- 面向用户的教程与核心特性交付需同时提供：真实成片或完整演示、脱敏且不重叠的完整界面截图，以及可导入的同款示例工程（或等效的可复现步骤）；无法提供时如实说明缺哪一项。
+- 公开文档、截图与示例不得包含本机路径、密钥、真实账号或内部日志编号；`node scripts/audit-public-docs.mjs` 与 `node scripts/repo-hygiene-scan.mjs` 会在 `npm run check` 中拦截。
+

@@ -1,8 +1,29 @@
 {
   "$states": {
-    "timeline": { "initial": "compact", "events": { "expand": "expanded", "close": "compact" } },
-    "agent": { "initial": "open", "events": { "toggle": { "open": "closed", "closed": "open" }, "close": "closed" } },
-    "picker": { "initial": "grid", "events": { "grid": "grid", "list": "list" } }
+    "timeline": {
+      "initial": "compact",
+      "events": {
+        "expand": "expanded",
+        "close": "compact"
+      }
+    },
+    "agent": {
+      "initial": "open",
+      "events": {
+        "toggle": {
+          "open": "closed",
+          "closed": "open"
+        },
+        "close": "closed"
+      }
+    },
+    "picker": {
+      "initial": "grid",
+      "events": {
+        "grid": "grid",
+        "list": "list"
+      }
+    }
   },
   "ClipStudioNode.div": {
     "tag": "div",
@@ -309,6 +330,25 @@
                   "aria-hidden": true
                 },
                 "children": []
+              },
+              {
+                "tag": "button",
+                "props": {
+                  "type": "button",
+                  "className": "ov-openreel-icon ov-openreel-beat-align",
+                  "aria-label": "$beatAlign.aria-label",
+                  "title": "$beatAlign.title",
+                  "disabled": "$beatAlign.disabled",
+                  "onClick": "$beatAlign.onClick"
+                },
+                "children": [
+                  {
+                    "tag": "icon",
+                    "props": {
+                      "name": "scissors"
+                    }
+                  }
+                ]
               },
               {
                 "tag": "button",

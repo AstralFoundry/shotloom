@@ -46,7 +46,7 @@ export async function startDesktopHost(options: {
   const hostCrud = new HostCrud(database);
   const catalogs = new Map<string, Catalog>();
   const skillProviders = new Map<string, { scope: Context; plugin: Awaited<ReturnType<Context['plugin']>> }>();
-  const toolRegistrations = new Map<string, { scope: Context; dispose: () => void }>();
+  const toolRegistrations = new Map<string, Set<(tools: ProductTool[]) => void>>();
   for (const row of hostCrud.catalogs() as unknown as Catalog[]) catalogs.set(key(row.binding), row);
   const skillPath = (binding: BindingInput) =>
     join(options.dataRoot, 'product-skills', createHash('sha256').update(key(binding)).digest('hex'));
@@ -71,23 +71,35 @@ export async function startDesktopHost(options: {
         customSkillDirs: [skillPath(canonical)],
         watch: true,
       });
-      const dispose = registerProductTools(
-        scope,
-        canonical,
-        catalog.tools,
-        { ...options.bridge, receiptRoot: options.dataRoot },
-        binding.toolSessionId
-          ? {
-              callerSessionId: binding.sessionId,
-              approvalAgent: () =>
-                host.ctx.agents.get(binding.parentSessionId as import('@deepseek-ai/dsh-session').SessionId),
-            }
-          : undefined,
-      );
-      if (!binding.toolSessionId) {
-        skillProviders.set(key(binding), { scope, plugin });
-        toolRegistrations.set(key(binding), { scope, dispose });
-      }
+      const catalogKey = key(canonical);
+      const registrations = toolRegistrations.get(catalogKey) ?? new Set();
+      toolRegistrations.set(catalogKey, registrations);
+      let dispose: (() => void) | undefined;
+      const refresh = (tools: ProductTool[]) => {
+        dispose?.();
+        dispose = registerProductTools(
+          scope,
+          canonical,
+          tools,
+          { ...options.bridge, receiptRoot: options.dataRoot },
+          binding.toolSessionId
+            ? {
+                callerSessionId: binding.sessionId,
+                approvalAgent: () => host.ctx.agents.get(SessionId(binding.parentSessionId!)),
+              }
+            : undefined,
+        );
+      };
+      scope.effect(() => {
+        refresh(catalog.tools);
+        registrations.add(refresh);
+        return () => {
+          dispose?.();
+          registrations.delete(refresh);
+          if (!registrations.size) toolRegistrations.delete(catalogKey);
+        };
+      });
+      if (!binding.toolSessionId) skillProviders.set(key(binding), { scope, plugin });
     },
   });
   host.ctx.effect(() => () => database.close());
@@ -121,6 +133,7 @@ export async function startDesktopHost(options: {
     async function bind(
       request: Catalog & {
         sessionId?: string;
+        recoverStaleSession?: boolean;
         defaultModel?: { provider: string; model: string; reasoningEffort?: string };
         providers?: Record<string, ProviderConfig>;
       },
@@ -129,11 +142,16 @@ export async function startDesktopHost(options: {
         const { binding } = request;
         if (!binding || !Array.isArray(request.tools)) throw new Error('Binding and named product tools are required');
         const tools = request.tools;
-        if (request.sessionId) {
-          const saved = host.binding(request.sessionId);
-          if (!saved || key(saved) !== key(binding)) throw new Error('Session binding mismatch');
-          if (host.ctx.workspaceRegistry.archivedSessionIds.includes(SessionId(request.sessionId))) {
-            await host.ctx.workspaceRegistry.unarchiveSession(SessionId(request.sessionId));
+        let sessionId = request.sessionId;
+        if (sessionId) {
+          const saved = host.binding(sessionId);
+          if (!saved || key(saved) !== key(binding)) {
+            if (!request.recoverStaleSession) throw new Error('Session binding mismatch');
+            // 产品会话引用的 Host 会话已不存在或属于别的绑定：不接管旧会话，
+            // 按当前可信绑定新建一个空白会话，旧会话保持原绑定不动。
+            sessionId = undefined;
+          } else if (host.ctx.workspaceRegistry.archivedSessionIds.includes(SessionId(sessionId))) {
+            await host.ctx.workspaceRegistry.unarchiveSession(SessionId(sessionId));
           }
         }
         const catalogKey = key(binding);
@@ -182,16 +200,12 @@ export async function startDesktopHost(options: {
         }
         const existing = [...owners.values()].find((owner) => key(owner.binding) === catalogKey);
         if (existing) {
-          if (request.sessionId && existing.binding.sessionId !== request.sessionId)
+          if (sessionId && existing.binding.sessionId !== sessionId)
             throw new Error('Conversation already has a live session');
           if (JSON.stringify(catalogs.get(catalogKey)?.tools) !== JSON.stringify(tools)) {
-            const registration = toolRegistrations.get(catalogKey);
-            if (!registration) throw new Error('Session tool registration is unavailable');
-            registration.dispose();
-            registration.dispose = registerProductTools(registration.scope, existing.binding, tools, {
-              ...options.bridge,
-              receiptRoot: options.dataRoot,
-            });
+            const registrations = toolRegistrations.get(catalogKey);
+            if (!registrations?.size) throw new Error('Session tool registration is unavailable');
+            for (const refresh of registrations) refresh(tools);
           }
           if (skillsChanged) {
             // Re-mount the official provider to synchronously invalidate its
@@ -220,9 +234,7 @@ export async function startDesktopHost(options: {
               ? undefined
               : ReasoningEffortId(request.defaultModel.reasoningEffort),
         };
-        const owner = request.sessionId
-          ? await host.resume(request.sessionId, defaultModel)
-          : await host.create(binding, defaultModel);
+        const owner = sessionId ? await host.resume(sessionId, defaultModel) : await host.create(binding, defaultModel);
         // The official browser controller installs its own model selection.
         // Seed that selection through its public API: AgentOptions alone are
         // otherwise overridden by the controller's deployment default.

@@ -6,7 +6,7 @@ import { addNode, defaultGenerationConfig, ensureGenerationConfig } from '@/stor
 import { assetCategoryFor } from '@/domain/asset/assetCategories';
 import { applyMaterialToCanvas, inferFileResourceType } from '@/store/assetStore';
 import { textNodeContent } from '@/utils/textNodeContent';
-import { selectedNodeMedia } from '@/utils/nodeMedia';
+import { createNodeMediaCatalog, mediaSourcePath, selectedNodeMedia } from '@/utils/nodeMedia';
 import { addCanvasEdge, wouldCreateCanvasCycle } from '@/store/canvasGraphStore';
 import { recordCanvasHistory } from '@/store/canvasHistoryStore';
 import { findLatestTaskForNode, runNode } from '@/store/taskStore';
@@ -53,6 +53,7 @@ import {
   type StoryboardAssetRole,
   type StoryboardShot,
   type StoryboardShotPatch,
+  type StoryboardSourceRange,
 } from '@/domain/graph/StoryboardScript';
 
 type AnyRecord = Record<string, any>;
@@ -157,13 +158,59 @@ export function storyboardShots(node: AnyRecord | null | undefined): StoryboardS
   return normalizeStoryboardShots(node?.storyboardShots);
 }
 
+/** 只解析持久化的原始输出/素材，不读取画布上当前选中的输出。 */
+export function storyboardSourceVideo(
+  range: StoryboardSourceRange,
+  project: { nodes: AnyRecord[]; materials: AnyRecord[] } = store.project,
+): { title: string; media: AnyRecord } | null {
+  const node = project.nodes.find((item) => item.id === range.nodeId && !item.archived);
+  const materialId =
+    range.materialId || (range.outputId?.startsWith('material:') ? range.outputId.slice('material:'.length) : '');
+  const material = materialId ? project.materials.find((item) => item.id === materialId) : undefined;
+  const direct = node ? [node.uploadedFile, node].filter(Boolean) : [];
+  const outputs = node && (range.outputId || materialId) ? createNodeMediaCatalog(project).outputs(node) : [];
+  const output = range.outputId
+    ? outputs.find((item) => item.id === range.outputId) ||
+      project.nodes.find((item) => item.id === range.outputId && item.type === 'resource' && !item.archived)
+    : undefined;
+  const matchesMaterial = (item: AnyRecord) =>
+    item.materialId === materialId || (!item.materialId && item.id === materialId);
+  const candidates = materialId
+    ? [
+        output && matchesMaterial(output) ? output : undefined,
+        material,
+        ...[...outputs, ...direct].filter(matchesMaterial),
+      ]
+    : range.outputId
+      ? [output]
+      : node?.type === 'resource' && !node.uploadedFile
+        ? [node]
+        : [];
+  const media = candidates.find((item) => {
+    if (!item || !mediaSourcePath(item)) return false;
+    const kind = item.resourceType || inferFileResourceType(item);
+    return kind === 'video' || (kind === 'file' && node?.type === 'videoGeneration');
+  });
+  return media ? { title: String(media.title || media.name || node?.title || ''), media } : null;
+}
+
 /** 分镜脚本复用文本生成节点：模型、任务与凭据沿用同一条真实链路。 */
 export function createStoryboardScriptNode(
   position: { x: number; y: number },
-  { history = true, select = true }: { history?: boolean; select?: boolean } = {},
+  {
+    history = true,
+    select = true,
+    shots,
+    touch = true,
+  }: {
+    history?: boolean;
+    select?: boolean;
+    shots?: StoryboardShot[];
+    touch?: boolean;
+  } = {},
 ): AnyRecord {
   if (history) recordCanvasHistory(t('canvas.storyboard.create'));
-  const node: AnyRecord = addNode('textGeneration', { select });
+  const node: AnyRecord = addNode('textGeneration', { select, touch: false });
   node.title = t('canvas.storyboard.title');
   node.titleOverride = node.title;
   node.canvasView = STORYBOARD_SCRIPT_VIEW;
@@ -174,9 +221,11 @@ export function createStoryboardScriptNode(
   node.y = Math.round(position.y);
   node.prompt = '';
   node.config = { ...(node.config || {}), textSubtask: STORYBOARD_SCRIPT_SUBTASK };
-  node.storyboardShots = [1, 2, 3].map((number) => createStoryboardShot(number, { durationSeconds: 6 }));
+  node.storyboardShots = shots
+    ? normalizeStoryboardShots(shots)
+    : [1, 2, 3].map((number) => createStoryboardShot(number, { durationSeconds: 6 }));
   node.storyboardShotCount = 0;
-  touchProject();
+  if (touch) touchProject();
   return node;
 }
 
@@ -795,6 +844,7 @@ export function ensureStoryboardShotNode(
     if (kind === 'video') {
       existing.outputSpec = { ...(existing.outputSpec || {}), duration: shot.durationSeconds };
       existing.config = { ...(existing.config || {}), duration: shot.durationSeconds };
+      existing.sourceDurationMs = Math.round(shot.durationSeconds * 1000);
       ensureGenerationConfig(existing);
     }
     existing.title ||= title;
@@ -813,6 +863,7 @@ export function ensureStoryboardShotNode(
     }
     output.outputSpec = { ...(output.outputSpec || {}), duration: shot.durationSeconds };
     output.config = { ...(output.config || {}), duration: shot.durationSeconds };
+    output.sourceDurationMs = Math.round(shot.durationSeconds * 1000);
     ensureGenerationConfig(output);
   }
   output.artifactType = 'storyboard';

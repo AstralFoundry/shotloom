@@ -2,7 +2,13 @@ import { useLayoutEffect, useState } from 'react';
 import { CLIP_NODE_LAYOUT, clipNodePreviewHeight } from '../../../utils/clipNodeLayout';
 
 /** Keep the same portal container and embedded editor through canvas/editor transitions. */
-export function useEditorMount(surface: HTMLElement | null, nodeId?: string, expanded = true, selected = true) {
+export function useEditorMount(
+  surface: HTMLElement | null,
+  nodeId?: string,
+  expanded = true,
+  selected = true,
+  background = false,
+) {
   const [mount] = useState(() => document.createElement('div'));
   const [active, setActive] = useState(expanded || selected);
   useLayoutEffect(() => {
@@ -106,7 +112,12 @@ export function useEditorMount(surface: HTMLElement | null, nodeId?: string, exp
       // Timeline gestures stay inside the editor; draggable chrome explicitly
       // forwards its gesture to the node label in the listener above.
       mount.className = expanded ? 'ov-editor-mount is-expanded' : 'ov-editor-mount is-canvas nodrag nopan';
-      if (expanded) {
+      mount.inert = background;
+      if (background) {
+        // Keep a sized, connected iframe without exposing it to input or focus.
+        mount.style.cssText = 'position:fixed;left:-10000px;top:0;width:1280px;height:800px;pointer-events:none';
+        setActive(false);
+      } else if (expanded) {
         mount.removeAttribute('style');
         mount.firstElementChild?.removeAttribute('style');
         setActive(true);
@@ -171,7 +182,7 @@ export function useEditorMount(surface: HTMLElement | null, nodeId?: string, exp
       placement.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [expanded, mount, nodeId, selected, surface]);
+  }, [background, expanded, mount, nodeId, selected, surface]);
   useLayoutEffect(() => () => mount.remove(), [mount]);
   return { mount, active };
 }

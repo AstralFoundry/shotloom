@@ -1,8 +1,9 @@
 import { pluginI18nErrors } from '../../shared/pluginI18n';
 import { withNpmPluginIcons } from '../../shared/npmPluginIcons';
 import { pluginIconPath, pluginIconSource, packagedPluginIcon } from '../../shared/pluginIcon';
+import { jsonEqual } from '../../shared/jsonEqual';
 import {
-  addNewVendorModels,
+  updateVendorModels,
   migrateVendorPlugins,
   vendorInstallState,
   vendorMigrationErrors,
@@ -144,22 +145,6 @@ function errorText(error: unknown): string {
 
 function chronoStamp(): string {
   return String(Date.now());
-}
-
-function jsonEqual(left: unknown, right: unknown): boolean {
-  if (left === right) return true;
-  if (Array.isArray(left) && Array.isArray(right)) {
-    return left.length === right.length && left.every((item, index) => jsonEqual(item, right[index]));
-  }
-  if (isRecord(left) && isRecord(right)) {
-    const leftKeys = Object.keys(left);
-    const rightKeys = Object.keys(right);
-    return (
-      leftKeys.length === rightKeys.length &&
-      leftKeys.every((key) => Object.prototype.hasOwnProperty.call(right, key) && jsonEqual(left[key], right[key]))
-    );
-  }
-  return false;
 }
 
 function decodeUtf8Strict(bytes: Buffer): string {
@@ -1103,7 +1088,7 @@ function installInState(
   else plugins.push(record);
   if (previous < 0) provisionConnections(state, defaults);
   else
-    addNewVendorModels(
+    updateVendorModels(
       (state as VendorMigrationState).connections,
       record.manifest as VendorMigrationState['plugins'][number]['manifest'],
       previousVersions.map((item) => field(item, 'manifest') as VendorMigrationState['plugins'][number]['manifest']),
@@ -1401,6 +1386,13 @@ export async function mutateProviderPlugin(
       for (const key of ['manifest', 'digest', 'trustedCode']) assign(plugin, key, clone(field(old, key)));
       if (hasOwn(old, 'source')) assign(plugin, 'source', clone(field(old, 'source')));
       assign(plugin, 'enabled', true);
+      updateVendorModels(
+        (state as VendorMigrationState).connections,
+        field(old, 'manifest') as VendorMigrationState['plugins'][number]['manifest'],
+        [current, old, ...history.filter((item) => item !== current)].map(
+          (item) => field(item, 'manifest') as VendorMigrationState['plugins'][number]['manifest'],
+        ),
+      );
     } else {
       assign(plugin, 'enabled', operation === 'enable' && field(args, 'enabled') === true);
       // 卸载只移出可选目录，保留历史版本与凭据，避免破坏旧任务。

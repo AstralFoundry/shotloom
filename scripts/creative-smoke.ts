@@ -9,6 +9,8 @@ import { registerCreativePlugins } from '../electron/ipc/commands/creative';
 import { registerCommandChannel } from '../electron/ipc/registry';
 import { stageCreativeAssets, stageSdkPlugin } from './prepare-creative-assets.mjs';
 
+const editorOnly = process.argv.includes('--editor-only');
+
 app.setPath('userData', __dirname);
 protocol.registerSchemesAsPrivileged(
   ['shotloom', 'shotloom-plugin'].map((scheme) => ({
@@ -123,57 +125,68 @@ async function run() {
     await client.loadURL('shotloom://app/index.html');
     return client;
   };
-  const owner = await openClient();
-  const peer = await openClient();
-  const lease = `${colorIndex.digest}:smoke`;
-  const command = async (client: BrowserWindow, operation: string, id: string, blocked = false) => {
-    const result = await client.webContents.executeJavaScript(
-      `window.pluginCommand(${JSON.stringify(operation)}, ${JSON.stringify(id)})`,
-    );
-    if (blocked ? result.ok || !String(result.error).includes('in use') : !result.ok)
-      throw new Error(`Unexpected lease result: ${operation}: ${result.error}`);
-  };
-  await command(owner, 'taskAcquire', lease);
-  await command(peer, 'taskRelease', lease);
-  await command(peer, 'disable', color.id, true);
-  await command(owner, 'taskRelease', lease);
-  await command(peer, 'disable', color.id);
-  await command(peer, 'enable', color.id);
-  await command(owner, 'taskAcquire', lease);
-  owner.destroy();
-  await command(peer, 'disable', color.id);
-  await command(peer, 'enable', color.id);
-  peer.destroy();
-  console.log('Task leases: window isolation, release and owner exit passed');
-  const readPreview = (digest: string) =>
-    contents
-      .executeJavaScript(
-        `new Promise(resolve => {
+  const editorClient = await openClient();
+  const tools = await editorClient.webContents.executeJavaScript(
+    `window.pluginCommand('agentTools', ${JSON.stringify(editorIndex.digest)})`,
+  );
+  editorClient.destroy();
+  for (const id of ['video_project_import_media', 'video_project_actions', 'video_project_export']) {
+    if (!tools.ok || !tools.value?.tools?.some((tool: { id: string }) => tool.id === id))
+      throw new Error(`Installed editor catalog did not expose ${id}: ${tools.error || ''}`);
+  }
+  console.log('Editor: trusted IPC returned the installed write and export catalog');
+  if (!editorOnly) {
+    const owner = await openClient();
+    const peer = await openClient();
+    const lease = `${colorIndex.digest}:smoke`;
+    const command = async (client: BrowserWindow, operation: string, id: string, blocked = false) => {
+      const result = await client.webContents.executeJavaScript(
+        `window.pluginCommand(${JSON.stringify(operation)}, ${JSON.stringify(id)})`,
+      );
+      if (blocked ? result.ok || !String(result.error).includes('in use') : !result.ok)
+        throw new Error(`Unexpected lease result: ${operation}: ${result.error}`);
+    };
+    await command(owner, 'taskAcquire', lease);
+    await command(peer, 'taskRelease', lease);
+    await command(peer, 'disable', color.id, true);
+    await command(owner, 'taskRelease', lease);
+    await command(peer, 'disable', color.id);
+    await command(peer, 'enable', color.id);
+    await command(owner, 'taskAcquire', lease);
+    owner.destroy();
+    await command(peer, 'disable', color.id);
+    await command(peer, 'enable', color.id);
+    peer.destroy();
+    console.log('Task leases: window isolation, release and owner exit passed');
+    const readPreview = (digest: string) =>
+      contents
+        .executeJavaScript(
+          `new Promise(resolve => {
     const frame = document.createElement('iframe');
     frame.sandbox.add('allow-scripts', 'allow-same-origin');
     frame.onload = () => resolve(true);
     frame.src = 'shotloom-plugin://${digest}/view.html';
     document.body.append(frame);
   })`,
-      )
-      .then(async () => {
-        const child = contents.mainFrame.frames.find((item) => item.url.includes(digest));
-        const label = await child?.executeJavaScript('document.body.textContent');
-        await contents.executeJavaScript("document.querySelector('iframe').remove()");
-        return label;
-      });
-  if ((await readPreview(firstPreview)) !== 'before') throw new Error('Preview startup failed');
-  const nextPreview = await buildPreview('after');
-  for (let attempt = 0; attempt < 50; attempt++) {
-    await delay(100);
-    const restored = new CreativeRegistry(join(__dirname, 'creative-plugins'));
-    await restored.restore();
-    if (restored.list().some((item) => item.digest === nextPreview)) break;
-  }
-  if ((await readPreview(nextPreview)) !== 'after') throw new Error('Preview reload failed');
-  console.log('Preview: third-party node hot reload passed');
-  const layerOrigin = `shotloom-plugin://${layersIndex.digest}`;
-  await contents.executeJavaScript(`new Promise((resolve,reject) => {
+        )
+        .then(async () => {
+          const child = contents.mainFrame.frames.find((item) => item.url.includes(digest));
+          const label = await child?.executeJavaScript('document.body.textContent');
+          await contents.executeJavaScript("document.querySelector('iframe').remove()");
+          return label;
+        });
+    if ((await readPreview(firstPreview)) !== 'before') throw new Error('Preview startup failed');
+    const nextPreview = await buildPreview('after');
+    for (let attempt = 0; attempt < 50; attempt++) {
+      await delay(100);
+      const restored = new CreativeRegistry(join(__dirname, 'creative-plugins'));
+      await restored.restore();
+      if (restored.list().some((item) => item.digest === nextPreview)) break;
+    }
+    if ((await readPreview(nextPreview)) !== 'after') throw new Error('Preview reload failed');
+    console.log('Preview: third-party node hot reload passed');
+    const layerOrigin = `shotloom-plugin://${layersIndex.digest}`;
+    await contents.executeJavaScript(`new Promise((resolve,reject) => {
     const frame = document.createElement('iframe');
     frame.sandbox.add('allow-scripts','allow-same-origin');
     frame.width = '640'; frame.height = '420';
@@ -208,15 +221,15 @@ async function run() {
     frame.src = '${layerOrigin}/index.html';
     document.body.append(frame);
   })`);
-  const layerFrame = contents.mainFrame.frames.find((child) => child.url.startsWith(layerOrigin));
-  if (!layerFrame) throw new Error('Missing layer frame');
-  await layerFrame.executeJavaScript(`(async () => {
+    const layerFrame = contents.mainFrame.frames.find((child) => child.url.startsWith(layerOrigin));
+    if (!layerFrame) throw new Error('Missing layer frame');
+    await layerFrame.executeJavaScript(`(async () => {
     for (let attempt=0;attempt<100 && document.querySelector('#publish').disabled;attempt++)
       await new Promise(resolve => setTimeout(resolve,20));
     document.querySelector('#down').click();
     await document.querySelector('#publish').onclick();
   })()`);
-  const composed = await contents.executeJavaScript(`(async () => {
+    const composed = await contents.executeJavaScript(`(async () => {
     const image = new Image();
     image.src = window.output;
     await image.decode();
@@ -225,9 +238,9 @@ async function run() {
     document.querySelector('iframe').remove();
     return window.saved.state.layers[0].id === 'blue' && brush.getImageData(0,0,1,1).data[0] === 255;
   })()`);
-  if (!composed) throw new Error('Layer ordering or composition failed');
-  console.log('Layers: SDK connection, save and PNG compositing passed');
-  await contents.executeJavaScript(`
+    if (!composed) throw new Error('Layer ordering or composition failed');
+    console.log('Layers: SDK connection, save and PNG compositing passed');
+    await contents.executeJavaScript(`
     window.fixturePlugins = {records:[{
       manifest:${JSON.stringify(layers)}, digest:'${layersIndex.digest}', enabled:true,
       node:{id:''}, url:'${layerOrigin}/index.html'
@@ -238,39 +251,39 @@ async function run() {
     ${await readFile(join(__dirname, 'workspace.js'), 'utf8')}
     void 0;
   `);
-  const layerFrames = () => contents.mainFrame.frames.filter((child) => child.url.startsWith(layerOrigin));
-  async function waitForLayer(index: number, opacity: number) {
-    for (let attempt = 0; attempt < 150; attempt++) {
-      const child = layerFrames()[index];
-      if (
-        child &&
-        (await child.executeJavaScript(`Boolean(document.querySelector('#expand:not([hidden])') &&
+    const layerFrames = () => contents.mainFrame.frames.filter((child) => child.url.startsWith(layerOrigin));
+    async function waitForLayer(index: number, opacity: number) {
+      for (let attempt = 0; attempt < 150; attempt++) {
+        const child = layerFrames()[index];
+        if (
+          child &&
+          (await child.executeJavaScript(`Boolean(document.querySelector('#expand:not([hidden])') &&
         document.querySelector('aside button') && Number(document.querySelector('input').value) === ${opacity})`))
-      )
-        return child;
-      await new Promise((resolve) => setTimeout(resolve, 30));
+        )
+          return child;
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      }
+      throw new Error(`Layer frame ${index} did not sync opacity ${opacity}`);
     }
-    throw new Error(`Layer frame ${index} did not sync opacity ${opacity}`);
-  }
-  const editAndToggle = (opacity: number) => `{
+    const editAndToggle = (opacity: number) => `{
     const input = document.querySelector('input');
     input.value = ${opacity};
     input.dispatchEvent(new Event('input'));
     input.dispatchEvent(new Event('change'));
     document.querySelector('#expand').click();
   }`;
-  const embedded = await waitForLayer(0, 100);
-  await embedded.executeJavaScript(editAndToggle(70));
-  const expanded = await waitForLayer(1, 70);
-  await expanded.executeJavaScript(editAndToggle(35));
-  await waitForLayer(0, 35);
-  if (layerFrames().length !== 1) throw new Error('Workspace did not close');
-  await embedded.executeJavaScript(`document.querySelector('#expand').click()`);
-  await waitForLayer(1, 35);
-  await contents.executeJavaScript('workspaceTest.dispose()');
-  console.log('Layers: workspace expand, return and reopen passed');
-  const colorOrigin = `shotloom-plugin://${colorIndex.digest}`;
-  await contents.executeJavaScript(`new Promise((resolve, reject) => {
+    const embedded = await waitForLayer(0, 100);
+    await embedded.executeJavaScript(editAndToggle(70));
+    const expanded = await waitForLayer(1, 70);
+    await expanded.executeJavaScript(editAndToggle(35));
+    await waitForLayer(0, 35);
+    if (layerFrames().length !== 1) throw new Error('Workspace did not close');
+    await embedded.executeJavaScript(`document.querySelector('#expand').click()`);
+    await waitForLayer(1, 35);
+    await contents.executeJavaScript('workspaceTest.dispose()');
+    console.log('Layers: workspace expand, return and reopen passed');
+    const colorOrigin = `shotloom-plugin://${colorIndex.digest}`;
+    await contents.executeJavaScript(`new Promise((resolve, reject) => {
     const panel = document.createElement('iframe');
     panel.sandbox.add('allow-scripts','allow-same-origin');
     const channel = new MessageChannel();
@@ -296,9 +309,9 @@ async function run() {
     panel.src = '${colorOrigin}/panel.html';
     document.body.append(panel);
   })`);
-  const colorFrame = contents.mainFrame.frames.find((child) => child.url.startsWith(colorOrigin));
-  if (!colorFrame) throw new Error('Missing color panel');
-  await colorFrame.executeJavaScript(`(async () => {
+    const colorFrame = contents.mainFrame.frames.find((child) => child.url.startsWith(colorOrigin));
+    if (!colorFrame) throw new Error('Missing color panel');
+    await colorFrame.executeJavaScript(`(async () => {
     for (let attempt=0;attempt<100 && document.querySelector('#apply').disabled;attempt++)
       await new Promise(resolve => setTimeout(resolve,20));
     const brightness = document.querySelector('input[name=brightness]');
@@ -306,7 +319,7 @@ async function run() {
     brightness.dispatchEvent(new Event('input'));
     await document.querySelector('#apply').onclick();
   })()`);
-  await contents.executeJavaScript(`new Promise((resolve,reject) => {
+    await contents.executeJavaScript(`new Promise((resolve,reject) => {
     document.querySelector('iframe').remove();
     const frame = document.createElement('iframe');
     frame.hidden = true;
@@ -331,8 +344,8 @@ async function run() {
     frame.src = '${colorOrigin}/task.html';
     document.body.append(frame);
   })`);
-  console.log('Color: declarative controls and detached task output passed');
-  await contents.executeJavaScript(`new Promise((resolve, reject) => {
+    console.log('Color: declarative controls and detached task output passed');
+    await contents.executeJavaScript(`new Promise((resolve, reject) => {
     const panel = document.createElement('iframe');
     panel.id = 'layers-ai-panel';
     panel.sandbox.add('allow-scripts','allow-same-origin');
@@ -370,17 +383,17 @@ async function run() {
     panel.src = '${layerOrigin}/panel.html';
     document.body.append(panel);
   })`);
-  const layersPanel = contents.mainFrame.frames.find(
-    (child) => child.url.startsWith(layerOrigin) && child.url.endsWith('/panel.html'),
-  );
-  if (!layersPanel) throw new Error('Missing Layers AI panel');
-  await layersPanel.executeJavaScript(`(async () => {
+    const layersPanel = contents.mainFrame.frames.find(
+      (child) => child.url.startsWith(layerOrigin) && child.url.endsWith('/panel.html'),
+    );
+    if (!layersPanel) throw new Error('Missing Layers AI panel');
+    await layersPanel.executeJavaScript(`(async () => {
     for (let attempt = 0; attempt < 150 && document.querySelector('#start').disabled; attempt++)
       await new Promise(resolve => setTimeout(resolve, 20));
     if (document.querySelector('#start').disabled) throw new Error('Layers AI panel did not become ready');
     await document.querySelector('#start').onclick();
   })()`);
-  await contents.executeJavaScript(`(async () => {
+    await contents.executeJavaScript(`(async () => {
     for (let attempt = 0; attempt < 100 && !window.layersSmokeInput; attempt++) await new Promise(r => setTimeout(r, 20));
     const input = window.layersSmokeInput;
     if (!input) throw new Error('Layers AI panel did not start a task');
@@ -391,7 +404,7 @@ async function run() {
       throw new Error('Layers AI panel sent unexpected input');
     document.querySelector('#layers-ai-panel')?.remove();
   })()`);
-  await contents.executeJavaScript(`new Promise((resolve, reject) => {
+    await contents.executeJavaScript(`new Promise((resolve, reject) => {
     const frame = document.createElement('iframe');
     frame.id = 'layers-ai-task';
     frame.hidden = true;
@@ -446,7 +459,7 @@ async function run() {
     frame.src = '${layerOrigin}/task.html';
     document.body.append(frame);
   })`);
-  const aiLayers = await contents.executeJavaScript(`(() => {
+    const aiLayers = await contents.executeJavaScript(`(() => {
     const output = window.layersSmokeOutput;
     if (!output || !Array.isArray(output.layers) || output.layers.length !== 2) return false;
     const [background, foreground] = output.layers;
@@ -460,8 +473,8 @@ async function run() {
       Array.isArray(foreground.metadata?.bbox) &&
       foreground.dataUrl.startsWith('data:image/png;base64,');
   })()`);
-  if (!aiLayers) throw new Error('Layers AI fallback task output failed');
-  await contents.executeJavaScript(`new Promise((resolve, reject) => {
+    if (!aiLayers) throw new Error('Layers AI fallback task output failed');
+    await contents.executeJavaScript(`new Promise((resolve, reject) => {
     const frame = document.createElement('iframe');
     frame.hidden = true;
     frame.sandbox.add('allow-scripts','allow-same-origin');
@@ -507,14 +520,14 @@ async function run() {
     frame.src = '${layerOrigin}/task.html';
     document.body.append(frame);
   })`);
-  const reused = await contents.executeJavaScript(`(() => {
+    const reused = await contents.executeJavaScript(`(() => {
     const output = window.layersReuseOutput;
     return window.layersSmokeTextCalls === 1 && Array.isArray(output?.layers) && output.layers.length === 2 &&
       output.layers[0]?.metadata?.extraction === 'generate';
   })()`);
-  if (!reused) throw new Error('Layers AI plan reuse failed');
-  console.log('Layers: AI split panel and fallback task passed');
-  await contents.executeJavaScript(`new Promise((resolve, reject) => {
+    if (!reused) throw new Error('Layers AI plan reuse failed');
+    console.log('Layers: AI split panel and fallback task passed');
+    await contents.executeJavaScript(`new Promise((resolve, reject) => {
     const frame = document.createElement('iframe');
     frame.id = 'layers-ai-native-task';
     frame.hidden = true;
@@ -585,7 +598,7 @@ async function run() {
     frame.src = '${layerOrigin}/task.html';
     document.body.append(frame);
   })`);
-  const nativeLayers = await contents.executeJavaScript(`(() => {
+    const nativeLayers = await contents.executeJavaScript(`(() => {
     const output = window.layersNativeOutput;
     if (!output || !Array.isArray(output.layers) || output.layers.length !== 2) return false;
     const [background, foreground] = output.layers;
@@ -596,9 +609,9 @@ async function run() {
       Array.isArray(foreground.metadata?.bounds) &&
       foreground.dataUrl.startsWith('data:image/png;base64,');
   })()`);
-  if (!nativeLayers) throw new Error('Layers AI native task output failed');
-  console.log('Layers: AI native task passed');
-  const transformed = await contents.executeJavaScript(`new Promise((resolve,reject) => {
+    if (!nativeLayers) throw new Error('Layers AI native task output failed');
+    console.log('Layers: AI native task passed');
+    const transformed = await contents.executeJavaScript(`new Promise((resolve,reject) => {
     const frame = document.createElement('iframe');
     frame.sandbox.add('allow-scripts','allow-same-origin');
     const timeout = setTimeout(() => reject(new Error('Layer Agent timeout')), 8000);
@@ -616,17 +629,20 @@ async function run() {
     frame.src = '${layerOrigin}/agent.html';
     document.body.append(frame);
   })`);
-  if (
-    transformed[0].id !== 'blue' ||
-    transformed[0].alpha !== 1 ||
-    transformed[1].left !== 13 ||
-    transformed[1].alpha !== 0.5
-  )
-    throw new Error('Incorrect layer transform');
-  console.log('Layers: Agent transform passed');
+    if (
+      transformed[0].id !== 'blue' ||
+      transformed[0].alpha !== 1 ||
+      transformed[1].left !== 13 ||
+      transformed[1].alpha !== 0.5
+    )
+      throw new Error('Incorrect layer transform');
+    console.log('Layers: Agent transform passed');
+  }
   await contents.executeJavaScript(await readFile(join(__dirname, 'controller.js'), 'utf8'));
   const snapshot = await contents.executeJavaScript(`(async () => {
     const root = document.createElement('div');
+    root.inert = true;
+    root.style.cssText = 'position:fixed;left:-10000px;top:0;width:1280px;height:800px;pointer-events:none';
     document.body.append(root);
     const storage = new Map();
     const noop = () => {};
@@ -648,7 +664,7 @@ async function run() {
     };
     let editorFrame = null;
     const runtime = editorHost.isolatedEditor('shotloom-plugin://${editorIndex.digest}/editor.html', {
-      root, presentation: 'editor', active: true, host,
+      root, presentation: 'editor', active: false, host,
       events:{onState:noop,onStatus:noop,onExportProgress:noop,onError:console.error}
     }, invoke, frame => { editorFrame = frame; });
     await runtime.ready;
@@ -696,6 +712,23 @@ async function run() {
     }, {query:'get_editor_state',limit:5});
     if (!found?.success || !found.unlockedTools?.includes('openreel_get_editor_state'))
       throw new Error('Editor Agent tool catalog was not loaded by the workspace');
+    const wav = new ArrayBuffer(44 + 48000 * 2);
+    const view = new DataView(wav);
+    const fourcc = (offset, text) => [...text].forEach((char, i) => view.setUint8(offset + i, char.charCodeAt(0)));
+    fourcc(0, 'RIFF'); view.setUint32(4, wav.byteLength - 8, true); fourcc(8, 'WAVE'); fourcc(12, 'fmt ');
+    view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, 48000, true); view.setUint32(28, 96000, true); view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true); fourcc(36, 'data'); view.setUint32(40, wav.byteLength - 44, true);
+    for (let i = 0; i < 48000; i++) view.setInt16(44 + i * 2, 4000 * Math.sin(i * 2 * Math.PI * 440 / 48000), true);
+    const [audio] = await runtime.importAssets([{key:'tone', name:'tone.wav', type:'audio', mime:'audio/wav', bytes:wav, duration:1}]);
+    const edited = await invokeAgent('video_project_actions', {
+      toolId:'video_project_actions', nodeId:'smoke', agentId:'editor-primary', requestId:'sound-edit',
+    }, {description:'Attach audio without opening the editor',actions:[
+      {type:'track/add',params:{trackId:'test-audio',trackType:'audio'}},
+      {type:'clip/add',params:{trackId:'test-audio',mediaId:audio.mediaId,startTime:0,duration:0.8,inPoint:0,outPoint:0.8}},
+      {type:'clip/trim',params:{clipId:snapshot.tracks.find(track=>track.type==='video').clips[0].id,duration:0.8,outPoint:0.8}},
+    ]});
+    if (!edited.success) throw new Error('Background timeline write failed: ' + JSON.stringify(edited));
     const result = await runtime.export({format:'video',settings:{width:640,height:360,fps:24}});
     if (!result.buffer?.byteLength) throw new Error('Empty video export');
     const player = document.createElement('video');
@@ -710,7 +743,7 @@ async function run() {
       player.currentTime = 0.5;
     });
     if (player.videoWidth !== 640 || player.videoHeight !== 360 ||
-        Math.abs(player.duration - 1) > 0.15) throw new Error('Unexpected export dimensions or duration');
+        Math.abs(player.duration - 0.8) > 0.13) throw new Error('Unexpected export dimensions or duration');
     URL.revokeObjectURL(player.src);
     await runtime.dispose();
     root.remove();
@@ -739,7 +772,15 @@ async function run() {
   );
   if (pixel.length !== 3 || pixel[0] < 180 || pixel[1] > 100)
     throw new Error(`Unexpected decoded frame: ${[...pixel]}`);
-  console.log('Editor: decoded video, RGB', [...pixel]);
+  const audio = execFileSync(
+    process.env.FFMPEG_PATH || 'ffmpeg',
+    ['-loglevel', 'error', '-i', 'pipe:0', '-map', '0:a:0', '-f', 's16le', 'pipe:1'],
+    { input: Buffer.from(snapshot) },
+  );
+  if (audio.length < 10000 || !audio.some((byte) => byte !== 0))
+    throw new Error('Editor export contains no audible test signal');
+  console.log('Editor: offscreen timeline write, duration, decoded video and audio verified');
+  if (editorOnly) return;
   const origin = `shotloom-plugin://${digest}`;
   await contents.executeJavaScript(`new Promise((resolve, reject) => {
     const frame = document.createElement('iframe');

@@ -150,3 +150,38 @@ test('提示词别名切分不会截断更长的同类标识符，并且长别�
   );
   assert.equal(tokens[1].nodeId, 'b', '同名前缀要取最长的那条别名');
 });
+
+test('标准编号 @图片N/@视频N/@音频N 无需 promptReferences 也能匹配当前媒体输入', async () => {
+  const { tokenizePrompt, withMediaReferenceAliases } = await env.load('app/canvas/promptReferenceEditor');
+  const inputs = [
+    { nodeId: 'img-a', name: '角色板', inputRole: 'referenceImage' },
+    { nodeId: 'img-b', name: '场景', inputRole: 'referenceImage' },
+    { nodeId: 'vid-a', name: '动作', inputRole: 'inputVideo' },
+    { nodeId: 'aud-a', name: '旁白', inputRole: 'referenceAudio' },
+  ];
+  const aliases = withMediaReferenceAliases([], inputs);
+  assert.deepEqual(aliases, [
+    { alias: '图片1', nodeId: 'img-a' },
+    { alias: '图片2', nodeId: 'img-b' },
+    { alias: '视频1', nodeId: 'vid-a' },
+    { alias: '音频1', nodeId: 'aud-a' },
+  ]);
+  const prompt = '@图片1 锁定角色，@图片2 锁定场景，@视频1 做动作参考，@音频1 配旁白。';
+  const tokens = tokenizePrompt(prompt, aliases);
+  assert.deepEqual(
+    tokens.filter((token) => token.type === 'reference').map((token) => [token.value, token.nodeId]),
+    [
+      ['@图片1', 'img-a'],
+      ['@图片2', 'img-b'],
+      ['@视频1', 'vid-a'],
+      ['@音频1', 'aud-a'],
+    ],
+  );
+  assert.equal(tokens.map((token) => token.value).join(''), prompt, '渲染成引用后文本仍可原样还原');
+  assert.equal(
+    withMediaReferenceAliases([{ alias: '图片1', nodeId: 'custom' }], inputs).find((item) => item.alias === '图片1')
+      ?.nodeId,
+    'custom',
+    '显式 promptReferences 优先于标准编号',
+  );
+});

@@ -18,7 +18,7 @@ export function ContextMenu({
   return (
     <Dropdown
       open={Boolean(point)}
-      trigger={[]}
+      trigger={['click']}
       placement="bottomLeft"
       menu={{
         items,

@@ -25,7 +25,7 @@ export interface VideoEditorController {
 
 export interface VideoEditorWorkspaceProps {
   nodeId: string;
-  sessionKey?: string;
+  background?: boolean;
   expanded?: boolean;
   canvasNode?: boolean;
   selected?: boolean;

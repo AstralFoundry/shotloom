@@ -7,6 +7,7 @@ import { createCreativeHostSession } from '../../services/creativePluginHost';
 import { publishCreativeMedia, publishCreativeGroup, publishCreativeLayers } from './creativeMedia';
 import { readCreativeInputs } from './creativeInputs';
 import { creativeError, creativeSessionCapabilities } from '../../../../shared/creativeCapabilities';
+import { t } from '@/i18n';
 import type { WorkflowNodeActions, WorkflowNodeData } from './WorkflowCanvas';
 
 type Job = {
@@ -127,7 +128,7 @@ export async function restoreCreativeTasks(actions: WorkflowNodeActions) {
       ) {
         await forgetTask(id);
         failCreativeSection(actions, id, '源节点不可用或任务多次中断，请重新提交', project);
-        actions.notify(`${plugin.manifest.name}：源节点不可用或任务多次中断，请重新提交`);
+        actions.notify(t('canvas.creative.taskSourceUnavailable', { name: plugin.manifest.name }));
         continue;
       }
       await creativeTask(
@@ -142,7 +143,7 @@ export async function restoreCreativeTasks(actions: WorkflowNodeActions) {
     } catch (error) {
       if (creativeSection(id, project)?.creativeTask?.status === 'running')
         failCreativeSection(actions, id, `后台任务恢复失败：${String(error)}`, project);
-      actions.notify(`后台任务恢复失败：${String(error)}`);
+      actions.notify(t('canvas.creative.taskRestoreFailed', { error: String(error) }));
     } finally {
       if (!started) unlock();
     }
@@ -258,7 +259,7 @@ export async function creativeTask(
       .then(() => forgetTask(id))
       .then(() => {})
       .finally(unlock);
-    void cleanup.catch((error) => actions.notify(`任务记录清理失败：${String(error)}`));
+    void cleanup.catch((error) => actions.notify(t('canvas.creative.taskCleanupFailed', { error: String(error) })));
     if (reason) {
       job.error = reason;
       if (valid()) actions.notify(`${manifest.name}: ${reason}`);
@@ -548,7 +549,7 @@ export async function creativeTask(
           focus: !recovery,
         });
       } catch (error) {
-        actions.notify(`无法在画布上显示任务分组：${String(error)}`);
+        actions.notify(t('canvas.creative.taskSectionFailed', { error: String(error) }));
       }
     }
     document.body.append(frame);

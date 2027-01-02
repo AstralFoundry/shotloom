@@ -96,7 +96,7 @@ export function ensureGenerationConfig(node: NodeLike | null | undefined): Recor
 // ── Node CRUD ───────────────────────────────────────────────────────────────
 
 /** 在画布上创建一个新节点。 */
-export function addNode(type = 'imageGeneration', options: { select?: boolean } = {}): ProjectNode {
+export function addNode(type = 'imageGeneration', options: { select?: boolean; touch?: boolean } = {}): ProjectNode {
   if (!canvasNodeTypes.includes(type)) type = 'imageGeneration';
   const isGenerationNode = generationNodeTypes.includes(type);
   const isDirector = type === 'threeDDirector';
@@ -142,7 +142,7 @@ export function addNode(type = 'imageGeneration', options: { select?: boolean } 
     store.selectedNodeIds = [node.id || ''];
   }
   store.route = 'creation';
-  touchProject();
+  if (options.touch !== false) touchProject();
   return node;
 }
 

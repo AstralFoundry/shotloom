@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 import { orm } from './sqliteOrm';
 import { migrate } from './migrations';
 import { catalog_metadata, collectionTables, type CollectionName } from './schema';
+import { serializeStoragePayload } from '../../shared/storageBinary.ts';
 
 /**
  * 存储生命周期：打开 / 迁移 / 事务。领域查询在 storage.ts。
@@ -50,7 +51,7 @@ export function metadataValue(db: DatabaseSync, scope: string): unknown {
   return row ? JSON.parse(row.payload) : undefined;
 }
 export function setMetadataValue(db: DatabaseSync, scope: string, payload: unknown): void {
-  const value = JSON.stringify(payload);
+  const value = serializeStoragePayload(payload);
   orm(db)
     .insert(catalog_metadata)
     .values({ scope, payload: value })
@@ -65,7 +66,7 @@ export function insertCollectionRecord(
   position: number,
   payload: Record<string, unknown>,
 ): void {
-  const base = { id, position, payload: JSON.stringify(payload) };
+  const base = { id, position, payload: serializeStoragePayload(payload) };
   const text = (value: unknown) => (typeof value === 'string' ? value : '');
   const nullable = (value: unknown) => (typeof value === 'string' ? value : null);
   const database = orm(db);

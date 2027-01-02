@@ -1170,16 +1170,29 @@ function collectModelInputs({
       if (claimed) images.push(claimed);
     });
   }
-  const videos = candidates
-    .filter(isVideoResource)
-    .map((item) => (item.inputRole === 'auto' ? { ...item, inputRole: 'inputVideo' } : item))
-    .sort((a, b) => Number(b.inputRole === 'inputVideo') - Number(a.inputRole === 'inputVideo'))
-    .slice(0, capability?.maxInputVideos || 0);
-  const audios = candidates
-    .filter(isAudioResource)
-    .map((item) => (item.inputRole === 'auto' ? { ...item, inputRole: 'referenceAudio' } : item))
-    .sort((a, b) => Number(b.inputRole === 'referenceAudio') - Number(a.inputRole === 'referenceAudio'))
-    .slice(0, capability?.maxInputAudios || 0);
+  // A source node exposing both uploadedFile and a selected output appears twice
+  // in the raw candidate list; send each distinct file once.
+  const uniqueByResourceKey = (items: ModelInputResource[]) => {
+    const seen = new Set<string>();
+    return items.filter((item) => {
+      const key = resourceKey(item);
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  };
+  const videos = uniqueByResourceKey(
+    candidates
+      .filter(isVideoResource)
+      .map((item) => (item.inputRole === 'auto' ? { ...item, inputRole: 'inputVideo' } : item))
+      .sort((a, b) => Number(b.inputRole === 'inputVideo') - Number(a.inputRole === 'inputVideo')),
+  ).slice(0, capability?.maxInputVideos || 0);
+  const audios = uniqueByResourceKey(
+    candidates
+      .filter(isAudioResource)
+      .map((item) => (item.inputRole === 'auto' ? { ...item, inputRole: 'referenceAudio' } : item))
+      .sort((a, b) => Number(b.inputRole === 'referenceAudio') - Number(a.inputRole === 'referenceAudio')),
+  ).slice(0, capability?.maxInputAudios || 0);
   return {
     images,
     videos: capability?.supportsInputVideo ? videos : [],

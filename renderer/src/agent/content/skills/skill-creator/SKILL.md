@@ -24,7 +24,7 @@ metadata: {"category":"general","version":1}
 
 技能不能扩大权限：节点执行受用户设置约束，付费、删除、覆盖及 Bash 使用现有工具和官方审批。完成声明依赖真实节点、任务、文件或成功回执；失败时读取事实并修复，结果未知时不得盲目重试付费操作。
 
-当前用户技能保存接口只支持正文和产品元数据，不支持上传 references/scripts/assets bundle。把必要说明写成自包含正文，不链接不存在的附属文件。已安装内置技能的资料仍由官方 `read_skill_reference` 按授权读取。
+用户技能可以通过 `save_skill` 或技能 JSON 导入携带 `scripts/` 或 `script/` 下的脚本（`.js/.mjs/.cjs/.py/.sh/.bash`，单个 ≤ 256 KiB、总量 ≤ 1 MiB）。脚本只能通过 `skill_script_run` 在独立临时目录运行：每次运行默认先经用户确认（技能开启“自动运行脚本”后才跳过），不继承模型密钥或工程凭据，产物写到 `SHOTLOOM_OUTPUT_DIR` 并在结束后回收。示例：把技能 JSON 从标准输入交给随包脚本 `scripts/validate-skill.mjs` 做字段校验；不要写死密钥、私有素材或试图绕过审批。仍不支持上传 references/assets bundle，把必要说明写成自包含正文。已安装内置技能的资料仍由官方 `read_skill_reference` 按授权读取。
 
 ## 保存与验证
 

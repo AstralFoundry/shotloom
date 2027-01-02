@@ -100,6 +100,26 @@ export function referenceLabels(inputs: WorkflowIncomingInput[]) {
     });
 }
 
+const mediaAliasPrefix: Record<string, string> = { image: '图片', video: '视频', audio: '音频' };
+
+/** 标准编号 `@图片N/@视频N/@音频N` 与本次请求的媒体输入一一对应；Agent 直接写入这些编号时也按引用渲染。 */
+export function withMediaReferenceAliases(
+  references: PromptReference[],
+  inputs: WorkflowIncomingInput[],
+): PromptReference[] {
+  const resolved = [...references];
+  const aliases = new Set(resolved.map((item) => item.alias));
+  for (const label of referenceLabels(inputs)) {
+    const prefix = mediaAliasPrefix[label.kind];
+    if (!prefix || !label.number) continue;
+    const alias = `${prefix}${label.number}`;
+    if (aliases.has(alias)) continue;
+    resolved.push({ alias, nodeId: label.nodeId });
+    aliases.add(alias);
+  }
+  return resolved;
+}
+
 export function renderPromptEditor(
   element: HTMLElement,
   prompt: string,
@@ -108,7 +128,7 @@ export function renderPromptEditor(
 ) {
   const labels = referenceLabels(inputs);
   const parts: Node[] = [];
-  for (const token of tokenizePrompt(prompt, references)) {
+  for (const token of tokenizePrompt(prompt, withMediaReferenceAliases(references, inputs))) {
     if (token.type === 'text') {
       parts.push(document.createTextNode(token.value));
       continue;
