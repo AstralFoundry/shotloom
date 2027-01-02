@@ -208,7 +208,6 @@ export function GenerationNodeImageOverlays({
             actions.update(node.id, {
               annotationData: [],
               annotationImagePath: String(saved?.filePath || saved?.path || ''),
-              annotationImageUrl: dataUrl,
               updatedAt: new Date().toISOString(),
             });
             onImageAnnotationClose?.();

@@ -31,6 +31,7 @@ import {
   checkProviderPluginUpdates,
 } from '../../store/providerPluginStore';
 import { creativePlugins, manageCreativePlugin } from '../../store/creativePluginStore';
+import { CreativePluginDetails } from './CreativePluginDetails';
 
 type Inspection = Awaited<ReturnType<typeof inspectProviderPackage>>;
 const categories: Array<{
@@ -65,6 +66,7 @@ export function ProviderPluginsPanel({
   const [origin, setOrigin] = useState('all');
   const [installOpen, setInstallOpen] = useState(false);
   const [selectedId, setSelectedId] = useState('');
+  const [selectedCreativeId, setSelectedCreativeId] = useState('');
   const [source, setSource] = useState('');
   const [installMethod, setInstallMethod] = useState('npm');
   const [selectedView, setSelectedView] = useState('details');
@@ -123,7 +125,8 @@ export function ProviderPluginsPanel({
   const creativeSupported = desktopApi.creativePlugins.supported;
   const creativeRecords = creativeSupported ? creativePlugins.records : [];
   const creativeBusy = Boolean(creativePlugins.busy);
-  // 创作工具没有生成模型类型，只在「全部插件」的创作工具分区里展示；可启停并进入市场管理。
+  const selectedCreative = creativeRecords.find((record) => record.manifest.id === selectedCreativeId);
+  // 创作工具没有生成模型类型，只在「全部插件」的创作工具分区里展示；管理在当前卡片弹窗内完成。
   const visibleCreative = creativeRecords.filter((record) => {
     const text = `${record.manifest.name} ${record.manifest.id} ${t('plugins.creative')}`.toLocaleLowerCase();
     return (
@@ -490,12 +493,7 @@ export function ProviderPluginsPanel({
                         {t('plugins.updateAction')}
                       </Button>
                     )}
-                    <Button
-                      onClick={() => {
-                        setCategory('market');
-                        setMarketSection('creative');
-                      }}
-                    >
+                    <Button onClick={() => setSelectedCreativeId(manifest.id)}>
                       <IconSymbol name="sliders" />
                       {t('plugins.manage')}
                     </Button>
@@ -878,6 +876,39 @@ export function ProviderPluginsPanel({
             )}
             {!editing && errorNotice}
           </div>
+        )}
+      </Modal>
+
+      <Modal
+        className="provider-plugin-settings-modal"
+        centered
+        title={
+          selectedCreative ? (
+            <div className="provider-plugin-settings-title">
+              <CreativeIcon key={selectedCreative.manifest.version} icon={selectedCreative.manifest.icon} />
+              <span>
+                {selectedCreative.manifest.name}
+                <small>v{selectedCreative.manifest.version}</small>
+              </span>
+            </div>
+          ) : (
+            t('plugins.manage')
+          )
+        }
+        open={Boolean(selectedCreative)}
+        onCancel={() => {
+          if (!creativeBusy) setSelectedCreativeId('');
+        }}
+        footer={null}
+        width={720}
+      >
+        {selectedCreative && (
+          <CreativePluginDetails
+            key={`${selectedCreative.manifest.id}@${selectedCreative.manifest.version}`}
+            record={selectedCreative}
+            update={creativeUpdateFor(selectedCreative)}
+            busy={creativeBusy}
+          />
         )}
       </Modal>
 

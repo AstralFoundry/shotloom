@@ -159,6 +159,66 @@ test('project writes preserve relations and roll back on foreign key or revision
   assert.deepEqual(api.loadProjectFile(path), saved);
 });
 
+test('数据库载荷不直接保存 Base64 或 data URL，旧记录在读取时也会被折叠', (t) => {
+  const path = workspace(t);
+  const huge = 'A'.repeat(5000);
+  const value = {
+    ...project(),
+    nodes: [
+      ...project().nodes,
+      {
+        id: 'n3',
+        type: 'imageGeneration',
+        annotationImagePath: '/project/assets/annotated.png',
+        annotationImageUrl: `data:image/png;base64,${huge}`,
+      },
+    ],
+    tasks: [
+      {
+        id: 't1',
+        nodeId: 'n1',
+        status: 'completed',
+        result: {
+          output: { raw: { data: [{ encrypted_edit_state: huge }] } },
+          raw: { data: [{ encrypted_edit_state: huge }] },
+        },
+      },
+    ],
+  };
+  api.withDatabase(path, (db) => api.transaction(db, () => api.saveProject(db, value)));
+  const loaded = api.loadProjectFile(path);
+  assert.equal(loaded.tasks[0].result.output.raw.data[0].encrypted_edit_state, '[已归档，原始数据 5000 字符]');
+  assert.equal(loaded.nodes.find((node) => node.id === 'n3').annotationImageUrl, '[已归档，原始数据 5022 字符]');
+  const inspect = new DatabaseSync(path);
+  try {
+    const raw = inspect
+      .prepare('SELECT payload FROM tasks')
+      .all()
+      .map((row) => String(row.payload))
+      .join('\n');
+    assert.equal(raw.includes(huge), false, '数据库原始 TEXT 列中不应存在 Base64 正文');
+    // 模拟旧版本已经落库的 Base64：下一次读取时修复数据库记录。
+    inspect
+      .prepare('UPDATE tasks SET payload = ? WHERE id = ?')
+      .run(JSON.stringify({ ...JSON.parse(raw), result: { raw: { data: [{ encrypted_edit_state: huge }] } } }), 't1');
+  } finally {
+    inspect.close();
+  }
+  const repaired = api.loadProjectFile(path);
+  assert.equal(repaired.tasks[0].result.raw.data[0].encrypted_edit_state, '[已归档，原始数据 5000 字符]');
+  const verify = new DatabaseSync(path);
+  try {
+    const raw = verify
+      .prepare('SELECT payload FROM tasks')
+      .all()
+      .map((row) => String(row.payload))
+      .join('\n');
+    assert.equal(raw.includes(huge), false);
+  } finally {
+    verify.close();
+  }
+});
+
 test('ORM nested transactions isolate inner rollback and roll back outer failures', (t) => {
   const path = workspace(t);
   api.withDatabase(path, (db) => {

@@ -1,3 +1,5 @@
+import { sanitizeStoragePayload } from '../../../shared/storageBinary.ts';
+
 const URL_KEYS = [
   'url',
   'image_url',
@@ -127,17 +129,6 @@ export function extractGeneratedText(output: any) {
 }
 
 /** 成功归档后压缩持久化响应，避免 Base64 媒体重复塞进项目 JSON。 */
-export function compactGeneratedOutput(value: any, seen = new WeakSet()): any {
-  if (!value || typeof value !== 'object') return value;
-  if (seen.has(value)) return null;
-  seen.add(value);
-  if (Array.isArray(value)) return value.map((item: any) => compactGeneratedOutput(item, seen));
-  return Object.fromEntries(
-    Object.entries(value).map(([key, item]) => {
-      if (['b64Json', 'b64_json', 'dataUrl', 'base64'].includes(key) && typeof item === 'string') {
-        return [key, `[已归档，原始数据 ${item.length} 字符]`];
-      }
-      return [key, compactGeneratedOutput(item, seen)];
-    }),
-  );
+export function compactGeneratedOutput(value: any): any {
+  return sanitizeStoragePayload(value);
 }

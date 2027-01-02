@@ -789,6 +789,18 @@ test(
     );
     await send(restored, 'second turn after native restart');
     assert.match(JSON.stringify(resumedAdapter.requests[0].messages), /native scoped response/);
+    // With explicit recovery the host never adopts a stale binding; it starts a new Session for the requested binding.
+    response = await bind({
+      ...updatedPayload,
+      sessionId: created.sessionId,
+      binding: { ...binding, conversationId: 'recovered-conversation' },
+      recoverStaleSession: true,
+    });
+    assert.equal(response.status, 200, await response.clone().text());
+    const recovered = await response.json();
+    assert.notEqual(recovered.sessionId, created.sessionId);
+    assert.equal(desktop.host.binding(recovered.sessionId).conversationId, 'recovered-conversation');
+    assert.equal(desktop.host.binding(created.sessionId).conversationId, binding.conversationId);
   },
 );
 

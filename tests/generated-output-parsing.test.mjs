@@ -30,6 +30,15 @@ test('成功归档后会压缩所有支持的 Base64 字段', () => {
   );
 });
 
+test('供应商响应中的大块 Base64 内部字段会折叠，但正文文本保持原样', () => {
+  const huge = 'A'.repeat(5000);
+  const text = '长'.repeat(5000);
+  assert.deepEqual(compactGeneratedOutput({ raw: { data: [{ encrypted_edit_state: huge }] }, text }), {
+    raw: { data: [{ encrypted_edit_state: '[已归档，原始数据 5000 字符]' }] },
+    text,
+  });
+});
+
 test('没有公开 URL 的鉴权结果端点仍会被识别为生成文件', () => {
   const [file] = extractGeneratedFiles({
     files: [

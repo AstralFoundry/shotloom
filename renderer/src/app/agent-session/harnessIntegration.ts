@@ -186,6 +186,7 @@ export async function openHarnessPanel(
         })),
         ...harnessModelConfig(),
         ...(conversation.harnessSessionId ? { sessionId: conversation.harnessSessionId } : {}),
+        recoverStaleSession: true,
       },
     },
   );

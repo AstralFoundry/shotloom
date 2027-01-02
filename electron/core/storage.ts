@@ -4,6 +4,7 @@ import * as models from './schema';
 import type { DatabaseSync } from 'node:sqlite';
 import { localizedError } from './errors';
 import { withDatabase, transaction, metadataValue, setMetadataValue, insertCollectionRecord } from './db';
+import { serializeStoragePayload } from '../../shared/storageBinary.ts';
 
 /**
  * 持久化的事务边界，对应 src-tauri/src/services/storage_service.rs：
@@ -39,7 +40,7 @@ export function saveSettings(db: DatabaseSync, value: unknown): void {
     if (key === 'downloadDirectory') continue;
     orm(db)
       .insert(models.settings)
-      .values({ key, payload: JSON.stringify(payload) })
+      .values({ key, payload: serializeStoragePayload(payload) })
       .run();
   }
 }
@@ -50,7 +51,7 @@ export function settingsField(db: DatabaseSync, key: string): unknown {
 }
 
 export function setSettingsField(db: DatabaseSync, key: string, payload: unknown): void {
-  const value = JSON.stringify(payload);
+  const value = serializeStoragePayload(payload);
   orm(db)
     .insert(models.settings)
     .values({ key, payload: value })
@@ -163,7 +164,7 @@ export function addRecent(db: DatabaseSync, project: unknown): void {
   }
   const filePath = project.filePath;
   const openedAt = Date.now() * 1000;
-  const value = { file_path: filePath, opened_at: openedAt, payload: JSON.stringify(project) };
+  const value = { file_path: filePath, opened_at: openedAt, payload: serializeStoragePayload(project) };
   orm(db)
     .insert(models.recent_projects)
     .values(value)
@@ -183,7 +184,7 @@ export function loadRecovery(db: DatabaseSync, kind: string): unknown {
 }
 
 export function saveRecovery(db: DatabaseSync, kind: string, payload: unknown): void {
-  const value = { kind: kind, payload: JSON.stringify(payload) };
+  const value = { kind: kind, payload: serializeStoragePayload(payload) };
   orm(db)
     .insert(models.recovery_records)
     .values(value)
@@ -198,7 +199,7 @@ export function loadClipboard(db: DatabaseSync, id: string): unknown {
 }
 
 export function saveClipboard(db: DatabaseSync, id: string, payload: unknown): void {
-  const value = { id: id, payload: JSON.stringify(payload) };
+  const value = { id: id, payload: serializeStoragePayload(payload) };
   orm(db)
     .insert(models.clipboard_records)
     .values(value)

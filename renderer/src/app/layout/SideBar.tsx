@@ -1,13 +1,39 @@
-import { useSyncExternalStore } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import { getAppThemeSnapshot, subscribeAppTheme, changeAppTheme, getResolvedAppTheme } from '../../services/appTheme';
 import { settingsStore } from '../../store/settingsStore';
 import { showErrorMessage } from '../../store/notificationStore';
+import { subscribeDomain, getDomainRevision } from '../../store/domainReactivity';
+import { store } from '../../store/projectStore';
 import { ThemeSwitch } from '../components/ThemeSwitch';
 import { t } from '@/i18n';
 import { IconSymbol } from '../components/IconSymbol';
 import { InteractiveLogo } from '../components/InteractiveLogo';
-import { type NavigationItem, applicationItems, projectWorkspaceItems } from '../constants/navigation';
+import { ProjectCover } from '../components/ProjectCover';
+import { projectLibraryController } from '../adapters/projectLibraryAdapter';
+import { type NavigationItem, applicationItems } from '../constants/navigation';
 import { type AppRoute, useAppStore } from '../store/appStore';
+
+interface SidebarProject {
+  name?: string;
+  filePath?: string;
+  coverSource?: string;
+  createdAt?: string | number;
+  updatedAt?: string | number;
+  lastOpenedAt?: string | number;
+}
+
+function projectRecency(project: SidebarProject) {
+  const value = project.lastOpenedAt || project.updatedAt || project.createdAt;
+  const time = typeof value === 'number' ? value : Date.parse(value || '');
+  return Number.isFinite(time) ? time : 0;
+}
+
+function sidebarProjects(projects: unknown): SidebarProject[] {
+  if (!Array.isArray(projects)) return [];
+  return (projects as SidebarProject[])
+    .filter((project) => typeof project?.filePath === 'string' && project.filePath)
+    .sort((left, right) => projectRecency(right) - projectRecency(left));
+}
 
 interface SideBarProps {
   onSettings: () => void;
@@ -29,13 +55,16 @@ export function SideBar({
   onPreviewOpenChange,
 }: SideBarProps) {
   useSyncExternalStore(subscribeAppTheme, getAppThemeSnapshot, getAppThemeSnapshot);
+  useSyncExternalStore(subscribeDomain, getDomainRevision, getDomainRevision);
   const themeLabel = t('settings.theme');
   const route = useAppStore((state) => state.route);
-  const project = useAppStore((state) => state.currentProject);
   const collapsed = useAppStore((state) => state.sidebarCollapsed);
   const setRoute = useAppStore((state) => state.setRoute);
+  const [openingPath, setOpeningPath] = useState<string | null>(null);
+  const opening = useRef(false);
   const iconRail = collapsed && !previewOpen;
   const pinnedOpen = !collapsed;
+  const projects = sidebarProjects(store.recentProjects);
 
   function navigate(nextRoute: AppRoute) {
     if (!setRoute(nextRoute)) onNavigationBlocked?.();
@@ -55,43 +84,65 @@ export function SideBar({
     );
   }
 
-  const workspaceNavigation = <div className="side-list">{projectWorkspaceItems.map((item) => navItem(item))}</div>;
-
   const applicationNavigation = <div className="side-list">{applicationItems.map((item) => navItem(item))}</div>;
 
-  // 技能库和项目库都不依赖已打开的工程，两者共用同一组顶层入口。
-  const projectScopedNavigation =
-    route === 'projects' || route === 'skills' || route === 'plugins' ? (
-      <div className="side-list">
-        <button className={`side-item${route === 'projects' ? ' active' : ''}`} onClick={() => navigate('projects')}>
-          <IconSymbol name="folder" />
-          <span>{t('ui.ProjectScopeHeader.text.79b705bd')}</span>
-        </button>
-        <button
-          className="side-item"
-          disabled={!project}
-          title={project ? t('ui.SideBar.text.d5475e65') : t('ui.SideBar.text.b245e5b7')}
-          onClick={() => navigate('creation')}
-        >
-          <IconSymbol name="grid" />
-          <span>{t('ui.SideBar.text.01886415')}</span>
-        </button>
+  async function openProject(filePath: string) {
+    if (opening.current) return;
+    opening.current = true;
+    setOpeningPath(filePath);
+    try {
+      await projectLibraryController.openProject(filePath);
+    } catch (error) {
+      showErrorMessage(error instanceof Error ? error.message : String(error), t('project.openFailed'));
+    } finally {
+      opening.current = false;
+      setOpeningPath(null);
+    }
+  }
+
+  // 最近工程按「项目 / 未分组」分组展示，只在侧栏展开时出现。
+  const projectNavigation = projects.length ? (
+    <nav className="side-projects" aria-label={t('ui.SideBar.projects.title')}>
+      <div className="side-projects-title">{t('ui.SideBar.projects.title')}</div>
+      <div className="side-projects-group">{t('ui.SideBar.projects.ungrouped')}</div>
+      <div className="side-list side-project-list">
+        {projects.map((item) => {
+          const filePath = String(item.filePath);
+          const name = item.name || t('ui.ProjectCard.text.060f1435');
+          const current = filePath === store.filePath;
+          return (
+            <button
+              key={filePath}
+              type="button"
+              className={`side-item side-project-item${current ? ' active' : ''}`}
+              title={name}
+              aria-current={current ? 'true' : undefined}
+              aria-busy={openingPath === filePath || undefined}
+              disabled={openingPath === filePath}
+              onClick={() => void openProject(filePath)}
+            >
+              <ProjectCover source={item.coverSource || ''} revision={String(item.updatedAt || '')} compact />
+              <span className="side-item-label">{name}</span>
+            </button>
+          );
+        })}
       </div>
-    ) : (
-      <>
-        <div className="side-list sidebar-back-list">
-          <button
-            className="side-item sidebar-back-item"
-            title={iconRail ? t('ui.SideBar.text.94c32741') : undefined}
-            onClick={() => navigate('projects')}
-          >
-            <IconSymbol name="chevron-left" />
-            <span>{t('ui.SideBar.text.94c32741')}</span>
-          </button>
-        </div>
-        {workspaceNavigation}
-      </>
-    );
+    </nav>
+  ) : null;
+
+  // 技能库和项目库都不依赖已打开的工程，共用同一组顶层入口。
+  const projectScopedNavigation = (
+    <div className="side-list">
+      <button
+        className={`side-item${route === 'projects' ? ' active' : ''}`}
+        title={t('ui.ProjectScopeHeader.text.79b705bd')}
+        onClick={() => navigate('projects')}
+      >
+        <IconSymbol name="folder" />
+        <span>{t('ui.ProjectScopeHeader.text.79b705bd')}</span>
+      </button>
+    </div>
+  );
 
   return (
     <div
@@ -110,12 +161,12 @@ export function SideBar({
           <InteractiveLogo src="./shotloom-logo.png" />
           <span className="sidebar-brand-copy">
             <strong>Shotloom</strong>
-            <small>{t('ui.SideBar.text.63130267')}</small>
           </span>
         </div>
         <div className="sidebar-content">
           {projectScopedNavigation}
           {applicationNavigation}
+          {!iconRail && projectNavigation}
         </div>
         <footer className="sidebar-footer">
           <div className="sidebar-theme-row">

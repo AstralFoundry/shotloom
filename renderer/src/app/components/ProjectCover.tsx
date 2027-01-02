@@ -7,10 +7,12 @@ export function ProjectCover({
   source = '',
   revision = '',
   folder = false,
+  compact = false,
 }: {
   source?: string;
   revision?: string;
   folder?: boolean;
+  compact?: boolean;
 }) {
   const [loaded, setLoaded] = useState({ source: '', url: '' });
   useEffect(() => {
@@ -38,7 +40,7 @@ export function ProjectCover({
   }, [source, revision]);
   const url = loaded.source === source ? loaded.url : '';
   return (
-    <span className={`project-cover-sheet${url ? ' has-image' : ''}`} aria-hidden="true">
+    <span className={`project-cover-sheet${url ? ' has-image' : ''}${compact ? ' compact' : ''}`} aria-hidden="true">
       {url ? (
         <img
           src={url}

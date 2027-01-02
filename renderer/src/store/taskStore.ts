@@ -315,7 +315,7 @@ async function finishRemoteTaskIfTerminal(
           archivedFiles,
           resultNodes,
           archiveError: outputError,
-          raw: remote.raw,
+          raw: compactGeneratedOutput(remote.raw),
         };
         task.failurePhase = 'poll';
         finishTaskFailure(node, task, 'failed', outputError);
@@ -332,7 +332,7 @@ async function finishRemoteTaskIfTerminal(
         archivedFiles,
         resultNodes,
         archiveError,
-        raw: remote.raw,
+        raw: compactGeneratedOutput(remote.raw),
       };
       task.failurePhase = 'poll';
       finishTaskFailure(node, task, 'failed', archiveError);
@@ -356,7 +356,7 @@ async function finishRemoteTaskIfTerminal(
       ...(task.result || {}),
       remoteTaskId: task.remoteTaskId || remote.remoteTaskId,
       output: task.result?.output,
-      raw: remote.raw,
+      raw: compactGeneratedOutput(remote.raw),
     };
     return true;
   }

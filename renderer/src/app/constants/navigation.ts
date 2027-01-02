@@ -9,21 +9,6 @@ export interface NavigationItem {
   description: string;
 }
 
-export const projectWorkspaceItems: NavigationItem[] = [
-  {
-    id: 'creation',
-    label: t('ui.navigation.label.a1fce3b0'),
-    icon: 'grid',
-    description: t('ui.navigation.description.3ceb79c7'),
-  },
-  {
-    id: 'tasks',
-    label: t('ui.navigation.label.f7c5769b'),
-    icon: 'task',
-    description: t('ui.navigation.description.a174024d'),
-  },
-];
-
 // 应用级入口：目录数据不属于当前工程，任何路由下都保持在侧栏里。
 export const applicationItems: NavigationItem[] = [
   {

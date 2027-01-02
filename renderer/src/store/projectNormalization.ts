@@ -10,6 +10,7 @@ import { canvasArtifactType } from '@/services/agentTypes';
 import { defaultGenerationModel } from '@/config/defaultGenerationModels';
 import shotloomDefaults from '@/config/shotloom-defaults.generated.json';
 import { generationOutputIssue } from '@/utils/generationResultValidation';
+import { compactGeneratedOutput } from '@/utils/generatedOutputParsing';
 import { summarizeGenerationPayload, type GenerationPayload } from '@/domain/graph/generationPayload';
 import { ensureHarnessSessions } from '@/services/harnessSessionStore.ts';
 import { CANVAS_NODE_SIZE_SCALE, CANVAS_NODE_SIZING_VERSION } from '@/domain/graph/CanvasNodeDimensions';
@@ -104,6 +105,10 @@ export function normalizeProject(input: unknown): ProjectDocument {
     .map((node: AnyRecord) => {
       const next = { ...node };
       next.artifactType = canvasArtifactType(next.artifactType);
+      // 标注图已保存为工程文件；旧数据里遗留的 data URL 预览不进入项目状态/数据库。
+      if (typeof next.annotationImageUrl === 'string' && next.annotationImageUrl.startsWith('data:')) {
+        delete next.annotationImageUrl;
+      }
       if (
         storedNodeSizingVersion < CANVAS_NODE_SIZING_VERSION &&
         (next.type === 'imageGeneration' || next.type === 'videoGeneration')
@@ -159,6 +164,17 @@ export function normalizeProject(input: unknown): ProjectDocument {
       ...task,
       requestPayload: compactRequestPayload,
     };
+    if (task?.result && !task?.result?.archiveError) {
+      const result = task.result as AnyRecord;
+      task = {
+        ...task,
+        result: {
+          ...result,
+          ...(result.output !== undefined ? { output: compactGeneratedOutput(result.output) } : {}),
+          ...(result.raw !== undefined ? { raw: compactGeneratedOutput(result.raw) } : {}),
+        },
+      };
+    }
     // 同步图片/文本请求没有服务端 task ID，只能依赖当前 WebView 中的 Promise。
     // 项目文件被重新读取意味着原 WebView 已不存在，这类 running 记录不可能恢复；
     // 立即转为可重试错误，不能永久伪装成“运行中”。异步视频有 remoteTaskId，

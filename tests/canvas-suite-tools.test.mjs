@@ -247,6 +247,48 @@ test('分镜读回执提供真实来源与素材，整表更新先校验再保�
   assert.equal(changedAssets.rows[0].durationSeconds, 7);
 });
 
+test('分镜规划可关联尚未生成产物的画布素材节点，但拒绝不存在或归档的节点', async () => {
+  const binding = fixture();
+  const project = projects.store.project;
+  project.nodes.push({ id: 'idle-image', type: 'imageGeneration', title: '待生成设定', x: 0, y: 0, status: 'idle' });
+  project.nodes.push({
+    id: 'archived-image',
+    type: 'imageGeneration',
+    title: '已归档设定',
+    x: 0,
+    y: 0,
+    status: 'completed',
+    archived: true,
+  });
+  const created = await tools.executeProductRequest(
+    request(
+      binding,
+      'canvas_storyboard',
+      {
+        action: 'create',
+        title: '规划分镜',
+        shots: [{ plot: '等待素材生成', referenceNodeIds: ['idle-image'] }],
+      },
+      { approvedByHarness: true },
+    ),
+  );
+  assert.equal(created.result.success, true);
+  assert.deepEqual(created.result.rows[0].referenceNodeIds, ['idle-image']);
+  const rejected = await tools.executeProductRequest(
+    request(
+      binding,
+      'canvas_storyboard',
+      {
+        action: 'create',
+        title: '错误关联',
+        shots: [{ plot: '归档素材不可引用', referenceNodeIds: ['archived-image'] }],
+      },
+      { approvedByHarness: true },
+    ),
+  );
+  assert.equal(rejected.result.success, false);
+});
+
 test('分镜补空由真实 Harness 审批，只填文本空白，一次撤销且重试不写入', async () => {
   const binding = fixture();
   const { project, node, nodeId } = await sourceBackedStoryboard(binding);

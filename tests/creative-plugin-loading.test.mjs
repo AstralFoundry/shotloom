@@ -179,6 +179,26 @@ test('已安装的创作插件出现在「全部插件」列表中，并带有�
   assert.match(creative, /已启用/);
   assert.match(creative, /已停用/);
   assert.match(creative, /2 个插件/);
+
+  // 「管理」打开当前创作工具的详情弹窗，而不是跳转插件市场。
+  const { CreativePluginDetails } = await env.load('app/views/CreativePluginDetails.tsx');
+  const details = renderToStaticMarkup(
+    createElement(CreativePluginDetails, {
+      record: {
+        ...creativePlugins.records[0],
+        previousVersion: '1.2.0',
+      },
+      update: { id: 'shotloom.editor', version: '1.4.0' },
+      busy: false,
+    }),
+  );
+  assert.match(details, /OpenReel/);
+  assert.match(details, /shotloom\.editor/);
+  assert.match(details, /插件信息/);
+  assert.match(details, /v1\.3\.0/);
+  assert.match(details, /1\.4\.0/);
+  assert.match(details, /回滚版本/);
+  assert.match(details, /卸\s*载/);
 });
 
 test('插件市场排除已安装的创作工具与厂商插件，避免重复展示', async (context) => {

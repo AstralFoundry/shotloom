@@ -58,6 +58,7 @@ test('越界序号与重复序号不转换', () => {
 
 test('已引用过的素材不重复转换', () => {
   assert.deepEqual(smart.findSmartReferences('把 @图1 的动作再演一遍', targets()), []);
+  assert.deepEqual(smart.findSmartReferences('@图片1 锁定角色', targets()), []);
 });
 
 test('重叠命中只保留最长匹配', () => {

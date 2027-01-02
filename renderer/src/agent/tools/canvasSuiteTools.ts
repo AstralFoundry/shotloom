@@ -683,6 +683,12 @@ function prepareStoryboardRows(
   const previous = new Map(previousRows.map((row) => [row.id, row]));
   const nodes = new Map(project().nodes.map((node) => [String(node.id), node]));
   const invalidReferences = new Set<string>();
+  // 分镜规划常早于素材实际生成：已创建的图片/视频/音频生成节点本身就是有效关联来源，
+  // 等产物落盘后会自动成为可引用素材，不能因为暂时没有输出就拒绝关联。
+  const isReferenceSource = (node: AnyRecord) =>
+    !node.archived &&
+    (Boolean(storyboardAssetMedia(node)) ||
+      ['imageGeneration', 'videoGeneration', 'audioGeneration'].includes(String(node.type)));
   const rows = normalizeStoryboardShots(
     inputRows.map((input) => {
       const old = previous.get(String(input.id ?? '').trim());
@@ -691,7 +697,7 @@ function prepareStoryboardRows(
             const resolved = resolveNodeId(id);
             if (!resolved) return '';
             const node = nodes.get(resolved);
-            if (!node || !storyboardAssetMedia(node)) invalidReferences.add(resolved);
+            if (!node || !isReferenceSource(node)) invalidReferences.add(resolved);
             return resolved;
           })
         : old?.referenceNodeIds;

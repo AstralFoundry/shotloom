@@ -5,6 +5,7 @@ import type { CollectionName } from './schema';
 import type { DatabaseSync } from 'node:sqlite';
 import { localizedError } from './errors';
 import { insertCollectionRecord, metadataValue, setMetadataValue, transaction, withDatabase } from './db';
+import { serializeStoragePayload, sanitizeStoragePayload } from '../../shared/storageBinary.ts';
 
 /**
  * 项目数据库（project.sqlite）的读写，对应 src-tauri/src/crud/project_crud.rs。
@@ -46,6 +47,13 @@ function parse<T>(value: unknown): T {
   return JSON.parse(String(value)) as T;
 }
 
+function parseStoredPayload(raw: unknown): { value: unknown; payload: string; changed: boolean } {
+  const source = String(raw);
+  const parsed = JSON.parse(source);
+  const payload = serializeStoragePayload(parsed);
+  return { value: payload === source ? parsed : JSON.parse(payload), payload, changed: payload !== source };
+}
+
 export function loadProjectFile(path: string): Record<string, unknown> | null {
   return withDatabase(path, (db) => transaction(db, () => loadProject(db)));
 }
@@ -53,7 +61,11 @@ export function loadProjectFile(path: string): Record<string, unknown> | null {
 export function loadProject(db: DatabaseSync): ProjectRecord | null {
   const row = orm(db).select().from(models.projects).where(eq(models.projects.id, 1)).get();
   if (!row) return null;
-  const value = parse<ProjectRecord>(row.payload);
+  const stored = parseStoredPayload(row.payload);
+  if (stored.changed) {
+    orm(db).update(models.projects).set({ payload: stored.payload }).where(eq(models.projects.id, 1)).run();
+  }
+  const value = stored.value as ProjectRecord;
   value.storageRevision = Number(row.revision);
   for (const spec of COLLECTIONS) value[spec.key] = loadCollection(db, spec.table);
   value.canvasHistory = loadHistory(db, 'undo');
@@ -62,12 +74,19 @@ export function loadProject(db: DatabaseSync): ProjectRecord | null {
 }
 
 function loadCollection(db: DatabaseSync, table: CollectionName): unknown[] {
+  const model = models.collectionTables[table];
   return orm(db)
     .select()
-    .from(models.collectionTables[table])
-    .orderBy(asc(models.collectionTables[table].position))
+    .from(model)
+    .orderBy(asc(model.position))
     .all()
-    .map((row) => parse(row.payload));
+    .map((row) => {
+      const stored = parseStoredPayload(row.payload);
+      if (stored.changed) {
+        orm(db).update(model).set({ payload: stored.payload }).where(eq(model.id, row.id)).run();
+      }
+      return stored.value;
+    });
 }
 
 function loadHistory(db: DatabaseSync, stack: string): unknown[] {
@@ -77,7 +96,17 @@ function loadHistory(db: DatabaseSync, stack: string): unknown[] {
     .where(eq(models.canvas_history.stack, stack))
     .orderBy(asc(models.canvas_history.position))
     .all()
-    .map((row) => parse(row.payload));
+    .map((row) => {
+      const stored = parseStoredPayload(row.payload);
+      if (stored.changed) {
+        orm(db)
+          .update(models.canvas_history)
+          .set({ payload: stored.payload })
+          .where(and(eq(models.canvas_history.stack, stack), eq(models.canvas_history.position, row.position)))
+          .run();
+      }
+      return stored.value;
+    });
 }
 
 export function saveProject(db: DatabaseSync, value: ProjectRecord): ProjectRecord {
@@ -97,7 +126,7 @@ export function saveProject(db: DatabaseSync, value: ProjectRecord): ProjectReco
     created_at: text(value.createdAt),
     updated_at: text(value.updatedAt),
     revision: revision + 1,
-    payload: JSON.stringify(metadata),
+    payload: serializeStoragePayload(metadata),
   };
   orm(db)
     .insert(models.projects)
@@ -142,7 +171,7 @@ function saveHistory(db: DatabaseSync, stack: string, rawEntries: unknown): void
   entries.forEach((payload, position) => {
     orm(db)
       .insert(models.canvas_history)
-      .values({ stack, position, payload: JSON.stringify(payload) })
+      .values({ stack, position, payload: serializeStoragePayload(payload) })
       .run();
   });
 }
@@ -183,7 +212,8 @@ export function createProjectSnapshot(path: string, record: Record<string, unkno
           payload_bytes: typeof record.payloadBytes === 'number' ? record.payloadBytes : 0,
           media_refs: JSON.stringify(Array.isArray(record.mediaRefs) ? record.mediaRefs : []),
           degraded: record.degraded === true ? 1 : 0,
-          payload: record.payload === undefined || record.payload === null ? null : JSON.stringify(record.payload),
+          payload:
+            record.payload === undefined || record.payload === null ? null : serializeStoragePayload(record.payload),
         })
         .run();
       const stale = orm(db)
@@ -202,7 +232,16 @@ export function createProjectSnapshot(path: string, record: Record<string, unkno
 export function readProjectSnapshot(path: string, id: string): unknown {
   return withDatabase(path, (db) => {
     const row = orm(db).select().from(models.project_snapshots).where(eq(models.project_snapshots.id, id)).get();
-    return row && row.payload !== null ? parse(row.payload) : null;
+    if (!row || row.payload === null) return null;
+    const stored = parseStoredPayload(row.payload);
+    if (stored.changed) {
+      orm(db)
+        .update(models.project_snapshots)
+        .set({ payload: stored.payload })
+        .where(eq(models.project_snapshots.id, id))
+        .run();
+    }
+    return stored.value;
   });
 }
 
@@ -214,14 +253,23 @@ export function editorMediaState(path: string): unknown[] {
     [
       ...orm(db).select({ payload: models.editor_snapshots.payload }).from(models.editor_snapshots).all(),
       ...orm(db).select({ payload: models.editor_records.payload }).from(models.editor_records).all(),
-    ].map((row) => JSON.parse(row.payload)),
+    ].map((row) => sanitizeStoragePayload(parse(row.payload))),
   );
 }
 
 export function editorSnapshot(path: string, nodeId: string): unknown {
   return withDatabase(path, (db) => {
     const row = orm(db).select().from(models.editor_snapshots).where(eq(models.editor_snapshots.node_id, nodeId)).get();
-    return row ? parse(row.payload) : null;
+    if (!row) return null;
+    const stored = parseStoredPayload(row.payload);
+    if (stored.changed) {
+      orm(db)
+        .update(models.editor_snapshots)
+        .set({ payload: stored.payload })
+        .where(eq(models.editor_snapshots.node_id, nodeId))
+        .run();
+    }
+    return stored.value;
   });
 }
 
@@ -236,7 +284,7 @@ export function saveEditorSnapshot(path: string, nodeId: string, payload: unknow
       const value = {
         node_id: nodeId,
         revision: existing ? existing.revision + 1 : 1,
-        payload: JSON.stringify(payload),
+        payload: serializeStoragePayload(payload),
       };
       orm(db)
         .insert(models.editor_snapshots)
@@ -255,7 +303,16 @@ export function editorRecord(path: string, nodeId: string, key: string): unknown
       .from(models.editor_records)
       .where(and(eq(models.editor_records.node_id, nodeId), eq(models.editor_records.key, key)))
       .get();
-    return row ? parse(row.payload) : null;
+    if (!row) return null;
+    const stored = parseStoredPayload(row.payload);
+    if (stored.changed) {
+      orm(db)
+        .update(models.editor_records)
+        .set({ payload: stored.payload })
+        .where(and(eq(models.editor_records.node_id, nodeId), eq(models.editor_records.key, key)))
+        .run();
+    }
+    return stored.value;
   });
 }
 
@@ -269,7 +326,7 @@ export function setEditorRecord(path: string, nodeId: string, key: string, paylo
           .run();
         return;
       }
-      const value = { node_id: nodeId, key, payload: JSON.stringify(payload) };
+      const value = { node_id: nodeId, key, payload: serializeStoragePayload(payload) };
       orm(db)
         .insert(models.editor_records)
         .values(value)
