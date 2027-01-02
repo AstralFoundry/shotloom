@@ -103,7 +103,7 @@ test('official Host starts, scopes prompts and rejects unbound editor sessions',
   assert.ok(adapter.requests[0].tools.some((tool) => tool.name === 'ask_user_question'));
   assert.ok(adapter.requests[0].tools.some((tool) => tool.name === 'exit_plan_mode'));
   const skills = await host.ctx.skills.list();
-  assert.ok(skills.some((skill) => skill.name === 'video-editing'));
+  assert.ok(skills.some((skill) => skill.name === 'openreel-native-editing'));
 });
 
 test(
@@ -626,13 +626,13 @@ test(
     const payload = {
       binding,
       tools: [],
-      skills: [{ id: 'video-editing', builtIn: true, instructions: 'Only the authorized editing skill.' }],
+      skills: [{ id: 'openreel-native-editing', builtIn: true, instructions: 'Only the authorized editing skill.' }],
       defaultModel: route,
     };
     const adapter = new ScriptedAdapter([
       (request) => {
         const source = JSON.stringify(request);
-        assert.match(source, /video-editing/);
+        assert.match(source, /openreel-native-editing/);
         assert.doesNotMatch(source, /miyazaki-inspired-animation/);
         return text('native scoped response');
       },
@@ -661,7 +661,7 @@ test(
     const skillRoot = join(dataRoot, 'product-skills');
     const { stat, readdir } = await import('node:fs/promises');
     const directory = (await readdir(skillRoot))[0];
-    const skillFile = join(skillRoot, directory, 'video-editing/SKILL.md');
+    const skillFile = join(skillRoot, directory, 'openreel-native-editing/SKILL.md');
     const before = (await stat(skillFile)).mtimeMs;
     await bind(payload);
     assert.equal((await stat(skillFile)).mtimeMs, before, 'identical composition must not rewrite Skill files');
@@ -1280,11 +1280,14 @@ test('product references and uploaded text stay inside the bound official Sessio
   const owner = await host.create(binding, route);
   const exec = { agent: owner.agent, callId: ToolCallId('read-reference'), signal: new AbortController().signal };
   const readReference = owner.agent.ctx.tools.get('read_skill_reference', owner.agent);
-  const reference = await readReference.execute({ name: 'video-editing', file: 'references/verification.md' }, exec);
+  const reference = await readReference.execute(
+    { name: 'openreel-native-editing', file: 'references/verification.md' },
+    exec,
+  );
   assert.equal(reference.success, true, JSON.stringify(reference));
   assert.ok(reference.content.length > 0);
   assert.equal(
-    (await readReference.execute({ name: 'video-editing', file: '../../../../AGENTS.md' }, exec)).success,
+    (await readReference.execute({ name: 'openreel-native-editing', file: '../../../../AGENTS.md' }, exec)).success,
     false,
   );
   const file = await host.ctx.attachments.saveFile({
